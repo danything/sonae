@@ -672,6 +672,14 @@ test("気象庁 XML で受けた同じ報を予備で受け直しても採らな
   );
   expect(xml?.areasSource).toBe("jma");
   expect(mergeTsunami(xml ?? undefined, n.report, "t1", now)).toBeNull();
+  // 同じ時刻でも訂正は採る (XML が落ちている間に出た訂正を、XML が戻るまで捨てない)
+  const fixed = mergeTsunami(
+    xml ?? undefined,
+    { ...n.report, infoType: "訂正" },
+    "t1",
+    now,
+  );
+  expect(fixed?.areasSource).toBe("jma-bosai-eqvol");
 });
 
 test("津波の高さが数でも言葉 (巨大・高い) でもなければ、説明を作らず条件に落とす", () => {

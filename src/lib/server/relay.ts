@@ -513,7 +513,11 @@ export class Relay {
       };
       f.promise = this.gate(sourceId).run(() => {
         // 枠を待っている間に、待っていた人が全員取り消したなら、取りに行かない
-        if (f.cancelled) throw new Cancelled();
+        // 取りやめた飛びには、この後に来た同じものの要求を乗せない (その場で外し、次の要求は取りに行き直す)
+        if (f.cancelled) {
+          if (this.inflight.get(key) === f) this.inflight.delete(key);
+          throw new Cancelled();
+        }
         f.started = true;
         // 枠を待っている間に断られた (Retry-After) か回路が開いたなら、取りに行かない
         // (地図は 20〜40 枚を一度に読むので、待っていた分を控えの間に配信元へ流さない)
@@ -547,7 +551,12 @@ export class Relay {
     } catch (e) {
       // 配信元の不調でない失敗 (大きすぎる・取り消した) で試しが終わったときも、次の要求で試せるようにする
       if (probe && h) h.probing = false;
-      if (e instanceof Cancelled) return cancelled();
+      if (e instanceof Cancelled) {
+        // 自分は取り消していないのに、取りやめた飛びに乗っていたなら、取りに行き直す
+        if (!signal?.aborted)
+          return this.handle(sourceId, path, search, reqHeaders, signal);
+        return cancelled();
+      }
       const t = this.now();
       if (!(e instanceof Blocked) && store) this.markFailed(key, t);
       const old = stale(t);
@@ -562,8 +571,8 @@ export class Relay {
       signal?.removeEventListener("abort", onAbort);
     }
     this.failedUntil.delete(key);
-    if (store) await this.put(key, entry, url, source, path);
-    return this.respond(entry, reqHeaders, "miss", store);
+    const kept = store ? await this.put(key, entry, url, source, path) : false;
+    return this.respond(entry, reqHeaders, "miss", kept);
   }
 
   /** 落ちた・返らない・5xx のあと、その鍵は FAILED_WAIT_MS の間は取りに行かない */
@@ -705,9 +714,12 @@ export class Relay {
     url: string,
     source: RelaySource,
     path: string,
-  ): Promise<void> {
-    if (e.freshUntil <= this.now() && e.status !== 200 && e.status !== 206)
-      return this.store.delete(key);
+  ): Promise<boolean> {
+    // 覚えたら true。置き換えられた版の範囲は覚えないので false (ブラウザにも覚えさせない)
+    if (e.freshUntil <= this.now() && e.status !== 200 && e.status !== 206) {
+      await this.store.delete(key);
+      return true;
+    }
     if (source.range && e.etag) {
       // 置き換えられた版の範囲 (CDN の節で ETag が行き来する・差し替えの前に出た遅い応答) は、ブラウザへは返すが
       // 覚えず、いまの版の範囲も捨てない (行き来のたびに覚えた範囲を全部捨てて、配信元へ取りに行き直さない)
@@ -719,7 +731,7 @@ export class Relay {
         const n = r?.etag === e.etag ? r.n + 1 : 1;
         if (n < ROLLBACK_AFTER) {
           this.rollbacks.set(url, { etag: e.etag, n });
-          return;
+          return false;
         }
         retired = retired.filter((t) => t !== e.etag);
       }
@@ -738,6 +750,7 @@ export class Relay {
         ? source.priority(path)
         : source.priority;
     await this.store.set(key, e, priority);
+    return true;
   }
 
   private respond(

@@ -784,34 +784,40 @@ const base2: SourceStatus = {
   state: "connected",
   since: "2026-11-28T09:00:00.000Z",
 };
-test("気象防災速報の本文が取り直しても取れない失敗 (403 など) なら、一覧に載っている間は取り直さない", async () => {
-  const { ctx } = sourceContext();
-  let denbun = 0;
-  let rounds = 0;
-  const controller = new AbortController();
-  const source = bosaiWeatherSource(ctx, {
-    primary: () => ({
-      ...base2,
-      state: "retrying",
-      lastSeenAt: "2026-11-26T19:00:00.000Z",
-    }),
-    now: () => at2("2026-11-28T09:20:00Z"),
-    fetch: (async (url: string) => {
-      if (url === BOSAI_AREA) return new Response(AREA);
-      if (url === BOSAI_INFORMATION) return new Response(INFORMATION);
-      if (url === bosaiDenbun(DENBUN_NAME)) {
-        denbun++;
-        return new Response("forbidden", { status: 403 });
-      }
-      return new Response("[]");
-    }) as unknown as typeof fetch,
-    sleep: async () => {
-      if (++rounds >= 3) controller.abort();
-    },
-    log: () => {},
-  });
-  await source.run(controller.signal);
-  expect(denbun).toBe(1);
+test("気象防災速報の本文が無い (404・410・413) なら一覧に載っている間は取り直さず、403 などは次の回に取り直す", async () => {
+  for (const [status, times] of [
+    [404, 1],
+    [413, 1],
+    [403, 3],
+  ] as const) {
+    const { ctx } = sourceContext();
+    let denbun = 0;
+    let rounds = 0;
+    const controller = new AbortController();
+    const source = bosaiWeatherSource(ctx, {
+      primary: () => ({
+        ...base2,
+        state: "retrying",
+        lastSeenAt: "2026-11-26T19:00:00.000Z",
+      }),
+      now: () => at2("2026-11-28T09:20:00Z"),
+      fetch: (async (url: string) => {
+        if (url === BOSAI_AREA) return new Response(AREA);
+        if (url === BOSAI_INFORMATION) return new Response(INFORMATION);
+        if (url === bosaiDenbun(DENBUN_NAME)) {
+          denbun++;
+          return new Response("no", { status: status });
+        }
+        return new Response("[]");
+      }) as unknown as typeof fetch,
+      sleep: async () => {
+        if (++rounds >= 3) controller.abort();
+      },
+      log: () => {},
+    });
+    await source.run(controller.signal);
+    expect(denbun).toBe(times);
+  }
 });
 
 test("警報の一覧が続けて取れなくても、気象防災速報の一覧は 1 分ごとに取る (一覧ごとに間を空ける)", async () => {

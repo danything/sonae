@@ -31,7 +31,7 @@ import {
   type WeatherWarning,
 } from "#lib/model.ts";
 
-import { BosaiFetcher, retryable } from "./bosai-fetch.ts";
+import { BosaiFetcher, BosaiHttpError } from "./bosai-fetch.ts";
 import { sleep, StatusTracker } from "./retry.ts";
 import type { Incoming, Source, SourceContext } from "./types.ts";
 
@@ -454,9 +454,14 @@ export function bosaiWeatherSource(
         body = res.text;
       } catch (err) {
         log(`${tag} ${err}`);
-        // 取り直しても取れない失敗 (404・410・大きすぎる本文など) は、一覧に載っている間は取り直さない
-        if (retryable(err)) left = true;
-        else gone.add(i.name);
+        // 無い・大きすぎる本文 (404・410・413) は、一覧に載っている間は取り直さない。ほかの失敗 (5xx・WAF や CDN の
+        // 一時の 403 など) は次の回に取り直す (中継の 403 の扱いと揃える)
+        if (
+          err instanceof BosaiHttpError &&
+          [404, 410, 413].includes(err.status)
+        )
+          gone.add(i.name);
+        else left = true;
         continue;
       }
       let incoming: Incoming;
