@@ -254,10 +254,11 @@ export function mergeTsunami(
   )
     return null;
   // 予備は主が落ちる前の 10 分の報も取り直すので、気象庁 XML で受けた同じ報を予備で受け直しても採らない
-  // (中身は同じなのに、詳しい内容に「予備から受けた」の注記が出るため)
+  // (中身は同じなのに、詳しい内容に「予備から受けた」の注記が出るため)。訂正・取消は、XML が落ちている間に出たものかもしれないので採る
   if (
     prev &&
     r.source === "jma-bosai-eqvol" &&
+    r.infoType === "発表" &&
     prev.areasSource === "jma" &&
     ms(r.reportedAt) === ms(prev.issuedAt)
   )

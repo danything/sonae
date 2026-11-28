@@ -1014,6 +1014,8 @@ test("Range の源で ETag が行き来しても、置き換えられた版は�
   etag = '"A"';
   const old = await get("bytes=20-29");
   expect(await old.text()).toContain('"A"');
+  // 覚えない版は、ブラウザにも覚えさせない
+  expect(old.headers.get("cache-control")).toBe("no-store");
   expect((await r.stats()).entries).toBe(1);
   etag = '"B"';
   await get("bytes=30-39");
