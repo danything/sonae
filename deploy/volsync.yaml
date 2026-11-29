@@ -19,7 +19,7 @@ spec:
     moverResources:
       { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 1Gi } }
 ---
-# 戻す側(populator)。PVC sonae-data の dataSourceRef がこれを指すので、PVC を新しく作ると R2 の最新から中身を埋めてから渡す
+# 戻す側(populator)。PVC sonae-data の dataSourceRef がこれを指すので、PVC を新しく作ると、ここが最後に戻した中身(入れ直したクラスタなら R2 の最新)で埋めてから渡す
 # (入れ直したクラスタ・PVC を消して作り直したとき)。今ある PVC には効かない。作られたときと trigger.manual を変えたときに 1 回だけ戻す
 apiVersion: volsync.backube/v1alpha1
 kind: ReplicationDestination
@@ -36,7 +36,7 @@ spec:
     accessModes: [ReadWriteOnce]
     storageClassName: local-path
     moverSecurityContext: { runAsUser: 0, runAsGroup: 0 }
-    # 作業用の PVC(volsync-<名前>-dest)は残す。戻した中身のスナップショットはその LV の上にあり、消すと PV が消えずに残り続ける
+    # 作業用の PVC (volsync-<名前>-dest) は残す。戻した中身のスナップショットはその LV の上にあり、消すと PV が消えずに残り続ける
     # (gitops の deploy/volsync/application.yaml)。戻し直すときは、戻す時点に無いファイルを消してから入れる
     cleanupTempPVC: false
     enableFileDeletion: true
