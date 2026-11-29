@@ -381,27 +381,38 @@ export const SHORT_CREDIT = "出典: 気象庁ホームページ・国土地理�
  * ハザードマップ・地震の備えの図がいまのズームで重なっているとき (`hazard` はその出典の名前。ハザードマップポータルサイト・
  * 都市圏活断層図・J-SHIS (防災科研)。重なっていなければ空) と、GRUS 画像の範囲 (沖ノ鳥島のあたり) を映しているときはそれも足す。
  * 台湾の観測点 (TREM-RTS) を映しているとき (`trem`) は、ExpTech の出典と非商用・非公式の旨を足す
- * (ExpTech の 2026-11-29 の返事の条件「地図等の画面に出典と、非商業利用・非公式情報 (中央氣象署の発表が基準) の旨」。docs/design.md の 2.9)
+ * (ExpTech の 2026-11-29 の返事の条件「地図等の画面に出典と、非商業利用・非公式情報 (中央氣象署の発表が基準) の旨」。docs/design.md の 2.9)。
+ * 有志の観測点 (Wolfx SeisJS) を映しているとき (`seis`) は「Wolfx Project (SeisJS)」を足す (Wolfx の 2026-11-17 の返事の出典。2.10)。
+ * どの出典を隅に出し、どれを「出典と注意」の窓だけにするかは docs/map.md の「出典の出し方」
  */
 export function mapCredit(opts: {
   hazard: string;
   grus: boolean;
   trem?: boolean;
+  seis?: boolean;
 }): string {
   const parts = ["国土地理院", "気象庁"];
   if (opts.hazard) parts.push(opts.hazard);
   if (opts.grus) parts.push("GRUS画像（© Axelspace）");
+  // 有志の観測点も非公式の値なので、TREM と同じく「ほか」の後ろに分けて出す
+  const tail = [
+    ...(opts.trem ? [TREM_MAP_CREDIT] : []),
+    ...(opts.seis ? [SEIS_MAP_CREDIT] : []),
+  ];
   const base = `出典: ${parts.join("・")} ほか`;
-  return opts.trem ? `${base} ／ ${TREM_MAP_CREDIT}` : base;
+  return tail.length ? `${base} ／ ${tail.join(" ／ ")}` : base;
 }
 
 /** 地図の隅に足す TREM-RTS の出典 (授權頁の書き方を日本語にしたもの。全文は CREDITS) */
 export const TREM_MAP_CREDIT =
   "ExpTech Studio TREM (exptech.dev)・非商用・非公式 (中央氣象署の発表が基準)";
 
+/** 地図の隅に足す Wolfx SeisJS の出典 (Wolfx から返事をもらった書き方。全文は CREDITS) */
+export const SEIS_MAP_CREDIT = "Wolfx Project (SeisJS)・非公式";
+
 /**
  * 見ている範囲 [西, 南, 東, 北] に、観測点 [経度, 緯度] が 1 つでも入っているか。
- * 台湾の観測点 (TREM-RTS) を映しているときだけ、地図の隅に ExpTech の出典を足すのに使う
+ * 台湾の観測点 (TREM-RTS)・有志の観測点 (Wolfx SeisJS) を映しているときだけ、地図の隅に出典を足すのに使う
  */
 export const showsStations = (
   [w, s, e, n]: [number, number, number, number],

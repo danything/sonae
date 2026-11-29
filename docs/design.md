@@ -1071,7 +1071,7 @@ VOICEVOX が止まっている・つながらないときは、画面が端末�
 - **配り方:** 受けた値は観測点ごとにいまの値だけを持ち、1 秒ごとに 5 秒以内の値をまとめて、TREM と同じ形の `RtsBoard` (`src/lib/server/rts-board.ts`) に入れる。DB にも Broker にも入れない。
   画面には `event: seis-stations` (観測点の位置) と `event: seis` (位置の分かる観測点の [経度, 緯度, 計測震度]) で送る。毎秒送ると開いている画面ごとに 1 日 20MB ほどになるので、見た目 (観測点ごとの震度の階級) が変わったときと、変わらなくても 5 秒ごと (画面が 10 秒で灰色に戻す `RTS_STALE_MS` より短く) にだけ送る
 - **画面:** 地図の点 (層 `seis`)。見た目は台湾の観測点と同じ (`stationLayer`、`rtsFeatures`)。値が 0.5 以上なら震度の色、それ未満は灰色。押しても何も出さず、一覧にも出さない。音・読み上げ・OS の通知・Web Push・Webhook では知らせない
-- **出典:** 「出典と注意」の窓に「Wolfx Project (SeisJS)」と、非公式で公式の発表を優先する旨・知らせには使わない旨を出す (`#lib/notice.ts` の `CREDITS`)。地図の source の `attribution` にも出典。受信の状態には「Wolfx SeisJS (有志の観測点の揺れ・非公式)」と並ぶ
+- **出典:** 「出典と注意」の窓に「Wolfx Project (SeisJS)」と、非公式で公式の発表を優先する旨・知らせには使わない旨を出す (`#lib/notice.ts` の `CREDITS`)。地図の source の `attribution` にも出典。地図の隅のいつも見える短い出典にも、有志の観測点が見えている範囲に入っているときは「Wolfx Project (SeisJS)・非公式」を足す (`mapCredit` の `seis`。2026-11-29。TREM と揃えた。隅に出すものの分け方は [map.md](map.md) の「出典の出し方」)。受信の状態には「Wolfx SeisJS (有志の観測点の揺れ・非公式)」と並ぶ
 
 ### 2.11 海しるの点の層
 

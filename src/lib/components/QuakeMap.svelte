@@ -1201,6 +1201,8 @@
       grus,
       // 台湾の観測点 (TREM-RTS) が見えている範囲に入っているときだけ (ExpTech の返事の条件。docs/map.md)
       trem: view !== null && showsStations(view, rtsStations),
+      // 有志の観測点 (Wolfx SeisJS) も同じ (Wolfx の返事の出典。docs/map.md)
+      seis: view !== null && showsStations(view, seisStations),
     }),
   );
   /**
