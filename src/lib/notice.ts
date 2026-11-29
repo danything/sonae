@@ -379,14 +379,34 @@ export const SHORT_CREDIT = "出典: 気象庁ホームページ・国土地理�
  * 地図の隅に、いつも見えるように出す短い出典 (国土地理院の出典の記載
  * https://www.gsi.go.jp/LAW/2930-meizi.html の「表示されている間は、常に見えるように」)。
  * ハザードマップ・地震の備えの図がいまのズームで重なっているとき (`hazard` はその出典の名前。ハザードマップポータルサイト・
- * 都市圏活断層図・J-SHIS (防災科研)。重なっていなければ空) と、GRUS 画像の範囲 (沖ノ鳥島のあたり) を映しているときはそれも足す
+ * 都市圏活断層図・J-SHIS (防災科研)。重なっていなければ空) と、GRUS 画像の範囲 (沖ノ鳥島のあたり) を映しているときはそれも足す。
+ * 台湾の観測点 (TREM-RTS) を映しているとき (`trem`) は、ExpTech の出典と非商用・非公式の旨を足す
+ * (ExpTech の 2026-11-29 の返事の条件「地図等の画面に出典と、非商業利用・非公式情報 (中央氣象署の発表が基準) の旨」。docs/design.md の 2.9)
  */
-export function mapCredit(opts: { hazard: string; grus: boolean }): string {
+export function mapCredit(opts: {
+  hazard: string;
+  grus: boolean;
+  trem?: boolean;
+}): string {
   const parts = ["国土地理院", "気象庁"];
   if (opts.hazard) parts.push(opts.hazard);
   if (opts.grus) parts.push("GRUS画像（© Axelspace）");
-  return `出典: ${parts.join("・")} ほか`;
+  const base = `出典: ${parts.join("・")} ほか`;
+  return opts.trem ? `${base} ／ ${TREM_MAP_CREDIT}` : base;
 }
+
+/** 地図の隅に足す TREM-RTS の出典 (授權頁の書き方を日本語にしたもの。全文は CREDITS) */
+export const TREM_MAP_CREDIT =
+  "ExpTech Studio TREM (exptech.dev)・非商用・非公式 (中央氣象署の発表が基準)";
+
+/**
+ * 見ている範囲 [西, 南, 東, 北] に、観測点 [経度, 緯度] が 1 つでも入っているか。
+ * 台湾の観測点 (TREM-RTS) を映しているときだけ、地図の隅に ExpTech の出典を足すのに使う
+ */
+export const showsStations = (
+  [w, s, e, n]: [number, number, number, number],
+  stations: readonly (readonly [number, number])[],
+) => stations.some(([x, y]) => x >= w && x <= e && y >= s && y <= n);
 
 /**
  * GRUS 画像の範囲 (地理院タイル一覧の「写真」の備考: 北緯 20°24′28″〜20°27′21″、東経 136°03′58″〜136°08′25″)

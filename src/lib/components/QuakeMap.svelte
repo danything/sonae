@@ -285,7 +285,7 @@
     type WeatherInfo,
     type WeatherWarning,
   } from "#lib/model.ts";
-  import { mapCredit, showsGrus } from "#lib/notice.ts";
+  import { mapCredit, showsGrus, showsStations } from "#lib/notice.ts";
   import type { Place } from "#lib/places.ts";
   import { readPref, writePref } from "#lib/prefs.ts";
   import { homeAt, saveHome, trackHere } from "#lib/push-client.ts";
@@ -381,6 +381,8 @@
 
   /** 見ている範囲が GRUS 画像の範囲 (沖ノ鳥島のあたり) にかかるか (隅の出典に足す) */
   let grus = $state(false);
+  /** 見ている範囲 [西, 南, 東, 北] (動き終わったときに写す)。台湾の観測点を映しているかを見るのに使う */
+  let view = $state<[number, number, number, number] | null>(null);
 
   /** pmtiles の読み方は MapLibre に 1 度だけ足す (地図を作り直しても足し直さない) */
   let pmtilesAdded = false;
@@ -486,10 +488,8 @@
           void loadShelters();
           // GRUS 画像の範囲を映しているときは、隅の出典に足す
           if (created) {
-            grus = showsGrus(
-              created.getBounds().toArray().flat() as never,
-              created.getZoom(),
-            );
+            view = created.getBounds().toArray().flat() as never;
+            grus = showsGrus(view as never, created.getZoom());
             zoom = created.getZoom();
           }
         });
@@ -600,10 +600,8 @@
         // 手元 (vite dev) で画面を撮るときに、地図を動かせるようにする (本番の束には入らない)
         if (import.meta.env.DEV)
           (window as unknown as { sonaeMap?: MapLibreMap }).sonaeMap = created;
-        grus = showsGrus(
-          created.getBounds().toArray().flat() as never,
-          created.getZoom(),
-        );
+        view = created.getBounds().toArray().flat() as never;
+        grus = showsGrus(view as never, created.getZoom());
         zoom = created.getZoom();
       });
     })().catch((err: unknown) => {
@@ -1198,7 +1196,12 @@
   const covered = $derived(hazardCovers(hazard, zoom));
   /** 地図の隅にいつも出す短い出典 (映している層に合わせる) */
   const creditText = $derived(
-    mapCredit({ hazard: covered ? (chosenHazard?.credit ?? "") : "", grus }),
+    mapCredit({
+      hazard: covered ? (chosenHazard?.credit ?? "") : "",
+      grus,
+      // 台湾の観測点 (TREM-RTS) が見えている範囲に入っているときだけ (ExpTech の返事の条件。docs/map.md)
+      trem: view !== null && showsStations(view, rtsStations),
+    }),
   );
   /**
    * 選択肢をどう開いたか。マウスを乗せて開いた ("hover") ときは、外れたら少し待って閉じ、フォーカスは動かさない
