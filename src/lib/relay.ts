@@ -1,9 +1,9 @@
 /**
  * 地図のタイルなどを、sonae のサーバーを通して読むための URL (docs/design.md の 2.14 「外のものをサーバーで中継する」)。
- * ブラウザは外の配信元へ直接つながず、`/relay/<源>/<道>` を読む。サーバーが配信元から取って覚え、家の中の端末で使い回す
- * (`#lib/server/relay.ts`)。どの源にどの道を通すかはサーバーの表が決め、表に無い道は 400 で断る。
+ * ブラウザは外の配信元へ直接つながず、`/relay/<源>/<パス>` を読む。サーバーが配信元から取って覚え、家の中の端末で使い回す
+ * (`#lib/server/relay.ts`)。どの源にどのパスを通すかはサーバーの表が決め、表に無いパスは 400 で断る。
  *
- * 地図のタイルは MapLibre が worker の中で読むものがあり、相対の URL では読めないので、ブラウザでは頭にいまの
+ * 地図のタイルは MapLibre が worker の中で読むものがあり、相対の URL では読めないので、ブラウザでは先頭にいまの
  * origin を付ける。サーバーと試験 (origin が無い) では相対の URL のまま
  */
 
@@ -26,16 +26,16 @@ export interface RelayStatus {
   id: RelaySourceId;
   /**
    * - `idle`: 起動してからまだ誰も読んでいない
-   * - `ok`: 最後に取りに行ったとき、配信元から取れた
+   * - `ok`: 最後に取得したとき、配信元から取れた
    * - `failing`: 配信元が落ちている・返らない・5xx (覚えた古いものがあれば、それを返している)
-   * - `blocked`: 配信元に断られた (429・503) か、続けて失敗したので、取りに行くのを控えている
+   * - `blocked`: 配信元に断られた (429・503) か、続けて失敗したので、取得を控えている
    */
   state: "idle" | "ok" | "failing" | "blocked";
   /** `failing`・`blocked` になった時刻 */
   since?: string;
   /** 最後に配信元から取れた (304 で確かめた時も含む) 時刻 */
   lastOkAt?: string;
-  /** 次に取りに行く時刻 (`blocked` の間) */
+  /** 次に取得する時刻 (`blocked` の間) */
   retryAt?: string;
   /** 最後に、覚えた古いものを返した時刻 (いまの `failing`・`blocked` の間に返したときだけ) */
   staleAt?: string;
@@ -58,10 +58,10 @@ export function relayStale(res: Response): { fetchedAt?: number } | undefined {
   return Number.isFinite(t) ? { fetchedAt: t } : {};
 }
 
-/** 中継の道の頭 */
-export const RELAY_PATH = "/relay";
+/** 中継のパスの先頭 */
+const RELAY_PATH = "/relay";
 
-/** 源の頭の URL (`<origin>/relay/<源>`)。後ろに配信元と同じ道を足して使う */
+/** 源ごとの URL の先頭 (`<origin>/relay/<源>`)。後ろに配信元と同じパスを足して使う */
 export function relayBase(source: RelaySourceId): string {
   const origin = typeof location === "undefined" ? "" : (location.origin ?? "");
   return `${origin}${RELAY_PATH}/${source}`;

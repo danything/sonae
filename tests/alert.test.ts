@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-  alertFor,
   audioModeOf,
   autoplayAllowed,
   mutedText,
@@ -9,7 +8,6 @@ import {
   pageNotification,
   parseAlertPrefs,
   parseAlertSettings,
-  planAlert,
   withAudioMode,
 } from "#lib/alert.ts";
 import { chimeWav } from "#lib/chime.ts";
@@ -17,7 +15,15 @@ import { payloadOf, type Sent } from "#lib/notify.ts";
 import { DEFAULT_PREFS, isShown, quiet, toNotification } from "#lib/push.ts";
 import { digestOf, noticeOf, plan } from "#lib/server/notify.ts";
 
-import { eew, NOW, prefs, quake, tsunami } from "./events.ts";
+import {
+  alertFor,
+  eew,
+  NOW,
+  planAlert,
+  prefs,
+  quake,
+  tsunami,
+} from "./events.ts";
 
 describe("開いているときの音と読み上げの設定", () => {
   test("既定は音も読み上げもオフ。読めない値もオフ", () => {

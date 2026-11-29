@@ -10,7 +10,7 @@ import { type Home, normalizePrefs, type PushPrefs } from "./push.ts";
  * cities.json の 1 行: [名前, 府県と市町村の名前, 府県予報区, 一次細分区域, まとめた地域, 地震情報／細分区域,
  * 沿岸が入る津波予報区 ([コード, 名前] の並び。海に面していなければ空。tools/areas/tsunami-cities.ts)]
  */
-export type CityRow = [
+type CityRow = [
   string,
   string,
   string | null,
@@ -193,7 +193,7 @@ export function createHereFinder(features: AreaFeature[]) {
 }
 
 /** Web Push の登録の様子 (`#lib/push-client.ts` の `readPushState` の形) */
-export interface PushStateLike {
+interface PushStateLike {
   info:
     | { enabled: false }
     | {

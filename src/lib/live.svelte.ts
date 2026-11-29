@@ -34,7 +34,7 @@ import {
   type RtsStations,
 } from "./rts.ts";
 
-export interface Snapshot {
+interface Snapshot {
   lastSeq: number;
   eews: Eew[];
   quakes: Quake[];
@@ -96,7 +96,7 @@ class Live {
   relay = $state<RelayStatus[]>([]);
   /**
    * 台湾の観測点 (TREM-RTS) の位置と、いまの揺れ (docs/design.md の 2.9)。地図の点の色だけに使い、
-   * 一覧にも知らせ (音・読み上げ・通知) にも使わない。揺れは `RTS_STALE_MS` 届かなければ消す
+   * 一覧にも、音・読み上げ・通知にも使わない。揺れは `RTS_STALE_MS` 届かなければ消す
    */
   rtsStations = $state.raw<RtsStation[]>([]);
   rts = $state.raw<RtsFrame | null>(null);
@@ -339,6 +339,7 @@ class Live {
       on("longperiod");
       on("warning");
       on("weather");
+      on("outlook");
       es.addEventListener("status", (m) => {
         seen();
         this.statuses = JSON.parse((m as MessageEvent).data) as SourceStatus[];

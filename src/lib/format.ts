@@ -301,7 +301,7 @@ export function predictedGroups(
       continue;
     }
     const lower = a.over ? a.upper : (a.lower ?? a.upper);
-    // 上限・「以上」・下限の順で比べる (順位は 0〜8 なので、桁を分けて 1 つの数にする)
+    // 順位は 0〜8 なので、上限・「以上」・下限の桁を分けて 1 つの数にする
     const rank =
       intensityRank(a.upper) * 100 + (a.over ? 10 : 0) + intensityRank(lower);
     groups.set(text, { rank, names: [a.name] });

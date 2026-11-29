@@ -268,7 +268,7 @@ export interface NotificationShape {
 }
 
 /** いま出ている通知のうち、比べる所 (`Notification` の title・body・tag) */
-export interface Shown {
+interface Shown {
   title: string;
   body: string;
   tag: string;

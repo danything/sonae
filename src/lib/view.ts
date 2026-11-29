@@ -221,7 +221,7 @@ export function newestFirst<T>(
 }
 
 /** 何も選んでいないときに、スマホの形の dock に 1 行で出すもの (いま出ている、命に関わるもの) */
-export interface Pin {
+interface Pin {
   kind: Kind;
   id: string;
   label: string;
