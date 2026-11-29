@@ -18,7 +18,7 @@ const warning = t({
 const tokyo = { code: "130000", name: "東京都" };
 
 describe("何も選んでいないときの dock (pinFirst)", () => {
-  test("何も出ていなければ無い (地震は出さない)", () => {
+  test("何も出ていなければ無い", () => {
     expect(pinFirst([], [], [])).toBeNull();
   });
   test("津波注意報だけなら出さない (いつも貼るのは津波警報から)", () => {

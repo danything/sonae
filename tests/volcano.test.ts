@@ -183,7 +183,7 @@ describe("保存", () => {
 describe("通知", () => {
   const at = (v: Volcano) => Date.parse(v.eventTime ?? v.reportedAt) + 60_000;
 
-  test("既定: 噴火速報とレベル 4・5 は知らせ、レベル 3 は知らせない", () => {
+  test("既定: 噴火速報とレベル 5 は知らせ、レベル 3 は知らせない", () => {
     const flash = full(ONTAKE);
     const n = noticeOf(event(flash), at(flash));
     if (!n) throw new Error("通知が無い");

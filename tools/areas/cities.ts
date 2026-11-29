@@ -12,6 +12,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 
+import { sheetRows } from "./xlsx.ts";
 import { readZip } from "./zip.ts";
 
 const [codeZip, pointsPath, out] = process.argv.slice(2);
@@ -23,58 +24,11 @@ const xlsxEntry = readZip(readFileSync(codeZip)).find((e) =>
 );
 if (!xlsxEntry)
   throw new Error("コード表に AreaInformationCity の xlsx がありません");
-const xlsx = new Map(readZip(xlsxEntry.data()).map((e) => [e.name, e]));
-const file = (name: string) => {
-  const e = xlsx.get(name);
-  if (!e) throw new Error(`xlsx に ${name} がありません`);
-  return e.data().toString("utf8");
-};
+const xlsx = readZip(xlsxEntry.data());
 
-const unescape = (s: string) =>
-  s
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&");
-// 振り仮名 (rPh) は外し、本文の字だけをつなぐ
-const strings = [
-  ...file("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g),
-].map((m) =>
-  unescape(
-    [
-      ...(m[1] ?? "")
-        .replace(/<rPh[\s\S]*?<\/rPh>/g, "")
-        .matchAll(/<t[^>]*>([^<]*)<\/t>/g),
-    ]
-      .map((t) => t[1])
-      .join(""),
-  ),
-);
-
-/** シートの行を、列の字 (A・B…) から値への表にする */
-function rows(sheet: string): Record<string, string>[] {
-  return [
-    ...file(`xl/worksheets/${sheet}.xml`).matchAll(
-      /<row [^>]*>([\s\S]*?)<\/row>/g,
-    ),
-  ].map((row) => {
-    const out: Record<string, string> = {};
-    for (const c of (row[1] ?? "").matchAll(
-      /<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
-    )) {
-      const v = /<v>([^<]*)<\/v>/.exec(c[3] ?? "")?.[1];
-      if (v === undefined) continue;
-      out[c[1] ?? ""] = /t="s"/.test(c[2] ?? "")
-        ? (strings[Number(v)] ?? "")
-        : unescape(v);
-    }
-    return out;
-  });
-}
-
-// シートの並び: sheet1 は AreaInformationCity、sheet2 は警報・注意報の関係表 (workbook.xml の順)
+// 警報・注意報の関係表 (まとめた地域 → 一次細分区域・府県予報区)
 const relation = new Map<string, { ichiji: string; office: string }>();
-for (const r of rows("sheet2"))
+for (const r of sheetRows(xlsx, "AreaForecastLocalM（関係表　警報・注意報"))
   if (/^\d{6}$/.test(r.A ?? "") && r.C && r.E)
     relation.set(r.A ?? "", { ichiji: r.C, office: r.E });
 
@@ -86,7 +40,7 @@ const quakeOf = new Map(
 );
 
 const table: Record<string, (string | null)[]> = {};
-for (const r of rows("sheet1")) {
+for (const r of sheetRows(xlsx, "AreaInformationCity")) {
   const code = r.A ?? "";
   if (!/^\d{7}$/.test(code) || r.F !== "1") continue;
   const group = r.E ?? "";

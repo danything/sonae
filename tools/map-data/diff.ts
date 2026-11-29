@@ -1,6 +1,6 @@
 /**
  * 作り直した火山の表 (活火山の位置・火山の監視カメラ) と、main にあるものを比べ、変わった項目を Markdown で出す。
- * `.github/workflows/map-data.yml` が PR の本文と、自分でマージしてよいかの判定に使う (docs/map.md の「表を作り直す」)。
+ * `.github/workflows/map-data.yml` が PR の本文と、自分でマージしてよいかの判定に使う (docs/map.md の「火山の表を作り直す」)。
  *
  *   bun tools/map-data/diff.ts <前の volcano-points.json> <前の volcano-cameras.json>
  *

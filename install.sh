@@ -112,7 +112,7 @@ env_template() {
       '# (VAPID の鍵と連絡先の行が無ければ足すだけ)。直したら install.sh を流し直す。秘密が入るので人に見せない' \
       '#' \
       '# 誰を通すか (docs/install.md の「ログイン」)。このネットワークの中からは、ログインなしで開ける。' \
-      '# **その中の誰でも、設定 (読み上げの声・通知の条件・Web Push の購読) を変えられる。** 家の LAN だけにし、0.0.0.0/0 にはしない。' \
+      '# **その中の誰でも、設定 (読み上げの声・通知の条件・Web Push の購読・Webhook) を変えられる。** 家の LAN だけにし、0.0.0.0/0 にはしない。' \
       '# 外から開くなら OIDC (下) を使う。http の LAN の IP (http://192.168.x.x:3030) で開くと、Web Push は使えない (localhost か https で開く)' \
       "TRUSTED_NETWORKS=$2" \
       '# このほかの名前 (自分のドメイン・Tailscale の名前) で、ログインなしで開くなら書く (IP・localhost・.local などは要らない)' \
@@ -141,7 +141,7 @@ env_template() {
   )
 }
 
-# VAPID の鍵 (P-256 の ECDSA の秘密鍵の JWK。docs/push.md) を作る JS。$1 は bun を呼ぶコマンド
+# VAPID の鍵 (P-256 の ECDSA の秘密鍵の JWK。docs/push.md) を作る JS。ensure_vapid に渡す bun が走らせる
 VAPID_JS='const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))'
 
 # sonae.env ($1) に VAPID の鍵と連絡先が無ければ足す。鍵は $2 以降のコマンド (bun) で作る。
@@ -480,9 +480,9 @@ mac_payload() {
 }
 
 # VOICEVOX のエンジンを new/voicevox に揃える。**入っているものと同じバージョンなら取らない** (2 GB ほどある)。
-# 取り方は配布物の voicevox.txt (1 行目が `version <版>`、続く `part <sha256> <名前>` を順につなぐと vvpp (zip) になる)。
+# 取り方は配布物の voicevox.txt (1 行目が `version <バージョン>`、続く `part <sha256> <名前>` を順につなぐと vvpp (zip) になる)。
 # 取ってくるのは VOICEVOX/voicevox_engine の GitHub のリリースからで、ハッシュは sonae のリリースを作ったときに
-# GitHub が示していたもの。取ってきたら $1 (yes/no) で取ったかを返す ($vv_new)
+# GitHub が示していたもの。取ってきたかを $vv_new (yes/no) に入れる
 mac_voicevox() {
   manifest=new/server/voicevox.txt
   vv_version=$(awk '$1 == "version" { print $2 }' "$manifest")

@@ -341,23 +341,30 @@ test(`残すのは ${KEEP_ROWS} 行と 90 日まで`, async () => {
     `INSERT INTO tide_latency (fetched_at, data_time, last_modified, fetch_delay_s,
        modified_delay_s, triggers, after_gap) VALUES (?, 'x', NULL, 0, NULL, 'wave', 1)`,
   );
+  const step = () =>
+    new TideProbe(db, {
+      state: () => state({ warnings: [warning("VPWW59", 3)] }),
+      fetch: fakeFetch([
+        tide("2026-11-16T19:14:45+09:00", "Mon, 16 Nov 2026 10:27:20 GMT"),
+      ]).f,
+      log: () => {},
+      now: () => NOW,
+    }).step(new AbortController().signal);
+  const count = () =>
+    db
+      .query<{ n: number; old: number }, []>(
+        `SELECT COUNT(*) AS n, SUM(fetched_at < '2026-08-18') AS old FROM tide_latency`,
+      )
+      .get();
+  // 行数の上限に届かなくても、90 日より古い行は消す
   insert.run("2026-08-01T00:00:00.000Z");
+  insert.run("2026-11-16T00:00:00.000Z");
+  await step();
+  expect(count()).toEqual({ n: 2, old: 0 });
+  // 90 日の中でも、上限を超えた分は古いほうから消す
   for (let i = 0; i < KEEP_ROWS; i++) insert.run("2026-11-16T00:00:00.000Z");
-  const probe = new TideProbe(db, {
-    state: () => state({ warnings: [warning("VPWW59", 3)] }),
-    fetch: fakeFetch([
-      tide("2026-11-16T19:14:45+09:00", "Mon, 16 Nov 2026 10:27:20 GMT"),
-    ]).f,
-    log: () => {},
-    now: () => NOW,
-  });
-  await probe.step(new AbortController().signal);
-  const count = db
-    .query<{ n: number; old: number }, []>(
-      `SELECT COUNT(*) AS n, SUM(fetched_at < '2026-08-18') AS old FROM tide_latency`,
-    )
-    .get();
-  expect(count).toEqual({ n: KEEP_ROWS, old: 0 });
+  await step();
+  expect(count()?.n).toBe(KEEP_ROWS);
 });
 
 test("quakesSince: 時刻で切り、数では切らない。発生の時刻が無ければ更新の時刻で見る", () => {

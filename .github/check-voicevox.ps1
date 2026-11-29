@@ -1,6 +1,6 @@
 # Called from installers.yml (Windows). Checks that the VOICEVOX engine installed by install.ps1 answers,
 # can synthesize with the default voice (Kenzaki Mesuo, 21), and that sonae connected to it.
-# ASCII only: Windows PowerShell 5.1 reads a script without a BOM as ANSI (see install.sh check-voicevox.sh for the same in bash).
+# ASCII only: Windows PowerShell 5.1 reads a script without a BOM as ANSI (.github/check-voicevox.sh does the same for install.sh on Mac).
 $ErrorActionPreference = 'Stop'
 $vv = 'http://127.0.0.1:50121'
 for ($i = 0; $i -lt 150; $i++) {

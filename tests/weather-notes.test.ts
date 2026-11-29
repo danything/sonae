@@ -143,7 +143,7 @@ describe("一覧と保存", () => {
     ]);
   });
 
-  test("保存: 解説の情報は新しい 100 件に数えず、3 日の分から足す", () => {
+  test("保存: 解説の情報は件数の上限に数えず、上限の外から足す", () => {
     const { store } = memoryStore("2023-09-08T00:00:00.000Z");
     const one = (file: string) =>
       store.ingest({

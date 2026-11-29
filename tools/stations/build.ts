@@ -27,6 +27,7 @@
 
 import { readFileSync } from "node:fs";
 
+import { sheetRows } from "../areas/xlsx.ts";
 import { readZip, type ZipEntry } from "../areas/zip.ts";
 
 const STATIONS_URL =
@@ -56,62 +57,6 @@ function workbook(path: string): ZipEntry[] {
   const inner = top.find((e) => entryName(e).includes("地震火山関連コード表"));
   if (!inner) throw new Error(`${path} に地震火山関連コード表がありません`);
   return readZip(inner.data());
-}
-
-const unescape = (s: string) =>
-  s
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&apos;", "'")
-    .replaceAll("&amp;", "&");
-
-/** シート「24」の行を、列の文字 (A・B…) → 値で返す。ふりがな (rPh) は外す */
-function sheetRows(entries: ZipEntry[], sheet: string) {
-  const text = (name: string) => {
-    const e = entries.find((x) => x.name === name);
-    if (!e) throw new Error(`xlsx に ${name} がありません`);
-    return e.data().toString("utf8");
-  };
-  const rid = new RegExp(`<sheet name="${sheet}"[^>]*r:id="([^"]+)"`).exec(
-    text("xl/workbook.xml"),
-  )?.[1];
-  const target = rid
-    ? new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`).exec(
-        text("xl/_rels/workbook.xml.rels"),
-      )?.[1]
-    : undefined;
-  if (!target) throw new Error(`シート「${sheet}」がありません`);
-  const strings = [
-    ...text("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g),
-  ].map((m) =>
-    unescape(
-      [
-        ...(m[1] ?? "")
-          .replace(/<rPh[\s\S]*?<\/rPh>/g, "")
-          .matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g),
-      ]
-        .map((t) => t[1])
-        .join(""),
-    ),
-  );
-  const rows: Record<string, string>[] = [];
-  for (const r of text(`xl/${target.replace(/^\/?xl\//, "")}`).matchAll(
-    /<row [^>]*>([\s\S]*?)<\/row>/g,
-  )) {
-    const cells: Record<string, string> = {};
-    for (const c of (r[1] ?? "").matchAll(
-      /<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
-    )) {
-      const v = /<v>([\s\S]*?)<\/v>/.exec(c[3] ?? "")?.[1];
-      if (v === undefined || !c[1]) continue;
-      cells[c[1]] = /t="s"/.test(c[2] ?? "")
-        ? (strings[Number(v)] ?? "")
-        : unescape(v);
-    }
-    rows.push(cells);
-  }
-  return rows;
 }
 
 // ---- コード表 (シート「24」: A〜C が細分区域、D〜F が市町村、G〜I が震度観測点のコード・名前・ふりがな) ----

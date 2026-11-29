@@ -191,6 +191,7 @@ describe("雪の警報・注意報 (R06)", () => {
     expect(expr).toContain(WARNING_COLORS[5]?.bg);
     expect(expr).toContain(WARNING_COLORS[2]?.bg);
     expect(WARNING_COLORS[5]?.bg).toBe("rgb(12 0 12)");
+    expect(WARNING_COLORS[2]?.bg).toBe("rgb(242 231 0)");
     expect(cityLevels([blizzard]).get(WAKKANAI)).toBe(3);
     expect(WARNING_COLORS[3]?.bg).toBe("rgb(255 40 0)");
   });

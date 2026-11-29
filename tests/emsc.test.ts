@@ -60,7 +60,6 @@ test("USGS と同じ地震は 1 つにまとめる (重ねて出さない)", () 
 
 test("つないで受け、読めない 1 通は捨て、切れたら間を置いて張り直す", async () => {
   const { ctx, got } = sourceContext();
-  const sockets: FakeSocket[] = [];
   const urls: string[] = [];
   const waits: number[] = [];
   const controller = new AbortController();
@@ -68,7 +67,6 @@ test("つないで受け、読めない 1 通は捨て、切れたら間を置�
     connect: (url) => {
       urls.push(url);
       const ws = new FakeSocket();
-      sockets.push(ws);
       queueMicrotask(() => {
         ws.fire("open");
         for (const text of [BIG, "壊れた", SMALL, BIG])
