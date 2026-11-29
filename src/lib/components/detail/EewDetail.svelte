@@ -248,12 +248,22 @@
     font-size: var(--so-text-lg);
     font-weight: var(--so-weight-bold);
   }
-  /* 地域ごとの予測震度。範囲ごとに 1 行 (印を付けない並び) */
+  /*
+   * 地域ごとの予測震度。範囲ごとに 1 行 (印を付けない並び)。Blades の ul・li の字の色と印を、
+   * 箱の字の色 (警報の赤の上は白) と印なしで打ち消す
+   */
   .predicted {
     margin: 0 0 var(--so-space-1);
     padding: 0;
-    list-style: none;
+    color: inherit;
     font-size: var(--so-text-sm);
+  }
+  .predicted li {
+    list-style: none;
+  }
+  /* 範囲の名前 (「震度5弱から5強程度」) は途中で折り返さない */
+  .predicted .label {
+    white-space: nowrap;
   }
   .predicted:last-child {
     margin-bottom: 0;

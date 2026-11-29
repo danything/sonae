@@ -390,7 +390,7 @@ export const SHORT_CREDIT = "出典: 気象庁ホームページ・国土地理�
  * 都市圏活断層図・J-SHIS (防災科研)。重なっていなければ空) と、GRUS 画像の範囲 (沖ノ鳥島のあたり) を映しているときはそれも足す。
  * 台湾の観測点 (TREM-RTS) を映しているとき (`trem`) は、ExpTech の出典と非商用・非公式の旨を足す
  * (ExpTech の 2026-11-29 の返事の条件「地図等の画面に出典と、非商業利用・非公式情報 (中央氣象署の発表が基準) の旨」。docs/design.md の 2.9)。
- * 有志の観測点 (Wolfx SeisJS) を映しているとき (`seis`) は、Wolfx の 2026-11-17 の返事の出典「Wolfx Project (SeisJS)」と非公式の旨を足す (2.10)。
+ * 有志の観測点 (Wolfx SeisJS) を映しているとき (`seis`) は「Wolfx Project (SeisJS)・非公式」を足す (Wolfx の 2026-11-17 の返事の出典。2.10)。
  * どの出典を隅に出し、どれを「出典と注意」の窓だけにするかは docs/map.md の「出典の出し方」
  */
 export function mapCredit(opts: {

@@ -381,7 +381,7 @@
 
   /** 見ている範囲が GRUS 画像の範囲 (沖ノ鳥島のあたり) にかかるか (隅の出典に足す) */
   let grus = $state(false);
-  /** 見ている範囲 [西, 南, 東, 北] (動き終わったときに写す)。台湾の観測点を映しているかを見るのに使う */
+  /** 見ている範囲 [西, 南, 東, 北] (動き終わったときに写す)。台湾や有志の観測点を映しているかを見るのに使う */
   let view = $state<[number, number, number, number] | null>(null);
 
   /** pmtiles の読み方は MapLibre に 1 度だけ足す (地図を作り直しても足し直さない) */
@@ -486,7 +486,7 @@
         });
         created.on("moveend", () => {
           void loadShelters();
-          // GRUS 画像の範囲を映しているときは、隅の出典に足す
+          // 見ている範囲とズームを写す (隅の出典に GRUS・台湾や有志の観測点を足すか、ハザードマップが重なるか)
           if (created) {
             view = created.getBounds().toArray().flat() as never;
             grus = showsGrus(view as never, created.getZoom());
@@ -1505,7 +1505,7 @@
   let nowcChecked = $state(0);
   let nowcFailed = $state(false);
   /**
-   * 時刻の表を、出している間だけ取り直す。`pick` は表から 1 枚 (か予測の並び) を選び、`next` は次に取るまでのミリ秒。
+   * 時刻の表を、出している間だけ取り直す。`use` は読んだ表を使い、次に取るまでのミリ秒を返す。`fail` は読めなかったとき。
    * 返らないまま止まらないよう 10 秒で失敗にし、1 分後に取り直す。止めるときは返した関数を呼ぶ
    */
   function pollTimes(
@@ -2397,7 +2397,7 @@
   }
 
   /**
-   * 押した観測点の名前・震度・都道府県と市町村・設置者 (`stationPopup` が組んだ中身)。震度のラベルは一覧の
+   * 押した観測点の名前・震度・都道府県と市町村・設置者 (`#lib/map/stations.ts` の `stationPopup` が組んだ中身)。震度のラベルは一覧の
    * 震度 (Intensity.svelte) と同じ色。文は DOM で組み、HTML として読まない
    */
   let stationPopup: Popup | undefined;
@@ -4099,7 +4099,7 @@
         </p>
       {/if}
       <!-- 地震を選んでいる間に、気象警報・注意報の塗りを隠していることと戻し方 (重ねる図の凡例が書くときは出さない) -->
-      {#if quakeShown && warningsPainted && !covered && hazard !== "rain" && !loopChosen && !chosenRisk && !nowcOn && !chosenNowc && !forecastChosen && boxHeight >= NOTE_MIN_HEIGHT}
+      {#if quakeShown && warningsPainted && !covered && hazard !== "rain" && !loopChosen && !chosenRisk && !chosenNowc && !forecastChosen && !chosenSnow && boxHeight >= NOTE_MIN_HEIGHT}
         <p class="map-note tiny muted" data-testid="quake-hides-warnings">
           地震を選んでいる間は、気象警報・注意報の塗りを隠しています{specialPainted
             ? " (特別警報は縁取りで出します)"
@@ -4185,7 +4185,7 @@
     --credit-top: var(--credit-h, 0.9375rem);
   }
   /*
-   * 地図の上の操作 (ハザードマップの選択と現在地のボタン) は右下にまとめる。広い形は隅の出典 (1 行) のすぐ上、
+   * 地図の上の操作 (ハザードマップの選択と現在地のボタン) は右下にまとめる。広い形は隅の出典 (`--credit-bottom`) のすぐ上、
    * スマホの形は下のタブと dock のすぐ上 (`--map-bottom`。出典は上の角)。並びは下から操作の 1 行・凡例・知らせ
    */
   .controls {
@@ -4498,7 +4498,7 @@
   .relay-note p {
     margin: 0;
   }
-  /* 避難場所と気象警報・注意報の吹き出し (MapLibre が DOM に置くので :global)。メニューと同じ面 */
+  /* 地図の吹き出し (MapLibre が DOM に置くので :global)。メニューと同じ面 */
   .map :global(.maplibregl-popup-content) {
     padding: var(--so-space-2) var(--so-space-3);
     border-radius: var(--so-item-radius);
@@ -4514,12 +4514,11 @@
   .map :global(.station-pop p) {
     margin: 0 0 var(--so-space-1);
   }
+  .map :global(.shelter-pop p:last-child),
   .map :global(.warning-pop p:last-child),
   .map :global(.station-pop p:last-child) {
     margin-bottom: 0;
   }
-  /* 火山の監視カメラの画像。読み終わるまで 16:9 の場所を取っておき、吹き出しの大きさが跳ねないようにする。
-     動きは付けない (画像が替わるのは 10 分に 1 回) */
   /* 潮汐推算の吹き出しの 1 日の図。線は本文の色、いまの時刻は主の色の細い線。動きは付けない */
   .map :global(.tide-pop) {
     width: min(16rem, 70vw);
@@ -4554,6 +4553,8 @@
   .map :global(.tide-turns span) {
     white-space: nowrap;
   }
+  /* 火山の監視カメラの画像。読み終わるまで 16:9 の場所を取っておき、吹き出しの大きさが跳ねないようにする。
+     動きは付けない (画像が替わるのは 10 分に 1 回) */
   .map :global(.camera-pop) {
     width: min(16rem, 70vw);
   }
