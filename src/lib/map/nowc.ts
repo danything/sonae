@@ -7,9 +7,10 @@
 
 import { relayBase } from "#lib/relay.ts";
 
-/** 気象庁の `https://www.jma.go.jp/bosai/jmatile/data` を、サーバーの中継を通して読む頭 */
+/** 気象庁の `https://www.jma.go.jp/bosai/jmatile/data` を、サーバーの中継を通して読む URL */
 export const JMATILE = relayBase("jmatile");
-const NOWC = `${JMATILE}/nowc`;
+/** 雨雲 (`#lib/map/rain.ts`) と雷・竜巻・線状降水帯のタイルと時刻の表の置き場 */
+export const NOWC = `${JMATILE}/nowc`;
 const RASRF = `${JMATILE}/rasrf`;
 /** 雷・竜巻・線状降水帯の時刻の表 (10 分ごと。新しい順。いまと 1 時間先までの予測) */
 export const N3_TIMES_URL = `${NOWC}/targetTimes_N3.json`;

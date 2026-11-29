@@ -37,7 +37,7 @@ export type SnowFallHours = (typeof SNOW_FALL_HOURS)[number];
 export const SNOW_FALL_DEFAULT: SnowFallHours = 12;
 
 /** 選べる今後の雪 */
-export interface SnowKind {
+interface SnowKind {
   id: "snow-depth" | "snow-fall";
   /** タイルの要素の名前 (気象庁の画面の element。`snowd` か `snowf03h` など) */
   element: string;
@@ -141,7 +141,7 @@ export function snowOf(
   return undefined;
 }
 
-/** 今後の雪の 1 枚。予測なら何時間先か (解析は 0) */
+/** 今後の雪の 1 枚 */
 export interface SnowFrame extends NowcFrame {
   /** 解析 (basetime と validtime が同じ) か、予測か */
   forecast: boolean;

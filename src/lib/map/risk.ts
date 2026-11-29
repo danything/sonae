@@ -7,6 +7,7 @@
 
 import {
   JMATILE,
+  latestAnalysis,
   nextPoll,
   type NowcFrame,
   stampAge,
@@ -93,34 +94,15 @@ export const riskOf = (id: string): RiskKind | undefined =>
 /** 1 枚のキキクル。形は雷・竜巻と同じ (時刻は UTC の `YYYYMMDDhhmmss`、member はタイルの URL の途中の名前) */
 export type RiskFrame = NowcFrame;
 
-const STAMP = /^\d{14}$/;
-const MEMBER = /^[a-z0-9_]+$/;
-
-/** 時刻の表から、その要素のいちばん新しい 1 枚を選ぶ。読めなければ null */
-export function latestRisk(
+/**
+ * 時刻の表から、その要素のいちばん新しい 1 枚を選ぶ。読めなければ null。表の行は basetime と validtime が同じ
+ * (その時刻の判定) で、member は新しい 3 枚が immed0〜2、それより前は none (2026-11-21 に読んだ)。
+ * 行の読み方は雷・竜巻と同じ (`#lib/map/nowc.ts` の `latestAnalysis`)
+ */
+export const latestRisk = (
   raw: unknown,
   element: RiskKind["element"],
-): RiskFrame | null {
-  if (!Array.isArray(raw)) return null;
-  let best: RiskFrame | null = null;
-  for (const row of raw as unknown[]) {
-    if (typeof row !== "object" || row === null) continue;
-    const { basetime, validtime, member, elements } = row as Record<
-      string,
-      unknown
-    >;
-    if (typeof basetime !== "string" || typeof validtime !== "string") continue;
-    if (!STAMP.test(basetime) || !STAMP.test(validtime)) continue;
-    // 表の行は basetime と validtime が同じ (その時刻の判定)。違う行が来ても使わない
-    if (basetime !== validtime) continue;
-    // 新しい 3 枚は immed0〜2、それより前は none (2026-11-21 に読んだ)。URL に入れるので形を確かめる
-    if (typeof member !== "string" || !MEMBER.test(member)) continue;
-    if (!Array.isArray(elements) || !elements.includes(element)) continue;
-    if (!best || validtime > best.validtime)
-      best = { basetime, validtime, member };
-  }
-  return best;
-}
+): RiskFrame | null => latestAnalysis(raw, element);
 
 /** タイルの URL の型 (`{z}/{x}/{y}` は MapLibre が埋める) */
 export const riskTiles = (f: RiskFrame, element: RiskKind["element"]) =>

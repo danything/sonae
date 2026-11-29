@@ -94,12 +94,6 @@ export function stationInfo(
   );
 }
 
-/** 観測点の位置 */
-export const stationAt = (
-  s: StationIntensity,
-  index: StationIndex,
-): [number, number] | undefined => stationInfo(s, index)?.at;
-
 /**
  * 地図に置く観測点の点と、位置が引けなかった観測点。
  * 点は震度の小さいほうから並べ、`order` (震度の順位) で大きい震度が上に描かれるようにする。
