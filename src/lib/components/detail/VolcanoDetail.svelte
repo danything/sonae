@@ -13,7 +13,7 @@
   let { v }: { v: Volcano } = $props();
 
   const flash = $derived(v.code === "VFVO56");
-  /** 噴火警報・予報と噴火速報のほかは、火山の行に段を出さない (種類は警報ではない) */
+  /** 噴火警報・予報 (VFVO50)・解説情報 (VFVO51)・噴火速報 (VFVO56) だけ、火山ごとの行に段を出す (ほかの種類は段を持たない) */
   const leveled = $derived(v.code === "VFVO50" || v.code === "VFVO51" || flash);
   /** 事実は控えた字を「・」でつなぐ (バッジにしない) */
   const facts = $derived(
