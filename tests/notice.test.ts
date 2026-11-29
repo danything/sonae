@@ -6,6 +6,8 @@ import {
   mapCredit,
   NOTICE,
   showsGrus,
+  showsStations,
+  TREM_MAP_CREDIT,
 } from "#lib/notice.ts";
 
 test("注意文は非公式であることと、公式の情報を優先することを言う", () => {
@@ -65,6 +67,24 @@ test("地図の隅の短い出典: 映している層に合わせる", () => {
   expect(mapCredit({ hazard: "都市圏活断層図", grus: false })).toBe(
     "出典: 国土地理院・気象庁・都市圏活断層図 ほか",
   );
+});
+
+test("地図の隅の短い出典: 台湾の観測点 (TREM-RTS) を映しているときは ExpTech の出典と非商用・非公式の旨", () => {
+  // ExpTech の 2026-11-29 の返事の条件: 地図の画面に出典と、非商業利用・非公式情報 (中央氣象署の発表が基準) の旨
+  expect(mapCredit({ hazard: "", grus: false, trem: true })).toBe(
+    `出典: 国土地理院・気象庁 ほか ／ ${TREM_MAP_CREDIT}`,
+  );
+  expect(TREM_MAP_CREDIT).toContain("ExpTech");
+  expect(TREM_MAP_CREDIT).toContain("非商用");
+  expect(TREM_MAP_CREDIT).toContain("非公式");
+  expect(TREM_MAP_CREDIT).toContain("中央氣象署");
+  const taipei: [number, number] = [121.5, 25.03];
+  // 台湾を含む範囲 (日本全体を引いたところ)
+  expect(showsStations([118, 20, 154, 46], [taipei])).toBe(true);
+  // 本州だけ
+  expect(showsStations([139.7, 35.6, 139.8, 35.7], [taipei])).toBe(false);
+  // 観測点の表がまだ届いていない
+  expect(showsStations([118, 20, 154, 46], [])).toBe(false);
 });
 
 test("GRUS 画像の範囲 (沖ノ鳥島のあたり) を映しているか", () => {
