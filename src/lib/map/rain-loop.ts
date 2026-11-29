@@ -8,7 +8,6 @@
  */
 
 import { hoursAhead, type NowcFrame } from "#lib/map/nowc.ts";
-import { RAIN_TILE_ZOOMS } from "#lib/map/rain.ts";
 
 /** 枚の並び。0 がいまの観測、1〜3 が 1・2・3 時間先の予測 */
 export const LOOP_SLOTS = [0, 1, 2, 3] as const;
@@ -26,10 +25,6 @@ export const LOOP_WAIT_MAX_MS = 5000;
 
 /** 枚ごとの source と層の名前 (タイルのズーム n の段) */
 export const loopLayerId = (slot: number, n: number) => `rainloop-${slot}-${n}`;
-/** すべての枚と段の層の名前 */
-export const LOOP_LAYER_IDS = LOOP_SLOTS.flatMap((s) =>
-  RAIN_TILE_ZOOMS.map((n) => loopLayerId(s, n)),
-);
 
 /**
  * 今後の雨の並び (`forecastFrames`) から、見せる予測を選ぶ。いまの観測 (`after`。UTC の `YYYYMMDDhhmmss`) より先の

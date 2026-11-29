@@ -18,7 +18,7 @@ export const VOLCAM_PAGE =
   "https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php";
 
 /**
- * 中継の頭 (`https://www.data.jma.go.jp/vois/data/obs/` を読む)。画像の置き場は、ページの
+ * 中継の URL (`https://www.data.jma.go.jp/vois/data/obs/` を読む)。画像の置き場は、ページの
  * `../camera/<火山>_<16 進 8 桁>/<撮った時刻>.jpg` をこの `camera/` に足したもの
  */
 const VOLCAM_RELAY = relayBase("volcam");

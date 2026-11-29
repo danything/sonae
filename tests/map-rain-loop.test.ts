@@ -7,14 +7,16 @@ import type { NowcFrame } from "#lib/map/nowc.ts";
 import {
   LOOP_FRAME_MS,
   LOOP_LAST_MS,
-  LOOP_LAYER_IDS,
+  LOOP_SLOTS,
   loopForecast,
+  loopLayerId,
   loopReady,
   nextSlot,
   settleSlot,
   slotDelay,
   slotName,
 } from "#lib/map/rain-loop.ts";
+import { RAIN_TILE_ZOOMS } from "#lib/map/rain.ts";
 import {
   baseStyle,
   depthOpacity,
@@ -25,6 +27,11 @@ import {
   overlayVisibility,
   readHazard,
 } from "#lib/map/style.ts";
+
+/** すべての枚と段の層の名前 */
+const LOOP_LAYER_IDS = LOOP_SLOTS.flatMap((s) =>
+  RAIN_TILE_ZOOMS.map((n) => loopLayerId(s, n)),
+);
 
 /** 今後の雨の並び (`forecastFrames` の形)。11/28 05:00 (UTC) の速報で、1 時間ごとに 6 時間先まで */
 const forecast: NowcFrame[] = ["06", "07", "08", "09", "10", "11"].map((h) => ({
