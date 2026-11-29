@@ -44,7 +44,7 @@ sonae:
   # 例: ["https://www.qsr.mlit.go.jp/<災害>/dourokisei.geojson"]
   roadGeojson: []
   # 追加の環境変数。そのまま container.env に入る。使える名前と意味は docs/install.md の「環境変数を足す」の表
-  # (信頼するネットワークの `TRUSTED_NETWORKS`、商用で立てるときに台湾の TREM-RTS の受信を切る `SONAE_TREM=off` など)
+  # (信頼するネットワークの `TRUSTED_NETWORKS`、商用か公開のインスタンスで ExpTech の同意が無いときに台湾の TREM-RTS の受信を切る `SONAE_TREM=off` など)
   #   - name: SONAE_TREM
   #     value: "off"
   extraEnv: []

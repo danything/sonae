@@ -88,7 +88,7 @@ function clock(start = 1_000_000) {
   return (await r.stats()).bytes;
 }
 
-test("同じタイルは、何台が読んでも配信元へは 1 回だけ取りに行く", async () => {
+test("同じタイルは、何台が読んでも配信元へは 1 回だけ取得する", async () => {
   const up = upstream(() => png("x", { "cache-control": "max-age=120" }));
   const c = clock();
   const r = new Relay({ sources: SRC, fetch: up.fetch, now: c.now });
@@ -178,7 +178,7 @@ test("期限は上限 (maxTtl) より長くしない", async () => {
   expect(a.headers.get("cache-control")).toBe("private, max-age=86400");
 });
 
-test("429 を返されたら Retry-After の間は取りに行かず、覚えた古いものを返す", async () => {
+test("429 を返されたら Retry-After の間は取得せず、覚えた古いものを返す", async () => {
   const up = upstream((_, n) =>
     n === 1
       ? png("old", { "cache-control": "max-age=60" })
@@ -195,7 +195,7 @@ test("429 を返されたら Retry-After の間は取りに行かず、覚えた
   expect(b.headers.get("x-relay")).toBe("stale");
   expect(b.headers.get("cache-control")).toBe("no-store");
   expect(await b.text()).toBe("old");
-  // 覚えていない道は 503 と Retry-After。配信元へは行かない
+  // 覚えていないパスは 503 と Retry-After。配信元へは行かない
   const d = await r.handle("t", "b/1.png", none, h());
   expect(d.status).toBe(503);
   expect(Number(d.headers.get("retry-after"))).toBeGreaterThan(0);
@@ -271,7 +271,7 @@ test("弱い ETag も If-None-Match で同じものとみなす", async () => {
   expect(b.status).toBe(304);
 });
 
-test("同時に取りに行く数は、源ごとに上限を超えない", async () => {
+test("同時に取得する数は、源ごとに上限を超えない", async () => {
   let running = 0;
   let peak = 0;
   const up = upstream(async () => {
@@ -292,7 +292,7 @@ test("同時に取りに行く数は、源ごとに上限を超えない", async
   expect(up.calls).toHaveLength(9);
 });
 
-test("表に無い源・道・問い合わせは断り、配信元へは行かない", async () => {
+test("表に無い源・パス・問い合わせは断り、配信元へは行かない", async () => {
   const up = upstream(() => png());
   const r = new Relay({ sources: SRC, fetch: up.fetch });
   expect((await r.handle("x", "a/1.png", none, h())).status).toBe(404);
@@ -433,7 +433,7 @@ test("見出しの読み方", () => {
   expect(retryAfterSeconds("99999", 0)).toBe(600);
 });
 
-test("地理院・ハザードマップ・GIBS の道", () => {
+test("地理院・ハザードマップ・GIBS のパス", () => {
   const ok = (s: keyof typeof RELAY_SOURCES, p: string) =>
     RELAY_SOURCES[s].path.test(p);
   expect(ok("gsi", "seamlessphoto/14/14540/6451.jpg")).toBe(true);
@@ -503,7 +503,7 @@ test("PMTiles は Range の無い要求を断る (まるごと取らせない)",
   expect(up.calls).toHaveLength(0);
 });
 
-test("気象庁のタイルの道", () => {
+test("気象庁のタイルのパス", () => {
   const p = RELAY_SOURCES.jmatile.path;
   expect(p.test("nowc/targetTimes_N1.json")).toBe(true);
   expect(
@@ -605,14 +605,14 @@ test("古いものを返すのは、源ごとに決めた長さ (staleFor) ま�
   expect((await r.handle("t", "a/3.png", none, h())).status).toBe(502);
 });
 
-test("続けて 3 回取れなければ、その源へはしばらく取りに行かない (ほかの道も)。待つ長さは倍々", async () => {
+test("続けて 3 回取れなければ、その源へはしばらく取得しない (ほかのパスも)。待つ長さは倍々", async () => {
   const up = upstream(() => new Response("err", { status: 504 }));
   const c = clock();
   const r = new Relay({ sources: SRC, fetch: up.fetch, now: c.now });
   for (const p of ["c/1.png", "c/2.png", "c/3.png"])
     expect((await r.handle("t", p, none, h())).status).toBe(502);
   expect(up.calls).toHaveLength(3);
-  // 4 つ目の道は配信元へ行かずに 503 と Retry-After
+  // 4 つ目のパスは配信元へ行かずに 503 と Retry-After
   const d = await r.handle("t", "c/4.png", none, h());
   expect(d.status).toBe(503);
   expect(d.headers.get("retry-after")).toBe("15");
@@ -632,7 +632,7 @@ test("続けて 3 回取れなければ、その源へはしばらく取りに�
   expect(stat(r, "r")?.state).toBe("idle");
 });
 
-test("429 の間は源の様子を「控えている」にし、次に取りに行く時刻を出す", async () => {
+test("429 の間は源の様子を「控えている」にし、次に取得する時刻を出す", async () => {
   const up = upstream(
     () =>
       new Response("busy", { status: 429, headers: { "retry-after": "90" } }),
@@ -760,7 +760,7 @@ test("源の表: 古いと危ない気象庁のタイルは短く、地図の下
   expect(s.gsi.priority("seamlessphoto/14/14540/6451.jpg")).toBe(0);
 });
 
-test("回路を開いた後は 1 本だけ試し、試している間に来たほかの要求は取りに行かない", async () => {
+test("回路を開いた後は 1 本だけ試し、試している間に来たほかの要求は取得しない", async () => {
   let down = true;
   let release: () => void = () => {};
   const up = upstream(async (_, n) => {
@@ -778,19 +778,19 @@ test("回路を開いた後は 1 本だけ試し、試している間に来た�
   c.add(15_001);
   const probe = r.handle("t", "d/4.png", none, h());
   await Promise.resolve();
-  // 試している間のほかの道は、配信元へ行かずに 503
+  // 試している間のほかのパスは、配信元へ行かずに 503
   const other = await r.handle("t", "d/5.png", none, h());
   expect(other.status).toBe(503);
   expect(up.calls).toHaveLength(4);
   release();
   expect((await probe).status).toBe(200);
   expect(stat(r, "t")?.state).toBe("ok");
-  // 戻ったら、ほかの道も取りに行く
+  // 戻ったら、ほかのパスも取得する
   expect((await r.handle("t", "d/5.png", none, h())).status).toBe(200);
   expect(up.calls).toHaveLength(5);
 });
 
-test("同時に取りに行っていたものが一度に落ちても、回路を開くのは 1 回に数える (待つのは 15 秒から)", async () => {
+test("同時に取得中だったものが一度に落ちても、回路を開くのは 1 回に数える (待つのは 15 秒から)", async () => {
   let release: () => void = () => {};
   const gate = new Promise<void>((r) => (release = r));
   const up = upstream(async () => {
@@ -986,7 +986,7 @@ test("同じホストの源 (地理院タイルと地理院地図Vector) は、�
   };
   const r = new Relay({ sources, fetch: up.fetch });
   expect((await r.handle("a", "x/1.png", none, h())).status).toBe(503);
-  // 同じホストの b は配信元へ行かずに控える。ほかのホストの c は取りに行く
+  // 同じホストの b は配信元へ行かずに控える。ほかのホストの c は取得する
   const b = await r.handle("b", "x/1.png", none, h());
   expect(b.headers.get("x-relay")).toBe("busy");
   await r.handle("c", "x/1.png", none, h());
@@ -1128,7 +1128,7 @@ describe("見る人の取り消し", () => {
     ]);
   });
 
-  test("待っていた人が全員取り消したら、枠を待っている取りに行きはやめ、回路にも数えない", async () => {
+  test("待っていた人が全員取り消したら、枠を待っている取得はやめ、回路にも数えない", async () => {
     const { r, up, first, release } = setup();
     const ac = new AbortController();
     const a = r.handle("t", "w/2.png", none, h(), ac.signal);
@@ -1138,11 +1138,11 @@ describe("見る人の取り消し", () => {
     expect((await a).status).toBe(503);
     expect(up.calls).toHaveLength(1);
     expect(stat(r, "t")?.state).toBe("ok");
-    // 次に来た要求は取りに行く
+    // 次に来た要求は取得する
     expect((await r.handle("t", "w/2.png", none, h())).status).toBe(200);
   });
 
-  test("取りに行き始めた後に取り消しても、止めずに覚える", async () => {
+  test("取得し始めた後に取り消しても、止めずに覚える", async () => {
     const { r, first, release } = setup();
     const ac = new AbortController();
     const a = r.handle("t", "hold/0.png", none, h(), ac.signal);

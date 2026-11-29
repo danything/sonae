@@ -268,7 +268,7 @@ describe("主の源が取れない間だけ取る", () => {
     const urls: string[] = [];
     const headers: Record<string, Record<string, string>> = {};
     let primary: SourceStatus = { ...base };
-    // 回ごとに時計を進める (全国の一覧を取りに行く最短の間隔があるため)
+    // 回ごとに時計を進める (全国の一覧を取得する最短の間隔があるため)
     let now = at("2026-11-28T09:20:00Z");
     let step = 0;
     let release: (() => void) | undefined;
@@ -362,7 +362,7 @@ describe("主の源が取れない間だけ取る", () => {
   test("予備の取得に失敗したら状態にエラーを出し、続けて取れない一覧の間を倍々に空ける", async () => {
     const { ctx } = sourceContext();
     let t = at("2026-11-28T09:20:00Z");
-    /** 一覧 (警報) を取りに行った時刻 (分) */
+    /** 一覧 (警報) を取得した時刻 (分) */
     const asked: number[] = [];
     let rounds = 0;
     const controller = new AbortController();
@@ -496,7 +496,7 @@ describe("主の源が取れない間だけ取る", () => {
     expect(parsedAgain).toBe(1);
   });
 
-  test("全国の一覧は 1 分より短い間隔では取りに行かず、ETag と Last-Modified の両方を付ける", async () => {
+  test("全国の一覧は 1 分より短い間隔では取得せず、ETag と Last-Modified の両方を付ける", async () => {
     const { ctx } = sourceContext();
     const maps: Record<string, string>[] = [];
     let rounds = 0;
@@ -532,7 +532,7 @@ describe("主の源が取れない間だけ取る", () => {
       log: () => {},
     });
     await source.run(controller.signal);
-    // 3 回のうち、全国の一覧を取りに行ったのは 1 回目と 3 回目だけ
+    // 3 回のうち、全国の一覧を取得したのは 1 回目と 3 回目だけ
     expect(maps).toHaveLength(2);
     expect(maps[1]?.["if-none-match"]).toBe('W/"m1"');
     expect(maps[1]?.["if-modified-since"]).toBe(
