@@ -188,6 +188,13 @@ describe("緊急地震速報の予測震度の結び方 (mergeEew)", () => {
       ),
     ).toBeNull();
 
+    // Wolfx に最大予測震度だけがあって地域が無ければ、P2P の地域の並びは残す
+    const onlyMax = mergeEew(p2p, r({ maxInt: "5+" }), NOW);
+    expect(onlyMax?.maxInt).toBe("5+");
+    expect(onlyMax?.areaInts).toEqual([
+      { name: "上川地方北部", upper: "5-", lower: "4" },
+    ]);
+
     // 予測震度の無い報を先に受けたら、後の報で埋める (変わったとして返す)
     const bare = mergeEew(undefined, r({ source: "wolfx" }), NOW);
     if (!bare) throw new Error("採っていない");
