@@ -9,7 +9,7 @@
 
 import { prefectureOf } from "./home.ts";
 
-export interface EvacPortal {
+interface EvacPortal {
   /** 都道府県の名前 */
   pref: string;
   /** ポータルの名前 */

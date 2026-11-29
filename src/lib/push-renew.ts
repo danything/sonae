@@ -6,6 +6,7 @@
  * DOM に頼らず、要るもの (pushManager・fetch) を受け取るので、試験から呼べる
  */
 
+import { failureReason } from "./failure.ts";
 import { endpointBlock, type PushBlock } from "./push-support.ts";
 import { base64UrlToBytes, type PushPrefs } from "./push.ts";
 
@@ -20,14 +21,14 @@ export function sameKey(
 }
 
 /** 作り直すのに要るもの (ブラウザでは `navigator.serviceWorker.ready` の pushManager と `fetch`) */
-export interface RenewDeps {
+interface RenewDeps {
   pm: Pick<PushManager, "subscribe">;
   fetch: typeof fetch;
   /** サーバーに登録するときの名前 (ブラウザの UA) */
   label: string;
 }
 
-export type RenewResult =
+type RenewResult =
   /** 鍵が同じなので、何もしていない */
   | { kind: "same" }
   /** 前の購読を消して作り直し、サーバーに登録し直した */
@@ -88,7 +89,7 @@ export async function renewIfKeyChanged(
         kept: true,
       };
   } catch (err) {
-    return { kind: "failed", reason: errorName(err), kept: true };
+    return { kind: "failed", reason: failureReason(err), kept: true };
   }
   await cur.unsubscribe().catch(() => false);
   try {
@@ -120,9 +121,6 @@ export async function renewIfKeyChanged(
     }
     return { kind: "renewed", endpoint: sub.endpoint };
   } catch (err) {
-    return { kind: "failed", reason: errorName(err), kept: false };
+    return { kind: "failed", reason: failureReason(err), kept: false };
   }
 }
-
-const errorName = (err: unknown): string =>
-  err instanceof Error ? err.name : String(err);

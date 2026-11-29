@@ -60,7 +60,7 @@ export interface OpenState {
 }
 
 /** 開くときのやり方。`replace` は履歴を置き換える、`closeDialog` は開いている窓を閉じる */
-export interface OpenPlan {
+interface OpenPlan {
   replace: boolean;
   closeDialog: boolean;
 }

@@ -15,9 +15,9 @@ export const NOTICE =
 
 /** 緊急地震速報の画面に足す注意文。どちらの情報源も非公式で無保証 */
 export const EEW_NOTICE =
-  "緊急地震速報は、Wolfx Project と P2P地震情報 が中継したものを表示しています。どちらも気象庁の公式の配信ではなく、無保証です。遅れたり届かなかったりすることがあります。予測震度は気象庁の発表の値をそのまま出しています。到達予測時刻は表示しません。";
+  "緊急地震速報は、Wolfx Project と P2P地震情報 が中継したものを表示しています。どちらも気象庁の公式の配信ではなく、無保証です。遅れたり届かなかったりすることがあります。到達予測時刻は表示しません。";
 
-/** 予測震度の横に添える注意文 (気象庁の説明。予測震度には ±1 程度の誤差がある) */
+/** 予測震度の横に添える注意文 (`EEW_JMA_URL` へのリンクと並べる) */
 export const EEW_INT_NOTE =
   "予測震度は気象庁の発表の値です。±1 程度の誤差があり、続報で変わることがあります。";
 
@@ -26,7 +26,7 @@ export const EEW_JMA_URL =
   "https://www.jma.go.jp/jma/kishou/know/jishin/eew/shikumi/shousai.html";
 
 /** 出典の文の 1 片。URL を持つ片は、窓でその URL へのリンクにする (字はそのまま出す) */
-export type CreditPart = string | { text: string; href: string };
+type CreditPart = string | { text: string; href: string };
 
 /** 出典の 1 項目: 何の出典か (見出し) と、規約の例のとおりの文 */
 export interface Credit {
