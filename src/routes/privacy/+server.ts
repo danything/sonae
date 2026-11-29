@@ -36,6 +36,7 @@ const HTML = `<!doctype html>
 <h2>外へつなぐもの</h2>
 <ul>
 <li>地図のタイルや場所の検索は、このサーバーが代わりに配信元 (気象庁・国土地理院など) から取ります。配信元には端末の IP や Cookie は届きません。場所の検索で打った文字は、国土地理院へ問い合わせるために通すだけで、覚えず、記録にも残しません。</li>
+<li>Web Push の通知は、このサーバーが暗号化して、ブラウザの会社の配信サービス (Google・Mozilla・Apple など、購読したブラウザが決めた所) へ送り、そこから端末に届きます。Webhook の通知は、このサーバーが登録した送り先 (Discord・Slack など) へ送ります。</li>
 <li>地図の「地震の備え」の図 (J-SHIS) を選んだときと、ライブカメラを再生するときだけは、端末のブラウザが配信元 (防災科学技術研究所の J-SHIS・YouTube) へ直接つなぎます。</li>
 <li>このサーバーの前段に CDN などを置くと、端末とこのサーバーの間の通信はその会社を通ります。前段の設定によっては、ページに解析のスクリプトが差し込まれ、端末のブラウザがその会社へつなぐこともあります。どちらも sonae のものではなく、サーバーを立てた人の設定しだいです。たとえば sonae の作者の家のサーバー (s.doany.io) は Cloudflare を通り、Cloudflare の設定で Cloudflare Web Analytics のビーコン (static.cloudflareinsights.com) が差し込まれます。その扱いは Cloudflare のプライバシーポリシーに従います: <a href="https://www.cloudflare.com/privacypolicy/">https://www.cloudflare.com/privacypolicy/</a></li>
 </ul>
