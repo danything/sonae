@@ -2153,6 +2153,11 @@
    * 操作のすぐ下にあり、地図の下の端から操作の上の端までをまとめて空けるので、別に測らない (操作はいつもある)
    */
   let creditEl = $state<HTMLAnchorElement>();
+  /**
+   * 隅の出典のいまの高さ。台湾や有志の観測点の出典を足すと、スマホの幅では 2 行に折り返すので、
+   * 操作をその分だけ離す (`--credit-h`。測れるまでは 1 行の高さ)
+   */
+  let creditHeight = $state(0);
   let controlsEl = $state<HTMLDivElement>();
   function popupOptions(): {
     maxWidth: string;
@@ -3244,7 +3249,11 @@
 {#if failed}
   <div class="map-failed empty-state"><p class="muted">{failed}</p></div>
 {:else}
-  <div class="map-box" bind:clientHeight={boxHeight}>
+  <div
+    class="map-box"
+    bind:clientHeight={boxHeight}
+    style:--credit-h={creditHeight ? `${creditHeight}px` : undefined}
+  >
     <div
       class="map"
       bind:this={container}
@@ -4105,6 +4114,7 @@
       class="map-credit"
       href={aboutHref}
       bind:this={creditEl}
+      bind:offsetHeight={creditHeight}
       data-testid="map-credit">{creditText}</a
     >
     <!--
@@ -4160,8 +4170,11 @@
 
 <style>
   .map-box {
-    /* 隅の出典 (1 行) の高さ。広い形は下の角、スマホの形は上の角に置くので、そちらの端を空ける */
-    --credit-bottom: 0.9375rem;
+    /*
+     * 隅の出典の高さ (測った高さ。測れるまでは 1 行)。広い形は下の角、スマホの形は上の角に置くので、そちらの端を空ける。
+     * 台湾や有志の観測点の出典を足すと折り返して 2 行になることがある
+     */
+    --credit-bottom: var(--credit-h, 0.9375rem);
     --credit-top: 0px;
     position: relative;
     width: 100%;
@@ -4169,7 +4182,7 @@
   }
   :global(html[data-phone]) .map-box {
     --credit-bottom: 0px;
-    --credit-top: 0.9375rem;
+    --credit-top: var(--credit-h, 0.9375rem);
   }
   /*
    * 地図の上の操作 (ハザードマップの選択と現在地のボタン) は右下にまとめる。広い形は隅の出典 (1 行) のすぐ上、
