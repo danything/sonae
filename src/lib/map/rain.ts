@@ -6,18 +6,19 @@
  */
 
 import {
-  JMATILE,
+  latestAnalysis,
   nextPoll,
+  NOWC,
+  NOWC_PAGE,
   stampAge,
   stampIso,
   stepLayerZoom,
 } from "#lib/map/nowc.ts";
 
-export const NOWC = `${JMATILE}/nowc`;
 /** いまと過去 3 時間の時刻の表 (5 分ごと。新しい順)。予測の表 (N2) は読まない */
 export const RAIN_TIMES_URL = `${NOWC}/targetTimes_N1.json`;
-/** 気象庁ホームページの雨雲の動きの画面 (凡例と出典のリンク) */
-export const RAIN_PAGE = "https://www.jma.go.jp/bosai/nowc/";
+/** 気象庁ホームページの雨雲の動きの画面 (凡例と出典のリンク。雷・竜巻と同じ画面) */
+export const RAIN_PAGE = NOWC_PAGE;
 export const RAIN_ATTRIBUTION = `<a href="${RAIN_PAGE}" target="_blank" rel="noopener">気象庁 高解像度降水ナウキャスト</a> を加工`;
 
 /** 地図の隅の短い出典は「気象庁」をもう含むので足さない。凡例に出す出典 */
@@ -39,23 +40,13 @@ export interface RainFrame {
   validtime: string;
 }
 
-const STAMP = /^\d{14}$/;
-
-/** 時刻の表から、いちばん新しい観測 (いま) を選ぶ。読めなければ null */
+/**
+ * 時刻の表から、いちばん新しい観測 (いま。降水強度 `hrpns` の、basetime と validtime が同じ 1 枚) を選ぶ。
+ * 読めなければ null (`#lib/map/nowc.ts` の `latestAnalysis`)
+ */
 export function latestRain(raw: unknown): RainFrame | null {
-  if (!Array.isArray(raw)) return null;
-  let best: RainFrame | null = null;
-  for (const row of raw as unknown[]) {
-    if (typeof row !== "object" || row === null) continue;
-    const { basetime, validtime, elements } = row as Record<string, unknown>;
-    if (typeof basetime !== "string" || typeof validtime !== "string") continue;
-    if (!STAMP.test(basetime) || !STAMP.test(validtime)) continue;
-    // 観測の 1 枚は basetime と validtime が同じ。予測 (validtime が先) は使わない
-    if (basetime !== validtime) continue;
-    if (Array.isArray(elements) && !elements.includes("hrpns")) continue;
-    if (!best || validtime > best.validtime) best = { basetime, validtime };
-  }
-  return best;
+  const f = latestAnalysis(raw, "hrpns");
+  return f && { basetime: f.basetime, validtime: f.validtime };
 }
 
 /** タイルの URL の型 (`{z}/{x}/{y}` は MapLibre が埋める) */

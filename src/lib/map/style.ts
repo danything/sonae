@@ -80,7 +80,7 @@ import type {
 import { intensityRank, TSUNAMI_ORDER, volcanoTop } from "#lib/model.ts";
 import { relayBase } from "#lib/relay.ts";
 
-/** 地理院タイル (`https://cyberjapandata.gsi.go.jp/xyz`) を、サーバーの中継 (docs/design.md の 2.14) を通して読む頭 */
+/** 地理院タイル (`https://cyberjapandata.gsi.go.jp/xyz`) を、サーバーの中継 (docs/design.md の 2.14) を通して読む URL */
 export const GSI = relayBase("gsi");
 const TILES = "https://maps.gsi.go.jp/development/ichiran.html";
 
@@ -214,7 +214,7 @@ export type HazardId =
   | "faults"
   | "quake-prob"
   | "ground-amp";
-/** 重ねるハザードマップのタイル (`https://disaportaldata.gsi.go.jp/raster`) と凡例の画像 (`https://disaportal.gsi.go.jp/hazardmap/copyright/img`) を中継で読む頭 */
+/** 重ねるハザードマップのタイル (`https://disaportaldata.gsi.go.jp/raster`) と凡例の画像 (`https://disaportal.gsi.go.jp/hazardmap/copyright/img`) を中継で読む URL */
 const DISAPORTAL = relayBase("disaportal");
 const LEGEND = relayBase("disaportal-legend");
 const DISAPORTAL_OPENDATA =
@@ -627,7 +627,7 @@ export const readColorDepth = (raw: string | null): ColorDepth =>
 export const depthOpacity = (d: ColorDepth): number =>
   COLOR_DEPTHS.find((x) => x.id === d)?.opacity ?? 0.75;
 
-/** 色の濃さを替える層の頭 (`<頭>-<ズーム>`)。キキクルの洪水の線と雨雲 (いま→予測) は含めない (後者は枚ごとに替える) */
+/** 色の濃さを替える層の名前の接頭辞 (`<接頭辞>-<ズーム>`)。キキクルの洪水の線と雨雲 (いま→予測) は含めない (後者は枚ごとに替える) */
 export const DEPTH_LAYER_PREFIXES = [
   "rain",
   "risk",
@@ -983,8 +983,8 @@ export function snowVisibility(
 /**
  * 重ねる図が重なっているか・地震を選んでいるかで、重ねる層の出し入れを決める (隠す層・代わりに出す層)。
  * 重ねる図が重なっている間は `HIDDEN_UNDER_HAZARD` を、地震を選んでいる間は `HIDDEN_UNDER_QUAKE` を
- * 隠し、どちらのときも特別警報の縁取りを出す。雨雲・雨雲 (いま→予測)・キキクル・雷・竜巻・今後の雨は地震を選んでいる間は出さない
- * (`rainShown`・`loopShown`・`riskShown`・`nowcShown`) ので、そのときは地震を選んでいる間の決まりだけになる
+ * 隠し、どちらのときも特別警報の縁取りを出す。雨雲・雨雲 (いま→予測)・キキクル・雷・竜巻・今後の雨・今後の雪は地震を選んでいる間は
+ * 出さない (`rainShown`・`loopShown`・`riskShown`・`nowcShown`・`snowShown`) ので、そのときは地震を選んでいる間の決まりだけになる
  */
 export function overlayVisibility(
   id: HazardId,
@@ -1196,7 +1196,7 @@ export const MAP_LEGEND: { label: string; note: string }[] = [
   },
   {
     label: "緊急地震速報",
-    note: "出ている間の震央の × と、警報の出た地域 (赤く塗って縁取ります)",
+    note: "出ている間の震央の × と、警報の出た地域 (赤く塗って縁取ります)。予測震度は地図には出さず、詳しい内容に出します",
   },
   {
     label: "気象警報・注意報",

@@ -4,7 +4,6 @@ import { join } from "node:path";
 
 import {
   nearestStation,
-  stationAt,
   stationFeatures,
   stationIndex,
   stationInfo,
@@ -55,31 +54,34 @@ describe("位置を引く", () => {
 
   test("コードがあればコードで引く (名前が違っても)", () => {
     expect(
-      stationAt({ code: "2230630", name: "前の名前＊", int: "3" }, idx),
+      stationInfo({ code: "2230630", name: "前の名前＊", int: "3" }, idx)?.at,
     ).toEqual([138.78, 34.77]);
   });
 
   test("コードが無ければ名前で引く (P2P と、コードを読む前に受けた報)", () => {
-    expect(stationAt({ name: "西伊豆町仁科", int: "3" }, idx)).toEqual([
+    expect(stationInfo({ name: "西伊豆町仁科", int: "3" }, idx)?.at).toEqual([
       138.78, 34.77,
     ]);
-    expect(stationAt({ name: "西伊豆町仁科＊", int: "3" }, idx)).toEqual([
+    expect(stationInfo({ name: "西伊豆町仁科＊", int: "3" }, idx)?.at).toEqual([
       138.78, 34.77,
     ]);
   });
 
   test("別名 (位置の表の前の名前) でも引ける", () => {
-    expect(stationAt({ name: "防府市寿", int: "1" }, idx)).toEqual([
+    expect(stationInfo({ name: "防府市寿", int: "1" }, idx)?.at).toEqual([
       131.56, 34.05,
     ]);
-    expect(stationAt({ name: "防府市寿町", int: "1" }, idx)).toEqual([
+    expect(stationInfo({ name: "防府市寿町", int: "1" }, idx)?.at).toEqual([
       131.56, 34.05,
     ]);
   });
 
   test("表に無いコードで、名前でも引けなければ無い", () => {
     expect(
-      stationAt({ code: "1320632", name: "東京府中市宮西町＊", int: "2" }, idx),
+      stationInfo(
+        { code: "1320632", name: "東京府中市宮西町＊", int: "2" },
+        idx,
+      )?.at,
     ).toBeUndefined();
   });
 });
@@ -131,9 +133,10 @@ describe("配る表 (static/areas/intensity-stations-v2.json)", () => {
 
   test("コード表に無いが、まだ電文に並ぶ前の観測点も引ける (tools/stations/extra.tsv)", () => {
     expect(
-      stationAt({ code: "4520120", name: "宮崎市松橋＊", int: "1" }, index),
+      stationInfo({ code: "4520120", name: "宮崎市松橋＊", int: "1" }, index)
+        ?.at,
     ).toEqual([131.42, 31.91]);
-    expect(stationAt({ name: "防府市寿", int: "1" }, index)).toEqual([
+    expect(stationInfo({ name: "防府市寿", int: "1" }, index)?.at).toEqual([
       131.56, 34.05,
     ]);
   });
