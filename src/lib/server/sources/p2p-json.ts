@@ -207,7 +207,7 @@ function eew(o: Json): Normalized[] {
             ? { ...hypocenter, depthKm: undefined }
             : hypocenter,
         magnitude: assumed ? undefined : magnitudeOf(h.magnitude),
-        // 到達予測時刻 (arrivalTime) は読まない (docs/design.md の 5 章)
+        // 地域ごとの到達予測時刻 (`areas[].arrivalTime`) は読まない (docs/design.md の 5 章)
         warnAreas: arr(o.areas)
           .map((a) => str(obj(a).name))
           .filter((n): n is string => n !== undefined),

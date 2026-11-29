@@ -16,8 +16,8 @@
  * - 主のフィードが最後に取れた時刻 (の 10 分前) より前の報は採らない (気象庁 XML で受けている)
  * - **公式の API ではない** (ホームページの表示用で、予告なく変わる)。形が変わって読めなくなったら、その報の原文を
  *   残して状態にエラーを出すだけにする (ほかの情報源と画面は止まらない。docs/design.md の 2.1 の「読めない・取れないとき」)
- * - 受けた報には `source: "jma-bosai"` を付ける。津波は気象庁 XML と同じ重みで合わせ (merge.ts)、火山は気象庁 XML の
- *   同じ報 (同じ id) が届いたら、そちらに置き換わる。見出しは電文と同じ字なので、置き換えても通知は鳴り直さない
+ * - 受けた報の `source` は、津波が `jma-bosai-eqvol`、火山が `jma-bosai`。津波は気象庁 XML と同じ重みで合わせ (merge.ts)、
+ *   火山は気象庁 XML の同じ報 (同じ id) が届いたら、そちらに置き換わる。見出しは電文と同じ字なので、置き換えても通知は鳴り直さない
  *
  * 利用条件は気象庁ホームページの利用規約 (公共データ利用規約 第 1.0 版)。出典は「気象庁ホームページ」。
  * 気象庁の発表を変えずに中継する (docs/design.md の 5 章)。
@@ -38,7 +38,7 @@ export const BOSAI_VOLCANO_WARNING = `${BASE}/volcano/data/warning.json`;
 export const bosaiVolcanoWarning = (id: string) =>
   `${BASE}/volcano/data/warning/${id}.json`;
 export const BOSAI_VOLCANO_ERUPTION = `${BASE}/volcano/data/eruption.json`;
-export const bosaiVolcanoEruption = (id: string) =>
+const bosaiVolcanoEruption = (id: string) =>
   `${BASE}/volcano/data/eruption/${id}.json`;
 
 const INTERVAL_MS = 60_000;
@@ -130,7 +130,7 @@ export interface BosaiTsunamiItem {
   reportedAt: string;
 }
 
-const TSUNAMI_NAME = /^\d{14}_\d{14}_(VTSE4[1]|VTSE5[12])_\d+\.json$/;
+const TSUNAMI_NAME = /^\d{14}_\d{14}_(VTSE41|VTSE5[12])_\d+\.json$/;
 
 /** 津波の一覧 (`list.json`) を古い順に。配列でなければ例外 */
 export function parseBosaiTsunamiList(text: string): BosaiTsunamiItem[] {
@@ -154,7 +154,7 @@ export function parseBosaiTsunamiList(text: string): BosaiTsunamiItem[] {
     .sort((a, b) => Date.parse(a.reportedAt) - Date.parse(b.reportedAt));
 }
 
-/** 津波の本文を、気象庁 XML と同じ津波の報に (源は `jma-bosai`)。形が違えば例外 */
+/** 津波の本文を、気象庁 XML と同じ津波の報に (源は `jma-bosai-eqvol`)。形が違えば例外 */
 export function parseBosaiTsunami(
   text: string,
   code: BosaiTsunamiItem["code"],
