@@ -142,7 +142,7 @@ describe("緊急地震速報の予測震度の結び方 (mergeEew)", () => {
     ]);
   });
 
-  test("同じ報数を別の情報源から受けたら、無い値だけを埋める。地域の並びは多いほう", () => {
+  test("同じ報数を別の情報源から受けたら、Wolfx の値を採る。P2P は無い値だけを埋める", () => {
     const p2p = mergeEew(
       undefined,
       r({
@@ -163,18 +163,44 @@ describe("緊急地震速報の予測震度の結び方 (mergeEew)", () => {
       "2026-11-29T00:00:11Z",
     );
     if (!both) throw new Error("変わっていない");
-    // 最大予測震度は持っているほうを残し、地域は多いほう
-    expect(both.maxInt).toBe("5-");
+    // P2P の最大予測震度は警報の地域から出した近似なので、Wolfx の電文の値で置き換える。地域も Wolfx のもの
+    expect(both.maxInt).toBe("5+");
     expect(both.areaInts).toEqual(wolfxAreas);
     expect(both.updatedAt).toBe("2026-11-29T00:00:11Z");
-    // 同じ値をもう一度受けても、変わっていない
+    // 同じ値をもう一度受けても、変わっていない (並びは中身で比べる)
     expect(
-      mergeEew(both, r({ maxInt: "5-", areaInts: wolfxAreas }), NOW),
+      mergeEew(
+        both,
+        r({ maxInt: "5+", areaInts: structuredClone(wolfxAreas) }),
+        NOW,
+      ),
+    ).toBeNull();
+    // あとから P2P が来ても、Wolfx の値を残す
+    expect(
+      mergeEew(
+        both,
+        r({
+          source: "p2p",
+          maxInt: "5-",
+          areaInts: [{ name: "上川地方北部", upper: "5-", lower: "4" }],
+        }),
+        NOW,
+      ),
     ).toBeNull();
 
     // 予測震度の無い報を先に受けたら、後の報で埋める (変わったとして返す)
-    const bare = mergeEew(undefined, r({ source: "p2p" }), NOW);
+    const bare = mergeEew(undefined, r({ source: "wolfx" }), NOW);
     if (!bare) throw new Error("採っていない");
-    expect(mergeEew(bare, r({ maxInt: "5-" }), NOW)?.maxInt).toBe("5-");
+    const filled = mergeEew(
+      bare,
+      r({
+        source: "p2p",
+        maxInt: "5-",
+        areaInts: [{ name: "上川地方北部", upper: "5-" }],
+      }),
+      NOW,
+    );
+    expect(filled?.maxInt).toBe("5-");
+    expect(filled?.areaInts).toHaveLength(1);
   });
 });

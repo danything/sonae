@@ -226,7 +226,8 @@ const predictedScale = (v: unknown): Intensity | undefined => {
 /**
  * 556 の地域ごとの予測震度 (`scaleFrom` が下限、`scaleTo` が上限。`scaleTo` の 99 は「〜程度以上」) と、
  * 最大予測震度。556 に最大予測震度の項目は無いので、地域の上限のうち一番大きいものにする
- * (警報は最大予測震度 5 弱以上で出て、その地域は警報の地域に入る)
+ * (警報は最大予測震度 5 弱以上で出て、その地域は警報の地域に入る)。近似なので、同じ報を Wolfx からも
+ * 受けたら Wolfx の電文の値で置き換える (merge.ts の predictedFill)
  */
 function predictedOf(
   v: unknown,
