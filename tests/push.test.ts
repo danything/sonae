@@ -263,13 +263,17 @@ describe("何を知らせるか", () => {
     expect(noticeOf(eew({ issuedAt: "2026-11-14T00:06:00Z" }), NOW)).toBeNull();
   });
 
-  test("緊急地震速報は警報と予報を知らせる。予想震度は書かない", () => {
+  test("緊急地震速報は警報と予報を知らせる。最大予測震度は電文にあるときだけ書く", () => {
     const f = noticeOf(eew(), NOW);
     if (!f) throw new Error("通知が無い");
     expect(matches(f, prefs())).toBe(true);
     expect(matches(f, prefs({ eew: "off" }))).toBe(false);
     expect(f.title).toBe("緊急地震速報 (予報)");
     expect(f.body).not.toMatch(/震度/);
+    const fm = noticeOf(eew({ maxInt: "4" }), NOW);
+    expect(fm?.body).toBe("茨城県南部 M4.8・最大予測震度 4程度");
+    // 最大予測震度が変わっても鳴らし直さない (中身の値は同じ)
+    expect(fm?.changeKey).toBe(f.changeKey);
     const w = noticeOf(
       eew({
         kind: "warning",
@@ -299,6 +303,21 @@ describe("何を知らせるか", () => {
     expect(w?.title).toContain("強い揺れに警戒");
     expect(w?.body).toContain("茨城県南部・千葉県北西部");
     expect(w?.body).not.toMatch(/震度/);
+    const wm = noticeOf(
+      eew({
+        kind: "warning",
+        serial: 3,
+        warnAreas: ["茨城県南部", "千葉県北西部"],
+        maxInt: "6-",
+        maxIntOver: true,
+        areaInts: [{ name: "茨城県南部", upper: "6-", over: true }],
+      }),
+      NOW,
+    );
+    expect(wm?.body).toBe(
+      "茨城県南部で地震。強い揺れに警戒してください。最大予測震度 6弱程度以上。\n茨城県南部・千葉県北西部",
+    );
+    expect(wm?.changeKey).toBe(w?.changeKey);
     expect(w?.urgency).toBe("high");
     expect(w?.ttl).toBe(120);
     expect(w?.sticky).toBe(true);

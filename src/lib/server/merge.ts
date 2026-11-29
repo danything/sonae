@@ -29,6 +29,27 @@ const union = <T>(a: readonly T[], b: readonly T[]) => [
  * 緊急地震速報。鍵は地震識別番号。報数が今より大きいものだけを採る。同じ報数が別の情報源から
  * 来たら sources に足し、警報の地域は和を取る。取消を受けたら、その地震の速報はそこで終わり。
  */
+/**
+ * 同じ報数を別の情報源から受けたときの予測震度。値は気象庁の同じ電文のものなので、
+ * 前に持っている値を残し、無いものだけを埋める。地域の並びは多いほうを採る
+ * (Wolfx は予報の地域まで並べ、P2P は警報の地域だけ)
+ */
+function predictedFill(
+  prev: Eew,
+  r: EewReport,
+): Pick<Eew, "maxInt" | "maxIntOver" | "areaInts"> {
+  const from = prev.maxInt !== undefined ? prev : r;
+  const areaInts =
+    (r.areaInts?.length ?? 0) > (prev.areaInts?.length ?? 0)
+      ? r.areaInts
+      : prev.areaInts;
+  return {
+    ...(from.maxInt !== undefined ? { maxInt: from.maxInt } : {}),
+    ...(from.maxIntOver ? { maxIntOver: true } : {}),
+    ...(areaInts ? { areaInts } : {}),
+  };
+}
+
 export function mergeEew(
   prev: Eew | undefined,
   r: EewReport,
@@ -70,6 +91,7 @@ export function mergeEew(
       final: prev.final || r.final,
       warnAreas: union(prev.warnAreas, r.warnAreas),
       areas: union(prev.areas ?? [], r.areas ?? []),
+      ...predictedFill(prev, r),
       sources: union(prev.sources, [source]),
     };
     const changed =
@@ -77,6 +99,9 @@ export function mergeEew(
       next.final !== prev.final ||
       next.warnAreas.length !== prev.warnAreas.length ||
       (next.areas?.length ?? 0) !== (prev.areas?.length ?? 0) ||
+      next.maxInt !== prev.maxInt ||
+      next.maxIntOver !== prev.maxIntOver ||
+      next.areaInts !== prev.areaInts ||
       next.sources.length !== prev.sources.length;
     return changed ? { ...next, updatedAt: now } : null;
   }

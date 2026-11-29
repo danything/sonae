@@ -326,7 +326,7 @@ describe("画面の文", () => {
     expect(scopeText("weather", "nearby")).toContain(
       "注意報だけの通知は 1 日 1 回までです。",
     );
-    // 予想震度の数字は書かない
+    // 知らせる条件は震度で決めないので、条件の文に震度は出ない (予測震度は通知の文と画面に出す)
     for (const s of SCOPES) expect(scopeText("eew", s)).not.toMatch(/震度/);
   });
 

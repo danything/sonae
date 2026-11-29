@@ -1,7 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
-import type { AreaIntensity, Quake, QuakeReport } from "#lib/model.ts";
-import { LINK_WINDOW_MS, sameQuakeByTime } from "#lib/server/merge.ts";
+import type {
+  AreaIntensity,
+  PredictedArea,
+  Quake,
+  QuakeReport,
+} from "#lib/model.ts";
+import {
+  LINK_WINDOW_MS,
+  mergeEew,
+  sameQuakeByTime,
+} from "#lib/server/merge.ts";
+import type { EewReport } from "#lib/server/sources/types.ts";
 
 const ORIGIN = "2026-11-13T12:00:30+09:00";
 const at = (deltaMs: number) =>
@@ -89,5 +99,82 @@ describe("番号が合わないときの結び付け (閾値は自前の値で�
         report({ originTime: ORIGIN, areas: [] }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("緊急地震速報の予測震度の結び方 (mergeEew)", () => {
+  const NOW = "2026-11-29T00:00:10Z";
+  const r = (over: Partial<EewReport> = {}): EewReport => ({
+    source: "wolfx",
+    eventId: "20261129000000",
+    serial: 1,
+    issuedAt: "2026-11-29T00:00:05Z",
+    kind: "warning",
+    final: false,
+    cancelled: false,
+    status: "normal",
+    assumed: false,
+    warnAreas: ["上川地方北部"],
+    ...over,
+  });
+
+  test("新しい報数の値を採る", () => {
+    const prev = mergeEew(
+      undefined,
+      r({ maxInt: "5-", areaInts: [{ name: "上川地方北部", upper: "5-" }] }),
+      NOW,
+    );
+    if (!prev) throw new Error("採っていない");
+    const next = mergeEew(
+      prev,
+      r({
+        serial: 2,
+        maxInt: "6-",
+        maxIntOver: true,
+        areaInts: [{ name: "上川地方北部", upper: "6-", over: true }],
+      }),
+      NOW,
+    );
+    expect(next?.maxInt).toBe("6-");
+    expect(next?.maxIntOver).toBe(true);
+    expect(next?.areaInts).toEqual([
+      { name: "上川地方北部", upper: "6-", over: true },
+    ]);
+  });
+
+  test("同じ報数を別の情報源から受けたら、無い値だけを埋める。地域の並びは多いほう", () => {
+    const p2p = mergeEew(
+      undefined,
+      r({
+        source: "p2p",
+        maxInt: "5-",
+        areaInts: [{ name: "上川地方北部", upper: "5-", lower: "4" }],
+      }),
+      NOW,
+    );
+    if (!p2p) throw new Error("採っていない");
+    const wolfxAreas: PredictedArea[] = [
+      { name: "上川地方北部", upper: "5-", lower: "4" },
+      { name: "宗谷地方北部", upper: "4", lower: "3" },
+    ];
+    const both = mergeEew(
+      p2p,
+      r({ maxInt: "5+", areaInts: wolfxAreas }),
+      "2026-11-29T00:00:11Z",
+    );
+    if (!both) throw new Error("変わっていない");
+    // 最大予測震度は持っているほうを残し、地域は多いほう
+    expect(both.maxInt).toBe("5-");
+    expect(both.areaInts).toEqual(wolfxAreas);
+    expect(both.updatedAt).toBe("2026-11-29T00:00:11Z");
+    // 同じ値をもう一度受けても、変わっていない
+    expect(
+      mergeEew(both, r({ maxInt: "5-", areaInts: wolfxAreas }), NOW),
+    ).toBeNull();
+
+    // 予測震度の無い報を先に受けたら、後の報で埋める (変わったとして返す)
+    const bare = mergeEew(undefined, r({ source: "p2p" }), NOW);
+    if (!bare) throw new Error("採っていない");
+    expect(mergeEew(bare, r({ maxInt: "5-" }), NOW)?.maxInt).toBe("5-");
   });
 });

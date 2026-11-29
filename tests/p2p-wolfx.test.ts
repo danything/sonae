@@ -88,7 +88,7 @@ describe("P2P地震情報 (仕様書の例)", () => {
     expect(item.report.areas).toEqual([]);
   });
 
-  test("556 緊急地震速報 (警報): 予測震度は持たない", () => {
+  test("556 緊急地震速報 (警報): 予測震度を持ち、到達予測時刻は持たない", () => {
     const [item] = parseP2p(json("p2p/spec-556.json"));
     if (item?.type !== "eew") throw new Error("eew ではない");
     expect(item.report).toEqual({
@@ -105,8 +105,51 @@ describe("P2P地震情報 (仕様書の例)", () => {
       hypocenter: { name: "宗谷地方北部", lat: 44.9, lon: 142.1, depthKm: 10 },
       magnitude: 5.5,
       warnAreas: ["上川地方北部"],
+      // scaleFrom・scaleTo がどちらも 45 (震度5弱)。556 に最大予測震度の項目は無く、地域の上限の一番大きいもの
+      maxInt: "5-",
+      areaInts: [{ name: "上川地方北部", upper: "5-" }],
     });
-    expect(JSON.stringify(item.report)).not.toContain("scale");
+    expect(JSON.stringify(item.report)).not.toContain("arrival");
+  });
+
+  test("556 の予測震度: 下限と上限、99 は「〜程度以上」、-1 (不明)・0 (震度0) は読まない", () => {
+    const v = json("p2p/spec-556.json");
+    const area = (name: string, scaleFrom: number, scaleTo: number) => ({
+      pref: "北海道道北",
+      name,
+      scaleFrom,
+      scaleTo,
+      kindCode: "10",
+      arrivalTime: null,
+    });
+    const [item] = parseP2p({
+      ...v,
+      areas: [
+        area("宗谷地方北部", 40, 45),
+        area("上川地方北部", 55, 99),
+        area("留萌地方中北部", -1, 50),
+        area("網走地方", 45, -1),
+        area("上川地方中部", 0, 0),
+      ],
+    });
+    if (item?.type !== "eew") throw new Error("eew ではない");
+    expect(item.report.areaInts).toEqual([
+      { name: "宗谷地方北部", upper: "5-", lower: "4" },
+      { name: "上川地方北部", upper: "6-", over: true },
+      { name: "留萌地方中北部", upper: "5+" },
+    ]);
+    // 一番強いのは「6弱程度以上」
+    expect(item.report.maxInt).toBe("6-");
+    expect(item.report.maxIntOver).toBe(true);
+    // 地域の名前は、予測震度が読めなくても警報の地域に入れる (通知の判定は今までどおり)
+    expect(item.report.warnAreas).toHaveLength(5);
+  });
+
+  test("556 に地域が無ければ予測震度も無い", () => {
+    const [item] = parseP2p({ ...json("p2p/spec-556.json"), areas: [] });
+    if (item?.type !== "eew") throw new Error("eew ではない");
+    expect(item.report.maxInt).toBeUndefined();
+    expect(item.report.areaInts).toBeUndefined();
   });
 
   test("556 の仮定震源要素は M と深さを持たない", () => {
@@ -141,7 +184,7 @@ describe("Wolfx (作った JSON)", () => {
     });
   });
 
-  test("予報: 予想震度・原文は持たない", () => {
+  test("予報: 最大予測震度を持ち、原文は持たない", () => {
     const m = parseWolfx(json("wolfx/made-forecast.json"));
     if (m.type !== "eew") throw new Error("eew ではない");
     expect(m.key).toBe("20220811005302-1");
@@ -152,20 +195,61 @@ describe("Wolfx (作った JSON)", () => {
       magnitude: 5.3,
       warnAreas: [],
       status: "normal",
+      maxInt: "4",
     });
+    // WarnArea が空なので地域ごとの予測震度は無い
+    expect(m.report.areaInts).toBeUndefined();
     const text = JSON.stringify(m.report);
     expect(text).not.toContain("OriginalText");
     expect(text).not.toContain("MaxIntensity");
   });
 
-  test("警報: 警報の地域を warnAreas に、予報の地域も含めた全部を areas に取る", () => {
+  test("警報: 警報の地域を warnAreas に、予報の地域も含めた全部を areas に、予測震度を areaInts に取る", () => {
     const m = parseWolfx(json("wolfx/made-warning.json"));
     if (m.type !== "eew") throw new Error("eew ではない");
     expect(m.report.kind).toBe("warning");
     expect(m.report.warnAreas).toEqual(["上川地方北部"]);
-    // 予報の地域も名前だけ取る (通知の「住んでいる地域と現在地」に使う。予想震度は持たない)
+    // 予報の地域も取る (通知の「住んでいる地域と現在地」に使う)
     expect(m.report.areas).toEqual(["上川地方北部", "宗谷地方北部"]);
-    expect(JSON.stringify(m.report)).not.toContain("Shindo");
+    expect(m.report.maxInt).toBe("5-");
+    expect(m.report.maxIntOver).toBeUndefined();
+    // Shindo1 が上限、Shindo2 が下限
+    expect(m.report.areaInts).toEqual([
+      { name: "上川地方北部", upper: "5-", lower: "4" },
+      { name: "宗谷地方北部", upper: "4", lower: "3" },
+    ]);
+    // 到達予測時刻 (Time・Arrive) は持たない
+    const text = JSON.stringify(m.report);
+    expect(text).not.toContain("005324");
+    expect(text).not.toContain("未到達");
+  });
+
+  test("予測震度: 「不明」は読まない、上限と下限が同じなら下限を持たない、「以上」は over", () => {
+    const m = parseWolfx({
+      ...json("wolfx/made-warning.json"),
+      MaxIntensity: "６強以上",
+      WarnArea: [
+        { Chiiki: "A", Shindo1: "6強以上", Shindo2: "6強", Type: "警報" },
+        { Chiiki: "B", Shindo1: "5弱", Shindo2: "5弱", Type: "警報" },
+        { Chiiki: "C", Shindo1: "4", Shindo2: "不明", Type: "予報" },
+        { Chiiki: "D", Shindo1: "不明", Shindo2: "不明", Type: "予報" },
+      ],
+    });
+    if (m.type !== "eew") throw new Error("eew ではない");
+    expect(m.report.maxInt).toBe("6+");
+    expect(m.report.maxIntOver).toBe(true);
+    expect(m.report.areaInts).toEqual([
+      { name: "A", upper: "6+", over: true },
+      { name: "B", upper: "5-" },
+      { name: "C", upper: "4" },
+    ]);
+    expect(m.report.areas).toEqual(["A", "B", "C", "D"]);
+    const unknown = parseWolfx({
+      ...json("wolfx/made-forecast.json"),
+      MaxIntensity: "不明",
+    });
+    if (unknown.type !== "eew") throw new Error("eew ではない");
+    expect(unknown.report.maxInt).toBeUndefined();
   });
 
   test("英語の文書の古い書き方 (Warning・Forecast) も読む", () => {

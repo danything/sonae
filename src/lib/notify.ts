@@ -6,6 +6,7 @@
  */
 
 import {
+  eewMaxIntText,
   jst,
   jstDate,
   kindText,
@@ -207,7 +208,10 @@ function eewNotice(e: Eew, event: SonaeEvent): Notice {
       closing: true,
     };
   }
-  // 予想震度は書かない (docs/design.md の 5 章)。警報は「強い揺れに警戒」と地域名で伝える
+  // 最大予測震度は気象庁の値をそのまま書く (docs/design.md の 5 章)。地域ごとの予測震度は長いので画面で見てもらう。
+  // 値が変わっても鳴らし直さない (changeKey に入れない)
+  const max = e.maxInt === undefined ? "" : `最大予測震度 ${eewMaxIntText(e)}`;
+  // 警報は「強い揺れに警戒」と地域名で伝える
   if (e.kind === "warning") {
     const areas = e.warnAreas.length > 0 ? `\n${e.warnAreas.join("・")}` : "";
     return {
@@ -216,7 +220,7 @@ function eewNotice(e: Eew, event: SonaeEvent): Notice {
       title: "緊急地震速報 (警報) 強い揺れに警戒",
       changeKey: `warning:${[...e.warnAreas].sort().join(",")}`,
       body: clip(
-        `${place ? `${place}で地震。` : ""}強い揺れに警戒してください。${areas}`,
+        `${place ? `${place}で地震。` : ""}強い揺れに警戒してください。${max ? `${max}。` : ""}${areas}`,
       ),
       sticky: true,
       closing: false,
@@ -228,7 +232,7 @@ function eewNotice(e: Eew, event: SonaeEvent): Notice {
     level: 1,
     title: "緊急地震速報 (予報)",
     changeKey: "forecast",
-    body: `${place ?? placeName(undefined)}${m}${e.assumed ? " (仮定震源)" : ""}`,
+    body: `${place ?? placeName(undefined)}${m}${e.assumed ? " (仮定震源)" : ""}${max ? `・${max}` : ""}`,
     sticky: false,
     closing: false,
   };

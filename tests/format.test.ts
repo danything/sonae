@@ -3,12 +3,15 @@ import { expect, test } from "bun:test";
 import {
   depthText,
   EEW_DRILL_NOTE,
+  eewMaxIntText,
   eewSourceLine,
   floodStationsText,
   jst,
   jstSeconds,
   jstTime,
   magnitudeText,
+  predictedGroups,
+  predictedText,
   quakeName,
   sourceInTrouble,
   sourceStateText,
@@ -157,4 +160,33 @@ test("水位は小数 2 桁、一覧の行には基準観測所の実況だけ",
     }),
   ).toBe("上川沿 6.19 m (14:50)");
   expect(floodStationsText({})).toBe("");
+});
+
+test("緊急地震速報の予測震度は気象庁の書き方: 「程度」「から」「程度以上」", () => {
+  expect(predictedText({ upper: "5-" })).toBe("震度5弱程度");
+  expect(predictedText({ upper: "5-", lower: "5-" })).toBe("震度5弱程度");
+  expect(predictedText({ upper: "5-", lower: "4" })).toBe("震度4から5弱程度");
+  expect(predictedText({ upper: "6+", over: true })).toBe("震度6強程度以上");
+  expect(eewMaxIntText({ maxInt: "5-" })).toBe("5弱程度");
+  expect(eewMaxIntText({ maxInt: "6-", maxIntOver: true })).toBe("6弱程度以上");
+  expect(eewMaxIntText({})).toBe("");
+});
+
+test("地域ごとの予測震度は範囲ごとにまとめ、強いほうから並べる", () => {
+  expect(
+    predictedGroups([
+      { name: "宗谷地方北部", upper: "4", lower: "3" },
+      { name: "上川地方北部", upper: "5-", lower: "4" },
+      { name: "留萌地方中北部", upper: "4", lower: "3" },
+      { name: "上川地方南部", upper: "5-", over: true },
+      { name: "網走地方", upper: "5-" },
+      { name: "網走地方", upper: "5-" },
+    ]),
+  ).toEqual([
+    { text: "震度5弱程度以上", names: ["上川地方南部"] },
+    { text: "震度5弱程度", names: ["網走地方"] },
+    { text: "震度4から5弱程度", names: ["上川地方北部"] },
+    { text: "震度3から4程度", names: ["宗谷地方北部", "留萌地方中北部"] },
+  ]);
+  expect(predictedGroups([])).toEqual([]);
 });

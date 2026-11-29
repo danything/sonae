@@ -6,22 +6,31 @@
   import {
     depthText,
     EEW_DRILL_NOTE,
+    eewMaxIntText,
     eewSourceLine,
     jstClock,
     jstFull,
     magnitudeText,
     placeName,
+    predictedGroups,
     SOURCE_LABEL,
     STATUS_LABEL,
   } from "#lib/format.ts";
   import type { Eew } from "#lib/model.ts";
-  import { EEW_NOTICE, KMONI_URL } from "#lib/notice.ts";
+  import {
+    EEW_INT_NOTE,
+    EEW_JMA_URL,
+    EEW_NOTICE,
+    KMONI_URL,
+  } from "#lib/notice.ts";
 
   /**
-   * 緊急地震速報の詳しい内容。**予想震度は出さない** (docs/design.md の 5 章。モデルにも入っていない)。
+   * 緊急地震速報の詳しい内容。最大予測震度と地域ごとの予測震度は、気象庁が電文に載せた値をそのまま出す
+   * (docs/design.md の 5 章。±1 程度の誤差があることを添える)。到達予測時刻は出さない。
    *
    * いま出ているもの (`active`。訓練・試験を除き、最後の報から 3 分の間。`#lib/eew.ts`) は、先頭の箱に出す (docs/ui.md の「自動で開く」)。
-   * 警報は状態の赤で塗り「強い揺れに警戒」と警報の地域、予報は震源と M、取消は取り消されたこと。
+   * 警報は状態の赤で塗り「強い揺れに警戒」と警報の地域、予報は震源と M、どちらも最大予測震度と地域ごとの予測震度、
+   * 取消は取り消されたこと。
    * 箱は `role="alert"` で、続報で中身が変わるたびに読み上げソフトにも伝わる。強震モニタへのリンクもここ
    */
   let { e, active = false }: { e: Eew; active?: boolean } = $props();
@@ -44,7 +53,18 @@
     ].filter(Boolean),
   );
   const sourceLine = $derived(eewSourceLine(e));
+  const maxText = $derived(eewMaxIntText(e));
+  const groups = $derived(predictedGroups(e.areaInts ?? []));
+  const predicted = $derived(maxText !== "" || groups.length > 0);
 </script>
+
+{#snippet predictedList()}
+  <ul class="predicted" data-testid="eew-predicted">
+    {#each groups as g (g.text)}
+      <li><span class="label">{g.text}</span>{g.names.join("・")}</li>
+    {/each}
+  </ul>
+{/snippet}
 
 <div class="detail stack">
   {#if e.status !== "normal"}
@@ -77,11 +97,19 @@
         {/if}
       </h1>
       {#if !e.cancelled}
+        {#if maxText}
+          <p class="max" data-testid="eew-max">
+            <span class="label">最大予測震度</span>{maxText}
+          </p>
+        {/if}
         {#if e.kind === "warning" && e.warnAreas.length > 0}
           <p class="areas">
             <span class="label">警報の地域</span>
             {e.warnAreas.join("・")}
           </p>
+        {/if}
+        {#if groups.length > 0}
+          {@render predictedList()}
         {/if}
         {#if sourceLine || e.assumed}
           <p class="small">
@@ -126,13 +154,28 @@
     <dd>{magnitudeText(e)}</dd>
     <dt>深さ</dt>
     <dd>{depthText(e.hypocenter)}</dd>
+    <dt>最大予測震度</dt>
+    <dd data-testid="eew-fact-max">{maxText || "—"}</dd>
     <dt>警報の地域</dt>
     <dd>{e.warnAreas.length > 0 ? e.warnAreas.join("、") : "—"}</dd>
+    {#if !active && groups.length > 0}
+      <dt>予測震度</dt>
+      <dd>{@render predictedList()}</dd>
+    {/if}
     {#if active}
       <dt>発表</dt>
       <dd>{facts.join("・")}</dd>
     {/if}
   </dl>
+  {#if predicted}
+    <p class="small muted" data-testid="eew-int-note">
+      {EEW_INT_NOTE} (<a
+        href={EEW_JMA_URL}
+        target="_blank"
+        rel="noopener noreferrer">気象庁の説明</a
+      >)
+    </p>
+  {/if}
   <p class="small muted">{EEW_NOTICE}</p>
 </div>
 
@@ -199,6 +242,24 @@
     --so-pulse-opacity: 0.55;
     --so-pulse-scale: 1.01;
     animation: var(--so-pulse);
+  }
+  /* 最大予測震度は、警報の地域と同じ太さで、少し大きく */
+  .max {
+    font-size: var(--so-text-lg);
+    font-weight: var(--so-weight-bold);
+  }
+  /* 地域ごとの予測震度。範囲ごとに 1 行 (印を付けない並び) */
+  .predicted {
+    margin: 0 0 var(--so-space-1);
+    padding: 0;
+    list-style: none;
+    font-size: var(--so-text-sm);
+  }
+  .predicted:last-child {
+    margin-bottom: 0;
+  }
+  .predicted li + li {
+    margin-top: var(--so-space-1);
   }
   .areas {
     font-size: var(--so-text-base);

@@ -22,13 +22,15 @@ const read = (e: Parameters<typeof noticeOf>[0]) => {
 };
 
 describe("読み上げの原稿", () => {
-  test("緊急地震速報 (警報) は決まった文を 2 度読み、地域と震源を続ける。予想震度は読まない", () => {
+  test("緊急地震速報 (警報) は決まった文を 2 度読み、地域と震源を続ける。予測震度は (持っていても) 読まない", () => {
     const parts = read(
       eew({
         kind: "warning",
         hypocenter: { name: "日向灘" },
         magnitude: 7.1,
         warnAreas: ["宮崎県南部平野部", "鹿児島県大隅"],
+        maxInt: "6-",
+        areaInts: [{ name: "宮崎県南部平野部", upper: "6-", lower: "5+" }],
       }),
     );
     expect(parts).toEqual([
@@ -40,8 +42,8 @@ describe("読み上げの原稿", () => {
     expect(parts.join("")).not.toMatch(/震度|マグニチュード/);
   });
 
-  test("緊急地震速報 (予報) は震源と M。仮定震源はそう言う", () => {
-    expect(read(eew())).toEqual([
+  test("緊急地震速報 (予報) は震源と M。仮定震源はそう言う。予測震度は読まない", () => {
+    expect(read(eew({ maxInt: "4" }))).toEqual([
       OPENINGS.eewForecast,
       "震源は茨城県南部、規模はマグニチュード4.8と推定されています。",
     ]);
