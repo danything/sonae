@@ -36,7 +36,7 @@ export interface RelayEntry {
 export type RelayPriority = 0 | 1 | 2;
 
 /** 段ごとの猶予 (ミリ秒)。使った時刻にこれを足して、長く使っていない順を比べる */
-export const PRIORITY_GRACE_MS: Record<RelayPriority, number> = {
+const PRIORITY_GRACE_MS: Record<RelayPriority, number> = {
   0: 0,
   1: 30 * 60_000,
   2: 2 * 3600_000,
@@ -74,7 +74,7 @@ interface Slot {
 const SLOT_OVERHEAD_BYTES = 256;
 
 /** 数える大きさ。本体だけでなく、鍵と見出しの字 (JS の文字列は 1 字 2 バイト) と入れ物の分も足す */
-export function slotSize(key: string, entry: RelayEntry): number {
+function slotSize(key: string, entry: RelayEntry): number {
   let chars = key.length;
   for (const [k, v] of Object.entries(entry.headers))
     chars += k.length + v.length;

@@ -42,7 +42,7 @@ interface SseOptions {
   /** 定期に送る状況 (ping と一緒に) */
   status?(): string;
   /**
-   * イベントのほかの知らせ (番号は付けない。埋め直しもしない)。生の配信に移ったときに呼び、
+   * イベントのほかに送るもの (番号は付けない。埋め直しもしない)。生の配信に移ったときに呼び、
    * `send` に枠を渡してもらう。やめる関数を返す (接続を閉じたときに呼ぶ)
    */
   notices?(send: (frame: string) => void): () => void;
@@ -122,10 +122,10 @@ export function sseStream(o: SseOptions): Response {
       if (o.status) send(o.status());
       if (o.notices && !closed) {
         unnotice = o.notices(send);
-        // 最初の知らせを送る所で閉じていたら、ここで外す (片付けはもう済んでいる)
+        // 最初の枠を送る所で閉じていたら、ここで外す (片付けはもう済んでいる)
         if (closed) unnotice();
       }
-      // ここまでの send で閉じていたら (片付けは済んでいる)、輪を張らない
+      // ここまでの send で閉じていたら (片付けは済んでいる)、ping のタイマーを始めない
       if (closed) return;
       timer = setInterval(() => {
         send(": ping\n\n");

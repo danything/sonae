@@ -69,6 +69,9 @@ export interface SentLog {
   prune(before: number): number;
 }
 
+/** 送った控え (同じ事象で鳴らし直さないため) を残す日数。Web Push と Webhook で同じ */
+export const SENT_LOG_DAYS = 30;
+
 /** 控えの表と、送り先の鍵の列。この 2 組だけを SQL に組み込む (人から来る値は組み込まない) */
 const LOG_TABLES = {
   push_log: "endpoint",

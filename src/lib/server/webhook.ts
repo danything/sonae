@@ -23,6 +23,7 @@ import {
   noticeOf,
   payloadOf,
   planSends,
+  SENT_LOG_DAYS,
   type SentLog,
   sentLog,
   undoJob,
@@ -32,8 +33,6 @@ import {
 export const MAX_WEBHOOKS = 10;
 /** URL の長さの上限 (Discord・Slack の URL は 150 字ほど) */
 const MAX_URL = 2048;
-/** 送った控え (同じ事象で鳴らし直さないため) を残す日数。Web Push と同じ */
-const LOG_DAYS = 30;
 
 export interface Webhook {
   id: number;
@@ -320,7 +319,7 @@ export class Webhooks {
   }
 
   /** 古い控えを捨てる */
-  prune(days = LOG_DAYS): number {
+  prune(days = SENT_LOG_DAYS): number {
     return this.log.prune(this.now() - days * 24 * 60 * 60_000);
   }
 }

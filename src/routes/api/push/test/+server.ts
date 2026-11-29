@@ -2,7 +2,12 @@ import { error, json } from "@sveltejs/kit";
 
 import { pushTestLimit } from "#lib/server/rate.ts";
 import { app } from "#lib/server/receiver.ts";
-import { subjectOf, testPayload, tooSoon } from "#lib/server/request.ts";
+import {
+  jsonBody,
+  subjectOf,
+  testPayload,
+  tooSoon,
+} from "#lib/server/request.ts";
 
 import type { RequestHandler } from "./$types";
 
@@ -11,12 +16,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   const subject = subjectOf(locals);
   const p = app().pusher;
   if (!p) error(404, "Web Push は切ってあります (VAPID の鍵がありません)");
-  let endpoint: unknown;
-  try {
-    endpoint = ((await request.json()) as { endpoint?: unknown }).endpoint;
-  } catch {
-    error(400, "JSON の本文が要ります");
-  }
+  const { endpoint } = await jsonBody(request);
   const sub = p.list(subject).find((s) => s.endpoint === endpoint);
   if (!sub) error(404, "このブラウザは登録されていません");
   const wait = pushTestLimit.take(subject);
