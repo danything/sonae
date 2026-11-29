@@ -159,7 +159,8 @@ export function startReceiving(): void {
   const isOff = (name: string) =>
     process.env[name]?.trim().toLowerCase() === "off";
   // 台湾の観測点の揺れ。受けたものは a.rts に入れるだけ (ctx の emit を渡さないので、通知には届かない)。
-  // 非商用の条件のデータなので、`SONAE_TREM=off` で切れるようにしておく (README)
+  // 非商用の条件のデータなので、ExpTech の同意が無いまま商用や公開のインスタンスで立てるときに
+  // `SONAE_TREM=off` で切れるようにしておく (README・docs/design.md の 2.9)
   add(
     isOff("SONAE_TREM")
       ? undefined

@@ -285,6 +285,12 @@ export function eewMaxIntText(e: Pick<Eew, "maxInt" | "maxIntOver">): string {
   return `${intensityLabel(e.maxInt)}程度${e.maxIntOver ? "以上" : ""}`;
 }
 
+/** 一覧の行・通知の本文に書く「最大予測震度 5弱程度」。無ければ空 */
+export function eewMaxIntLine(e: Pick<Eew, "maxInt" | "maxIntOver">): string {
+  const t = eewMaxIntText(e);
+  return t === "" ? "" : `最大予測震度 ${t}`;
+}
+
 /**
  * 地域ごとの予測震度を、同じ範囲 (「震度4から5弱程度」) ごとにまとめる。
  * 強いほう (上限・「以上」・下限の順) から並べ、地域は電文の順のまま
