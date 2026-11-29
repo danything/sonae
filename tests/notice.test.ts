@@ -5,6 +5,7 @@ import {
   creditText,
   mapCredit,
   NOTICE,
+  SEIS_MAP_CREDIT,
   showsGrus,
   showsStations,
   TREM_MAP_CREDIT,
@@ -85,6 +86,18 @@ test("地図の隅の短い出典: 台湾の観測点 (TREM-RTS) を映してい
   expect(showsStations([139.7, 35.6, 139.8, 35.7], [taipei])).toBe(false);
   // 観測点の表がまだ届いていない
   expect(showsStations([118, 20, 154, 46], [])).toBe(false);
+});
+
+test("地図の隅の短い出典: 有志の観測点 (Wolfx SeisJS) を映しているときは Wolfx の出典", () => {
+  // Wolfx の 2026-11-17 の返事の出典「Wolfx Project (SeisJS)」
+  expect(SEIS_MAP_CREDIT).toContain("Wolfx Project (SeisJS)");
+  expect(mapCredit({ hazard: "", grus: false, seis: true })).toBe(
+    `出典: 国土地理院・気象庁 ほか ／ ${SEIS_MAP_CREDIT}`,
+  );
+  // 両方を映しているときは TREM が先
+  expect(mapCredit({ hazard: "", grus: false, trem: true, seis: true })).toBe(
+    `出典: 国土地理院・気象庁 ほか ／ ${TREM_MAP_CREDIT} ／ ${SEIS_MAP_CREDIT}`,
+  );
 });
 
 test("GRUS 画像の範囲 (沖ノ鳥島のあたり) を映しているか", () => {
