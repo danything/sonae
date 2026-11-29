@@ -1,14 +1,18 @@
 /** 画面の書き方。時刻はいつも日本時間で出す (気象庁の発表に合わせる) */
 
-import type {
-  ForeignSource,
-  Hypocenter,
-  Quake,
-  SourceId,
-  SourceStatus,
-  SourceTransport,
-  Status,
-  WeatherInfo,
+import {
+  type Eew,
+  type ForeignSource,
+  type Hypocenter,
+  intensityLabel,
+  intensityRank,
+  type PredictedArea,
+  type Quake,
+  type SourceId,
+  type SourceStatus,
+  type SourceTransport,
+  type Status,
+  type WeatherInfo,
 } from "./model.ts";
 
 const dateTime = new Intl.DateTimeFormat("ja-JP", {
@@ -260,6 +264,51 @@ export function eewSourceLine(
   ]
     .filter(Boolean)
     .join("・");
+}
+
+/**
+ * 緊急地震速報の予測震度の範囲 (気象庁の書き方)。
+ * 「震度5弱程度」・「震度4から5弱程度」・「震度5弱程度以上」
+ */
+export function predictedText(
+  p: Pick<PredictedArea, "upper" | "lower" | "over">,
+): string {
+  if (p.over) return `震度${intensityLabel(p.upper)}程度以上`;
+  if (p.lower !== undefined && p.lower !== p.upper)
+    return `震度${intensityLabel(p.lower)}から${intensityLabel(p.upper)}程度`;
+  return `震度${intensityLabel(p.upper)}程度`;
+}
+
+/** 最大予測震度 (「5弱程度」「5弱程度以上」)。無ければ空 */
+export function eewMaxIntText(e: Pick<Eew, "maxInt" | "maxIntOver">): string {
+  if (e.maxInt === undefined) return "";
+  return `${intensityLabel(e.maxInt)}程度${e.maxIntOver ? "以上" : ""}`;
+}
+
+/**
+ * 地域ごとの予測震度を、同じ範囲 (「震度4から5弱程度」) ごとにまとめる。
+ * 強いほう (上限・「以上」・下限の順) から並べ、地域は電文の順のまま
+ */
+export function predictedGroups(
+  areas: PredictedArea[],
+): { text: string; names: string[] }[] {
+  const groups = new Map<string, { rank: number; names: string[] }>();
+  for (const a of areas) {
+    const text = predictedText(a);
+    const g = groups.get(text);
+    if (g) {
+      if (!g.names.includes(a.name)) g.names.push(a.name);
+      continue;
+    }
+    const lower = a.over ? a.upper : (a.lower ?? a.upper);
+    // 上限・「以上」・下限の順で比べる (順位は 0〜8 なので、桁を分けて 1 つの数にする)
+    const rank =
+      intensityRank(a.upper) * 100 + (a.over ? 10 : 0) + intensityRank(lower);
+    groups.set(text, { rank, names: [a.name] });
+  }
+  return [...groups]
+    .sort(([, x], [, y]) => y.rank - x.rank)
+    .map(([text, g]) => ({ text, names: g.names }));
 }
 
 /** 気象庁の「震度の色」(配色の指針 表 2-2) と、その上に置く字の色 */

@@ -54,6 +54,7 @@
   import { evacPortalFor } from "#lib/evac.ts";
   import {
     depthText,
+    eewMaxIntText,
     floodStationsText,
     FOREIGN_SOURCE_SHORT,
     jst,
@@ -519,6 +520,7 @@
         e.kind === "warning" ? "緊急地震速報 (警報)" : "緊急地震速報 (予報)",
         `第 ${e.serial} 報${e.final ? " (最終報)" : ""}`,
         e.magnitude !== undefined ? magnitudeText(e) : "",
+        e.maxInt !== undefined ? `最大予測震度 ${eewMaxIntText(e)}` : "",
         e.warnAreas.length > 0 ? e.warnAreas.join("、") : "",
       ]
         .filter(Boolean)
@@ -1258,6 +1260,7 @@
           <p class="small">
             {[
               placeName(e.hypocenter),
+              e.maxInt !== undefined ? `最大予測震度 ${eewMaxIntText(e)}` : "",
               e.kind === "warning" ? e.warnAreas.join("、") : "",
             ]
               .filter(Boolean)

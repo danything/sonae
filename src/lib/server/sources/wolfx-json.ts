@@ -7,12 +7,15 @@
  * 日本語の文書が正で、英語の文書は 2026-11-25 まで `WarnArea[].Type` を違って書いていた。
  *
  * **原文 (`OriginalText`) は読まない・残さない** (中身は気象庁の電文で、Wolfx の規約の五条で気象庁の条件に従う。配り直してよいと確かめられない。docs/design.md の 5 章)。
- * 最大予測震度 (`MaxIntensity`・`WarnArea[].Shindo1/2`) も読まない (docs/design.md の 5 章)。
+ * 最大予測震度 (`MaxIntensity`) と地域ごとの予測震度 (`WarnArea[].Shindo1` が上限、`Shindo2` が下限) は、
+ * 気象庁の値をそのまま読む。到達予測時刻 (`Time`・`Arrive`) は読まない (docs/design.md の 5 章)。
  */
 
 import {
+  type Intensity,
   isIntensity,
   type ObservedIntensity,
+  type PredictedArea,
   type QuakeKind,
   type QuakeReport,
   type Status,
@@ -49,6 +52,36 @@ const names = (v: unknown, keep: (a: Json) => boolean): string[] =>
  * (日本語の文書もそう書く)。英語の文書は 2026-11-25 まで `Warning`・`Forecast` と書いていたので、そちらも受ける
  */
 const isWarningArea = (a: Json) => a.Type === "警報" || a.Type === "Warning";
+
+/**
+ * 予測震度の 1 つの値 (「5弱」「４」)。「不明」や読めない値は undefined。文書には無いが、
+ * 「5弱以上」のように「以上」が付いて来たら `over` にする (気象庁の「〜程度以上」)
+ */
+function predicted(v: unknown): { int: Intensity; over: boolean } | undefined {
+  const s = str(v)?.normalize("NFKC").trim();
+  if (s === undefined) return undefined;
+  const over = s.endsWith("以上");
+  const int = wolfxShindo(over ? s.slice(0, -2) : s);
+  return int !== undefined && isIntensity(int) ? { int, over } : undefined;
+}
+
+/** `WarnArea` の地域ごとの予測震度。上限 (`Shindo1`) が読めない地域は除く */
+function predictedAreas(v: unknown): PredictedArea[] {
+  const out: PredictedArea[] = [];
+  for (const a of (Array.isArray(v) ? v : []).map(obj)) {
+    const name = str(a.Chiiki);
+    const upper = predicted(a.Shindo1);
+    if (!name || !upper) continue;
+    const lower = predicted(a.Shindo2)?.int;
+    out.push({
+      name,
+      upper: upper.int,
+      ...(lower !== undefined && lower !== upper.int ? { lower } : {}),
+      ...(upper.over ? { over: true } : {}),
+    });
+  }
+  return out;
+}
 
 /** WebSocket の 1 通 (または HTTP の jma_eew.json) を読む */
 export function parseWolfx(value: unknown): WolfxMessage {
@@ -96,9 +129,16 @@ export function parseWolfx(value: unknown): WolfxMessage {
       : undefined,
     magnitude: placeholder ? undefined : magnitude,
     warnAreas: names(o.WarnArea, isWarningArea),
-    // 予報の地域も含めた全部 (名前だけ。Shindo1/2 は読まない)。通知の「住んでいる地域と現在地」の判定に使う
+    // 予報の地域も含めた全部の名前。通知の「住んでいる地域と現在地」の判定に使う
     areas: names(o.WarnArea, () => true),
   };
+  const max = predicted(o.MaxIntensity);
+  if (max) {
+    report.maxInt = max.int;
+    if (max.over) report.maxIntOver = true;
+  }
+  const areaInts = predictedAreas(o.WarnArea);
+  if (areaInts.length > 0) report.areaInts = areaInts;
   return {
     type: "eew",
     report,

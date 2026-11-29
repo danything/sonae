@@ -4,7 +4,7 @@
   import { alerter } from "#lib/alerter.svelte.ts";
   import { MAP_LEGEND } from "#lib/map/style.ts";
   import type { SourceStatus } from "#lib/model.ts";
-  import { CREDITS, EEW_NOTICE, NOTICE } from "#lib/notice.ts";
+  import { CREDITS, EEW_JMA_URL, EEW_NOTICE, NOTICE } from "#lib/notice.ts";
   import type { RelayStatus } from "#lib/relay.ts";
 
   import StatusList from "./StatusList.svelte";
@@ -56,12 +56,13 @@
       <p>{NOTICE}</p>
       <p>{EEW_NOTICE}</p>
       <p class="small">
-        緊急地震速報の予想震度・到達予想時刻は表示しません。気象庁も警報では予想震度の数字を出さず「強い揺れ」と伝えています
-        (<a
-          href="https://www.jma.go.jp/jma/kishou/know/jishin/eew/shikumi/shousai.html"
+        緊急地震速報の最大予測震度と地域ごとの予測震度は、気象庁が発表した値をそのまま表示します。気象庁の説明では、予測震度には
+        ±1 程度の誤差があります (<a
+          href={EEW_JMA_URL}
           target="_blank"
           rel="noopener">緊急地震速報 (警報) 及び (予報) について</a
-        >)。sonae は、地点ごとの震度や到達時刻を自分で予想しません。
+        >)。到達予測時刻は表示しません。sonae
+        は、地点ごとの震度や到達時刻を自分で予想しません。
       </p>
       <h2>受信の状態</h2>
       <p class="small muted">

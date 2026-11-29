@@ -77,10 +77,25 @@ export interface Hypocenter {
 }
 
 /**
+ * 緊急地震速報の 1 つの地域の予測震度 (気象庁が電文に載せた値のまま)。気象庁の書き方では、
+ * 下限と上限が同じなら「震度5弱程度」、違えば「震度4から5弱程度」、上限が決まらなければ
+ * 「震度5弱程度以上」(`over`。このとき `upper` は下限の値)
+ */
+export interface PredictedArea {
+  name: string;
+  /** 予測震度の上限 (`over` のときは下限の値) */
+  upper: Intensity;
+  /** 予測震度の下限。無い・不明なら無し */
+  lower?: Intensity;
+  /** 「〜程度以上」(上限が決まらない) */
+  over?: boolean;
+}
+
+/**
  * 緊急地震速報。鍵は地震識別番号。報数が大きいものだけを採り、取消を受けたら終わり。
  *
- * **予想震度は持たない** (docs/design.md の 5 章)。画面にも通知にも出さないので、
- * SSE でブラウザに渡すこの形にも入れない (P2P の原文には残る)。
+ * 最大予測震度と地域ごとの予測震度は、気象庁が電文に載せた値をそのまま持つ (docs/design.md の 5 章)。
+ * 地点の震度を自前で計算しない。到達予測時刻は持たない。
  */
 export interface Eew {
   eventId: string;
@@ -95,12 +110,21 @@ export interface Eew {
   originTime?: string;
   hypocenter?: Hypocenter;
   magnitude?: number;
+  /** 最大予測震度 (気象庁の値。電文に無い・不明なら無し) */
+  maxInt?: Intensity;
+  /** 最大予測震度が「〜程度以上」 */
+  maxIntOver?: boolean;
+  /**
+   * 地域ごとの予測震度 (Wolfx は `WarnArea` の全部、P2P は警報の地域)。画面に出すだけで、
+   * 通知の判定には使わない (判定は `warnAreas`・`areas`)
+   */
+  areaInts?: PredictedArea[];
   /** 警報の対象の地域名 (警報のときだけ) */
   warnAreas: string[];
   /**
    * 電文に並ぶ地域名 (警報の地域と、予報で震度 4 以上が予想される地域。Wolfx の `WarnArea` の全部)。
-   * 予想震度は持たない。「住んでいる地域と現在地」の通知の判定だけに使い、画面には出さない
-   * (docs/design.md の 2.4 と 5 章)。P2P は警報しか流さず、この並びは無い
+   * 「住んでいる地域と現在地」の通知の判定に使う (docs/design.md の 2.4)。画面には予測震度と合わせて
+   * `areaInts` で出す。P2P は警報しか流さず、この並びは無い
    */
   areas?: string[];
   sources: ("wolfx" | "p2p")[];

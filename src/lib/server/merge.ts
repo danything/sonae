@@ -26,6 +26,29 @@ const union = <T>(a: readonly T[], b: readonly T[]) => [
 ];
 
 /**
+ * 同じ報数を別の情報源から受けたときの予測震度。値は気象庁の同じ電文のものなので、
+ * 前に持っている値を残し、無いものだけを埋める。ただし Wolfx の値があればそちらを採る。
+ * Wolfx の最大予測震度は電文の値 (`MaxIntensity`) で、地域も予報の地域まで並べる。
+ * P2P の最大予測震度は警報の地域の上限から出した近似で、地域は警報の地域だけ。
+ * 最大予測震度と地域の並びは、なるべく同じ情報源のものにそろえる。採る報に地域の並びが無く、
+ * 前の報にあれば、その並びは残す (どちらも同じ電文の気象庁の値で、消すと画面から地域が消える)
+ */
+function predictedFill(
+  prev: Eew,
+  r: EewReport,
+): Pick<Eew, "maxInt" | "maxIntOver" | "areaInts"> {
+  const hasNew = r.maxInt !== undefined || (r.areaInts?.length ?? 0) > 0;
+  const hasPrev = prev.maxInt !== undefined || (prev.areaInts?.length ?? 0) > 0;
+  const from = hasNew && (!hasPrev || r.source === "wolfx") ? r : prev;
+  // 最大予測震度の 2 つは同じ情報源から採る (前の値が残って混ざらないよう、無い値も undefined で上書きする)
+  return {
+    maxInt: from.maxInt,
+    maxIntOver: from.maxIntOver,
+    areaInts: (from.areaInts?.length ?? 0) > 0 ? from.areaInts : prev.areaInts,
+  };
+}
+
+/**
  * 緊急地震速報。鍵は地震識別番号。報数が今より大きいものだけを採る。同じ報数が別の情報源から
  * 来たら sources に足し、警報の地域は和を取る。取消を受けたら、その地震の速報はそこで終わり。
  */
@@ -70,6 +93,7 @@ export function mergeEew(
       final: prev.final || r.final,
       warnAreas: union(prev.warnAreas, r.warnAreas),
       areas: union(prev.areas ?? [], r.areas ?? []),
+      ...predictedFill(prev, r),
       sources: union(prev.sources, [source]),
     };
     const changed =
@@ -77,6 +101,9 @@ export function mergeEew(
       next.final !== prev.final ||
       next.warnAreas.length !== prev.warnAreas.length ||
       (next.areas?.length ?? 0) !== (prev.areas?.length ?? 0) ||
+      next.maxInt !== prev.maxInt ||
+      next.maxIntOver !== prev.maxIntOver ||
+      JSON.stringify(next.areaInts) !== JSON.stringify(prev.areaInts) ||
       next.sources.length !== prev.sources.length;
     return changed ? { ...next, updatedAt: now } : null;
   }

@@ -6,19 +6,23 @@
  * 欠けた値は -200 (緯度・経度)・-1 (深さ・M・震度) で来るので、無いものとして扱う。
  */
 
-import type {
-  AreaIntensity,
-  Hypocenter,
-  ObservedIntensity,
-  QuakeKind,
-  QuakeReport,
-  StationIntensity,
-  TsunamiArea,
-  TsunamiGrade,
+import {
+  type AreaIntensity,
+  type Hypocenter,
+  type Intensity,
+  intensityRank,
+  isIntensity,
+  type ObservedIntensity,
+  type PredictedArea,
+  type QuakeKind,
+  type QuakeReport,
+  type StationIntensity,
+  type TsunamiArea,
+  type TsunamiGrade,
 } from "#lib/model.ts";
 import { jstToIso } from "#lib/server/time.ts";
 
-import type { Normalized } from "./types.ts";
+import type { EewReport, Normalized } from "./types.ts";
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json =>
@@ -203,13 +207,57 @@ function eew(o: Json): Normalized[] {
             ? { ...hypocenter, depthKm: undefined }
             : hypocenter,
         magnitude: assumed ? undefined : magnitudeOf(h.magnitude),
-        // 予測震度 (scaleFrom・scaleTo) と到達予測時刻は読まない (docs/design.md の 5 章)
+        // 到達予測時刻 (arrivalTime) は読まない (docs/design.md の 5 章)
         warnAreas: arr(o.areas)
           .map((a) => str(obj(a).name))
           .filter((n): n is string => n !== undefined),
+        ...predictedOf(o.areas),
       },
     },
   ];
+}
+
+/** 予測震度の値 (556 の `scaleFrom`・`scaleTo`)。-1 (不明)・0 (震度0) と、ほかの読めない値は undefined */
+const predictedScale = (v: unknown): Intensity | undefined => {
+  const i = p2pScale(v);
+  return i !== undefined && isIntensity(i) ? i : undefined;
+};
+
+/**
+ * 556 の地域ごとの予測震度 (`scaleFrom` が下限、`scaleTo` が上限。`scaleTo` の 99 は「〜程度以上」) と、
+ * 最大予測震度。556 に最大予測震度の項目は無いので、地域の上限のうち一番大きいものにする
+ * (警報は最大予測震度 5 弱以上で出て、その地域は警報の地域に入る)。近似なので、同じ報を Wolfx からも
+ * 受けたら Wolfx の電文の値で置き換える (merge.ts の predictedFill)
+ */
+function predictedOf(
+  v: unknown,
+): Pick<EewReport, "maxInt" | "maxIntOver" | "areaInts"> {
+  const areaInts: PredictedArea[] = [];
+  for (const a of arr(v).map(obj)) {
+    const name = str(a.name);
+    const from = predictedScale(a.scaleFrom);
+    const over = Math.trunc(Number(a.scaleTo)) === 99;
+    const to = over ? from : predictedScale(a.scaleTo);
+    if (!name || !to) continue;
+    areaInts.push({
+      name,
+      upper: to,
+      ...(!over && from !== undefined && from !== to ? { lower: from } : {}),
+      ...(over ? { over: true } : {}),
+    });
+  }
+  if (areaInts.length === 0) return {};
+  const top = areaInts.reduce((a, b) =>
+    intensityRank(b.upper) > intensityRank(a.upper) ||
+    (b.upper === a.upper && b.over && !a.over)
+      ? b
+      : a,
+  );
+  return {
+    maxInt: top.upper,
+    ...(top.over ? { maxIntOver: true } : {}),
+    areaInts,
+  };
 }
 
 /** P2P の 1 件を読む。扱わない code (感知情報など) は空の並び */
