@@ -25,6 +25,7 @@ import {
   noticeOf,
   payloadOf,
   planSends,
+  SENT_LOG_DAYS,
   type SentLog,
   sentLog,
   topicOf,
@@ -123,8 +124,6 @@ export function parseSubscription(input: unknown): Subscription | null {
 
 /** 1 人が持てる購読の数 (ブラウザ・端末の数) */
 const MAX_PER_USER = 20;
-/** 送った控え (同じ事象で鳴らし直さないため) を残す日数 */
-const LOG_DAYS = 30;
 
 interface StoredSubscription extends Subscription {
   subject: string;
@@ -329,7 +328,7 @@ export class Pusher {
   }
 
   /** 古い控えを捨てる */
-  prune(days = LOG_DAYS): number {
+  prune(days = SENT_LOG_DAYS): number {
     return this.log.prune(this.now() - days * 24 * 60 * 60_000);
   }
 }

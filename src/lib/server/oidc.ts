@@ -19,13 +19,13 @@ interface OidcConfig {
   /** 通すロール (またはグループ) の値 */
   role: string;
   /**
-   * ロールを読む claim。点でつなぐと入れ子をたどる(Keycloak の `realm_access.roles` など)。
-   * 空なら `roles` と `groups` の両方を読む(Entra ID のアプリロールや、groups を載せる IdP)
+   * ロールを読む claim。点でつなぐと入れ子をたどる (Keycloak の `realm_access.roles` など)。
+   * 空なら `roles` と `groups` の両方を読む (Entra ID のアプリロールや、groups を載せる IdP)
    */
   roleClaim: string;
 }
 
-/** 環境変数は毎回読む(テストが差し替えられるように)。 */
+/** 環境変数は毎回読む (テストが差し替えられるように)。 */
 export function config(): OidcConfig {
   return {
     issuer: (process.env.OIDC_ISSUER ?? "").replace(/\/+$/, ""),
@@ -37,7 +37,7 @@ export function config(): OidcConfig {
   };
 }
 
-/** 3 つ揃っていなければ、画面は開かない (hooks.server.ts)。 */
+/** 3 つ揃っていなければ、ログインできない (信頼するネットワークからは開ける。hooks.server.ts)。 */
 export function enabled(): boolean {
   const c = config();
   return c.issuer !== "" && c.clientId !== "" && c.clientSecret !== "";
@@ -149,7 +149,7 @@ export async function start(
     response_type: "code",
     redirect_uri: redirect,
     // Entra ID の roles は openid だけで載る。profile は表示名のため。
-    // IdP によってはロールに別の scope が要る(OIDC_SCOPE)
+    // IdP によってはロールに別の scope が要る (OIDC_SCOPE)
     scope: config().scope,
     state: pending.state,
     nonce: pending.nonce,
@@ -159,7 +159,7 @@ export async function start(
   return { url: `${doc.authorization_endpoint}?${params}`, pending };
 }
 
-/** コードを id_token に換える。秘密を使うのはここだけ(client_secret_post)。 */
+/** コードを id_token に換える。秘密を使うのはここだけ (client_secret_post)。 */
 async function exchange(
   code: string,
   redirect: string,
@@ -192,7 +192,7 @@ async function exchange(
   return body.id_token;
 }
 
-/** kid ごとの公開鍵。見つからなければ取り直す(相手が鍵を入れ替えたとき)。 */
+/** kid ごとの公開鍵。見つからなければ取り直す (相手が鍵を入れ替えたとき)。 */
 const keys = new Map<string, CryptoKey>();
 
 async function publicKey(kid: string): Promise<CryptoKey> {
@@ -231,7 +231,7 @@ interface Claims {
   email?: string;
   groups?: string[];
   roles?: string[];
-  /** OIDC_ROLE_CLAIM で指定した claim の値(指定したときだけ) */
+  /** OIDC_ROLE_CLAIM で指定した claim の値 (指定したときだけ) */
   custom?: string[];
   _claim_names?: Record<string, string>;
   iss: string;

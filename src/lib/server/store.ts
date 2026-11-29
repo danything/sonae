@@ -60,7 +60,7 @@ const eewKey = (eventId: string, status: Status) =>
 /** 原文を残す期間 (docs/design.md の 2.1) */
 const RAW_RETENTION_DAYS = 30;
 
-/** 警報・注意報の、知らせと画面に効く中身 (訂正の訂正を見分ける。種類・受けた所・時刻の印は除く) */
+/** 警報・注意報の、通知と画面に効く中身 (訂正の訂正を見分ける。種類・受けた所・時刻の印は除く) */
 function warningContent(w: Omit<WeatherWarning, "updatedAt">): string {
   const {
     infoType: _i,
@@ -71,7 +71,7 @@ function warningContent(w: Omit<WeatherWarning, "updatedAt">): string {
   return JSON.stringify(rest);
 }
 
-/** 気象の報の、知らせと画面に効く中身 (訂正の訂正を見分ける) */
+/** 気象の報の、通知と画面に効く中身 (訂正の訂正を見分ける) */
 function infoContent(w: Omit<WeatherInfo, "updatedAt" | "cancelled">): string {
   const {
     id: _id,
@@ -190,7 +190,7 @@ export class Store {
         // ので、P2P だけの津波はいまは必ず normal になる (docs/design.md の 2.2)
         const suffix =
           item.report.status === "normal" ? "" : `-${item.report.status}`;
-        // 地震の番号が無い津波は `p2p-<報告の時刻>`。頭の `p2p-` は受けた所を表さない (Wolfx から受けても同じ形。
+        // 地震の番号が無い津波は `p2p-<報告の時刻>`。先頭の `p2p-` は受けた所を表さない (Wolfx から受けても同じ形。
         // 前からの id と同じにしておくため変えない。docs/design.md の 2.2)
         const id =
           prev?.id ??
@@ -290,7 +290,7 @@ export class Store {
               : fix
             : // 予備: 訂正だけを採る (気象庁 XML が落ちている間に出た訂正を、XML が戻るまで捨てない)。
               // 手元も予備の訂正なら、中身が違う (訂正の訂正) ときだけ採る (毎分の受け直しで鳴らし直さない)。
-              // 手元が気象庁 XML の訂正なら採らない (XML と予備では同じ中身でも題や持つ項目が違うので、比べない)
+              // 手元が気象庁 XML の訂正なら採らない (XML と予備では同じ中身でも見出しや持つ項目が違うので、比べない)
               fix &&
               (!prevFix ||
                 (prev.source === "jma-bosai" &&

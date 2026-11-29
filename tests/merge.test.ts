@@ -142,7 +142,7 @@ describe("緊急地震速報の予測震度の結び方 (mergeEew)", () => {
     ]);
   });
 
-  test("同じ報数を別の情報源から受けたら、Wolfx の値を採る。P2P は無い値だけを埋める", () => {
+  test("同じ報数を別の情報源から受けたら、Wolfx の値を採る。P2P は予測震度がまだ無いときだけ埋める", () => {
     const p2p = mergeEew(
       undefined,
       r({
@@ -209,5 +209,20 @@ describe("緊急地震速報の予測震度の結び方 (mergeEew)", () => {
     );
     expect(filled?.maxInt).toBe("5-");
     expect(filled?.areaInts).toHaveLength(1);
+
+    // Wolfx の最大予測震度だけを先に受けていたら、後の P2P の地域の並びでは埋めない (違う報の値を混ぜない)
+    const wolfxMax = mergeEew(undefined, r({ maxInt: "5+" }), NOW);
+    if (!wolfxMax) throw new Error("採っていない");
+    expect(
+      mergeEew(
+        wolfxMax,
+        r({
+          source: "p2p",
+          maxInt: "5-",
+          areaInts: [{ name: "上川地方北部", upper: "5-" }],
+        }),
+        NOW,
+      )?.areaInts,
+    ).toBeUndefined();
   });
 });

@@ -1,6 +1,6 @@
 /**
  * 受信を起こす。hooks.server.ts の init から 1 回だけ呼ぶ (docs/design.md の 2 章)。
- * 1 つのプロセスで受信も配信もする (Wolfx の 1 接続・P2P の 2 接続を守るため、レプリカは 1 つ)。
+ * 1 つのプロセスで受信も配信もする (Wolfx の「不要な重複接続を避ける」と P2P の「IP ごとに 2 接続まで」を守るため、レプリカは 1 つ)。
  */
 
 import type { EventEmitter } from "node:events";
@@ -158,7 +158,7 @@ export function startReceiving(): void {
   };
   const isOff = (name: string) =>
     process.env[name]?.trim().toLowerCase() === "off";
-  // 台湾の観測点の揺れ。受けたものは a.rts に入れるだけ (ctx の emit を渡さない。知らせに届かない)。
+  // 台湾の観測点の揺れ。受けたものは a.rts に入れるだけ (ctx の emit を渡さないので、通知には届かない)。
   // 非商用の条件のデータなので、`SONAE_TREM=off` で切れるようにしておく (README)
   add(
     isOff("SONAE_TREM")
@@ -186,7 +186,7 @@ export function startReceiving(): void {
     "授権碼 (CWA_API_KEY) が無いので、中央氣象署の受信は切ってあります",
   );
   // 海しるの点の層 (海底地殻変動観測点・海域火山・海上保安部署等・潮汐推算の地点)。API のキーが要り、無ければ層を出さないだけ (docs/design.md の 2.11)。
-  // 取ったものは表 layer_cache に置くだけで、知らせには届かない
+  // 取ったものは表 layer_cache に置くだけで、通知には届かない
   add(
     msilSource(a.store.db, msilKey(), { onStatus: ctx.onStatus }),
     "msil",
@@ -194,7 +194,7 @@ export function startReceiving(): void {
     "海しるの API のキー (MSIL_API_KEY) が無いので、海しるの層は出しません",
   );
   // YouTube のライブカメラのいまの配信を確かめる。API のキーが要り、無ければ地図の中で再生しないだけ (docs/design.md の 2.13)。
-  // 確かめたものはメモリに置くだけで、知らせには届かない
+  // 確かめたものはメモリに置くだけで、通知には届かない
   add(
     youtubeSource(youtubeKey(), { onStatus: ctx.onStatus }),
     "youtube",
@@ -203,7 +203,7 @@ export function startReceiving(): void {
   );
   // 災害時の通行止め (国土交通省の通れるマップの GeoJSON)。URL は国土交通省 道路局のページから自動で見つけ、
   // `SONAE_ROAD_GEOJSON` に登録したものと合わせる (docs/design.md の 2.12)。`SONAE_ROAD_DISCOVER=off` で自動の発見を切る。
-  // 取ったものは表 layer_cache に置くだけで、知らせには届かない
+  // 取ったものは表 layer_cache に置くだけで、通知には届かない
   const road = roadUrls();
   for (const r of road.rejected)
     console.warn(`[roads] ${r.url} は使いません (${r.why})`);
