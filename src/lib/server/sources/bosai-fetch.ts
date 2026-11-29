@@ -83,11 +83,6 @@ export class BosaiFetcher {
     if (v.etag || v.modified) this.validators.set(url, v);
     else this.validators.delete(url);
   }
-
-  /** 控えを捨てる (次は本体を取り直す) */
-  forget(url: string): void {
-    this.validators.delete(url);
-  }
 }
 
 /** 取り直してよい失敗か (5xx・408・429・つながらない・時間切れ)。404・410・大きすぎる本文などは取り直しても取れない */

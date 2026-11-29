@@ -599,7 +599,7 @@ export function parseWeatherXml(
       .filter((c): c is string => !!c)
       .join("・");
     const note = NOTE_KINDS.has(kind);
-    // 府県気象防災速報と気象解説情報は情報タグ (「大雨」「台風 大雨 高波」)、早期天候情報は条件の文
+    // 府県気象防災速報・気象解説情報・潮位の気象解説情報は情報タグ (「大雨」「台風 大雨 高波」)、早期天候情報は条件の文
     // (「１２月１０日頃からの約５日間、かなりの高温の確率30％以上」)
     const kindName =
       kind === "bosai" || kind === "commentary" || kind === "tide"

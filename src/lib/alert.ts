@@ -112,26 +112,15 @@ export const notifyOn = (s: AlertSettings, permission: Permission): boolean =>
   permission === "granted" && s.notify !== false;
 
 /** 知らせると決めた事象と、鳴らすか (鳴らさないときは、出ている通知を置き換えるだけ) */
-export interface AlertPlan {
+interface AlertPlan {
   notice: Notice;
   renotify: boolean;
 }
 
 /**
  * 知らせるかを決めて控える。控え (`sent`) は Web Push の push_log と同じく、送ったときだけ書き、
- * 重さは大きいほうを残す。鳴らさない続報 (取消・解除・震源が決まった) も、通知の置き換えのために返す
- */
-export function planAlert(
-  e: SonaeEvent,
-  now: number,
-  prefs: PushPrefs,
-  sent: Map<string, Sent>,
-): AlertPlan | null {
-  return planAlerts(e, now, prefs, sent, null)[0] ?? null;
-}
-
-/**
- * `planAlert` に、現在地の市町村等 (`here`) の気象の通知を足したもの。住んでいる地域と現在地の
+ * 重さは大きいほうを残す。鳴らさない続報 (取消・解除・震源が決まった) も、通知の置き換えのために返す。
+ * 現在地の市町村等 (`here`) の気象の通知も足し、住んでいる地域と現在地の
  * それぞれで知らせるかを決めて控える (tag が違うので控えも別)。現在地が住んでいる地域と同じなら、
  * 住んでいる地域の通知だけ。記録的短時間大雨情報・竜巻注意情報は 1 つの報に地域が並ぶので、
  * 住んでいる地域が対象なら現在地は足さない。鳴らすのを 1 度にまとめるのは `groupAlerts`。
@@ -346,17 +335,6 @@ export function groupAlerts(plans: AlertPlan[]): AlertGroup {
     also: ringing.slice(1),
     replace: plans.filter((p) => !p.renotify).map((p) => p.notice),
   };
-}
-
-/** 鳴らすかを決めて控える。鳴らすなら通知の中身を返す (Web Push が鳴らす所と同じ) */
-export function alertFor(
-  e: SonaeEvent,
-  now: number,
-  prefs: PushPrefs,
-  sent: Map<string, Sent>,
-): Notice | null {
-  const p = planAlert(e, now, prefs, sent);
-  return p?.renotify ? p.notice : null;
 }
 
 /**

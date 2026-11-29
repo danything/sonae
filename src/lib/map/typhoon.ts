@@ -226,11 +226,6 @@ export function envelope(rings: P[][]): P[][] {
   return lines;
 }
 
-// ---- 地図の GeoJSON ----
-
-type TyphoonLineKind =
-  "gale" | "storm" | "forecast" | "track" | "warning" | "past";
-
 // ---- これまでの経路 (docs/map.md の「台風」の「これまでの経路」) ----
 
 /** これまでの経路の 1 点 (受けた 1 通の報の実況の中心) */
@@ -296,6 +291,11 @@ export function trackSegments(
   if (run.length > 1) runs.push(run);
   return runs;
 }
+
+// ---- 地図の GeoJSON ----
+
+type TyphoonLineKind =
+  "gale" | "storm" | "forecast" | "track" | "warning" | "past";
 
 interface Feature {
   type: "Feature";

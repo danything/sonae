@@ -10,7 +10,7 @@ export const TYPHOON_PROBABILITY_URL = "/api/typhoon-probability";
 /** 詳しい内容を開いている間に読み直す間隔 (確率は台風解析・予報情報と同じく 3〜6 時間ごとに出る) */
 export const TYPHOON_PROBABILITY_REFRESH_MS = 10 * 60_000;
 
-export interface HomeProbability {
+interface HomeProbability {
   /** 地域 (市町村等をまとめた地域) の名前 */
   name: string;
   /** どの時刻も 0% (電文に並ぶ全部の地域のうち、値の無い地域) */

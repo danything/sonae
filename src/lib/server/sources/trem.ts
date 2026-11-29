@@ -4,7 +4,7 @@
  * - 文書: https://exptech.dev/docs/api/stream/rts/ ・観測点の表 https://exptech.dev/docs/api/stream/station/ ・
  *   SSE のつなぎ方 https://exptech.dev/docs/api/stream/ (どれも 2026-11-16 に読んだ)
  * - 授權頁 (https://exptech.dev/docs/api/start/license/) で RTS は「註明來源・不可商用」。token は要らない。
- *   出典は画面の「出典と注意」の窓と、台湾の観測点を映しているときの地図の隅 (`#lib/notice.ts`)。
+ *   出典は画面の「出典と注意」の窓と、台湾の観測点が見えているときの地図の隅 (`#lib/notice.ts` の `CREDITS`・`mapCredit`)。
  *   公開のインスタンス (無料でも) や商用で立てるなら、先に ExpTech に相談する (2026-11-29 の返事)
  * - **通知には使わない。** 受けたものは DB に入れず、Broker にも流さない (Web Push・Webhook・読み上げに届かない)。
  *   `RtsBoard` に今の値だけを持ち、開いている画面に `event: rts` で配る (地図の点の色だけ)

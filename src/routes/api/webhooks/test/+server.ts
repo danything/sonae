@@ -2,7 +2,12 @@ import { error, json } from "@sveltejs/kit";
 
 import { webhookTestLimit } from "#lib/server/rate.ts";
 import { app } from "#lib/server/receiver.ts";
-import { subjectOf, testPayload, tooSoon } from "#lib/server/request.ts";
+import {
+  jsonBody,
+  subjectOf,
+  testPayload,
+  tooSoon,
+} from "#lib/server/request.ts";
 
 import type { RequestHandler } from "./$types";
 
@@ -12,16 +17,7 @@ import type { RequestHandler } from "./$types";
  */
 export const POST: RequestHandler = async ({ locals, request }) => {
   const subject = subjectOf(locals);
-  if (
-    !(request.headers.get("content-type") ?? "").startsWith("application/json")
-  )
-    error(415, "JSON の本文が要ります");
-  let id: unknown;
-  try {
-    id = ((await request.json()) as { id?: unknown }).id;
-  } catch {
-    error(400, "JSON の本文が要ります");
-  }
+  const { id } = await jsonBody(request, true);
   const hooks = app().webhooks;
   const hook = hooks.list(subject).find((w) => w.id === id);
   if (!hook) error(404, "この Webhook は登録されていません");

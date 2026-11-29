@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import {
   groupAlerts,
   parseAlertSettings,
-  planAlert,
   planAlerts,
   planEntry,
 } from "#lib/alert.ts";
@@ -14,6 +13,7 @@ import { HERE, isFixed, readoutOf, readoutOfAll } from "#lib/readout.ts";
 
 import {
   NOW,
+  planAlert,
   prefs,
   quake,
   warningEvent as ev,

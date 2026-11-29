@@ -37,7 +37,7 @@ import {
 import { base64UrlToBytes, type Home, type PushPrefs } from "./push.ts";
 import { syncWebhookPrefs } from "./webhook-client.ts";
 
-export interface Registered {
+interface Registered {
   endpoint: string;
   label: string;
   prefs: PushPrefs;
@@ -143,7 +143,7 @@ async function readPushStateOnce(): Promise<PushState> {
   }
 }
 
-/** 公開鍵が替わっていたら、購読を作り直す (古い鍵の購読には送れない) */
+/** このブラウザの購読を返す。無ければ作り、公開鍵が替わっていれば作り直す (古い鍵の購読には送れない) */
 export async function subscribe(key: string): Promise<PushSubscription> {
   const pm = (await navigator.serviceWorker.ready).pushManager;
   const want = base64UrlToBytes(key);

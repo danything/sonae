@@ -79,7 +79,7 @@ export interface Hypocenter {
 /**
  * 緊急地震速報の 1 つの地域の予測震度 (気象庁が電文に載せた値のまま)。気象庁の書き方では、
  * 下限と上限が同じなら「震度5弱程度」、違えば「震度4から5弱程度」、上限が決まらなければ
- * 「震度5弱程度以上」(`over`。このとき `upper` は下限の値)
+ * 「震度5弱程度以上」(`over`)。書き方は `#lib/format.ts` の `predictedText`
  */
 export interface PredictedArea {
   name: string;
@@ -560,8 +560,7 @@ export interface Volcano {
   /**
    * 気象庁ホームページの JSON (地震火山 XML の予備。源は `jma-bosai-eqvol`) から受けた報 (docs/design.md の 2.1)。
    * この `jma-bosai` は「気象庁ホームページの JSON から」の印で、源の名前 (`SourceId` の `jma-bosai` は国際津波) ではない。
-   * 気象庁 XML の同じ報 (同じ id) が
-   * 届いたら、そちらに置き換わり、この印は消える
+   * 気象庁 XML の同じ報 (同じ id) が届いたら、そちらに置き換わり、この印は消える
    */
   source?: "jma-bosai";
   cancelled: boolean;
@@ -949,7 +948,7 @@ export function cityLevels(ws: WeatherWarning[]): Map<string, WarningLevel> {
 }
 
 /** 1 つの市町村等に、いま出ている警報・注意報 (地図の吹き出し) */
-export interface CityWarnings {
+interface CityWarnings {
   code: string;
   name: string;
   /** 発表した府県予報区 */
@@ -1352,8 +1351,10 @@ export type SonaeEvent =
 
 export interface SourceStatus {
   id: SourceId;
-  /** `off` は設定で受信を切ってあるもの (中央氣象署の授権碼が無いなど)。問題ではないので注意の印は出さない */
-  /** `standby` は、主の源が取れている間は取得しない予備 (気象庁ホームページの気象の JSON)。問題ではない */
+  /**
+   * `off` は設定で受信を切ってあるもの (中央氣象署の授権碼が無いなど)。`standby` は、主の源が取れている間は
+   * 取得しない予備 (気象庁ホームページの JSON)。どちらも問題ではないので注意の印は出さない
+   */
   state:
     "connecting" | "connected" | "retrying" | "stopped" | "off" | "standby";
   /** 切ってある訳と、待っている訳 (`off`・`standby` のときだけ。「授権碼がありません」) */
@@ -1375,7 +1376,7 @@ export type SourceTransport =
   { kind: "websocket" } | { kind: "sse" } | { kind: "poll"; everyMs: number };
 
 /** 災害時の通行止めの、国土交通省 道路局のページから自動で見つけたもの */
-export interface RoadDiscoverStatus {
+interface RoadDiscoverStatus {
   /** 自動の発見を使っているか (`SONAE_ROAD_DISCOVER=off` で切る) */
   discover: boolean;
   /** いま一覧にある災害の名前 (「令和8年熊本地震」) */

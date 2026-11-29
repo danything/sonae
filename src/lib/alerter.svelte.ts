@@ -20,7 +20,7 @@
  * - 知らせるもの (OS の通知・音・読み上げ) がオンの間は、Web Lock を 1 つ持ち続けて、Edge の
  *   「スリープ中のタブ」などで裏のタブが止まらないようにする (`#lib/awake.ts`)。止まると、鳴るのが
  *   タブを前に出すまで遅れる。
- * - 同じ事象の続報で何度も鳴らさない (控えはメモリに持つ。読み直したら忘れる)。
+ * - 同じ事象の続報で何度も鳴らさない (控えはメモリに持ち、読み直したら忘れる。注意報を数えた日だけは localStorage)。
  *   タブを幾つも開いていても 1 つだけが鳴らす (Web Locks)。
  */
 
@@ -89,11 +89,11 @@ class Alerter {
   /** 開いてから現在地の市町村等が取れたことがある (初めて取れた所のいまの警報は鳴らさない) */
   private placed = false;
   /** 人がページを操作した (ブラウザが音を出させる) */
-  activated = $state(false);
+  private activated = $state(false);
   /** 開いたときから自動再生を許している (操作の前でも `<audio>` を鳴らせる) */
-  autoplay = $state(false);
+  private autoplay = $state(false);
   /** 操作の後でも、ブラウザが音を止めた */
-  failed = $state(false);
+  private failed = $state(false);
   /** サーバーの VOICEVOX (選べる声)。読めるまでは無い */
   speech = $state<SpeechInfo>();
   /** 通知の許可 (ブラウザのサイトの設定で変わることがあるので、見えるようになったときに読み直す) */
@@ -229,7 +229,7 @@ class Alerter {
   }
 
   /** 選べる声と、この家で読む声を読む */
-  async loadSpeech(): Promise<void> {
+  private async loadSpeech(): Promise<void> {
     try {
       const res = await fetch("/api/speech");
       if (res.ok) this.speech = (await res.json()) as SpeechInfo;

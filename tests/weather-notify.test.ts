@@ -1,12 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  alertFor,
-  loadQuota,
-  planAlert,
-  planAlerts,
-  quotaJson,
-} from "#lib/alert.ts";
+import { loadQuota, planAlerts, quotaJson } from "#lib/alert.ts";
 import { jstDate } from "#lib/format.ts";
 import {
   areaLevel,
@@ -39,7 +33,13 @@ import {
   undoJob,
 } from "#lib/server/notify.ts";
 
-import { prefs, warningEvent as ev, weatherEvent } from "./events.ts";
+import {
+  alertFor,
+  planAlert,
+  prefs,
+  warningEvent as ev,
+  weatherEvent,
+} from "./events.ts";
 import {
   homeAt,
   toSpecialRain,

@@ -208,7 +208,7 @@ function eewNotice(e: Eew, event: SonaeEvent): Notice {
       closing: true,
     };
   }
-  // 最大予測震度は気象庁の値をそのまま書く (docs/design.md の 5 章)。地域ごとの予測震度は長いので画面で見てもらう。
+  // 最大予測震度は気象庁の値をそのまま書く (docs/design.md の 2.4 と 5 章)。地域ごとの予測震度は長いので画面で見てもらう。
   // 値が変わっても鳴らし直さない (changeKey に入れない)
   const max = e.maxInt === undefined ? "" : `最大予測震度 ${eewMaxIntText(e)}`;
   // 警報は「強い揺れに警戒」と地域名で伝える
@@ -864,7 +864,7 @@ export const ADVISORY_QUOTA = {
 export const advisoryQuotaTag = (n: Pick<Notice, "here">): string =>
   n.here ? ADVISORY_QUOTA.here : ADVISORY_QUOTA.home;
 
-export type DailyPlan =
+type DailyPlan =
   { send: false } | { send: true; renotify: boolean; day?: string };
 
 /**

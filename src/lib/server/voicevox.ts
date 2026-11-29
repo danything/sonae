@@ -164,7 +164,9 @@ export class Voicevox {
       try {
         fn(s);
       } catch (err) {
-        console.warn(`[voicevox] 声の知らせを配れませんでした: ${err}`);
+        console.warn(
+          `[voicevox] 読む声が替わったことを画面に配れませんでした: ${err}`,
+        );
       }
     }
   }

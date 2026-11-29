@@ -42,7 +42,7 @@ export const init: ServerInit = () => {
     console.warn(
       authSkipped()
         ? "AUTH_DISABLED=1 なので、ログイン無しで開けます (手元の開発だけ)"
-        : "OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET が揃っていません。画面は開きません (/health だけ答えます)",
+        : "OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET が揃っていません。画面は開きません (/health など、ログイン無しで開ける所だけ答えます)",
     );
   }
   if (process.env.NODE_ENV === "production" && !process.env.PUBLIC_URL) {
@@ -90,7 +90,8 @@ const PUBLIC = new Set([
 ]);
 
 /**
- * ロールを持ってログインした人だけが開ける。IdP とのやり取りは /auth/login と /auth/callback に
+ * ロールを持ってログインした人と、信頼するネットワークの中から開いてよい名前で来た人だけが開ける
+ * (手元の開発の `AUTH_DISABLED=1` も)。IdP とのやり取りは /auth/login と /auth/callback に
  * 閉じてあり、普段の要求で外へ出ることはない。ロールはログインを通った時点で確かめてある。
  */
 export const handle: Handle = async ({ event, resolve }) => {

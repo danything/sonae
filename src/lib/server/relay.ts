@@ -1,20 +1,20 @@
 /**
  * 外のもの (地図のタイル・時刻の表など) を、sonae のサーバーが配信元から取って覚え、家の中の端末へ配る中継
- * (docs/design.md の 2.14)。ブラウザは配信元へ直接つながず `/relay/<源>/<道>` を読む (`#lib/relay.ts`)。
+ * (docs/design.md の 2.14)。ブラウザは配信元へ直接つながず `/relay/<源>/<パス>` を読む (`#lib/relay.ts`)。
  *
  * 配信元への負荷を減らすための作り:
- * - 同じものを家族の何台が読んでも、配信元へは 1 回だけ取りに行き、期限の間は覚えたものを返す
- * - 同時に来た同じ要求は 1 つにまとめる (取りに行っている間に来た要求は、その答えを待つ)
+ * - 同じものを家族の何台が読んでも、配信元からは 1 回だけ取得し、期限の間は覚えたものを返す
+ * - 同時に来た同じ要求は 1 つにまとめる (取得している間に来た要求は、その答えを待つ)
  * - 期限は配信元の `Cache-Control: max-age` (無ければ源ごとの既定) で、源ごとの下限と全体の上限で挟む。
  *   期限が切れたら `If-None-Match`・`If-Modified-Since` を付けて取り直す (変わっていなければ 304 で本体を運ばない)
  * - 先読みはしない。見る人がいないときは何も取らない (要求が来たときだけ取る)
- * - 配信元が 429・503 を返したら、`Retry-After` (無ければ 60 秒、上限 10 分) の間はそのホストへ取りに行かない
- * - 配信元のホストごとに同時に取りに行く数を絞る (同じホストの源は枠と控えを分け合う)
- * - 見る人が要求を取り消し、同じものを待つ人がいなくなったら、枠を待っている取りに行きはやめる
+ * - 配信元が 429・503 を返したら、`Retry-After` (無ければ 60 秒、上限 10 分) の間はそのホストから取得しない
+ * - 配信元のホストごとに同時に取得する数を絞る (同じホストの源は枠と控えを分け合う)
+ * - 見る人が要求を取り消し、同じものを待つ人がいなくなったら、枠を待っている取得はやめる
  * - User-Agent に sonae と分かる名前を付ける。Cookie・Referer・使う人の IP は送らない
  *
  * 失敗したとき: 古くても覚えたものがあれば、源ごとに決めた長さ (`staleFor`) まで返す (`x-relay: stale` と、取った時刻の
- * `x-relay-fetched-at`)。無ければ 502 (配信元が落ちた・返らない。同じものは 15 秒取りに行かない) か 503 (`Retry-After` つき。
+ * `x-relay-fetched-at`)。無ければ 502 (配信元が落ちた・返らない。同じものは 15 秒取得しない) か 503 (`Retry-After` つき。
  * 配信元に断られたか、続けて失敗したので待っている間)。どちらも覚えず、ブラウザにも覚えさせない。
  * 源ごとの配信元との様子 (`statuses()`) は、受信の状態と地図の凡例に出す (`#lib/relay.ts` の `RelayStatus`)。
  *
@@ -42,9 +42,9 @@ import { USER_AGENT } from "#lib/server/sources/retry.ts";
 
 /** 源ごとの決まり */
 export interface RelaySource {
-  /** 配信元の頭 (末尾は `/`)。後ろに要求の道を足す */
+  /** 配信元の URL の先頭 (末尾は `/`)。後ろに要求のパスを足す */
   upstream: string;
-  /** 通してよい道 (頭の `/relay/<源>/` の後ろ) */
+  /** 通してよいパス (`/relay/<源>/` の後ろ) */
   path: RegExp;
   /** 通してよい問い合わせ (`?` の後ろ)。整えた問い合わせ (`""` は無し) か、断るなら null。無ければ問い合わせは断る */
   query?: (q: URLSearchParams, path: string) => string | null;
@@ -57,13 +57,13 @@ export interface RelaySource {
    * 古いと危ないもの (雨雲) は短く、地図の下地は長く (docs/design.md の 2.14 の源の表)
    */
   staleFor: number;
-  /** 上限を超えたときに残す順 (`#lib/server/relay-store.ts` の `RelayPriority`)。道で分けるなら関数 */
+  /** 上限を超えたときに残す順 (`#lib/server/relay-store.ts` の `RelayPriority`)。パスで分けるなら関数 */
   priority: RelayPriority | ((path: string) => RelayPriority);
   /** 覚えるか (既定は覚える)。覚えない源はブラウザにも覚えさせない */
   store?: boolean;
   /** `Range: bytes=a-b` を通すか (PMTiles)。`"required"` は Range の無い要求を断る (ファイルが大きく、まるごと取らせない) */
   range?: boolean | "required";
-  /** 同時に配信元へ取りに行く数 (既定 6) */
+  /** 同時に配信元から取得する数 (既定 6) */
   concurrency?: number;
 }
 
@@ -85,7 +85,7 @@ const MAX_RANGE_BYTES = 4 * 1024 * 1024;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 /** 置き換えられた ETag を、ファイルごとにいくつまで覚えるか (CDN の節で ETag が行き来しても、覚えた範囲を毎回捨てない) */
 const RETIRED_ETAGS = 4;
-/** 置き換えられた ETag が、いまの版を挟まずに続けてこの回数来たら、配信元が前の版に戻したとみなす */
+/** 置き換えられた ETag が、いまのバージョンを挟まずに続けてこの回数来たら、配信元が前のバージョンに戻したとみなす */
 const ROLLBACK_AFTER = 3;
 /** 配信元が返らないときに諦めるまで */
 const UPSTREAM_TIMEOUT_MS = 15_000;
@@ -98,13 +98,13 @@ const RELAY_CSP = "default-src 'none'; sandbox";
 const MISSING_TTL_S = 300;
 /** 落ちた・返らない・5xx のあと、同じものを取り直すまで待つ長さ */
 const FAILED_WAIT_MS = 15_000;
-/** 続けてこの回数だけ落ちた・返らない・5xx なら、その源へ取りに行くのをしばらく控える (回路を開く) */
+/** 続けてこの回数だけ落ちた・返らない・5xx なら、その源からの取得をしばらく控える (回路を開く) */
 const BREAK_AFTER = 3;
 /** 回路を開く長さ。最初は 15 秒で、続けて失敗するたびに倍、上限 2 分 */
 const BREAK_FIRST_MS = 15_000;
 const BREAK_MAX_MS = 120_000;
 
-export interface RelayOptions {
+interface RelayOptions {
   sources: Record<string, RelaySource>;
   fetch?: typeof fetch;
   now?: () => number;
@@ -129,7 +129,7 @@ interface Health {
   opens: number;
   /** 回路を開いている終わり (ミリ秒) */
   breakUntil?: number;
-  /** 回路を開いた後に、1 本だけ試している最中か (その間、ほかの要求は取りに行かない) */
+  /** 回路を開いた後に、1 本だけ試している最中か (その間、ほかの要求は取得しない) */
   probing: boolean;
 }
 
@@ -167,7 +167,7 @@ export function retryAfterSeconds(v: string | null, now: number): number {
   return Math.min(Math.max(s, 1), COOLDOWN_MAX_S);
 }
 
-/** 道に、上へ戻る所・空の段・逃がし文字が無いか */
+/** パスに、上へ戻る段 (`..`)・空の段・エスケープの文字 (`%` など) が無いか */
 function safePath(path: string): boolean {
   if (path.length === 0 || path.length > 512) return false;
   if (/[\\%?#\s]/.test(path)) return false;
@@ -208,7 +208,7 @@ export async function readCapped(
   return out;
 }
 
-/** 小さなセマフォ (配信元のホストごとに同時に取りに行く数を絞る) */
+/** 小さなセマフォ (配信元のホストごとに同時に取得する数を絞る) */
 class Gate {
   private running = 0;
   private readonly waiting: (() => void)[] = [];
@@ -246,7 +246,7 @@ export class Relay {
   private readonly now: () => number;
   private readonly maxTtl: number;
   private readonly store: RelayStore;
-  /** 取りに行っている最中のもの (同じ鍵の要求をまとめる) */
+  /** 取得している最中のもの (同じ鍵の要求をまとめる) */
   private readonly inflight = new Map<string, Flight>();
   /** 配信元のホストごとの、断られたので待つ終わり (ミリ秒)。同じホストの源 (地理院タイルと地理院地図Vector) は一緒に控える */
   private readonly blockedUntil = new Map<string, number>();
@@ -254,7 +254,7 @@ export class Relay {
   private readonly blockedSince = new Map<string, number>();
   /** 源の名前から配信元のホストへ (先に作る) */
   private readonly hosts = new Map<string, string>();
-  /** ホストごとの、同時に取りに行く数 (そのホストの源のうち、いちばん小さいもの) */
+  /** ホストごとの、同時に取得する数 (そのホストの源のうち、いちばん小さいもの) */
   private readonly hostLimits = new Map<string, number>();
   private readonly health = new Map<string, Health>();
   /** 源の様子が変わったときに呼ぶもの (SSE の `event: relay`) */
@@ -266,7 +266,7 @@ export class Relay {
   private readonly fileEtags = new Map<string, string>();
   /** Range の源で、ファイルごとに置き換えられた ETag (新しいものから `RETIRED_ETAGS` まで) */
   private readonly retiredEtags = new Map<string, string[]>();
-  /** Range の源で、ファイルごとに、置き換えられた ETag が続けて来た数 (前の版に戻したかを見る) */
+  /** Range の源で、ファイルごとに、置き換えられた ETag が続けて来た数 (前のバージョンに戻したかを見る) */
   private readonly rollbacks = new Map<string, { etag: string; n: number }>();
   /** 失敗した鍵と、取り直してよくなる時刻 (落ちている間に、要求のたびに配信元へ行かない) */
   private readonly failedUntil = new Map<string, number>();
@@ -339,7 +339,7 @@ export class Relay {
     return h;
   }
 
-  /** 取りに行くのを控える終わり (断られた `Retry-After` か、回路を開いている間。ミリ秒) */
+  /** 取得を控える終わり (断られた `Retry-After` か、回路を開いている間。ミリ秒) */
   private holdUntil(id: string): number {
     return Math.max(
       this.blockedUntil.get(this.hostOf(id)) ?? 0,
@@ -361,8 +361,8 @@ export class Relay {
   }
 
   /**
-   * 落ちた・返らない・5xx。3 回続けば、その源へ取りに行くのを控える (回路を開く)。開いた後に試した 1 本も
-   * 落ちたら、待つ長さを倍にして開き直す。同時に取りに行っていたものが一度に落ちても、開くのは 1 回に数える
+   * 落ちた・返らない・5xx。3 回続けば、その源からの取得を控える (回路を開く)。開いた後に試した 1 本も
+   * 落ちたら、待つ長さを倍にして開き直す。同時に取得していたものが一度に落ちても、開くのは 1 回に数える
    */
   private markDown(id: string): void {
     const now = this.now();
@@ -375,7 +375,7 @@ export class Relay {
       h.opens++;
       h.breakUntil = now + ms;
       console.warn(
-        `[relay] ${id}: 配信元から続けて取れないので、${Math.round(ms / 1000)} 秒は取りに行きません`,
+        `[relay] ${id}: 配信元から続けて取れないので、${Math.round(ms / 1000)} 秒は取得しません`,
       );
     }
     this.changed();
@@ -439,7 +439,7 @@ export class Relay {
       : undefined;
     if (!source) return noStore(404, "中継しない源です");
     if (!safePath(path) || !source.path.test(path))
-      return noStore(400, "中継しない道です");
+      return noStore(400, "中継しないパスです");
     let query = "";
     if (source.query) {
       const q = source.query(search, path);
@@ -497,7 +497,7 @@ export class Relay {
 
     if (signal?.aborted) return cancelled();
     let flight = store ? this.inflight.get(key) : undefined;
-    // 回路を開いた後は、1 本だけ試す。試している間に来たほかの要求は取りに行かない (同じものの要求は、試している 1 本を待つ)
+    // 回路を開いた後は、1 本だけ試す。試している間に来たほかの要求は取得しない (同じものの要求は、試している 1 本を待つ)
     const h = this.health.get(sourceId);
     let probe = false;
     if (!flight && h && h.opens > 0) {
@@ -512,14 +512,14 @@ export class Relay {
         cancelled: false,
       };
       f.promise = this.gate(sourceId).run(() => {
-        // 枠を待っている間に、待っていた人が全員取り消したなら、取りに行かない
-        // 取りやめた飛びには、この後に来た同じものの要求を乗せない (その場で外し、次の要求は取りに行き直す)
+        // 枠を待っている間に、待っていた人が全員取り消したなら、取得しない
+        // 取りやめた取得には、この後に来た同じものの要求を乗せない (その場で外し、次の要求は取得し直す)
         if (f.cancelled) {
           if (this.inflight.get(key) === f) this.inflight.delete(key);
           throw new Cancelled();
         }
         f.started = true;
-        // 枠を待っている間に断られた (Retry-After) か回路が開いたなら、取りに行かない
+        // 枠を待っている間に断られた (Retry-After) か回路が開いたなら、取得しない
         // (地図は 20〜40 枚を一度に読むので、待っていた分を控えの間に配信元へ流さない)
         const t = this.now();
         const hold = this.holdUntil(sourceId);
@@ -535,11 +535,11 @@ export class Relay {
         void f.promise.finally(() => this.inflight.delete(key)).catch(() => {});
       }
     }
-    // 見る人が取り消したら、待つ人から外す。待つ人がいなくなり、まだ枠を待っている (取りに行き始めていない) なら、
-    // 取りに行くのをやめる。始まった後は止めずに覚えさせる (取り消した人も、ほかの人のために覚えた後で答える)
+    // 見る人が取り消したら、待つ人から外す。待つ人がいなくなり、まだ枠を待っている (取得を始めていない) なら、
+    // 取得をやめる。始まった後は止めずに覚えさせる (取り消した人も、ほかの人のために覚えた後で答える)
     const fl = flight;
     fl.waiters++;
-    // 全員が取り消した後、まだ枠を待っている間に同じものの要求が来たら、取りに行くのに戻す
+    // 全員が取り消した後、まだ枠を待っている間に同じものの要求が来たら、取得に戻す
     if (!fl.started) fl.cancelled = false;
     const onAbort = () => {
       if (--fl.waiters === 0 && !fl.started) fl.cancelled = true;
@@ -552,7 +552,7 @@ export class Relay {
       // 配信元の不調でない失敗 (大きすぎる・取り消した) で試しが終わったときも、次の要求で試せるようにする
       if (probe && h) h.probing = false;
       if (e instanceof Cancelled) {
-        // 自分は取り消していないのに、取りやめた飛びに乗っていたなら、取りに行き直す
+        // 自分は取り消していないのに、取りやめた取得を待っていたなら、取得し直す
         if (!signal?.aborted)
           return this.handle(sourceId, path, search, reqHeaders, signal);
         return cancelled();
@@ -575,18 +575,18 @@ export class Relay {
     return this.respond(entry, reqHeaders, "miss", kept);
   }
 
-  /** 落ちた・返らない・5xx のあと、その鍵は FAILED_WAIT_MS の間は取りに行かない */
+  /** 落ちた・返らない・5xx のあと、その鍵は FAILED_WAIT_MS の間は取得しない */
   private markFailed(key: string, now: number): void {
     if (this.failedUntil.size > 1000) this.failedUntil.clear();
     this.failedUntil.set(key, now + FAILED_WAIT_MS);
   }
 
-  /** 配信元のホスト (同時に取りに行く数の枠と、断られたときの控えはホストごと)。表はコンストラクタで作る */
+  /** 配信元のホスト (同時に取得する数の枠と、断られたときの控えはホストごと)。表はコンストラクタで作る */
   private hostOf(id: string): string {
     return this.hosts.get(id) ?? id;
   }
 
-  /** 同時に取りに行く数の枠。同じホストの源は 1 つの枠を分け合う (枠の大きさは、そのホストの源のうちいちばん小さいもの) */
+  /** 同時に取得する数の枠。同じホストの源は 1 つの枠を分け合う (枠の大きさは、そのホストの源のうちいちばん小さいもの) */
   private gate(id: string): Gate {
     const host = this.hostOf(id);
     let g = this.gates.get(host);
@@ -633,7 +633,7 @@ export class Relay {
       const s = retryAfterSeconds(res.headers.get("retry-after"), now);
       this.markBlocked(sourceId, now + s * 1000);
       console.warn(
-        `[relay] ${sourceId}: 配信元が ${res.status} を返したので、${s} 秒は取りに行きません`,
+        `[relay] ${sourceId}: 配信元が ${res.status} を返したので、${s} 秒は取得しません`,
       );
       void res.body?.cancel();
       throw new Blocked(s);
@@ -715,16 +715,17 @@ export class Relay {
     source: RelaySource,
     path: string,
   ): Promise<boolean> {
-    // 覚えたら true。置き換えられた版の範囲は覚えないので false (ブラウザにも覚えさせない)
+    // ブラウザにも覚えさせてよければ true (`respond` の `store`)。置き換えられたバージョンの範囲は覚えないので false。
+    // 期限 0 の 4xx は、前に覚えたものを消すだけ (期限が無いので、ブラウザにも覚えさせない)
     if (e.freshUntil <= this.now() && e.status !== 200 && e.status !== 206) {
       await this.store.delete(key);
       return true;
     }
     if (source.range && e.etag) {
-      // 置き換えられた版の範囲 (CDN の節で ETag が行き来する・差し替えの前に出た遅い応答) は、ブラウザへは返すが
-      // 覚えず、いまの版の範囲も捨てない (行き来のたびに覚えた範囲を全部捨てて、配信元へ取りに行き直さない)
-      // ただし同じ置き換えられた ETag が、いまの版を挟まずに続けて `ROLLBACK_AFTER` 回来たら、配信元が前の版に
-      // 戻した (ロールバック) とみなして、いまの版にする (戻した版をずっと覚えられなくならないように)
+      // 置き換えられたバージョンの範囲 (CDN の節で ETag が行き来する・差し替えの前に出た遅い応答) は、ブラウザへは返すが
+      // 覚えず、いまのバージョンの範囲も捨てない (行き来のたびに覚えた範囲を全部捨てて、配信元から取得し直さない)
+      // ただし同じ置き換えられた ETag が、いまのバージョンを挟まずに続けて `ROLLBACK_AFTER` 回来たら、配信元が前のバージョンに
+      // 戻した (ロールバック) とみなして、いまのバージョンにする (戻したバージョンをずっと覚えられなくならないように)
       let retired = this.retiredEtags.get(url) ?? [];
       if (retired.includes(e.etag)) {
         const r = this.rollbacks.get(url);
@@ -736,7 +737,7 @@ export class Relay {
         retired = retired.filter((t) => t !== e.etag);
       }
       this.rollbacks.delete(url);
-      // ファイルが差し替わったら、前の版の範囲を混ぜて返さない (PMTiles は ETag が揃わないと読み直す)
+      // ファイルが差し替わったら、前のバージョンの範囲を混ぜて返さない (PMTiles は ETag が揃わないと読み直す)
       const before = this.fileEtags.get(url);
       if (before !== undefined && before !== e.etag) {
         retired = [before, ...retired].slice(0, RETIRED_ETAGS);
@@ -815,14 +816,14 @@ class Blocked extends Error {
   }
 }
 
-/** 待っていた人が全員取り消したので、取りに行かなかった (配信元の不調ではない) */
+/** 待っていた人が全員取り消したので、取得しなかった (配信元の不調ではない) */
 class Cancelled extends Error {
   constructor() {
     super("cancelled");
   }
 }
 
-/** 取りに行っている最中のもの。待っている人の数と、取りに行き始めたか・取り消したか */
+/** 取得している最中のもの。待っている人の数と、取得を始めたか・取り消したか */
 interface Flight {
   promise: Promise<RelayEntry>;
   waiters: number;
@@ -912,7 +913,7 @@ export const RELAY_SOURCES = {
     priority: 2,
   },
   // 国土地理院の地名検索 API (住所検索)。打った文字を運ぶので、覚えず (`store: false`)、ブラウザにも覚えさせない。
-  // 通すのは `q` (100 文字まで) だけ。中継はどの要求もログに道や問い合わせを出さない (docs/map.md の「場所の検索」)
+  // 通すのは `q` (100 文字まで) だけ。中継はどの要求もログにパスや問い合わせを出さない (docs/map.md の「場所の検索」)
   "gsi-search": {
     upstream: "https://msearch.gsi.go.jp/address-search/",
     path: /^AddressSearch$/,
@@ -934,7 +935,7 @@ export const RELAY_SOURCES = {
       "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief/default/GoogleMapsCompatible_Level8/",
     path: /^\d\/\d{1,3}\/\d{1,3}\.jpeg$/,
     ttl: 86_400,
-    // 絵が変わらない下地で、使い方の制限も無い (CC0) ので長く。あると助かる層なので、上限を超えたら先に捨てる
+    // 画像が変わらない下地で、使い方の制限も無い (CC0) ので長く。あると助かる層なので、上限を超えたら先に捨てる
     staleFor: 7 * 86_400,
     priority: 0,
   },
