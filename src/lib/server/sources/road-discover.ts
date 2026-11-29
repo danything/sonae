@@ -13,7 +13,8 @@
 import type { Database } from "bun:sqlite";
 
 import { LayerCache } from "../layer-cache.ts";
-import { fetchGoJp, readLimited } from "./roads.ts";
+import { readTextCapped } from "./retry.ts";
+import { fetchGoJp } from "./roads.ts";
 
 /** 道路局のトップページ。災害のページへのバナーが並ぶ (2026-11-21 に確かめた) */
 export const ROAD_LIST_URL = "https://www.mlit.go.jp/road/index.html";
@@ -160,7 +161,7 @@ export async function discoverOnce(
   if (!res)
     throw new Error(`${ROAD_LIST_URL} が前のものが無いのに 304 を返しました`);
   const slugs = disasterSlugs(
-    await readLimited(res, PAGE_MAX_BYTES, ROAD_LIST_URL),
+    await readTextCapped(res, ROAD_LIST_URL, PAGE_MAX_BYTES),
   );
   const problems: { name: string; error: string }[] = [];
   const disasters: Disaster[] = [];
@@ -180,7 +181,7 @@ export async function discoverOnce(
         continue;
       }
       const map = readDisasterMap(
-        await readLimited(page, PAGE_MAX_BYTES, disasterMapUrl(slug)),
+        await readTextCapped(page, disasterMapUrl(slug), PAGE_MAX_BYTES),
         slug,
       );
       if (map.urls.length === 0)

@@ -46,7 +46,7 @@ const okLonLat = (x: unknown, y: unknown): x is number =>
   Math.abs(y) <= 90 &&
   Math.abs(x) <= 180;
 
-/** 観測点の一覧 (`seis_list.json`) を読む。使える (`enable`) 観測点だけ。id → [経度, 緯度] */
+/** 観測点の一覧 (`seis_list.json`) を読む。使える (`enable`)・位置を隠していない (`private` でない) 観測点だけ。id → [経度, 緯度] */
 export function parseSeisList(doc: unknown): Map<string, RtsStation> {
   const out = new Map<string, RtsStation>();
   if (typeof doc !== "object" || doc === null)

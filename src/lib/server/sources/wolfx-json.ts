@@ -169,7 +169,7 @@ export function wolfxShindo(v: unknown): ObservedIntensity | undefined {
   return isIntensity(s) ? s : undefined;
 }
 
-/** 数字の文字列 (「3.4」「-200」でない緯度など)。読めなければ undefined */
+/** 数字の文字列 (「3.4」「-12.5」) を数に。読めなければ undefined */
 const decimal = (v: unknown) => {
   const s = str(v)?.normalize("NFKC").trim();
   return s !== undefined && /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : undefined;

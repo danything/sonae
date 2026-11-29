@@ -8,9 +8,9 @@ import {
 } from "#lib/map/style.ts";
 import { CREDITS, creditText } from "#lib/notice.ts";
 import { openDb } from "#lib/server/db.ts";
+import { BodyTooLarge, readTextCapped } from "#lib/server/sources/retry.ts";
 import {
   parseRoads,
-  readLimited,
   ROAD_INTERVAL_MS,
   roadResponse,
   roadSource,
@@ -293,9 +293,9 @@ describe("リダイレクトと大きさ", () => {
 
   test("上限を超える本文は読みながら打ち切る", async () => {
     await expect(
-      readLimited(new Response("x".repeat(100)), 10, "u"),
-    ).rejects.toThrow("大きすぎます");
-    expect(await readLimited(new Response("あい"), 10, "u")).toBe("あい");
+      readTextCapped(new Response("x".repeat(100)), "u", 10),
+    ).rejects.toThrow(BodyTooLarge);
+    expect(await readTextCapped(new Response("あい"), "u", 10)).toBe("あい");
   });
 });
 

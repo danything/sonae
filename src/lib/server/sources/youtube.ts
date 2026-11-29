@@ -23,10 +23,10 @@ import {
 import { sleep, StatusTracker, USER_AGENT } from "./retry.ts";
 import type { Source, SourceContext } from "./types.ts";
 
-export const YOUTUBE_API = "https://www.googleapis.com/youtube/v3";
+const YOUTUBE_API = "https://www.googleapis.com/youtube/v3";
 
 /** いまの ID を確かめる間隔 (ミリ秒) */
-export const YOUTUBE_CHECK_MS = 5 * 60_000;
+const YOUTUBE_CHECK_MS = 5 * 60_000;
 /** 同じチャンネルを探し直す間の下限 (ミリ秒)。search.list は 1 回 100 単位で重い */
 export const YOUTUBE_SEARCH_MIN_MS = 3 * 60 * 60_000;
 /**

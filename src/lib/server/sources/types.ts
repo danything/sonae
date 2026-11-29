@@ -17,7 +17,7 @@ import type {
   WeatherWarning,
 } from "#lib/model.ts";
 
-/** 1 つの情報源の、1 つの報。まとめ方 (新旧の判定) は store.ts がする */
+/** 1 つの情報源の、1 つの報。まとめ方 (新旧の判定) は merge.ts がする */
 export type EewReport = Omit<Eew, "sources" | "updatedAt"> & {
   source: "wolfx" | "p2p";
 };
@@ -67,7 +67,7 @@ export type Normalized =
   /** 原文を保存するだけで、読まない電文 (取る種別のうち、中身を使わないもの) */
   | { type: "other"; code: string };
 
-/** 長周期地震動に関する観測情報の 1 つの報。まとめ方は store.ts */
+/** 長周期地震動に関する観測情報の 1 つの報。まとめ方は merge.ts */
 export type LongPeriodReport = Omit<
   LongPeriod,
   "id" | "cancelled" | "updatedAt"

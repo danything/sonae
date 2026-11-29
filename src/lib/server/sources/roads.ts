@@ -23,7 +23,7 @@ import type {
 } from "#lib/map/roads.ts";
 
 import { LayerCache } from "../layer-cache.ts";
-import { sleep, StatusTracker, USER_AGENT } from "./retry.ts";
+import { readTextCapped, sleep, StatusTracker, USER_AGENT } from "./retry.ts";
 import {
   DISCOVER_INTERVAL_MS,
   discovered,
@@ -168,7 +168,7 @@ const CLOSURE_KEYS = [
 ];
 
 /** 1 つの feature を線に。採らないもの (解除・全面通行止め でない規制・色の分からない速度) は undefined */
-export function roadLine(f: unknown, updated: string): RoadFeature | undefined {
+function roadLine(f: unknown, updated: string): RoadFeature | undefined {
   if (typeof f !== "object" || f === null) return undefined;
   const o = f as Record<string, unknown>;
   const geometry = geometryOf(o.geometry);
@@ -216,29 +216,6 @@ export function parseRoads(text: string, updated: string): RoadFeature[] {
 }
 
 const MAX_REDIRECTS = 3;
-
-/** 本文を数えながら読み、上限を超えたらそこでやめる (content-length の無い応答のため) */
-export async function readLimited(
-  res: Response,
-  max: number,
-  url: string,
-): Promise<string> {
-  if (!res.body) return "";
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) {
-      await reader.cancel();
-      throw new Error(`${url} が大きすぎます (${max} バイトより多い)`);
-    }
-    chunks.push(value);
-  }
-  return new TextDecoder().decode(Buffer.concat(chunks));
-}
 
 /**
  * https の go.jp の URL を、`If-None-Match`・`If-Modified-Since` を付けて取る。304 なら undefined。
@@ -293,7 +270,7 @@ interface CachedRoads {
   modified?: string;
   data: RoadCollection;
 }
-export const roadCacheId = (url: string) => `road:${url}`;
+const roadCacheId = (url: string) => `road:${url}`;
 
 /** 登録してある URL の、置いてある線をまとめる (`/api/roads`)。速度の細い線を先に、通行止めを後に */
 export function roadResponse(db: Database, urls: string[]): RoadResponse {
@@ -362,7 +339,8 @@ export function roadSource(
       modified: prev?.data.modified,
     });
     if (!res) return false;
-    const text = await readLimited(res, MAX_BYTES, url);
+    // content-length の無い応答もあるので、読みながら上限で打ち切る
+    const text = await readTextCapped(res, url, MAX_BYTES);
     const modified = res.headers.get("last-modified") ?? undefined;
     const t = Date.parse(modified ?? "");
     const updated = new Date(Number.isFinite(t) ? t : now()).toISOString();
