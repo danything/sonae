@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import {
   depthText,
   EEW_DRILL_NOTE,
+  eewMaxIntLine,
   eewMaxIntText,
   eewSourceLine,
   floodStationsText,
@@ -170,6 +171,8 @@ test("緊急地震速報の予測震度は気象庁の書き方: 「程度」「
   expect(eewMaxIntText({ maxInt: "5-" })).toBe("5弱程度");
   expect(eewMaxIntText({ maxInt: "6-", maxIntOver: true })).toBe("6弱程度以上");
   expect(eewMaxIntText({})).toBe("");
+  expect(eewMaxIntLine({ maxInt: "5+" })).toBe("最大予測震度 5強程度");
+  expect(eewMaxIntLine({})).toBe("");
 });
 
 test("地域ごとの予測震度は範囲ごとにまとめ、強いほうから並べる", () => {
