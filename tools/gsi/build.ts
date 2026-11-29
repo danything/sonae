@@ -15,7 +15,7 @@ const BASE = "https://gsi-cyberjapan.github.io/optimal_bvmap/";
 const OUT = "static/map/gsi";
 
 /** 端末の字体 (MapLibre は glyphs の URL が無いと、この名前を CSS の字体として端末の中で字を描く) */
-export const TEXT_FONT = ["Noto Sans JP", "sans-serif"];
+const TEXT_FONT = ["Noto Sans JP", "sans-serif"];
 
 type Layer = {
   id: string;

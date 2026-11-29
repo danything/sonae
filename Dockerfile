@@ -1,6 +1,5 @@
 FROM oven/bun:1.4.5-slim AS base
 WORKDIR /usr/src/app
-EXPOSE 3000
 
 FROM base AS builder
 ENV NODE_ENV=production

@@ -1,6 +1,6 @@
-# このアプリの PVC を VolSync で R2 に取る(リポジトリは PVC ごとに `<bucket>/volsync/sonae/<pvc>`)。
-# その Secret(volsync-<pvc>)は secrets.sops.yaml。取り方・時刻は danything/gitops の deploy/volsync/application.yaml。アプリと一緒に置くので、
-# アプリを消せばこれも消える(R2 のリポジトリは残る。要らなければ gitops の deploy/backup/README.md「やめる」)。
+# このアプリの PVC を VolSync で R2 に取る (リポジトリは PVC ごとに `<bucket>/volsync/sonae/<pvc>`)。
+# その Secret (volsync-<pvc>) は secrets.sops.yaml。取り方・時刻は danything/gitops の deploy/volsync/application.yaml。アプリと一緒に置くので、
+# アプリを消せばこれも消える (R2 のリポジトリは残る。要らなければ gitops の deploy/backup/README.md の「やめる」)。
 # PVC を足したら、ReplicationSource と secrets.sops.yaml の volsync-<pvc> を 1 組足す。
 apiVersion: volsync.backube/v1alpha1
 kind: ReplicationSource
@@ -19,7 +19,7 @@ spec:
     moverResources:
       { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 1Gi } }
 ---
-# 戻す側(populator)。PVC sonae-data の dataSourceRef がこれを指すので、PVC を新しく作ると、ここが最後に戻した中身(入れ直したクラスタなら R2 の最新)で埋めてから渡す
+# 戻す側 (populator)。PVC sonae-data の dataSourceRef がこれを指すので、PVC を新しく作ると、ここが最後に戻した中身 (入れ直したクラスタなら R2 の最新) で埋めてから渡す
 # (入れ直したクラスタ・PVC を消して作り直したとき)。今ある PVC には効かない。作られたときと trigger.manual を変えたときに 1 回だけ戻す
 apiVersion: volsync.backube/v1alpha1
 kind: ReplicationDestination

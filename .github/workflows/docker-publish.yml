@@ -116,6 +116,4 @@ jobs:
           # マージは squash だけ許してある
           gh pr merge "$branch" --squash || gh pr merge "$branch" --auto --squash
         env:
-          REGISTRY: ${{ env.REGISTRY }}
-          IMAGE_NAME: ${{ env.IMAGE_NAME }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

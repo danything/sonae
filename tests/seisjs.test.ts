@@ -88,12 +88,8 @@ test("配り方: 見た目 (震度の階級) が同じなら、決めた間は�
   expect(board.current()).toBeUndefined();
 });
 
-test("情報源: 一覧を取り、受けた値を 1 秒ごとにまとめて入れる。位置を隠した観測点は一覧を取り直しても外す", async () => {
+test("情報源: 一覧を取り、受けた値を決めた間ごとにまとめて入れる。位置を隠した観測点は一覧を取り直しても外す", async () => {
   const board = new RtsBoard();
-  const frames: unknown[] = [];
-  board.subscribe((event, data) => {
-    if (event === "rts") frames.push(data);
-  });
   const sockets: FakeSocket[] = [];
   const ac = new AbortController();
   const fakeFetch = (async () =>
