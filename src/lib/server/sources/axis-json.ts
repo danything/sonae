@@ -7,7 +7,7 @@
  * - ほかは `{ "channel": "<チャンネル>", "message": { … } }` の JSON。どのメッセージも `channel` と `message` を持つ
  *
  * `eew` の `message` の中身の形は、ログインしないと見られない文書にあり、確かめられていない。読み方は、公開されている
- * 受信の例 (tests/fixtures/axis/README.md) の形に合わせた。知らない形のものは読まずに捨てる (受信の状態に出す)。
+ * 受信の例 (tests/fixtures/axis/README.md) の形に合わせた。知らない形のものは読まずに、訳をログに出し、原文と訳を残す (axis.ts)。
  *
  * - 最大予測震度 (`Intensity`) と地域ごとの予測震度 (`Forecast[].Intensity` の `From` が下限、`To` が上限) は、
  *   気象庁の値をそのまま読む。到達予測時刻は形に無く、出さない (docs/design.md の 5 章)
@@ -44,8 +44,8 @@ const time = (v: unknown) => {
     : undefined;
 };
 
-/** つながったことの知らせ。これを受けるまで JSON を読まない */
-export const AXIS_HELLO = "hello";
+/** つながったときにサーバーが送る文字。これを受けるまで JSON を読まない */
+const AXIS_HELLO = "hello";
 /** 接続を保つために送る文字 (中身の決まりは無く、文書の受信の例が `hb` を送る) */
 export const AXIS_HEARTBEAT = "hb";
 
@@ -53,14 +53,14 @@ export type AxisMessage =
   | { type: "hello" }
   /** こちらが送る heartbeat (`hb`) が返ってきたもの (返さないこともある。何もしない) */
   | { type: "heartbeat" }
-  /** サーバーからの文字の知らせ (`error: Connection limit exceeded. max=2` など) */
+  /** サーバーが送るエラーの文字 (`error: Connection limit exceeded. max=2` など) */
   | { type: "error"; text: string }
   | { type: "eew"; report: EewReport; key: string }
   /** 気象庁の電文のチャンネル (`jmx-*`。axis-jmx.ts) */
   | { type: "jmx"; channel: string; message: JmxMessage }
   /** 読まないチャンネル (`channel` の名前だけを持つ) */
   | { type: "other"; channel: string }
-  /** 形が違って読めなかった (`why` は受信の状態に出す訳) */
+  /** 形が違って読めなかった (`why` はログに出し、原文と一緒に残す訳) */
   | { type: "unknown"; why: string };
 
 /**

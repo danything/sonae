@@ -81,7 +81,7 @@ export type LongPeriodReport = Omit<
 /** 情報源から受けたもの。body は原文 (Wolfx は原文を残さないので body が無い) */
 export interface Incoming {
   source: SourceId;
-  /** 情報源の中での重複の除去の鍵 (気象庁は Atom の id、P2P は id。Wolfx は種類ごとに wolfx-json.ts で作る) */
+  /** 情報源の中での重複の除去の鍵 (気象庁は Atom の id、P2P は id。Wolfx は種類ごとに wolfx-json.ts で、AXIS は axis-json.ts・axis-jmx.ts で作る) */
   key: string;
   code: string;
   body?: string;

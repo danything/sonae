@@ -10,7 +10,7 @@
  *   通れるマップの色 (灰色は「規制解除後」) で見分ける (色の意味は通れるマップの凡例)
  * - ETC2.0 の平均速度は、通れるマップの色 (橙は時速 20 km 以下、青は 21 km 以上) を区分にする
  *
- * 知らせには使わない (DB の events にも Broker にも入れない)。線の作り方は `#lib/map/roads.ts`
+ * 通知には使わない (DB の events にも Broker にも入れない)。線の作り方は `#lib/map/roads.ts`
  */
 
 import type { Database } from "bun:sqlite";

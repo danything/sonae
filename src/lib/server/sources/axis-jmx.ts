@@ -8,20 +8,20 @@
  * - `uuid_` は気象庁のフィードの電文のファイル名から `.xml` を除いたもの (`20261107160721_0_VXSE52_010000`)。
  *   フィードの Atom の `id` (電文の URL) と同じものを作れるので、源をまたいだ重複の除去の鍵にする。
  *   文書の例 (2017 年) は UUID の形で、そのときは鍵が作れないので読まない (気象庁のフィードから受ける)
- * - 要素は子の名前をキーにしたオブジェクト。属性も同じ並びのキーになり、名前の頭が小文字 (`codeType`・`xpath`・
- *   `description`。`type` は `type_`)。気象庁 XML の要素の名前は頭が大文字なので、これで見分ける
+ * - 要素は子の名前をキーにしたオブジェクト。属性も同じ並びのキーになり、名前の先頭が小文字 (`codeType`・`xpath`・
+ *   `description`。`type` は `type_`)。気象庁 XML の要素の名前は先頭が大文字なので、これで見分ける
  * - 属性のある要素の文字は `valueOf_`。属性も子も無い要素は文字列。幾つも来うる要素はいつも並び (無ければ `[]`)
  * - 名前空間の前置き (`jmx_eb:`) は落ちている。`jmx_eb:` の要素の名前の表で戻す (下の `EB`。同じ名前が両方にある
  *   `Coordinate`・`Direction`・`Text`・`DateTime` は、親の名前で決める)
  * - 兄弟の要素の並び (名前の違うものどうし) は落ちている。読み方は名前で引くので響かない
  *
  * 戻した XML を読んで出したものは、気象庁のフィードから受けたものと同じ源 (`jma`・`jma-weather`) と鍵 (電文の URL) で入れる。
- * 先に着いたほうだけが入り、後のものは入らない (store の raw_messages の鍵。気象庁のフィードは、もう受けた電文を取りに行かない)。
+ * 先に着いたほうだけが入り、後のものは入らない (store の raw_messages の鍵。気象庁のフィードは、もう受けた電文を取得しない)。
  * 読むのは、本物の組で確かめた種別だけ (`JMX_CODES`)。ほかは読まずに捨てる (気象庁のフィードから受ける)。
  */
 
 import { WEATHER_CODES } from "./jma-weather.ts";
-import { WANTED_CODES } from "./jma-xml.ts";
+import { escapeXml, WANTED_CODES } from "./jma-xml.ts";
 
 /** 気象庁の電文のチャンネル */
 export const JMX_CHANNELS: ReadonlySet<string> = new Set([
@@ -30,7 +30,7 @@ export const JMX_CHANNELS: ReadonlySet<string> = new Set([
   "jmx-meteorology",
 ]);
 
-/** 気象庁のフィードの電文の置き場 (Atom の `id` とリンクの頭) */
+/** 気象庁のフィードの電文の置き場 (Atom の `id` とリンクの先頭) */
 const DATA_BASE = "https://www.data.jma.go.jp/developer/xml/data/";
 
 /**
@@ -40,7 +40,7 @@ const DATA_BASE = "https://www.data.jma.go.jp/developer/xml/data/";
  *
  * AXIS の JSON は、AXIS が知らない要素を黙って落とす。長周期地震動に関する観測情報 (VXSE62) は、長周期地震動の
  * 階級 (`MaxLgInt`・`LgCategory`)・観測点 (`IntensityStation`)・`Comments/URI` が落ちていた。落ちた形で先に入れると、
- * 気象庁のフィードは同じ電文を取りに行かないので、欠けたままになる。そのため確かめていない種別 (津波・火山・気象を含む) は
+ * 気象庁のフィードは同じ電文を取得しないので、欠けたままになる。そのため確かめていない種別 (津波・火山・気象を含む) は
  * 読まず、気象庁のフィードだけから受ける。本物の組で確かめたら、ここに足す
  */
 export const JMX_CODES: ReadonlySet<string> = new Set([
@@ -125,14 +125,7 @@ function elementName(local: string, path: readonly string[], code: string) {
   }
 }
 
-const escape = (s: string) =>
-  s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-
-/** 属性か (名前の頭が小文字)。`valueOf_` は文字 */
+/** 属性か (名前の先頭が小文字)。`valueOf_` は文字 */
 const isAttr = (k: string) => k !== "valueOf_" && /^[a-z]/.test(k);
 /** 名前を変えた属性を戻す。AXIS の JSON は Python の予約の名前と重なる `type` を `type_` にしている (ほかの属性は名前のまま) */
 const attrName = (k: string) => (k === "type_" ? "type" : k);
@@ -163,7 +156,7 @@ function element(
   const name = elementName(local, path, code);
   const s = scalar(value);
   if (s !== undefined) {
-    out.push(`<${name}>${escape(s)}</${name}>`);
+    out.push(`<${name}>${escapeXml(s)}</${name}>`);
     return;
   }
   if (!isObj(value)) return;
@@ -171,11 +164,11 @@ function element(
   for (const [k, v] of Object.entries(value)) {
     if (!isAttr(k)) continue;
     const a = scalar(v);
-    if (a !== undefined) attrs.push(` ${attrName(k)}="${escape(a)}"`);
+    if (a !== undefined) attrs.push(` ${attrName(k)}="${escapeXml(a)}"`);
   }
   out.push(`<${name}${attrs.join("")}>`);
   const text = scalar(value.valueOf_);
-  if (text !== undefined) out.push(escape(text));
+  if (text !== undefined) out.push(escapeXml(text));
   const inner = [...path, local];
   for (const [k, v] of Object.entries(value))
     if (k !== "valueOf_" && !isAttr(k)) element(k, v, inner, code, out);
@@ -204,7 +197,7 @@ export type JmxMessage =
       code: string;
       xml: string;
     }
-  /** 読まない電文 (sonae が取らない種別、鍵の作れないもの)。`why` はログに出す訳 */
+  /** 読まない電文 (AXIS では読まない種別、鍵の作れないもの、形の違うもの)。`why` はログに出す訳 */
   | {
       type: "skip";
       why: string;

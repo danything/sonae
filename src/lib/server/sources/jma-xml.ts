@@ -77,6 +77,14 @@ export function attr(v: V, name: string): string | undefined {
   return typeof a === "string" ? a : undefined;
 }
 
+/** 文字を XML の文字・属性の値に入れられるようにする (JSON から電文の XML に戻すとき) */
+export const escapeXml = (s: string) =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
 /** 数の文字列を数に。空や読めないものは undefined */
 export const num = (v: string | undefined) => {
   const n = v === undefined || v.trim() === "" ? Number.NaN : Number(v);

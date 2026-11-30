@@ -11,7 +11,7 @@
  * - 1 回の答えは 1,000 件・64MB まで。超えると `exceededTransferLimit` が付くので、`resultOffset` で続きを取る
  * - 失敗したら 15 分から倍々に空ける (上限 6 時間)。前に取ったものがあれば、それを出し続ける
  *
- * 知らせには使わない (DB の events にも Broker にも入れない)。点の作り方は `#lib/map/marine.ts`
+ * 通知には使わない (DB の events にも Broker にも入れない)。点の作り方は `#lib/map/marine.ts`
  */
 
 import type { Database } from "bun:sqlite";

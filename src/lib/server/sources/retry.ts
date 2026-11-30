@@ -1,9 +1,9 @@
 /**
- * 張り直しの間隔と、WebSocket を張り続けるループ。P2P・Wolfx・EMSC・SeisJS で同じものを使う。
+ * 張り直しの間隔と、WebSocket を張り続けるループ。P2P・Wolfx・EMSC・SeisJS・AXIS で同じものを使う。
  *
  * - 指数のバックオフに揺らぎを足す (既定は 1 秒から倍々、上限 30 秒、full jitter。EMSC は自分の間隔を渡す)
  * - 60 秒つながっていたら間隔を戻す
- * - 決まった時間 (既定 90 秒。情報源ごとに変える。P2P は見ない) 何も来なければ (heartbeat も含めて) 切れたとみなして張り直す
+ * - 決まった時間 (既定 90 秒。情報源ごとに変える。P2P・AXIS は見ない) 何も来なければ (heartbeat も含めて) 切れたとみなして張り直す
  */
 
 import { Backoff } from "#lib/backoff.ts";
@@ -103,7 +103,7 @@ export interface SocketLike {
 export type Connect = (url: string) => SocketLike;
 
 // Bun の WebSocket は headers を受ける (DOM の型には無い)
-const BunWebSocket = WebSocket as unknown as new (
+export const BunWebSocket = WebSocket as unknown as new (
   url: string,
   options: { headers: Record<string, string> },
 ) => SocketLike;
@@ -121,7 +121,7 @@ export interface SocketLoopOptions {
   connect?: Connect;
   backoff?: Backoff;
   /**
-   * 何も来なければ切れたとみなす時間。null で見ない (heartbeat の無い P2P。切れたことは close で知る)。
+   * 何も来なければ切れたとみなす時間。null で見ない (サーバーが定期に送ってこない P2P・AXIS。切れたことは close で知る)。
    * つながるまでは、どちらでも 30 秒で打ち切る
    */
   idleMs?: number | null;
