@@ -40,7 +40,7 @@ spec:
       valuesObject:
         image:
           # main にマージするたびに CI が書き換える (そのコミットの sha)。手で触らない
-          tag: f821ec571d530b7635b22665f8934e46f4cc44a7
+          tag: b24850cfe6ea83e355381c2be70ad9bfde8db80d
           pullPolicy: IfNotPresent
 
         sonae:
