@@ -30,7 +30,7 @@ chart は `secrets.name` の Secret の `vapid-private-jwk` (`secrets.keys.vapid
    wslc run --rm oven/bun:1.4.5 bun -e 'const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))'
    ```
 
-   `{"crv":"P-256","d":"...","ext":true,"key_ops":["sign"],"kty":"EC","x":"...","y":"..."}` の形が出る。
+   `{"crv":"P-256","d":"...","ext":true,"key_ops":["sign"],"kty":"EC","x":"...","y":"..."}` のような 1 行が出る。
 
 2. 管理者の鍵で `deploy/secrets.sops.yaml` を開き、`sonae-secrets` の `stringData` に足す (gitops の `tools/t sops edit` でもよい):
 
@@ -64,7 +64,7 @@ chart は `secrets.name` の Secret の `vapid-private-jwk` (`secrets.keys.vapid
 
 - Web Push と Webhook はタブを閉じていても届くので、サーバーが購読の条件として市町村を覚える。覚えるのは市町村等のコードと名前、そこから引いた地震情報／細分区域・府県予報区・一次細分区域・沿岸の津波予報区だけ
 - 「現在地から選ぶ」は端末の位置を 1 回だけ取り、端末の中で入る市町村を探す。緯度・経度はサーバーに送らない
-- 地図を右クリック (スマホは長押し) して「ここを住んでいる地域にする」でも選べる。押した所が入る市町村を同じ道 (`#lib/push-client.ts` の `homeAt`) で探し、同じ関数 (`saveHome`。端末に覚え、Web Push に登録してあればサーバーへ順に送る) で覚える。海の上や日本の外では変えない ([map.md](map.md) の「地図のメニュー」)
+- 地図を右クリック (スマホは長押し) して「ここを住んでいる地域にする」でも選べる。押した所が入る市町村を「現在地から選ぶ」と同じ関数 (`#lib/push-client.ts` の `homeAt`) で探し、同じ関数 (`saveHome`。端末に覚え、Web Push に登録してあればサーバーへ順に送る) で覚える。海の上や日本の外では変えない ([map.md](map.md) の「地図のメニュー」)
 - 決まった住んでいる地域は、地図で水色の破線で縁取る
 - 選んでいないと、「住んでいる地域と現在地のものだけ」にした種類は、開いている画面では現在地だけで見る。Web Push と Webhook には、その種類のうちどこに出ても知らせるもの (大津波警報・噴火警報 (居住地域)・気象の特別警報・電文に地域の無い緊急地震速報の予報など) だけが届く
 - 気象の注意報だけの通知は、購読・Webhook ごとに日本時間の 1 日 1 回まで送る。数えた日は送り先ごとの控え (`push_log`・`webhook_log`) に持つ。開いている画面は端末の中で数える ([design.md の 2.4](design.md#24-web-push) の気象の項)
@@ -120,7 +120,7 @@ VAPID の鍵は要らない (鍵が無くて Web Push を切っているとき�
 
 ## 使えないブラウザ
 
-Web Push を使えないブラウザでは、「通知」の Web Push の節に、何ができないかと代わりの道を出す (`#lib/push-support.ts`)。
+Web Push を使えないブラウザでは、「通知」の Web Push の節に、何ができないかと代わりの方法を出す (`#lib/push-support.ts`)。
 「このブラウザで受ける」を黙って押せないままにしない。決めるのはできるだけ機能の有無と、ブラウザが返した購読の宛先で、ブラウザの名前は文に添える一言にだけ使う。
 
 - **機能が無い** (Service Worker・`PushManager`・`Notification` のどれか): 無いものの名前と、Chrome・Firefox・Safari・パソコンの Edge で開くことを出す。ボタンは出さない
@@ -143,7 +143,7 @@ Web Push を使えないブラウザでは、「通知」の Web Push の節に�
     前に窓が出なかったのは、前の拒否 (または前の状態) を Edge が覚えていたためと考えている (確かめてはいない)。
     その画面の下には「This will clear your data across all your synced devices signed in to …」と出る。Microsoft アカウントで同期していると、同期しているほかの端末のサイトの設定も消える。
     11-15 の端末で確かめ直してはいない。11-18 の端末で、Edge の設定にサイトの通知を許す項目があるかは見ていない。Edge のバージョンも控えていない
-  - 許可が無いときの文 (`permissionDeniedText`) は、Android の Edge では鍵の印の道筋ではなく「サイトの設定を消すと許可の窓がまた出る。Edge のメニューの設定 → Privacy and security → Clear browsing data で、Site settings だけに印を付けて消してから押し直す。Cookie など、ほかの項目の印は外す。同期していると、ほかの端末のサイトの設定も消える。窓が出ないままなら Android の Chrome で開く」を出す。
+  - 許可が無いときの文 (`permissionDeniedText`) は、Android の Edge では鍵の印からたどる手順ではなく「サイトの設定を消すと許可の窓がまた出る。Edge のメニューの設定 → Privacy and security → Clear browsing data で、Site settings だけに印を付けて消してから押し直す。Cookie など、ほかの項目の印は外す。同期していると、ほかの端末のサイトの設定も消える。窓が出ないままなら Android の Chrome で開く」を出す。
     項目の名前は英語の表示を基本にし、日本語の表示の「プライバシーとセキュリティ」「サイトの設定」を括弧で添える。「Clear browsing data」の日本語の表示は確かめていないので、英語だけにする。届かない宛先を返したとき (上) は、宛先で決めるので変えない
 
 ## 届かないとき

@@ -468,7 +468,7 @@ mac_bootstrap() {
 mac_payload() {
   tarball="${SONAE_SERVER_TARBALL:-}"
   if [ -z "$tarball" ]; then
-    is_release "$1" || die "Mac は配布物から入れるので、リリースのバージョン (v1.2.3 の形) を渡してください: $1"
+    is_release "$1" || die "Mac は配布物から入れるので、リリースのバージョン (v1.2.3 の形式) を渡してください: $1"
     tarball="sonae-${1#v}-darwin-$ARCH.tar.gz"
     say "sonae $1 ($ARCH)"
     fetch "https://github.com/$REPO/releases/download/$1/$tarball" "$tarball"

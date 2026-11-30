@@ -184,7 +184,7 @@ function Expand-Zip([string]$Path, [string]$To) {
 function Get-Server([string]$Ref, [string]$Work) {
     $zip = $env:SONAE_SERVER_ZIP
     if (-not $zip) {
-        if ($Ref -notmatch '^v?\d+\.\d+\.\d+$') { throw "Windows は配布物から入れるので、リリースのバージョン (v1.2.3 の形) を渡してください: $Ref" }
+        if ($Ref -notmatch '^v?\d+\.\d+\.\d+$') { throw "Windows は配布物から入れるので、リリースのバージョン (v1.2.3 の形式) を渡してください: $Ref" }
         $name = "sonae-$($Ref -replace '^v', '')-windows-x64.zip"
         $zip = Join-Path $Work $name
         Say "sonae $Ref"

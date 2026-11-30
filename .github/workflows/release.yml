@@ -8,7 +8,7 @@ name: Release
 # | `bundles` | Mac と Windows でそのまま動かす本体 (`sonae-<バージョン>-<darwin-arm64・darwin-x64・windows-x64>`) | install.sh (Mac)・install.ps1 |
 # | `charts`  | Helm chart (GHCR の OCI レジストリ。README の `oci://ghcr.io/danything/charts/sonae`)                  | Kubernetes                   |
 #
-# リリースのタグは `v0.1.0` の形 (x.y.z の形でなければ、名前も配布物も chart も出さない)。
+# リリースのタグは `v0.1.0` の形式 (x.y.z の形式でなければ、名前も配布物も chart も出さない)。
 # **プレリリースにも出す** (latest ではないので、install.sh・install.ps1 の既定 (最新のリリース) には降ってこない)。
 #
 # chart の作りは denpa の release.yml の charts ジョブと同じ形。

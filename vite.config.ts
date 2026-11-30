@@ -31,7 +31,7 @@ export default defineConfig(({ command }) => ({
     // (QuakeMap.svelte の動的 import) ので、最初の表示と一覧は待たせない。それより大きいものは警告にする
     chunkSizeWarningLimit: 1200,
     rolldownOptions: {
-      // プラグインにかかった時間の知らせ。警告ではなく目安なので出さない
+      // プラグインにかかった時間の表示。警告ではなく目安なので出さない
       checks: { pluginTimings: false },
     },
   },

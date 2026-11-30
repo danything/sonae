@@ -29,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "入れるリリース (latest か v0.1.0 の形。空ならこのコミットから組む)"
+        description: "入れるリリース (latest か v0.1.0 の形式。空ならこのコミットから組む)"
         required: false
         default: ""
 

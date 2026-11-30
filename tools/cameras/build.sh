@@ -11,7 +11,7 @@
 # 画像の URL は表に入れない。最新の画像の名前は撮った時刻で、固定の URL が無いので、画面が印を押したときに
 # カメラのページ (volcam.php?VC=<番号>) から読む (`#lib/map/cameras.ts`)。
 #
-# 出力: GeoJSON の FeatureCollection。properties は vc (カメラの 5 桁の番号。頭の 3 桁は火山のコード)・
+# 出力: GeoJSON の FeatureCollection。properties は vc (カメラの 5 桁の番号。上 3 桁は火山のコード)・
 # volcano (火山の名前)・camera (カメラの名前)。2026-11-28 は 49 火山の 95 台。.github/workflows/map-data.yml が 1 日 1 回流す。
 set -eu
 DIR=$(dirname "$0")/../../static
