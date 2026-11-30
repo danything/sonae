@@ -10,6 +10,7 @@
  * ここは画面とサーバーの両方から読む。表と、URL の組み立てと、吹き出しの文
  */
 
+import { jstTime } from "#lib/format.ts";
 import { darkTileIcon } from "#lib/map/cameras.ts";
 import type { PopupLine } from "#lib/map/marine.ts";
 
@@ -143,18 +144,18 @@ export const LIVECAMS: Livecam[] = [
 /** 画面がいまの配信を読む所 (ログインの後ろ。サーバーが確かめたものを返すだけ) */
 export const LIVECAMS_URL = "/api/livecams";
 
-/** YouTube の動画の ID の形 (11 文字) */
+/** YouTube の動画の ID の形式 (11 文字) */
 export const isVideoId = (v: unknown): v is string =>
   typeof v === "string" && /^[A-Za-z0-9_-]{11}$/.test(v);
 
-/** チャンネルの ID の形 */
+/** チャンネルの ID の形式 */
 export const isChannelId = (v: unknown): v is string =>
   typeof v === "string" && /^UC[A-Za-z0-9_-]{22}$/.test(v);
 
 /**
  * 埋め込みのプレーヤーの URL。プライバシー強化モード (youtube-nocookie.com) で、押した後なので音を消して自動で再生する
  * (動きを減らす設定とソフトウェアで描く端末では `autoplay` を false にし、再生のボタンを押してもらう)。
- * 形の合わない ID は読まない
+ * 形式の合わない ID は読まない
  */
 export function embedUrl(videoId: string, autoplay = true): string | undefined {
   if (!isVideoId(videoId)) return undefined;
@@ -205,12 +206,6 @@ export function livecamFeatures() {
 
 export const livecamById = (id: unknown) => LIVECAMS.find((c) => c.id === id);
 
-const timeFmt = new Intl.DateTimeFormat("ja-JP", {
-  timeZone: "Asia/Tokyo",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 export function livecamHead(c: Livecam): PopupLine[] {
   return [
     { text: c.name, cls: "bold" },
@@ -232,9 +227,7 @@ export function livecamStatusText(
     return "このサーバーには YouTube の API のキーが無いので、配信中かを確かめられません。地図の中では再生せず、YouTube のページへのリンクだけを出します。";
   const s = r.cams[c.id];
   if (s && isVideoId(s.videoId)) return undefined;
-  const at = s?.checkedAt
-    ? `${timeFmt.format(new Date(s.checkedAt))} に確かめた`
-    : "";
+  const at = s?.checkedAt ? `${jstTime(s.checkedAt)} に確かめた` : "";
   return `いまは配信していないか、見つかりません${at ? ` (${at})` : ""}。`;
 }
 

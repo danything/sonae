@@ -4,7 +4,7 @@
  * (`#lib/server/sources/msil.ts`)、画面は `/api/marine` から読む。潮汐推算の値は、地点を押したときに `/api/tide` から読む。
  * ブラウザには API のキーを渡さない。
  *
- * ここは画面とサーバーの両方から読む。点の properties の形と、吹き出しの中身を組む所
+ * ここは画面とサーバーの両方から読む。点の properties の形式と、吹き出しの中身を組む所
  */
 
 /**
@@ -182,7 +182,7 @@ export function tidePolyline(
 
 const nf = new Intl.NumberFormat("ja-JP");
 
-/** 吹き出しの 1 行 (地図の吹き出しはどれもこの形。`roads.ts`・`cameras.ts`・`livecams.ts`・`typhoon.ts` も使う) */
+/** 吹き出しの 1 行 (地図の吹き出しはどれもこの形式。`roads.ts`・`cameras.ts`・`livecams.ts`・`typhoon.ts` も使う) */
 export interface PopupLine {
   text: string;
   /** 太字・小さく・控えた字・とても小さく (QuakeMap の吹き出しの class と同じ) */

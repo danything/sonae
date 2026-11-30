@@ -16,7 +16,7 @@ import {
 export const STATIONS_URL = "/areas/intensity-stations-v2.json";
 
 /**
- * 表の形。`cities` は市町村の名前、`stations` は観測点のコード → [経度, 緯度, 設置者, 市町村の番号, 名前, 別名…]。
+ * 表の形式。`cities` は市町村の名前、`stations` は観測点のコード → [経度, 緯度, 設置者, 市町村の番号, 名前, 別名…]。
  * 設置者と市町村の番号は、分からなければ -1
  */
 export interface StationTable {
@@ -55,7 +55,7 @@ export interface StationIndex {
 }
 
 /**
- * 名前を表の形にそろえる。気象庁の XML は気象庁以外の観測点の名前に「＊」を付け、P2P地震情報は付けない。
+ * 名前を表の書き方にそろえる。気象庁の XML は気象庁以外の観測点の名前に「＊」を付け、P2P地震情報は付けない。
  * 前後の空白も外す
  */
 export const stationKey = (name: string) =>

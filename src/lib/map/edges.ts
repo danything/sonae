@@ -4,7 +4,7 @@
  * どちらも右の端に寄せているので、左右は空けない (左右に置くものを足したら、ここも見る)
  */
 
-/** 画面の上の箱 (getBoundingClientRect の形) */
+/** 画面の上の箱 (getBoundingClientRect と同じ形式) */
 export type Box = { top: number; bottom: number; left: number; right: number };
 
 /** 重なるものとのすき間 (px) */

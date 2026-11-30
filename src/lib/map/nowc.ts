@@ -29,7 +29,7 @@ export const N3_TILE_ZOOMS = [4, 6, 8] as const;
 export const RASRF_TILE_ZOOMS = [4, 6, 8, 10] as const;
 
 /**
- * 段ごとの層を出す地図のズーム (雨雲・キキクル・雷と竜巻・今後の雨で同じ)。MapLibre の地図のズーム z は 256px の
+ * 段ごとの層を出す地図のズーム (雨雲・キキクル・雷と竜巻・今後の雨・今後の雪で同じ)。MapLibre の地図のズーム z は 256px の
  * タイルの z + 1 を読むので、タイルのズーム n の段は地図のズーム n − 1 から n + 1 の手前まで (n − 1 で引き伸ばさずに
  * ちょうど合う)。最初の段は引いた側を、最後の段は寄せた側を切らない (最後の段を引き伸ばす)
  */
@@ -105,7 +105,7 @@ export interface NowcFrame {
 const STAMP = /^\d{14}$/;
 const MEMBER = /^[a-z0-9_]+$/;
 
-/** 時刻の表の行。形の分からない行は捨てる (今後の雪も同じ形。`#lib/map/snow.ts`) */
+/** 時刻の表の行。形式の分からない行は捨てる (今後の雪も同じ形式。`#lib/map/snow.ts`) */
 export function rows(raw: unknown): (NowcFrame & { elements: unknown[] })[] {
   if (!Array.isArray(raw)) return [];
   const out: (NowcFrame & { elements: unknown[] })[] = [];
@@ -118,7 +118,7 @@ export function rows(raw: unknown): (NowcFrame & { elements: unknown[] })[] {
     if (typeof basetime !== "string" || typeof validtime !== "string") continue;
     if (!STAMP.test(basetime) || !STAMP.test(validtime)) continue;
     if (!Array.isArray(elements)) continue;
-    // N3 の表には member が無い (URL は none)。今後の雨は none か immed。URL に入れるので形を確かめる
+    // N3 の表には member が無い (URL は none)。今後の雨は none か immed。URL に入れるので形式を確かめる
     const m = member === undefined ? "none" : member;
     if (typeof m !== "string" || !MEMBER.test(m)) continue;
     out.push({ basetime, validtime, member: m, elements });

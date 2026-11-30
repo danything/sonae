@@ -63,8 +63,8 @@ const BEARING: Record<string, number> = {
   北西: 315,
 };
 
-/** 中心から方位と距離だけ進んだ所 (球面) */
-function destination(
+/** 中心から方位と距離だけ進んだ所 (球面。[経度, 緯度])。現在地の誤差の円 (`#lib/map/style.ts` の `meFeatures`) も使う */
+export function destination(
   lat: number,
   lon: number,
   bearing: number,
