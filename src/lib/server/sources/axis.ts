@@ -1,6 +1,8 @@
 /**
  * AXIS (合同会社プリオリス、https://axis.prioris.jp/) の WebSocket。緊急地震速報 (`eew` チャンネル) を、
- * Wolfx と P2P地震情報に足す 3 つ目の源として受ける (docs/design.md の 2.1)。
+ * Wolfx と P2P地震情報に足す 3 つ目の源として受ける (docs/design.md の 2.1)。同じ接続で、気象庁の電文のチャンネル
+ * (`jmx-*`) も受け、気象庁のフィードより早く着いた電文を気象庁のフィードと同じ源と鍵で入れる (axis-jmx.ts)。
+ * どのチャンネルが来るかは、AXIS のアカウントで選んだチャンネルで決まる (接続で選ぶのではない)
  *
  * - **家庭ごとに AXIS に登録したトークン (`AXIS_TOKEN`) があるときだけ作る。** 無ければ何も取りに行かない。
  *   AXIS は、接続するソフトを配るときは使う人ごとに登録するよう求めている。2026-11-30 に、登録した人が自分の
@@ -23,7 +25,10 @@ import type { Database } from "bun:sqlite";
 import { Backoff } from "#lib/backoff.ts";
 import { readSetting, writeSetting } from "#lib/server/settings.ts";
 
+import type { JmxMessage } from "./axis-jmx.ts";
 import { AXIS_HEARTBEAT, parseAxis } from "./axis-json.ts";
+import { parseWeatherXml } from "./jma-weather.ts";
+import { parseJmaXml } from "./jma-xml.ts";
 import {
   runSocket,
   sleep,
@@ -31,7 +36,7 @@ import {
   StatusTracker,
   USER_AGENT,
 } from "./retry.ts";
-import type { Source, SourceContext } from "./types.ts";
+import type { Normalized, Source, SourceContext } from "./types.ts";
 
 export const AXIS_SERVER_LIST = "https://axis.prioris.jp/api/server/list/";
 export const AXIS_TOKEN_REFRESH = "https://axis.prioris.jp/api/token/refresh/";
@@ -260,6 +265,42 @@ export function axisSource(
   }
 
   /**
+   * 気象庁の電文 (`jmx-*`) を、気象庁のフィードと同じ源と鍵で入れる (先に着いたほうだけが入る。axis-jmx.ts)。
+   * 原文は AXIS の JSON のまま残す。読めなければ気象庁の源には入れず (気象庁のフィードが取りに行けるように)、
+   * AXIS の源に訳を付けて原文を残す
+   */
+  function jmx(j: JmxMessage, text: string): void {
+    if (j.type === "skip") {
+      if (!j.quiet) log(`[axis] ${j.why}`);
+      return;
+    }
+    if (ctx.seen(j.source, j.key)) return;
+    let items: Normalized[];
+    try {
+      items =
+        j.source === "jma"
+          ? parseJmaXml(j.xml, j.code)
+          : parseWeatherXml(j.xml, j.code, j.key);
+    } catch (e) {
+      const why = `${j.code} を読めませんでした: ${e instanceof Error ? e.message : String(e)}`;
+      log(`[axis] ${why}`);
+      const key = `jmx-error-${Bun.hash(text).toString(36)}`;
+      if (!ctx.seen("axis", key))
+        ctx.emit({
+          source: "axis",
+          key,
+          code: j.code,
+          body: text,
+          items: [],
+          error: why,
+        });
+      return;
+    }
+    status.seen(true);
+    ctx.emit({ source: j.source, key: j.key, code: j.code, body: text, items });
+  }
+
+  /**
    * 1 つの接続先に張り続ける。60 秒続かなかった接続 (`hello` の前でも後でも) が MAX_FAILED_CONNECTS 回続けば戻る
    * (接続先の一覧を取り直す。接続先が止まった・一覧から外れた・トークンが受け付けられなくなったときに、同じ所へ張り直し続けないため)
    */
@@ -328,6 +369,10 @@ export function axisSource(
           return;
         }
         if (!ready || m.type === "heartbeat" || m.type === "other") return;
+        if (m.type === "jmx") {
+          jmx(m.message, text);
+          return;
+        }
         if (m.type === "unknown") {
           log(`[axis] ${m.why}`);
           const key = `unknown-${Bun.hash(text).toString(36)}`;
