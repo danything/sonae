@@ -5,7 +5,7 @@
  *
  * - `If-None-Match` と `If-Modified-Since` を付ける (変わっていなければ 304)。`Cache-Control: max-age=60`
  *   なので 60 秒より短くしない
- * - 一度取った電文は取り直さない (Atom の id を raw_messages に持つ)。404・410 が返った電文も、
+ * - 一度取った電文は取り直さない (Atom の id を raw_messages に持つ。AXIS で先に受けた電文も同じ鍵で入る。axis-jmx.ts)。404・410 が返った電文も、
  *   そのフィードに載っている間は取り直さない (メモリに持つ。5xx などの一時的な失敗は次の回に取り直す)
  * - 起動したときと、取得が 10 分以上途切れた後に、長期フィード (eqvol_l.xml・extra_l.xml など) を 1 回だけ読む
  * - 1 日 10GB を超えると IP が遮断される。種別で絞り、知らない種別は取らない
@@ -228,7 +228,7 @@ function feedSource(
     id: kind.id,
     status: () => status.get(),
     async run(signal) {
-      /** 電文まで全部取れた最後の時刻と、長期フィードを最後に取りに行った時刻 */
+      /** 電文まで全部取れた最後の時刻と、長期フィードを最後に取得した時刻 */
       let lastOk = 0;
       let lastLong = Number.NEGATIVE_INFINITY;
       /**
@@ -239,7 +239,7 @@ function feedSource(
       /** 一緒に取るほかのフィードの、次に取る時刻と、最後に取れた時刻 */
       const moreNext = new Map<string, number>();
       const moreOk = new Map<string, number>();
-      /** 一緒に取るほかのフィードの、長期フィードを最後に取りに行った時刻 */
+      /** 一緒に取るほかのフィードの、長期フィードを最後に取得した時刻 */
       const moreLong = new Map<string, number>();
       /** 長期フィードの回で電文を取り残したほかのフィード (取り切れるまで、10 分に 1 回長期フィードを読む) */
       const morePending = new Set<string>();
@@ -248,8 +248,8 @@ function feedSource(
       while (!signal.aborted) {
         try {
           let complete = true;
-          // 10 分以上取り残しがあれば長期フィードで埋める。取り残しが続く間も、長期フィード (大きい) を取りに行くのは
-          // 10 分に 1 回まで (落ちかけの配信元に毎分取りに行かない)
+          // 10 分以上取り残しがあれば長期フィードで埋める。取り残しが続く間も、長期フィード (大きい) を取得するのは
+          // 10 分に 1 回まで (落ちかけの配信元から毎分取得しない)
           const now0 = Date.now();
           if (
             (now0 - lastOk > GAP_MS || longPending) &&

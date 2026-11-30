@@ -6,13 +6,13 @@
  *   (WolfxProject/wolfx-project-site の c9c011d)。項目は消える前の文書 (c9c011d の親) に合わせている
  * - 2026-11-17 に Wolfx から、家庭のセルフホストで家族の地図に出すのは SeisJS の利用目的の範囲内で、
  *   個別の許諾は要らないと答えをもらった。出典は「Wolfx Project (SeisJS)」(`#lib/notice.ts`)
- * - 接続はサーバーごとに 1 本を使い回し、切れたら間隔を延ばしながら張り直す (Wolfx の頼み)。
+ * - 接続はサーバーごとに 1 本を使い回し、切れたら間隔を延ばしながら張り直す (Wolfx が求めている)。
  *   張り直しは P2P・Wolfx と同じ `runSocket` (1 秒から倍々、上限 30 秒、full jitter)。90 秒何も来なければ張り直す
  * - 観測点はそれぞれ約 1 秒ごとに送ってくる (2026-11-17 に測ると 7 か所で 1 日 800MB ほど)。
  *   受けた値は 1 秒ごとにまとめて `RtsBoard` に入れ、画面には見た目が変わったときと 5 秒ごとにだけ配る
- * - **知らせには使わない。** DB にも Broker にも入れない (地図の点の色だけ。TREM-RTS と同じ)
+ * - **通知には使わない。** DB にも Broker にも入れない (地図の点の色だけ。TREM-RTS と同じ)
  * - 値は気象庁の計測震度の求め方で観測点が計算した `CalcShindo`。非公式で、気象庁の震度ではない
- * - `private` の観測点 (持ち主が位置を隠したいと頼んだもの) は出さない
+ * - `private` の観測点 (持ち主が位置を隠すよう求めたもの) は出さない
  */
 
 import type { RtsStation } from "#lib/rts.ts";
@@ -124,7 +124,7 @@ export function seisSource(board: RtsBoard, o: SeisOptions = {}): Source {
   let listed = new Map<string, RtsStation>();
   /** 一覧に無く、観測で位置を知った観測点 */
   const found = new Map<string, RtsStation>();
-  /** 位置を隠すよう頼んでいる (`private`) と分かった観測点。一覧に載っていても出さない */
+  /** 位置を隠すよう求めている (`private`) と分かった観測点。一覧に載っていても出さない */
   const hidden = new Set<string>();
   let shown = "";
   const latest = new Map<string, { i: number; at: number }>();
@@ -170,7 +170,7 @@ export function seisSource(board: RtsBoard, o: SeisOptions = {}): Source {
    */
   function take(r: SeisReading) {
     if (r.private) {
-      // 位置を隠すよう頼まれた観測点は出さない (一覧を取り直しても外したまま)
+      // 位置を隠すよう求められた観測点は出さない (一覧を取り直しても外したまま)
       latest.delete(r.id);
       hidden.add(r.id);
       return;

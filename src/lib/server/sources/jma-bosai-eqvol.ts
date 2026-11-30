@@ -27,7 +27,7 @@ import type { SourceStatus } from "#lib/model.ts";
 
 import { BosaiFetcher, BosaiHttpError, retryable } from "./bosai-fetch.ts";
 import { primaryDown } from "./jma-bosai-weather.ts";
-import { parseJmaXml } from "./jma-xml.ts";
+import { escapeXml as esc, parseJmaXml } from "./jma-xml.ts";
 import { sleep, StatusTracker } from "./retry.ts";
 import type { Incoming, Normalized, Source, SourceContext } from "./types.ts";
 
@@ -47,7 +47,7 @@ const MAX_BACKOFF_MS = 15 * 60_000;
 const OVERLAP_MS = 10 * 60_000;
 /** 主のフィードが一度も取れていないときに、予備で採る報の古さの上限 */
 const COLD_START_MS = 24 * 60 * 60_000;
-/** 本文が 404・410 だったとき、諦めるまでに取りに行く回数 (1 分ごと。一覧が先に出て本文が遅れることがある) */
+/** 本文が 404・410 だったとき、諦めるまでに取得する回数 (1 分ごと。一覧が先に出て本文が遅れることがある) */
 const BODY_MISS_LIMIT = 5;
 /** 捨てた一覧の項目の訳を置く鍵 (報の鍵とぶつからない) */
 const DROPPED = "#dropped";
@@ -60,13 +60,6 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const str = (v: unknown) =>
   typeof v === "string" ? v : typeof v === "number" ? String(v) : undefined;
 const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]) : []);
-
-const esc = (s: string) =>
-  s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 
 /** 要素の名前に使ってよい字か (JSON のキーをそのまま要素にするので、ほかの字は捨てる) */
 const NAME = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
@@ -468,7 +461,7 @@ export function bosaiEqvolSource(
       return s.state === "standby" ? { ...s, reason: STANDBY_REASON } : s;
     },
     async run(signal) {
-      /** 一覧ごとの、続けて取れなかった数と、次に取りに行く時刻と、最後の訳 (1 つの一覧の失敗で、ほかの一覧を待たせない) */
+      /** 一覧ごとの、続けて取れなかった数と、次に取得する時刻と、最後の訳 (1 つの一覧の失敗で、ほかの一覧を待たせない) */
       const held = new Map<
         string,
         { fail: number; until: number; error: string }

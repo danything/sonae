@@ -4,7 +4,7 @@
  * (`jmx-*`) も受け、気象庁のフィードより早く着いた電文を気象庁のフィードと同じ源と鍵で入れる (axis-jmx.ts)。
  * どのチャンネルが来るかは、AXIS のアカウントで選んだチャンネルで決まる (接続で選ぶのではない)
  *
- * - **家庭ごとに AXIS に登録したトークン (`AXIS_TOKEN`) があるときだけ作る。** 無ければ何も取りに行かない。
+ * - **家庭ごとに AXIS に登録したトークン (`AXIS_TOKEN`) があるときだけ作る。** 無ければどこにもつながない。
  *   AXIS は、接続するソフトを配るときは使う人ごとに登録するよう求めている。2026-11-30 に、登録した人が自分の
  *   サーバーで受け、自分と同居の家族の画面と通知にだけ出す使い方は私的な利用に入ると、プリオリスから確かめた
  * - トークンは秘密。ログ・受信の状態・URL には出さない (接続は `Authorization` のヘッダーで送り、`?token=` は使わない)
@@ -14,7 +14,7 @@
  *   無通信では切らず、切れたことは close で知る
  * - 張り直しは 5 秒から倍々、上限 10 分 (full jitter)。文書は指数のバックオフを求め、短い間の再接続を繰り返すアカウントは
  *   止めると書いている。上限を P2P・Wolfx (30 秒) より長くした
- * - トークンは月末で切れる。月の残りが 7 日を切ったら (トークンの有効期限が 7 日より先なら呼ばない) Token Refresh API で
+ * - トークンは月末で切れる。有効期限 (読めなければ日本時間の月末) まで 7 日を切ったら Token Refresh API で
  *   翌月末までのものに替え、DB の設定 (`settings`) に覚える。呼ぶのは 1 日に 1 回まで (文書は API を何度も呼ぶ
  *   アカウントを止めると書いている)。`AXIS_TOKEN` を新しいものに替えたら、有効期限の遅いほうを使う
  * - 受けたものの原文は残す (`raw_messages`)。読めない形のものも、訳を付けて原文を残す
@@ -30,6 +30,7 @@ import { AXIS_HEARTBEAT, parseAxis } from "./axis-json.ts";
 import { parseWeatherXml } from "./jma-weather.ts";
 import { parseJmaXml } from "./jma-xml.ts";
 import {
+  BunWebSocket,
   runSocket,
   sleep,
   type SocketLike,
@@ -46,21 +47,21 @@ export const axisToken = (): string | undefined =>
   process.env.AXIS_TOKEN?.trim() || undefined;
 
 const DAY_MS = 24 * 60 * 60_000;
-/** 月の残りがこれより短くなったら、トークンを替える (文書の「今月の残り日数が7日未満」) */
+/** 有効期限までがこれより短くなったら、トークンを替える (文書は、今月の残りが 7 日を切ったら替えるよう書いている) */
 const REFRESH_BEFORE_MS = 7 * DAY_MS;
-/** トークンを替えに行くか確かめる間隔 (手元の時計だけで決める。API を呼ぶのは 1 日に 1 回まで) */
+/** トークンを替える時期か確かめる間隔 (手元の時計だけで決める。API を呼ぶのは 1 日に 1 回まで) */
 const REFRESH_CHECK_MS = 6 * 60 * 60_000;
 /** トークンが受け付けられないとき・契約が切れたときに、接続先の一覧を取り直すまで待つ長さ */
 const REJECTED_WAIT_MS = 6 * 60 * 60_000;
 const HEARTBEAT_MS = 60_000;
-/** `hello` を受けないまま続けてこの回数つなぎ直したら、接続先の一覧を取り直す */
+/** 60 秒続かない接続 (`hello` の前でも後でも) がこの回数続いたら、接続先の一覧を取り直す */
 const MAX_FAILED_CONNECTS = 5;
 /** この長さ続いた接続は、うまくつながったとみなす */
 const STABLE_MS = 60_000;
 
 /**
  * JWT の有効期限 (`exp`、ミリ秒)。読めなければ undefined。署名は確かめない (AXIS のサーバーが確かめる)。
- * 使うのは、どちらのトークンを使うかと、替えに行く時期を決めるためだけ
+ * 使うのは、どちらのトークンを使うかと、替える時期を決めるためだけ
  */
 export function tokenExpiry(token: string): number | undefined {
   const part = token.split(".")[1];
@@ -88,13 +89,13 @@ function monthEndJst(now: number): number {
   );
 }
 
-/** トークンを替えに行く時期か。有効期限が読めなければ、日本時間の今月の終わりまでで決める */
+/** トークンを替える時期か。有効期限が読めなければ、日本時間の今月の終わりまでで決める */
 export function refreshDue(token: string, now: number): boolean {
   const end = tokenExpiry(token) ?? monthEndJst(now);
   return end - now < REFRESH_BEFORE_MS;
 }
 
-/** 替えたトークンと、最後に替えに行った時刻の置き場 (DB の settings) */
+/** 替えたトークンと、最後に Token Refresh API を呼んだ時刻の置き場 (DB の settings) */
 export interface AxisTokenStore {
   token(): string | undefined;
   saveToken(token: string): void;
@@ -132,12 +133,6 @@ export function pickToken(env: string, saved: string | undefined): string {
 export type AxisConnect = (
   url: string,
   headers: Record<string, string>,
-) => SocketLike;
-
-// Bun の WebSocket は headers を受ける (DOM の型には無い)
-const BunWebSocket = WebSocket as unknown as new (
-  url: string,
-  options: { headers: Record<string, string> },
 ) => SocketLike;
 
 export interface AxisOptions {
@@ -225,7 +220,7 @@ export function axisSource(
     }
   }
 
-  /** 月の残りが 7 日を切っていて、前に替えに行ってから 1 日たっていれば、トークンを替えに行く */
+  /** 有効期限まで 7 日を切っていて、前に Token Refresh API を呼んでから 1 日たっていれば、トークンを替える */
   async function refresh(signal: AbortSignal): Promise<void> {
     const t = now();
     if (!refreshDue(token, t)) return;
@@ -246,7 +241,7 @@ export function axisSource(
         log(`[axis] トークンを替えられませんでした (HTTP ${res.status})`);
         return;
       }
-      const body = (await res.json()) as { status?: unknown; token?: unknown };
+      const body = (await res.json()) as { token?: unknown };
       const next = typeof body.token === "string" ? body.token.trim() : "";
       if (next === "" || next === token) {
         log("[axis] トークンはまだ替わりません");
@@ -267,7 +262,7 @@ export function axisSource(
   /**
    * 気象庁の電文 (`jmx-*`) を、気象庁のフィードと同じ源と鍵で入れる (先に着いたほうだけが入る。axis-jmx.ts)。
    * 原文は AXIS の JSON のまま残す。AXIS の源にも同じ鍵で、受けた時刻だけの行を残す (気象庁のフィードとどちらが先に
-   * 着いたかを比べるため。docs/design.md の 2.1)。読めなければ気象庁の源には入れず (気象庁のフィードが取りに行けるように)、
+   * 着いたかを比べるため。docs/design.md の 2.1)。読めなければ気象庁の源には入れず (気象庁のフィードが取得できるように)、
    * AXIS の源の行に訳と原文を残す
    */
   function jmx(j: JmxMessage, text: string): void {
@@ -311,7 +306,7 @@ export function axisSource(
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     /** `hello` を受けたか (受けるまで JSON を読まない) */
     let ready = false;
-    /** 60 秒続かなかった接続の数 (続いた接続で 0 に戻す。張り直しの間隔を戻す runSocket の長さと同じ) */
+    /** 60 秒続かなかった接続の数 (続いた接続で 0 に戻す。runSocket が張り直しの間隔を戻す長さと同じ `STABLE_MS`) */
     let failed = 0;
     let openedAt = 0;
     await runSocket({
@@ -330,6 +325,7 @@ export function axisSource(
       },
       backoff: o.backoff ?? new Backoff(5_000, 10 * 60_000),
       idleMs: null,
+      stableMs: STABLE_MS,
       // 止めずに戻るのは接続先の一覧を取り直すとき。そのまま「再接続中」に見せる
       keepStateOnStop: true,
       sleep: o.sleep,
@@ -406,7 +402,7 @@ export function axisSource(
     id: "axis",
     status: () => status.get(),
     async run(signal) {
-      // トークンを替えに行くかは、手元の時計で 6 時間ごとに確かめる (API を呼ぶのは時期が来て、1 日に 1 回まで)。
+      // トークンを替える時期かは、手元の時計で 6 時間ごとに確かめる (API を呼ぶのは時期が来て、1 日に 1 回まで)。
       // DB に書けないなどの失敗でも、受信は止めない
       const refreshing = (async () => {
         while (!signal.aborted) {

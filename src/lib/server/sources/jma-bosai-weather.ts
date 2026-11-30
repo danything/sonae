@@ -50,7 +50,7 @@ const OVERLAP_MS = 10 * 60_000;
 const COLD_START_MS = 24 * 60 * 60_000;
 const INTERVAL_MS = 60_000;
 /**
- * 全国の警報・注意報の一覧 (`map.json`) を取りに行く最短の間隔。配信元の max-age (60 秒) と同じ。取りに行っても、
+ * 全国の警報・注意報の一覧 (`map.json`) を取得する最短の間隔。配信元の max-age (60 秒) と同じ。取得しても、
  * 変わっていなければ 304 で本体を運ばない
  */
 export const MAP_MIN_INTERVAL_MS = 60_000;
@@ -365,7 +365,7 @@ export function bosaiWeatherSource(
   let areas: { table: BosaiAreas; at: number } | undefined;
   /** 本文が 404・410 だった速報 (一覧に載っている間は取り直さない) */
   const gone = new Set<string>();
-  /** 全国の警報・注意報の一覧を最後に取りに行った時刻 (`MAP_MIN_INTERVAL_MS` より短くは取らない) */
+  /** 全国の警報・注意報の一覧を最後に取得した時刻 (`MAP_MIN_INTERVAL_MS` より短くは取らない) */
   let mapAt = Number.NEGATIVE_INFINITY;
   /** 採れなかった報のある一覧の本文 (地域の表を取り直したら、一覧を取り直さずに読み直す) */
   let pendingMap: string | undefined;
@@ -503,7 +503,7 @@ export function bosaiWeatherSource(
     },
     async run(signal) {
       /**
-       * 一覧ごとの、続けて取れなかった数と、次に取りに行く時刻と、最後の訳。1 つの一覧の失敗で、もう片方を待たせない
+       * 一覧ごとの、続けて取れなかった数と、次に取得する時刻と、最後の訳。1 つの一覧の失敗で、もう片方を待たせない
        * (警報の一覧が取れなくても、線状降水帯の気象防災速報は 1 分ごとに取る。津波と火山の予備と同じ形)
        */
       const held = new Map<
