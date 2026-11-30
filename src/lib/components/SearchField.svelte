@@ -30,7 +30,7 @@
   /** 住所検索の答えは、同じ文字ならもう一度は問い合わせない (このタブの間だけ持つ) */
   const remoteCache = new Map<string, Place[]>();
 
-  /** 住所検索の失敗。`busy` は、中継が国土地理院が混んでいて待っている間 (`x-relay: busy`。docs/design.md の 2.14) */
+  /** 住所検索の失敗。`busy` は、国土地理院が混んでいて中継が待っている間 (`x-relay: busy`。docs/design.md の 2.14) */
   class SearchFailed extends Error {
     readonly busy: boolean;
     constructor(busy: boolean) {

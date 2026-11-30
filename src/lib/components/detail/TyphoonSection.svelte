@@ -196,7 +196,6 @@
   }
   .num {
     text-align: end;
-    font-variant-numeric: tabular-nums;
   }
   .nowrap {
     white-space: nowrap;

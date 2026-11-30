@@ -87,6 +87,7 @@
     marinePopup,
     type MarineResponse,
     nearestMarine,
+    type PopupLine,
     TIDE_URL,
     type TideDay,
     tideDayLabel,
@@ -1758,7 +1759,9 @@
   let loopStep = $state(0);
   /** 自動で替えているか。人が止めるか、並びのボタンで枚を選ぶと止まる */
   let loopPlaying = $state(true);
-  /** 自動で替えない端末か (ソフトウェアで描いている・動きを減らす設定) */
+  /**
+   * 自動で替えない端末か (ソフトウェアで描いている・動きを減らす設定)。ライブカメラのプレーヤーを自動で再生するかにも使う
+   */
   let loopStill = $state(false);
   $effect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -2040,16 +2043,7 @@
     // (`preventDefault`)、読み上げは止めない (メニューと同じく、Esc はこちらが先)
     const onkey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      const open = [
-        shelterPopup,
-        warningPopup,
-        stationPopup,
-        marinePopupEl,
-        cameraPopupEl,
-        livecamPopupEl,
-        roadPopupEl,
-      ].some((p) => p?.isOpen());
-      if (!open) return;
+      if (!popups().some((p) => p?.isOpen())) return;
       closePopups();
       e.preventDefault();
     };
@@ -2301,14 +2295,7 @@
   ): EpicenterHit | undefined {
     const m = map;
     if (!m?.getLayer("hypocenters") || !m.getLayer("foreign")) return undefined;
-    const kind = (ev as PointerEvent | undefined)?.pointerType;
-    const reach = epicenterReach(
-      kind === "touch" ||
-        (typeof TouchEvent !== "undefined" && ev instanceof TouchEvent) ||
-        (!kind &&
-          typeof matchMedia === "function" &&
-          matchMedia("(pointer: coarse)").matches),
-    );
+    const reach = epicenterReach(byFinger(ev));
     const hits = m
       .queryRenderedFeatures(
         [
@@ -2339,16 +2326,50 @@
     return nearestEpicenter(hits, reach);
   }
 
+  /** 地図の上の吹き出し全部 (開いていないものは undefined) */
+  const popups = () => [
+    shelterPopup,
+    warningPopup,
+    stationPopup,
+    marinePopupEl,
+    cameraPopupEl,
+    livecamPopupEl,
+    typhoonPopupEl,
+    roadPopupEl,
+  ];
+
   /** 地図の上の吹き出しを全部閉じる (1 つだけ出す) */
   function closePopups(): void {
-    shelterPopup?.remove();
-    warningPopup?.remove();
-    stationPopup?.remove();
-    marinePopupEl?.remove();
-    cameraPopupEl?.remove();
-    livecamPopupEl?.remove();
-    typhoonPopupEl?.remove();
-    roadPopupEl?.remove();
+    for (const p of popups()) p?.remove();
+  }
+
+  /**
+   * 指で押したか (押せる範囲を指の大きさに広げる)。pointerType が無いときは、TouchEvent か、指で押す端末かで決める
+   */
+  function byFinger(ev: MouseEvent | TouchEvent | undefined): boolean {
+    const kind = (ev as PointerEvent | undefined)?.pointerType;
+    return (
+      kind === "touch" ||
+      (typeof TouchEvent !== "undefined" && ev instanceof TouchEvent) ||
+      (!kind &&
+        typeof matchMedia === "function" &&
+        matchMedia("(pointer: coarse)").matches)
+    );
+  }
+
+  /** 吹き出しの 1 行。`href` があれば新しいタブで開くリンクにする。文は DOM で組み、HTML として読まない */
+  function popupLine(l: PopupLine): HTMLParagraphElement {
+    const el = document.createElement("p");
+    if (l.cls) el.className = l.cls;
+    if (l.href) {
+      const a = document.createElement("a");
+      a.href = l.href;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = l.text;
+      el.append(a);
+    } else el.textContent = l.text;
+    return el;
   }
 
   /**
@@ -2361,14 +2382,7 @@
   ): { properties: Record<string, unknown>; at: [number, number] } | undefined {
     const m = map;
     if (!m?.getLayer("intensity-stations")) return undefined;
-    const kind = (ev as PointerEvent | undefined)?.pointerType;
-    const touch =
-      kind === "touch" ||
-      (typeof TouchEvent !== "undefined" && ev instanceof TouchEvent) ||
-      (!kind &&
-        typeof matchMedia === "function" &&
-        matchMedia("(pointer: coarse)").matches);
-    const r = touch ? 22 : 10;
+    const r = byFinger(ev) ? 22 : 10;
     const hits = m
       .queryRenderedFeatures(
         [
@@ -2456,14 +2470,7 @@
     // 海上保安部署等と潮汐推算の地点は、寄せたときだけ描く別の層 (`marine-office`・`marine-tide`)
     const layers = MARINE_LAYERS.filter((id) => m?.getLayer(id));
     if (!m || layers.length === 0) return undefined;
-    const kind = (ev as PointerEvent | undefined)?.pointerType;
-    const r =
-      kind === "touch" ||
-      (!kind &&
-        typeof matchMedia === "function" &&
-        matchMedia("(pointer: coarse)").matches)
-        ? 22
-        : 10;
+    const r = byFinger(ev) ? 22 : 10;
     const hits = m
       .queryRenderedFeatures(
         [
@@ -2491,19 +2498,7 @@
     const box = document.createElement("div");
     box.className = "station-pop";
     box.dataset.testid = "marine-pop";
-    for (const line of marinePopup(p)) {
-      const el = document.createElement("p");
-      if (line.cls) el.className = line.cls;
-      if (line.href) {
-        const a = document.createElement("a");
-        a.href = line.href;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = line.text;
-        el.append(a);
-      } else el.textContent = line.text;
-      box.append(el);
-    }
+    for (const line of marinePopup(p)) box.append(popupLine(line));
     closePopups();
     const popup = new PopupClass(popupOptions())
       .setLngLat(at)
@@ -2626,14 +2621,7 @@
   ): { properties: CameraPoint; at: [number, number] } | undefined {
     const m = map;
     if (!m?.getLayer("cameras")) return undefined;
-    const kind = (ev as PointerEvent | undefined)?.pointerType;
-    const r =
-      kind === "touch" ||
-      (!kind &&
-        typeof matchMedia === "function" &&
-        matchMedia("(pointer: coarse)").matches)
-        ? 22
-        : 12;
+    const r = byFinger(ev) ? 22 : 12;
     let best:
       { properties: CameraPoint; at: [number, number]; d2: number } | undefined;
     for (const f of m.queryRenderedFeatures(
@@ -2664,32 +2652,22 @@
     if (!map || !PopupClass) return;
     const page = cameraPageRelay(p.vc);
     if (!page) return;
-    const line = (l: { text: string; cls?: string; href?: string }) => {
-      const el = document.createElement("p");
-      if (l.cls) el.className = l.cls;
-      if (l.href) {
-        const a = document.createElement("a");
-        a.href = l.href;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = l.text;
-        el.append(a);
-      } else el.textContent = l.text;
-      return el;
-    };
     const box = document.createElement("div");
     box.className = "station-pop camera-pop";
     box.dataset.testid = "camera-pop";
-    for (const l of cameraHead(p)) box.append(line(l));
+    for (const l of cameraHead(p)) box.append(popupLine(l));
     const frameBox = document.createElement("div");
     frameBox.className = "camera-frame";
     const img = document.createElement("img");
     img.decoding = "async";
     img.hidden = true;
-    const caption = line({ text: "画像を読んでいます", cls: "small muted" });
+    const caption = popupLine({
+      text: "画像を読んでいます",
+      cls: "small muted",
+    });
     frameBox.append(img);
     box.append(frameBox, caption);
-    for (const l of cameraFoot(p)) box.append(line(l));
+    for (const l of cameraFoot(p)) box.append(popupLine(l));
     let shown: CameraFrame | undefined;
     const fail = (text: string) => {
       // 次の読み直しで同じ画像の名前が返っても、もう一度読む
@@ -2759,14 +2737,7 @@
   ): { properties: { id: string }; at: [number, number] } | undefined {
     const m = map;
     if (!m?.getLayer(layer)) return undefined;
-    const kind = (ev as PointerEvent | undefined)?.pointerType;
-    const r =
-      kind === "touch" ||
-      (!kind &&
-        typeof matchMedia === "function" &&
-        matchMedia("(pointer: coarse)").matches)
-        ? 22
-        : 12;
+    const r = byFinger(ev) ? 22 : 12;
     let best:
       | { properties: { id: string }; at: [number, number]; d2: number }
       | undefined;
@@ -2796,25 +2767,14 @@
   function openLivecam(id: string, at: [number, number]): void {
     const c = livecamById(id);
     if (!map || !PopupClass || !c) return;
-    const line = (l: { text: string; cls?: string; href?: string }) => {
-      const el = document.createElement("p");
-      if (l.cls) el.className = l.cls;
-      if (l.href) {
-        const a = document.createElement("a");
-        a.href = l.href;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = l.text;
-        el.append(a);
-      } else el.textContent = l.text;
-      return el;
-    };
     const box = document.createElement("div");
     box.className = "station-pop livecam-pop";
     box.dataset.testid = "livecam-pop";
-    for (const l of livecamHead(c)) box.append(line(l));
+    for (const l of livecamHead(c)) box.append(popupLine(l));
     const body = document.createElement("div");
-    body.append(line({ text: "配信を確かめています", cls: "small muted" }));
+    body.append(
+      popupLine({ text: "配信を確かめています", cls: "small muted" }),
+    );
     box.append(body);
     closePopups();
     // プレーヤーの吹き出しは幅も高さも要る (200 px 以上)。狭い画面で印が端に近いと横に置けずにはみ出し、
@@ -2854,10 +2814,8 @@
       if (livecamPopupEl !== popup) return;
       const text = livecamStatusText(r, c);
       const videoId = text ? undefined : r?.cams[c.id]?.videoId;
-      const still =
-        matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        document.documentElement.hasAttribute("data-lite");
-      const src = videoId ? embedUrl(videoId, !still) : undefined;
+      // ソフトウェアで描いている端末・動きを減らす設定では、自動で再生しない (雨雲 (いま→予測) と同じ `loopStill`)
+      const src = videoId ? embedUrl(videoId, !loopStill) : undefined;
       body.replaceChildren();
       if (src) {
         // 埋め込みの決まり: 200×200 px 以上・何も重ねない・Referer を消さない (docs/design.md の 2.13)
@@ -2869,8 +2827,8 @@
         f.allowFullscreen = true;
         f.referrerPolicy = "strict-origin-when-cross-origin";
         body.append(f);
-      } else if (text) body.append(line({ text, cls: "small muted" }));
-      for (const l of livecamFoot(c, videoId)) body.append(line(l));
+      } else if (text) body.append(popupLine({ text, cls: "small muted" }));
+      for (const l of livecamFoot(c, videoId)) body.append(popupLine(l));
       // 中身で高さが変わったので、置き場を決め直す
       popup.setLngLat(at);
     })();
@@ -2884,14 +2842,7 @@
   ): { properties: TyphoonPoint; at: [number, number] } | undefined {
     const m = map;
     if (!m?.getLayer("typhoon-center")) return undefined;
-    const kind = (ev as PointerEvent | undefined)?.pointerType;
-    const r =
-      kind === "touch" ||
-      (!kind &&
-        typeof matchMedia === "function" &&
-        matchMedia("(pointer: coarse)").matches)
-        ? 22
-        : 10;
+    const r = byFinger(ev) ? 22 : 10;
     const hits = m
       .queryRenderedFeatures(
         [
@@ -2921,12 +2872,8 @@
     const box = document.createElement("div");
     box.className = "station-pop";
     box.dataset.testid = "typhoon-pop";
-    for (const line of typhoonPopup(w, Number(p.index), jst)) {
-      const el = document.createElement("p");
-      if (line.cls) el.className = line.cls;
-      el.textContent = line.text;
-      box.append(el);
-    }
+    for (const line of typhoonPopup(w, Number(p.index), jst))
+      box.append(popupLine(line));
     closePopups();
     typhoonPopupEl = new PopupClass(popupOptions())
       .setLngLat(at)
@@ -2973,14 +2920,7 @@
   ): RoadLine | undefined {
     const m = map;
     if (!m?.getLayer("road-closed")) return undefined;
-    const kind = (ev as PointerEvent | undefined)?.pointerType;
-    const r =
-      kind === "touch" ||
-      (!kind &&
-        typeof matchMedia === "function" &&
-        matchMedia("(pointer: coarse)").matches)
-        ? 22
-        : 8;
+    const r = byFinger(ev) ? 22 : 8;
     const box: [[number, number], [number, number]] = [
       [pt.x - r, pt.y - r],
       [pt.x + r, pt.y + r],
@@ -3000,12 +2940,7 @@
     const box = document.createElement("div");
     box.className = "station-pop";
     box.dataset.testid = "road-pop";
-    for (const line of roadPopup(p)) {
-      const el = document.createElement("p");
-      if (line.cls) el.className = line.cls;
-      el.textContent = line.text;
-      box.append(el);
-    }
+    for (const line of roadPopup(p)) box.append(popupLine(line));
     closePopups();
     roadPopupEl = new PopupClass(popupOptions())
       .setLngLat(at)
@@ -3245,6 +3180,27 @@
     if (back) map.jumpTo(back);
   });
 </script>
+
+<!-- 気象庁の図 (雨雲・キキクル・雷・竜巻・今後の雨・今後の雪) の凡例の下に書く、隠している層と戻し方 -->
+{#snippet overlayHides()}
+  <p class="tiny muted" data-testid="hazard-hidden">
+    色がぶつからないよう、警報・注意報の塗り{roadSpeedDrawn
+      ? "・通れた道 (目安) の線"
+      : ""}を隠しています
+    (特別警報・緊急地震速報は縁取りで出します)。「なし」に戻すと元に戻ります。
+  </p>
+{/snippet}
+
+<!-- 地震か降灰予報の範囲を見ている間に、選んだ気象庁の図 (`what`) を隠していることと戻し方 -->
+{#snippet focusHides(what: string, testid: string)}
+  <p class="map-note tiny muted" data-testid={testid}>
+    {focusWhat}を選んでいる間は、{what}{warningsPainted
+      ? "と気象警報・注意報の塗り"
+      : ""}を隠しています ({focusWhy}){specialPainted
+      ? "。特別警報は縁取りで出します"
+      : ""}。一覧へ戻ると元に戻ります。
+  </p>
+{/snippet}
 
 {#if failed}
   <div class="map-failed empty-state"><p class="muted">{failed}</p></div>
@@ -3522,21 +3478,10 @@
                 >{RAIN_CREDIT}</a
               >。先の雨は「雨雲 (いま→予測)」か「今後の雨 (予測)」で見られます。
             </p>
-            <p class="tiny muted" data-testid="hazard-hidden">
-              色がぶつからないよう、警報・注意報の塗り{roadSpeedDrawn
-                ? "・通れた道 (目安) の線"
-                : ""}を隠しています
-              (特別警報・緊急地震速報は縁取りで出します)。「なし」に戻すと元に戻ります。
-            </p>
+            {@render overlayHides()}
           </figure>
         {:else if boxHeight >= NOTE_MIN_HEIGHT}
-          <p class="map-note tiny muted" data-testid="quake-hides-rain">
-            {focusWhat}を選んでいる間は、雨雲{warningsPainted
-              ? "と気象警報・注意報の塗り"
-              : ""}を隠しています ({focusWhy}){specialPainted
-              ? "。特別警報は縁取りで出します"
-              : ""}。一覧へ戻ると元に戻ります。
-          </p>
+          {@render focusHides("雨雲", "quake-hides-rain")}
         {/if}
       {/if}
       {#if chosenRisk}
@@ -3599,21 +3544,10 @@
                 >{RISK_CREDIT}</a
               >
             </p>
-            <p class="tiny muted" data-testid="hazard-hidden">
-              色がぶつからないよう、警報・注意報の塗り{roadSpeedDrawn
-                ? "・通れた道 (目安) の線"
-                : ""}を隠しています
-              (特別警報・緊急地震速報は縁取りで出します)。「なし」に戻すと元に戻ります。
-            </p>
+            {@render overlayHides()}
           </figure>
         {:else if boxHeight >= NOTE_MIN_HEIGHT}
-          <p class="map-note tiny muted" data-testid="quake-hides-risk">
-            {focusWhat}を選んでいる間は、キキクル{warningsPainted
-              ? "と気象警報・注意報の塗り"
-              : ""}を隠しています ({focusWhy}){specialPainted
-              ? "。特別警報は縁取りで出します"
-              : ""}。一覧へ戻ると元に戻ります。
-          </p>
+          {@render focusHides("キキクル", "quake-hides-risk")}
         {/if}
       {/if}
       {#if chosenNowc}
@@ -3661,23 +3595,13 @@
                 >{chosenNowc.credit}</a
               >
             </p>
-            <p class="tiny muted" data-testid="hazard-hidden">
-              色がぶつからないよう、警報・注意報の塗り{roadSpeedDrawn
-                ? "・通れた道 (目安) の線"
-                : ""}を隠しています
-              (特別警報・緊急地震速報は縁取りで出します)。「なし」に戻すと元に戻ります。
-            </p>
+            {@render overlayHides()}
           </figure>
         {:else if boxHeight >= NOTE_MIN_HEIGHT}
-          <p class="map-note tiny muted" data-testid="quake-hides-nowc">
-            {focusWhat}を選んでいる間は、{chosenNowc.label.replace(
-              / \(.*\)$/,
-              "",
-            )}{warningsPainted ? "と気象警報・注意報の塗り" : ""}を隠しています
-            ({focusWhy}){specialPainted
-              ? "。特別警報は縁取りで出します"
-              : ""}。一覧へ戻ると元に戻ります。
-          </p>
+          {@render focusHides(
+            chosenNowc.label.replace(/ \(.*\)$/, ""),
+            "quake-hides-nowc",
+          )}
         {/if}
       {/if}
       {#if loopChosen}
@@ -3800,21 +3724,10 @@
                 >気象庁 (今後の雨)</a
               >
             </p>
-            <p class="tiny muted" data-testid="hazard-hidden">
-              色がぶつからないよう、警報・注意報の塗り{roadSpeedDrawn
-                ? "・通れた道 (目安) の線"
-                : ""}を隠しています
-              (特別警報・緊急地震速報は縁取りで出します)。「なし」に戻すと元に戻ります。
-            </p>
+            {@render overlayHides()}
           </figure>
         {:else if boxHeight >= NOTE_MIN_HEIGHT}
-          <p class="map-note tiny muted" data-testid="quake-hides-loop">
-            {focusWhat}を選んでいる間は、雨雲{warningsPainted
-              ? "と気象警報・注意報の塗り"
-              : ""}を隠しています ({focusWhy}){specialPainted
-              ? "。特別警報は縁取りで出します"
-              : ""}。一覧へ戻ると元に戻ります。
-          </p>
+          {@render focusHides("雨雲", "quake-hides-loop")}
         {/if}
       {/if}
       {#if forecastChosen}
@@ -3883,21 +3796,10 @@
                 >気象庁 (今後の雨)</a
               >
             </p>
-            <p class="tiny muted" data-testid="hazard-hidden">
-              色がぶつからないよう、警報・注意報の塗り{roadSpeedDrawn
-                ? "・通れた道 (目安) の線"
-                : ""}を隠しています
-              (特別警報・緊急地震速報は縁取りで出します)。「なし」に戻すと元に戻ります。
-            </p>
+            {@render overlayHides()}
           </figure>
         {:else if boxHeight >= NOTE_MIN_HEIGHT}
-          <p class="map-note tiny muted" data-testid="quake-hides-forecast">
-            {focusWhat}を選んでいる間は、今後の雨{warningsPainted
-              ? "と気象警報・注意報の塗り"
-              : ""}を隠しています ({focusWhy}){specialPainted
-              ? "。特別警報は縁取りで出します"
-              : ""}。一覧へ戻ると元に戻ります。
-          </p>
+          {@render focusHides("今後の雨", "quake-hides-forecast")}
         {/if}
       {/if}
       {#if chosenSnow}
@@ -4000,21 +3902,10 @@
                 >気象庁 (今後の雪)</a
               >
             </p>
-            <p class="tiny muted" data-testid="hazard-hidden">
-              色がぶつからないよう、警報・注意報の塗り{roadSpeedDrawn
-                ? "・通れた道 (目安) の線"
-                : ""}を隠しています
-              (特別警報・緊急地震速報は縁取りで出します)。「なし」に戻すと元に戻ります。
-            </p>
+            {@render overlayHides()}
           </figure>
         {:else if boxHeight >= NOTE_MIN_HEIGHT}
-          <p class="map-note tiny muted" data-testid="quake-hides-snow">
-            {focusWhat}を選んでいる間は、今後の雪{warningsPainted
-              ? "と気象警報・注意報の塗り"
-              : ""}を隠しています ({focusWhy}){specialPainted
-              ? "。特別警報は縁取りで出します"
-              : ""}。一覧へ戻ると元に戻ります。
-          </p>
+          {@render focusHides("今後の雪", "quake-hides-snow")}
         {/if}
       {/if}
       {#if ashShown && ashMap && volcano}
