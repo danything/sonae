@@ -179,7 +179,7 @@ test("プレート境界: 付加情報のいちばん下に細い破線で引き
   );
   const ids = style.layers.map((l) => l.id);
   const at = ids.indexOf("plate-boundaries");
-  // 写真とハザードマップのすぐ上、区域の塗りと震源より下
+  // 写真より上、区域の塗りと震源より下
   expect(at).toBeGreaterThan(ids.indexOf("photo"));
   expect(at).toBeLessThan(ids.indexOf("warning-fill"));
   expect(at).toBeLessThan(ids.indexOf("hypocenters"));

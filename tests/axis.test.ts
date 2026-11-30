@@ -26,7 +26,7 @@ import {
 } from "./helpers.ts";
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
-/** 止める合図が来るまで待つ sleep (張り直しやトークンの確かめの待ちを、テストの間は進めない) */
+/** 止める合図が来るまで待つ sleep (張り直しと、トークンを替えるかを次に確かめるまでの待ちを、テストの間は進めない) */
 const untilAbort = (_ms: number, signal: AbortSignal) =>
   new Promise<void>((r) => {
     if (signal.aborted) return r();
@@ -131,7 +131,7 @@ describe("AXIS の緊急地震速報を読む", () => {
     ]);
   });
 
-  test("文字の知らせ・ほかのチャンネル・形の違うもの", () => {
+  test("文字のメッセージ・ほかのチャンネル・形の違うもの", () => {
     expect(parseAxis("hello")).toEqual({ type: "hello" });
     expect(parseAxis("hb")).toEqual({ type: "heartbeat" });
     expect(parseAxis("error: Connection limit exceeded. max=2")).toEqual({
@@ -275,16 +275,14 @@ function memoryTokens(): AxisTokenStore & {
 }
 
 describe("AXIS の情報源", () => {
-  test("トークンが無ければ作らない (何も取りに行かない)", () => {
+  test("トークンが空なら作らない (何も取得しない)", () => {
     const { ctx } = context();
     let called = 0;
     const fakeFetch = (async () => {
       called++;
       return new Response("{}");
     }) as unknown as typeof fetch;
-    expect(axisSource(ctx, undefined, undefined, { fetch: fakeFetch })).toBe(
-      undefined,
-    );
+    // undefined を渡すと、既定の引数で環境変数 (bun が読む .env を含む) の AXIS_TOKEN を使う。空の文字列で試す
     expect(axisSource(ctx, "", undefined, { fetch: fakeFetch })).toBe(
       undefined,
     );
@@ -370,7 +368,7 @@ describe("AXIS の情報源", () => {
     expect(JSON.stringify(src.status())).not.toContain(token);
   });
 
-  test("同時接続の上限の知らせを受けたら切って、状態に出す", async () => {
+  test("同時接続の上限を超えたメッセージを受けたら切って、状態に出す", async () => {
     const { ctx } = context();
     const fakeFetch = (async () =>
       Response.json({
@@ -432,7 +430,7 @@ describe("AXIS の情報源", () => {
         fetch: fakeFetch,
         log: () => {},
         onStatus: (st) => states.push(st.state),
-        // 張り直しの短い待ちはすぐ進め、長い待ち (一覧の取り直し・トークンの確かめ) は止めるまで待つ
+        // 張り直しの短い待ちはすぐ進め、長い待ち (一覧を取り直すまでと、トークンを替えるかを次に確かめるまで) は止めるまで待つ
         sleep: (ms, signal) =>
           ms < 60_000 ? Promise.resolve() : untilAbort(ms, signal),
         backoff: new Backoff(1, 1),
@@ -536,7 +534,7 @@ describe("AXIS の情報源", () => {
     await run;
   });
 
-  test("月末が近ければトークンを替えて覚え、次につなぐときから使う。1 日に 1 回まで", async () => {
+  test("月末が近ければトークンを替えて覚え、起こし直した後も使う。替えに行くのは 1 日に 1 回まで", async () => {
     const { ctx } = context();
     const now = Date.parse("2026-11-27T00:00:00Z");
     const old = jwt(Date.parse("2026-11-30T15:00:00Z") / 1000, "old");

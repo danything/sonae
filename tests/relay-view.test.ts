@@ -14,7 +14,7 @@ import type { RelayStatus } from "#lib/relay.ts";
 // 時刻は日本の時刻で出る (2026-11-28T01:05:00Z は 11/28 10:05)
 const at = (hm: string) => `2026-11-28T${hm}:00.000Z`;
 
-test("中継の源の様子の一言 (受信の状態の行)", () => {
+test("受信の状態の行に出す、中継の源の様子の一言", () => {
   expect(relayStateText({ id: "jmatile", state: "idle" })).toBe(
     "まだ読んでいません",
   );

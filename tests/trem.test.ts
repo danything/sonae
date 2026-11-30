@@ -28,7 +28,7 @@ const CSV = [
   "3,BAD,x,121,1,1,3,2026-02-16,1",
 ].join("\n");
 
-/** 文書の例の形式のスナップショットを、配信と同じ base64(gzip(JSON)) にする */
+/** 文書の例と同じ形式のスナップショットを、配信と同じ base64(gzip(JSON)) にする */
 const snapshot = (
   stations: Record<string, { i: number; pga?: number; alert?: 1 }>,
 ) =>
@@ -184,13 +184,12 @@ test("受信: 観測点の表を取り、SSE のスナップショットを入�
         `retry: 3000\n\nevent: info\ndata: {"location":"lb-tpe1"}\n\n: ping 1\n\ndata: ${snapshot({ "125313C": { i: 2.1, alert: 1 } })}\n\n`,
       );
     }) as typeof fetch,
-    sleep: async (ms, signal) => {
+    sleep: async (ms) => {
       waits.push(ms);
       // 張り直しの 2 回目で止める (観測点の表の待ちは 10 分より長いので数えない)
       if (ms <= 61_000 && waits.filter((w) => w <= 61_000).length >= 2)
         ctl.abort();
       await new Promise((r) => setTimeout(r, 0));
-      void signal;
     },
   });
   await src.run(ctl.signal);

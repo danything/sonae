@@ -108,15 +108,16 @@ describe("読み方", () => {
           continue;
         }
         const name = k.replace(/^jmx_eb:/, "");
-        out[name] =
-          typeof x === "object" && x !== null && !Array.isArray(x)
-            ? "#text" in (x as object) &&
-              Object.keys(x as object).every(
-                (kk) => kk.startsWith("@") || kk === "#text",
-              )
-              ? (x as Record<string, unknown>)["#text"]
-              : toBosai(x)
-            : toBosai(x);
+        // 文字と属性だけの要素は、文字にする
+        const textOnly =
+          typeof x === "object" &&
+          x !== null &&
+          !Array.isArray(x) &&
+          "#text" in x &&
+          Object.keys(x).every((kk) => kk.startsWith("@") || kk === "#text");
+        out[name] = textOnly
+          ? (x as Record<string, unknown>)["#text"]
+          : toBosai(x);
       }
       return out;
     };
@@ -185,7 +186,7 @@ describe("読み方", () => {
     expect(() => parseBosaiVolcano("{}", "VFVO50")).toThrow();
   });
 
-  test("サンプル電文と同じ中身なら、bosai から読んだ火山の報は id・題・見出しが電文と同じ (置き換えても通知が鳴り直さない)", () => {
+  test("サンプル電文と同じ中身なら、bosai から読んだ火山の報は id・タイトル・見出しが電文と同じ (置き換えても通知が鳴り直さない)", () => {
     // VFVO50 のサンプル電文を、bosai の本文の形に直す
     const xml = fixture("jma/45_01_01_200522_VFVO50.xml");
     const [fromXml] = parseJmaXml(xml, "VFVO50");
@@ -334,7 +335,7 @@ describe("主の源が取れない間だけ取る", () => {
     expect(r.status.state).toBe("connected");
   });
 
-  test("主が一度も取れていなければ 1 日前までの報を取る。本文が読めなければ原文を残す", async () => {
+  test("主が一度も取れていなければ 1 日前までの報を取る。本文が読めなければ訳を付けて原文を残す", async () => {
     const r = await once(
       (url) => {
         if (url === BOSAI_VOLCANO_WARNING)
@@ -351,6 +352,9 @@ describe("主の源が取れない間だけ取る", () => {
     );
     expect(r.got).toHaveLength(1);
     expect(r.got[0]?.code).toBe("VFVO50");
+    expect(r.got[0]?.body).toBe(
+      '{"reportDatetime":"2026-11-28T17:00:00+09:00"}',
+    );
     expect(r.got[0]?.error).toContain("対象の火山");
   });
 
@@ -490,13 +494,14 @@ describe("読めない・取れないときは、黙って落とさず受信の�
       return new Response("[]");
     }, 2);
     expect(r.got).toHaveLength(1);
+    expect(r.got[0]?.body).toContain("reportDatetime");
     for (const s of r.states) {
       expect(s.state).toBe("retrying");
       expect(s.lastError).toContain("読めませんでした");
     }
   });
 
-  test("火山の一覧の項目の形が違えば、黙って捨てずに状態に出す", async () => {
+  test("火山の一覧で項目の形が違えば、黙って捨てずに状態に出す", async () => {
     const r = await run((url) =>
       url === BOSAI_VOLCANO_ERUPTION
         ? new Response(JSON.stringify([{ id: "x", rdt: "2026-11-28" }]))
@@ -683,8 +688,6 @@ test("気象庁 XML で受けた同じ報を予備で受け直しても採らな
 });
 
 test("津波の高さが数でも言葉 (巨大・高い) でもなければ、説明を作らず条件に落とす", () => {
-  expect(tsunamiHeightText("<0.2")).toBe("０．２ｍ未満");
-  expect(tsunamiHeightText("巨大")).toBe("巨大");
   expect(tsunamiHeightText("NaN")).toBe("");
   expect(tsunamiHeightText("")).toBe("");
   const d = JSON.parse(TSUNAMI) as {
@@ -701,7 +704,7 @@ test("津波の高さが数でも言葉 (巨大・高い) でもなければ、�
   expect(first?.maxHeightText).toBe("高い");
 });
 
-test("前のデータの津波の源 jma-bosai は、読むときに jma-bosai-eqvol に読み替える", () => {
+test("前のデータにある津波の源 jma-bosai は、読むときに jma-bosai-eqvol に読み替える", () => {
   const t = readTsunami(
     JSON.stringify({ sources: ["jma", "jma-bosai"], areasSource: "jma-bosai" }),
   );

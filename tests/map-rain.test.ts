@@ -165,7 +165,7 @@ test("雨雲は重ねる図の 1 つ。選ぶと警報・注意報の塗りを�
   for (const l of HIDDEN_UNDER_QUAKE) expect(quake[l]).toBe(false);
 });
 
-test("凡例は気象庁の配色の指針の降水量の 8 色、出典と地図の見方に雨雲がある", () => {
+test("凡例は気象庁の配色の指針にある降水量の 8 色、出典と地図の見方に雨雲がある", () => {
   expect(RAIN_LEGEND.map((l) => l.color)).toEqual([
     "rgb(180 0 104)",
     "rgb(255 40 0)",

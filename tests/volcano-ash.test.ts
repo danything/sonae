@@ -175,7 +175,7 @@ describe("地図", () => {
     expect(ashDrawn(null)).toBe(false);
   });
 
-  test("色は気象庁の降灰予報の地図のまま。火山灰予報の深さは降灰量階級の境で当てる", () => {
+  test("色は気象庁が降灰予報の地図に使う色のまま。火山灰予報の深さは降灰量階級の境で当てる", () => {
     expect(ashStyle({ code: "71", name: "少量の降灰" }).fill).toBe("#b0b0b4");
     expect(ashStyle({ code: "72", name: "やや多量の降灰" }).fill).toBe(
       "#faf500",

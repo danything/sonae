@@ -223,7 +223,7 @@ describe("主の源が取れない間だけ取る", () => {
     expect(primaryDown(cold, at("2026-11-28T09:04:00Z"))).toBe(true);
   });
 
-  /** 気象 XML の情報源を、503 か時間切れで 1 回回す */
+  /** 気象 XML の情報源を 1 回回す (503・時間切れ・取れる回) */
   async function runPrimary(mode: "503" | "timeout" | "up") {
     const { ctx } = sourceContext();
     const controller = new AbortController();
@@ -313,7 +313,7 @@ describe("主の源が取れない間だけ取る", () => {
     );
     expect(sourceInTrouble(source.status())).toBe(false);
 
-    // 主が 15 分取れていない (最後に取れたのは 2 日前の夕方)。2 回目に取得する
+    // 主が取れていない (最後に取れたのは 2 日前の夕方)。2 回目に取得する
     primary = {
       ...base,
       state: "retrying",
@@ -362,7 +362,7 @@ describe("主の源が取れない間だけ取る", () => {
   test("予備の取得に失敗したら状態にエラーを出し、続けて取れない一覧の間を倍々に空ける", async () => {
     const { ctx } = sourceContext();
     let t = at("2026-11-28T09:20:00Z");
-    /** 一覧 (警報) を取得した時刻 (分) */
+    /** 地域の表 (area.json) を取得した時刻 (分) */
     const asked: number[] = [];
     let rounds = 0;
     const controller = new AbortController();
@@ -420,7 +420,6 @@ describe("主の源が取れない間だけ取る", () => {
     });
     await source.run(controller.signal);
     expect(states.at(-1)).toBe("standby");
-    expect(states.filter((s) => s === "standby").length).toBeGreaterThan(0);
   });
 
   test("警報・注意報の一覧が取れなくても、気象防災速報は取る", async () => {
@@ -538,6 +537,76 @@ describe("主の源が取れない間だけ取る", () => {
     expect(maps[1]?.["if-modified-since"]).toBe(
       "Sat, 28 Nov 2026 09:19:00 GMT",
     );
+  });
+
+  test("気象防災速報の本文が無い (404・410・413) なら一覧に載っている間は取り直さず、403 などは次の回に取り直す", async () => {
+    for (const [status, times] of [
+      [404, 1],
+      [410, 1],
+      [413, 1],
+      [403, 3],
+    ] as const) {
+      const { ctx } = sourceContext();
+      let denbun = 0;
+      let rounds = 0;
+      const controller = new AbortController();
+      const source = bosaiWeatherSource(ctx, {
+        primary: () => ({
+          ...base,
+          state: "retrying",
+          lastSeenAt: "2026-11-26T19:00:00.000Z",
+        }),
+        now: () => at("2026-11-28T09:20:00Z"),
+        fetch: (async (url: string) => {
+          if (url === BOSAI_AREA) return new Response(AREA);
+          if (url === BOSAI_INFORMATION) return new Response(INFORMATION);
+          if (url === bosaiDenbun(DENBUN_NAME)) {
+            denbun++;
+            return new Response("no", { status: status });
+          }
+          return new Response("[]");
+        }) as unknown as typeof fetch,
+        sleep: async () => {
+          if (++rounds >= 3) controller.abort();
+        },
+        log: () => {},
+      });
+      await source.run(controller.signal);
+      expect(denbun).toBe(times);
+    }
+  });
+
+  test("警報の一覧が続けて取れなくても、気象防災速報の一覧は 1 分ごとに取る (一覧ごとに間を空ける)", async () => {
+    const { ctx } = sourceContext();
+    let t = at("2026-11-28T09:20:00Z");
+    const asked = new Map<string, number>();
+    let rounds = 0;
+    const controller = new AbortController();
+    const source = bosaiWeatherSource(ctx, {
+      primary: () => ({
+        ...base,
+        state: "retrying",
+        lastSeenAt: "2026-11-28T08:00:00.000Z",
+      }),
+      now: () => t,
+      fetch: (async (url: string) => {
+        asked.set(url, (asked.get(url) ?? 0) + 1);
+        if (url === BOSAI_AREA) return new Response(AREA);
+        if (url === BOSAI_WARNING_MAP)
+          return new Response("busy", { status: 503 });
+        return new Response("[]");
+      }) as unknown as typeof fetch,
+      sleep: async (ms) => {
+        expect(ms).toBe(60_000);
+        t += ms;
+        if (++rounds >= 8) controller.abort();
+      },
+      log: () => {},
+    });
+    await source.run(controller.signal);
+    expect(asked.get(BOSAI_INFORMATION)).toBe(8);
+    // 0・1・3・7 分目 (間は 1・2・4 分)
+    expect(asked.get(BOSAI_WARNING_MAP)).toBe(4);
   });
 });
 
@@ -776,81 +845,6 @@ describe("予備の訂正と気象庁 XML の重なり (store、監査の残り)
     );
     expect(store.weatherInfo(info.id)?.headline).toBe("二度目");
   });
-});
-
-const at2 = (iso: string) => Date.parse(iso);
-const base2: SourceStatus = {
-  id: "jma-weather",
-  state: "connected",
-  since: "2026-11-28T09:00:00.000Z",
-};
-test("気象防災速報の本文が無い (404・410・413) なら一覧に載っている間は取り直さず、403 などは次の回に取り直す", async () => {
-  for (const [status, times] of [
-    [404, 1],
-    [413, 1],
-    [403, 3],
-  ] as const) {
-    const { ctx } = sourceContext();
-    let denbun = 0;
-    let rounds = 0;
-    const controller = new AbortController();
-    const source = bosaiWeatherSource(ctx, {
-      primary: () => ({
-        ...base2,
-        state: "retrying",
-        lastSeenAt: "2026-11-26T19:00:00.000Z",
-      }),
-      now: () => at2("2026-11-28T09:20:00Z"),
-      fetch: (async (url: string) => {
-        if (url === BOSAI_AREA) return new Response(AREA);
-        if (url === BOSAI_INFORMATION) return new Response(INFORMATION);
-        if (url === bosaiDenbun(DENBUN_NAME)) {
-          denbun++;
-          return new Response("no", { status: status });
-        }
-        return new Response("[]");
-      }) as unknown as typeof fetch,
-      sleep: async () => {
-        if (++rounds >= 3) controller.abort();
-      },
-      log: () => {},
-    });
-    await source.run(controller.signal);
-    expect(denbun).toBe(times);
-  }
-});
-
-test("警報の一覧が続けて取れなくても、気象防災速報の一覧は 1 分ごとに取る (一覧ごとに間を空ける)", async () => {
-  const { ctx } = sourceContext();
-  let t = at2("2026-11-28T09:20:00Z");
-  const asked = new Map<string, number>();
-  let rounds = 0;
-  const controller = new AbortController();
-  const source = bosaiWeatherSource(ctx, {
-    primary: () => ({
-      ...base2,
-      state: "retrying",
-      lastSeenAt: "2026-11-28T08:00:00.000Z",
-    }),
-    now: () => t,
-    fetch: (async (url: string) => {
-      asked.set(url, (asked.get(url) ?? 0) + 1);
-      if (url === BOSAI_AREA) return new Response(AREA);
-      if (url === BOSAI_WARNING_MAP)
-        return new Response("busy", { status: 503 });
-      return new Response("[]");
-    }) as unknown as typeof fetch,
-    sleep: async (ms) => {
-      expect(ms).toBe(60_000);
-      t += ms;
-      if (++rounds >= 8) controller.abort();
-    },
-    log: () => {},
-  });
-  await source.run(controller.signal);
-  expect(asked.get(BOSAI_INFORMATION)).toBe(8);
-  // 0・1・3・7 分目 (間は 1・2・4 分)
-  expect(asked.get(BOSAI_WARNING_MAP)).toBe(4);
 });
 
 /** store の手元の警報・注意報 (試験用。store の外からは読まない) */

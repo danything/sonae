@@ -45,7 +45,7 @@ const TOKEN = `${b64({ alg: "HS256" })}.${b64({ exp: Date.now() / 1000 + 30 * 86
 
 /**
  * 気象庁 XML を、AXIS の `jmx-*` の `message` の形にした作り物 (試験のため)。AXIS の文書と公開されている受信の例で
- * 確かめた形に合わせる: 名前空間の前置きを落とし、属性は頭が小文字のキー (`type` は `type_`)、属性のある要素の文字は
+ * 確かめた形に合わせる: 名前空間の前置きを落とし、属性は先頭が小文字のキー (`type` は `type_`)、属性のある要素の文字は
  * `valueOf_`、`uuid_` に電文のファイル名。並びにするかどうかは AXIS では型で決まるが、戻すときは区別しないので、
  * ここでは XML のとおり (幾つもあれば並び)
  */
@@ -107,7 +107,7 @@ describe("AXIS の気象庁の電文を XML に戻す", () => {
     });
   });
 
-  test('文字の中の & < > " を戻す。属性の名前は type_ だけを戻す', () => {
+  test('文字の中の & < > " を戻す。属性の名前は type_ だけを戻す。null と空の並びは要素を出さない', () => {
     const xml = jmxToXml(
       {
         Control: { Title: "a&b" },
@@ -128,11 +128,11 @@ describe("AXIS の気象庁の電文を XML に戻す", () => {
     expect(xml).not.toContain("Information");
   });
 
-  test("読むのは確かめた種別だけ。ほかの種別と鍵の作れないものは読まない", () => {
+  test("読むのは確かめた種別だけ。ほかの種別・鍵の作れないもの・Control か Head の無いものは読まない", () => {
     expect([...JMX_CODES]).toEqual(["VXSE51", "VXSE52", "VXSE53", "VXSE61"]);
     const msg = axisMessage(fixture(`jma/${VXSE52_XML}`), "");
-    // AXIS が要素を落とすと分かった長周期地震動の観測情報・確かめていない津波・取らない種別
-    for (const code of ["VXSE62", "VTSE41", "VPWW54", "VFVO56", "VFSV50"])
+    // AXIS が要素を落とすと分かった長周期地震動の観測情報・確かめていない津波・気象・火山・sonae が取らない種別
+    for (const code of ["VXSE62", "VTSE41", "VPWW55", "VFVO56", "VFSV50"])
       expect(
         parseAxisJmx({ ...msg, uuid_: `20260101000000_0_${code}_010000` }),
       ).toMatchObject({ type: "skip", quiet: true });
@@ -192,7 +192,7 @@ async function axisDeliver(ctx: SourceContext, messages: string[]) {
   return { logs, src };
 }
 
-/** 気象庁の高頻度フィードを 1 回読む。電文の URL を取りに行った数を返す */
+/** 気象庁の高頻度フィードを 1 回読む。電文を取得した数を返す */
 async function jmaOnce(ctx: SourceContext) {
   const feed = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"><entry><title>震源に関する情報</title>
@@ -218,7 +218,7 @@ async function jmaOnce(ctx: SourceContext) {
 }
 
 describe("AXIS と気象庁のフィードの同じ電文", () => {
-  test("AXIS が先: 気象庁の源と同じ鍵で入り、気象庁のフィードは同じ電文を取りに行かない", async () => {
+  test("AXIS が先: 気象庁の源と同じ鍵で入り、気象庁のフィードは同じ電文を取得しない", async () => {
     const { store, ctx, events, got } = storeContext();
     await axisDeliver(ctx, [fixture("axis/made-jmx-VXSE52.json")]);
     // AXIS の源には同じ鍵で受けた時刻だけ (原文なし)、気象庁の源に電文
@@ -264,12 +264,9 @@ describe("AXIS と気象庁のフィードの同じ電文", () => {
   });
 
   test("同じ電文が AXIS で 2 回来ても 1 回だけ入る", async () => {
-    const { events } = await (async () => {
-      const s = storeContext();
-      const text = fixture("axis/made-jmx-VXSE52.json");
-      await axisDeliver(s.ctx, [text, text]);
-      return s;
-    })();
+    const { ctx, events } = storeContext();
+    const text = fixture("axis/made-jmx-VXSE52.json");
+    await axisDeliver(ctx, [text, text]);
     expect(events).toHaveLength(1);
   });
 
@@ -291,7 +288,7 @@ describe("AXIS と気象庁のフィードの同じ電文", () => {
     expect(logs.some((l) => l.includes("VPWW53"))).toBe(false);
   });
 
-  test("戻した XML が読めなければ、気象庁の源には入れず (気象庁のフィードが取りに行く)、AXIS の源に原文を残す", async () => {
+  test("戻した XML が読めなければ、気象庁の源には入れず (気象庁のフィードが取得する)、AXIS の源に原文を残す", async () => {
     const { ctx, got, store } = storeContext();
     const msg = JSON.parse(fixture("axis/made-jmx-VXSE52.json")) as {
       channel: string;
@@ -310,7 +307,8 @@ describe("AXIS と気象庁のフィードの同じ電文", () => {
 
   test("トークンが無ければ AXIS の源は作らず、気象庁のフィードはそのまま取る", async () => {
     const { ctx } = storeContext();
-    expect(axisSource(ctx, undefined)).toBeUndefined();
+    // undefined を渡すと環境変数の AXIS_TOKEN を使うので、空の文字列で試す
+    expect(axisSource(ctx, "")).toBeUndefined();
     expect(await jmaOnce(ctx)).toBe(1);
   });
 });

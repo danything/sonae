@@ -18,6 +18,7 @@ import {
 import { statusLabel } from "#lib/webhook.ts";
 
 import { NOW, prefs, quake, tsunami } from "./events.ts";
+import { homeAt } from "./helpers.ts";
 
 const DISCORD = "https://discord.com/api/webhooks/123/secret-token";
 const SLACK = "https://hooks.slack.com/services/T000/B000/secret";
@@ -173,13 +174,7 @@ describe("送り手", () => {
     const { hooks, calls } = setup();
     hooks.add("me", DISCORD, prefs());
     // 住んでいる地域 (東京都２３区) で震度 3 以上のときだけ
-    const tokyo = {
-      code: "1310100",
-      name: "東京都千代田区",
-      quake: { code: "350", name: "東京都２３区" },
-      office: "130000",
-      ichiji: "130010",
-    };
+    const tokyo = homeAt("1310100");
     hooks.add("me", OTHER, prefs({ quake: "nearby", home: tokyo }));
     const first = quake({
       areas: [{ code: "341", name: "千葉県北西部", int: "4" }],

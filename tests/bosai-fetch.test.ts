@@ -31,9 +31,11 @@ test("控えの無い応答を覚えると、前の控えを捨てる (古い控
 
 test("取り直してよい失敗は 5xx・408・429・つながらない・時間切れ", () => {
   expect(retryable(new BosaiHttpError("u", 503))).toBe(true);
+  expect(retryable(new BosaiHttpError("u", 408))).toBe(true);
   expect(retryable(new BosaiHttpError("u", 429))).toBe(true);
   expect(retryable(new BosaiHttpError("u", 404))).toBe(false);
   expect(retryable(new TypeError("fetch failed"))).toBe(true);
+  expect(retryable(new DOMException("timeout", "TimeoutError"))).toBe(true);
 });
 
 test("本体は 8MB までしか読まず、超えたら取り直さない失敗にする", async () => {

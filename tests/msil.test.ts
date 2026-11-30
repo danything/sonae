@@ -521,7 +521,7 @@ describe("潮汐推算の値", () => {
 });
 
 describe("潮汐推算の取得 (/api/tide)", () => {
-  function setup(now = Date.parse("2026-11-28T03:00:00Z")) {
+  function setup() {
     const db = openDb(":memory:");
     new LayerCache(db).put(cacheId("tide"), {
       type: "FeatureCollection",
@@ -539,7 +539,7 @@ describe("潮汐推算の取得 (/api/tide)", () => {
         }),
       );
     }) as typeof fetch;
-    let t = now;
+    let t = Date.parse("2026-11-28T03:00:00Z");
     const fetcher = new TideFetcher(db, KEY, { fetch: f, now: () => t });
     return { fetcher, calls, advance: (ms: number) => (t += ms) };
   }

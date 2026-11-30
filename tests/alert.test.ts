@@ -39,7 +39,7 @@ describe("開いているときの音と読み上げの設定", () => {
     ).toEqual({ sound: true, speech: true });
   });
 
-  test("音と読み上げは 1 つの選択。前の形の 2 つのスイッチを読み替える", () => {
+  test("音と読み上げは 1 つの選択。前の形で 2 つあったスイッチを読み替える", () => {
     const mode = (raw: string) => audioModeOf(parseAlertSettings(raw));
     expect(mode('{"sound":true,"speech":true}')).toBe("speech");
     expect(mode('{"sound":true,"speech":false}')).toBe("chime");
@@ -193,7 +193,7 @@ describe("開いているときの OS の通知", () => {
     expect(notifyOn(off, "unsupported")).toBe(false);
   });
 
-  test("スイッチの値を保存する。読めない値は既定のまま", () => {
+  test("保存したスイッチの値を読む。読めない値は既定のまま", () => {
     expect(parseAlertSettings('{"notify":false}')).toEqual({
       sound: false,
       speech: false,

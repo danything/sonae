@@ -213,11 +213,10 @@ describe("観測点の吹き出し", () => {
   });
 
   test("配る表の観測点は、どれも設置者と市町村が分かる", () => {
-    const i = stationIndex(TABLE);
-    const info = stationInfo({ code: "0123500", name: "", int: "1" }, i);
+    const info = stationInfo({ code: "0123500", name: "", int: "1" }, index);
     expect(info?.pref).toBe("北海道");
     expect(info?.city).toBe("石狩市");
-    for (const v of i.byCode.values()) {
+    for (const v of index.byCode.values()) {
       expect(v.owner).toBeDefined();
       expect(v.city).not.toBe("");
       expect(v.pref).not.toBe("");
