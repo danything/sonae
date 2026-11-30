@@ -178,8 +178,8 @@ const MIGRATIONS: string[] = [
   CREATE INDEX weather_infos_reported ON weather_infos (reported_at);
   `,
   `
-  -- この家 (1 つのサーバー) の設定。key ごとに JSON の値を 1 行。いまは読み上げの声 (voice) だけ (2.4)。
-  -- updated_by は変えた人 (IdP の sub)、時刻はミリ秒
+  -- この家 (1 つのサーバー) の設定。key ごとに JSON の値を 1 行。読み上げの声 (voice。2.4) と AXIS のトークン (2.1)。
+  -- updated_by は変えた人 (IdP の sub。AXIS のトークンは axis)、時刻はミリ秒
   CREATE TABLE settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL,

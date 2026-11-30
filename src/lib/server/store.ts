@@ -139,7 +139,7 @@ export class Store {
     const now = this.now();
     switch (item.type) {
       case "eew": {
-        // 訓練・試験が本番と同じ地震識別番号で来ても混ぜない (Wolfx・P2P がそうしない保証は無い)
+        // 訓練・試験が本番と同じ地震識別番号で来ても混ぜない (Wolfx・P2P・AXIS がそうしない保証は無い)
         const prev = this.eew(item.report.eventId, item.report.status);
         const next = mergeEew(prev, item.report, now);
         if (!next) return [];
