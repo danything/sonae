@@ -33,7 +33,7 @@ export const AXIS_EEW_NOTICE =
  * 気象庁のフィードより先に AXIS から届いたものを出す (docs/design.md の 2.1)
  */
 export const AXIS_JMX_NOTICE =
-  "震度速報・震源に関する情報・震源・震度に関する情報などの地震情報も、気象庁のフィードより先に AXIS から届いたときは、AXIS が中継した気象庁の電文を表示します。";
+  "震度速報、震源に関する情報、震源・震度に関する情報などの地震情報も、気象庁のフィードより先に AXIS から届いたときは、AXIS が中継した気象庁の電文を表示します。";
 
 /** 予測震度の横に添える注意文 (`EEW_JMA_URL` へのリンクと並べる) */
 export const EEW_INT_NOTE =
@@ -205,7 +205,7 @@ export const CREDITS: Credit[] = [
     ],
   },
   {
-    // NASA Earth Observatory の頼み (Blue Marble を使う人は「NASA Earth Observatory」と書く) と、GIBS の謝辞の文のまま
+    // NASA Earth Observatory の依頼 (Blue Marble を使う人は「NASA Earth Observatory」と書く) と、GIBS の謝辞の文のまま
     label: "引いたときの衛星画像",
     parts: [
       "Blue Marble: Next Generation (2004 年 8 月、陰影つき。NASA Earth Observatory。日本全体を見るような引いた縮尺 (ズーム 8 まで) で写真の代わりに出します)。We acknowledge the use of imagery provided by services from NASA's ",

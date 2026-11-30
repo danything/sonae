@@ -344,7 +344,7 @@ function weatherInfoParts(i: WeatherInfo, here: boolean): string[] {
 
 /**
  * 読み上げに使うかもしれない文の全部。気象警報・注意報は住んでいる地域で文が変わるので、
- * 電文に出てくる市町村等ごとに作る。サーバーは、端末が取りに来た文がこの中にあるときだけ合成する
+ * 電文に出てくる市町村等ごとに作る。サーバーは、端末がリクエストした文がこの中にあるときだけ合成する
  */
 export function readoutCandidates(n: Notice): string[] {
   const e = n.event;

@@ -251,7 +251,7 @@ class Alerter {
       });
       if (!res.ok)
         return res.status === 401
-          ? "ログインが切れています。読み直してください"
+          ? "ログインが切れています。ページを再読み込みしてください"
           : `保存できませんでした (${res.status})`;
       this.speech = (await res.json()) as SpeechInfo;
       void this.keepConnectionVoice();
