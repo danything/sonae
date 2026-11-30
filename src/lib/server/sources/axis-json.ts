@@ -37,7 +37,7 @@ const num = (v: unknown) => {
 const time = (v: unknown) => {
   const s = str(v);
   return s !== undefined &&
-    /[zZ]|[+-]\d{2}:\d{2}$/.test(s) &&
+    /(?:[zZ]|[+-]\d{2}:\d{2})$/.test(s) &&
     Number.isFinite(Date.parse(s))
     ? s
     : undefined;
@@ -134,7 +134,8 @@ export function parseAxisEew(value: unknown): AxisMessage {
   const depth = depthOf(h.Depth);
   const magnitude = num(o.Magnitude);
   // 仮定震源要素 (PLUM 法・レベル法) を示す項目が形に無い。気象庁は仮定震源要素を M1.0・深さ 10km の決まった値で
-  // 出すので、その組を仮定震源とみなす。M が 0 なのも値が無いときの値とみなす (どれも実際の値ではないので持たない)
+  // 出すので、その組を仮定震源とみなす。M が 0 なのも値が無いときの値とみなす (どれも実際の値ではないので持たない)。
+  // 形の文書を読めていないための仮の決め方。本物の `eew` の形と照らして確かめたら、見直す
   const assumed = magnitude === 1 && depth === 10;
   const placeholder = assumed || magnitude === 0;
   const forecast = Array.isArray(o.Forecast) ? o.Forecast : [];

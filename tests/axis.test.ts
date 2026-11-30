@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { Backoff } from "#lib/backoff.ts";
 import type { Eew } from "#lib/model.ts";
 import { mergeEew } from "#lib/server/merge.ts";
 import { parseAxis, parseAxisEew } from "#lib/server/sources/axis-json.ts";
@@ -400,6 +401,93 @@ describe("AXIS の情報源", () => {
     expect(src.status().lastError).toContain("Connection limit exceeded");
     // 張り直しは待ちの後 (テストの sleep は止めるまで進まない)
     expect(sockets).toHaveLength(1);
+    ac.abort();
+    await run;
+  });
+
+  test("hello を受けないまま続けてつなぎ直したら、接続先の一覧を取り直す", async () => {
+    const { ctx } = context();
+    let lists = 0;
+    const fakeFetch = (async (input: string | URL | Request) => {
+      if (String(input) !== AXIS_SERVER_LIST)
+        return new Response(null, { status: 500 });
+      lists++;
+      // 2 回目はトークンが受け付けられない (期限切れなど)
+      return lists === 1
+        ? Response.json({ servers: ["wss://ws.example.jp"] })
+        : new Response("unauthorized", { status: 401 });
+    }) as unknown as typeof fetch;
+    let sockets = 0;
+    const ac = new AbortController();
+    const src = axisSource(
+      ctx,
+      jwt(Date.now() / 1000 + 20 * 86_400),
+      undefined,
+      {
+        fetch: fakeFetch,
+        log: () => {},
+        // 張り直しの短い待ちはすぐ進め、長い待ち (一覧の取り直し・トークンの確かめ) は止めるまで待つ
+        sleep: (ms, signal) =>
+          ms < 60_000 ? Promise.resolve() : untilAbort(ms, signal),
+        backoff: new Backoff(1, 1),
+        maxFailedConnects: 2,
+        connect: () => {
+          sockets++;
+          const s = new FakeSocket();
+          // つながってすぐ切れる (hello が来ない)
+          queueMicrotask(() => {
+            s.fire("open");
+            s.close();
+          });
+          return s;
+        },
+      },
+    );
+    if (!src) throw new Error("作られなかった");
+    const run = src.run(ac.signal);
+    await tick(20);
+    expect(sockets).toBe(2);
+    expect(lists).toBe(2);
+    expect(src.status().lastError).toContain("トークンが受け付けられません");
+    ac.abort();
+    await run;
+  });
+
+  test("トークンを替える所で DB に書けなくても、受信は止めない", async () => {
+    const { ctx } = context();
+    const store = memoryTokens();
+    store.markRefresh = () => {
+      throw new Error("database is locked");
+    };
+    const logs: string[] = [];
+    const fakeFetch = (async () =>
+      Response.json({
+        servers: ["wss://ws.example.jp"],
+      })) as unknown as typeof fetch;
+    let sockets = 0;
+    const ac = new AbortController();
+    const src = axisSource(
+      ctx,
+      jwt(Date.parse("2026-11-30T15:00:00Z") / 1000),
+      store,
+      {
+        fetch: fakeFetch,
+        log: (m) => logs.push(m),
+        now: () => Date.parse("2026-11-27T00:00:00Z"),
+        sleep: untilAbort,
+        connect: () => {
+          sockets++;
+          const s = new FakeSocket();
+          queueMicrotask(() => s.fire("open"));
+          return s;
+        },
+      },
+    );
+    if (!src) throw new Error("作られなかった");
+    const run = src.run(ac.signal);
+    await tick(5);
+    expect(sockets).toBe(1);
+    expect(logs.join("\n")).toContain("database is locked");
     ac.abort();
     await run;
   });

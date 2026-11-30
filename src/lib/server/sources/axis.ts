@@ -6,7 +6,7 @@
  *   AXIS は、接続するソフトを配るときは使う人ごとに登録するよう求めている。2026-11-30 に、登録した人が自分の
  *   サーバーで受け、自分と同居の家族の画面と通知にだけ出す使い方は私的な利用に入ると、プリオリスから確かめた
  * - トークンは秘密。ログ・受信の状態・URL には出さない (接続は `Authorization` のヘッダーで送り、`?token=` は使わない)
- * - 接続先は、使い始めに Available Servers List API で 1 つ選ぶ。接続は 1 本 (1 アカウントの同時接続は 2 まで)
+ * - 接続先は Available Servers List API で 1 つ選ぶ。使い始めと、`hello` を受けないまま 5 回続けてつなぎ直したときに選び直す (接続先が止まった・トークンが受け付けられなくなったときに、同じ所へ張り直し続けないため)。接続は 1 本 (1 アカウントの同時接続は 2 まで)
  * - つながると文字の `hello` が来る。JSON はその後から読む。上限を超えると `error: …` が来るので、切って間隔を空ける
  * - 接続を保つため、60 秒ごとに `hb` を送る (文書は 60 秒に 1 回ほどを勧める)。サーバーからの定期の送信は文書に無いので、
  *   無通信では切らず、切れたことは close で知る
@@ -48,6 +48,8 @@ const REFRESH_CHECK_MS = 6 * 60 * 60_000;
 /** トークンが受け付けられないとき・契約が切れたときに、接続先の一覧を取り直すまで待つ長さ */
 const REJECTED_WAIT_MS = 6 * 60 * 60_000;
 const HEARTBEAT_MS = 60_000;
+/** `hello` を受けないまま続けてこの回数つなぎ直したら、接続先の一覧を取り直す */
+const MAX_FAILED_CONNECTS = 5;
 
 /**
  * JWT の有効期限 (`exp`、ミリ秒)。読めなければ undefined。署名は確かめない (AXIS のサーバーが確かめる)。
@@ -139,6 +141,7 @@ export interface AxisOptions {
   now?: () => number;
   backoff?: Backoff;
   heartbeatMs?: number;
+  maxFailedConnects?: number;
   onStatus?: SourceContext["onStatus"];
 }
 
@@ -174,6 +177,7 @@ export function axisSource(
   const wait = o.sleep ?? sleep;
   const now = o.now ?? Date.now;
   const heartbeatMs = o.heartbeatMs ?? HEARTBEAT_MS;
+  const maxFailed = o.maxFailedConnects ?? MAX_FAILED_CONNECTS;
   const connect: AxisConnect =
     o.connect ?? ((url, headers) => new BunWebSocket(url, { headers }));
   let token = pickToken(envToken, store?.token());
@@ -220,8 +224,8 @@ export function axisSource(
     if (!refreshDue(token, t)) return;
     const last = store?.refreshedAt();
     if (last !== undefined && t - last < DAY_MS) return;
-    store?.markRefresh(t);
     try {
+      store?.markRefresh(t);
       const res = await doFetch(AXIS_TOKEN_REFRESH, {
         headers: auth(),
         signal,
@@ -253,105 +257,136 @@ export function axisSource(
     }
   }
 
+  /**
+   * 1 つの接続先に張り続ける。`hello` を受けないまま MAX_FAILED_CONNECTS 回続けば戻る (接続先の一覧を取り直す。
+   * 接続先が止まった・一覧から外れた・トークンが受け付けられなくなったときに、同じ所へ張り直し続けないため)
+   */
+  async function connectTo(url: string, signal: AbortSignal): Promise<void> {
+    const inner = new AbortController();
+    const stop = () => inner.abort();
+    signal.addEventListener("abort", stop, { once: true });
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    /** `hello` を受けたか (受けるまで JSON を読まない) */
+    let ready = false;
+    /** `hello` を受けないまま続けた接続の数 */
+    let failed = 0;
+    await runSocket({
+      url,
+      signal: inner.signal,
+      status,
+      connect: (u) => {
+        if (++failed > maxFailed) {
+          // 止めてから例外にすると、runSocket は張り直さずに戻る
+          inner.abort();
+          throw new Error(
+            `${maxFailed} 回続けてつながらないので、接続先の一覧を取り直します`,
+          );
+        }
+        return connect(u, auth());
+      },
+      backoff: o.backoff ?? new Backoff(5_000, 10 * 60_000),
+      idleMs: null,
+      sleep: o.sleep,
+      log,
+      onOpen(ws) {
+        ready = false;
+        clearInterval(heartbeat);
+        heartbeat = setInterval(() => {
+          try {
+            ws.send(AXIS_HEARTBEAT);
+          } catch {
+            // 閉じかけの接続。close を受けたら張り直す
+          }
+        }, heartbeatMs);
+      },
+      onClose() {
+        clearInterval(heartbeat);
+        heartbeat = undefined;
+        ready = false;
+      },
+      onMessage(text, ws) {
+        status.seen(false);
+        const m = parseAxis(text);
+        if (m.type === "hello") {
+          ready = true;
+          failed = 0;
+          status.recovered();
+          return;
+        }
+        if (m.type === "error") {
+          // 同時接続の上限 (ほかのソフトが同じアカウントでつないでいる) など。切って、間隔を空けて張り直す。
+          // 訳は張り直す間も残る (runSocket は訳を消さず、消すのは次の hello)
+          log(`[axis] サーバーから: ${m.text}`);
+          status.set("retrying", m.text);
+          ws.close();
+          return;
+        }
+        if (!ready || m.type === "heartbeat" || m.type === "other") return;
+        if (m.type === "unknown") {
+          log(`[axis] ${m.why}`);
+          const key = `unknown-${Bun.hash(text).toString(36)}`;
+          if (ctx.seen("axis", key)) return;
+          ctx.emit({
+            source: "axis",
+            key,
+            code: "eew",
+            body: text,
+            items: [],
+            error: m.why,
+          });
+          return;
+        }
+        if (ctx.seen("axis", m.key)) return;
+        status.seen(true);
+        ctx.emit({
+          source: "axis",
+          key: m.key,
+          code: "eew",
+          body: text,
+          items: [{ type: "eew", report: m.report }],
+        });
+      },
+    });
+    clearInterval(heartbeat);
+    signal.removeEventListener("abort", stop);
+  }
+
   return {
     id: "axis",
     status: () => status.get(),
     async run(signal) {
-      // トークンを替えに行くかは、手元の時計で 6 時間ごとに確かめる (API を呼ぶのは時期が来て、1 日に 1 回まで)
+      // トークンを替えに行くかは、手元の時計で 6 時間ごとに確かめる (API を呼ぶのは時期が来て、1 日に 1 回まで)。
+      // DB に書けないなどの失敗でも、受信は止めない
       const refreshing = (async () => {
         while (!signal.aborted) {
-          await refresh(signal);
+          try {
+            await refresh(signal);
+          } catch (e) {
+            log(
+              `[axis] トークンを替えるのに失敗しました (${e instanceof Error ? e.message : "不明"})`,
+            );
+          }
           await wait(REFRESH_CHECK_MS, signal);
         }
       })();
-      // 接続先を決める。取れなければ 1 分から倍々 (上限 1 時間)。トークンや契約の問題なら 6 時間待つ
       const listBackoff = new Backoff(60_000, 60 * 60_000);
-      let url: string | undefined;
-      while (!signal.aborted && url === undefined) {
+      while (!signal.aborted) {
+        // 接続先を決める。取れなければ 1 分から倍々 (上限 1 時間)。トークンや契約の問題なら 6 時間待つ
         const s = await servers(signal);
-        if (s.ok) {
-          url = s.url;
-          break;
-        }
         if (signal.aborted) break;
-        log(`[axis] ${s.why}`);
-        status.set("retrying", s.why);
-        await wait(
-          s.rejected ? REJECTED_WAIT_MS : Math.max(60_000, listBackoff.next()),
-          signal,
-        );
-      }
-      if (url !== undefined) {
-        let heartbeat: ReturnType<typeof setInterval> | undefined;
-        /** `hello` を受けたか (受けるまで JSON を読まない) */
-        let ready = false;
-        await runSocket({
-          url,
-          signal,
-          status,
-          connect: (u) => connect(u, auth()),
-          backoff: o.backoff ?? new Backoff(5_000, 10 * 60_000),
-          idleMs: null,
-          sleep: o.sleep,
-          log,
-          onOpen(ws) {
-            ready = false;
-            clearInterval(heartbeat);
-            heartbeat = setInterval(() => {
-              try {
-                ws.send(AXIS_HEARTBEAT);
-              } catch {
-                // 閉じかけの接続。close を受けたら張り直す
-              }
-            }, heartbeatMs);
-          },
-          onClose() {
-            clearInterval(heartbeat);
-            heartbeat = undefined;
-            ready = false;
-          },
-          onMessage(text, ws) {
-            status.seen(false);
-            const m = parseAxis(text);
-            if (m.type === "hello") {
-              ready = true;
-              status.recovered();
-              return;
-            }
-            if (m.type === "error") {
-              // 同時接続の上限 (ほかのソフトが同じアカウントでつないでいる) など。切って、間隔を空けて張り直す
-              log(`[axis] サーバーから: ${m.text}`);
-              status.set("retrying", m.text);
-              ws.close();
-              return;
-            }
-            if (!ready || m.type === "heartbeat" || m.type === "other") return;
-            if (m.type === "unknown") {
-              log(`[axis] ${m.why}`);
-              const key = `unknown-${Bun.hash(text).toString(36)}`;
-              if (ctx.seen("axis", key)) return;
-              ctx.emit({
-                source: "axis",
-                key,
-                code: "eew",
-                body: text,
-                items: [],
-                error: m.why,
-              });
-              return;
-            }
-            if (ctx.seen("axis", m.key)) return;
-            status.seen(true);
-            ctx.emit({
-              source: "axis",
-              key: m.key,
-              code: "eew",
-              body: text,
-              items: [{ type: "eew", report: m.report }],
-            });
-          },
-        });
-        clearInterval(heartbeat);
+        if (!s.ok) {
+          log(`[axis] ${s.why}`);
+          status.set("retrying", s.why);
+          await wait(
+            s.rejected
+              ? REJECTED_WAIT_MS
+              : Math.max(60_000, listBackoff.next()),
+            signal,
+          );
+          continue;
+        }
+        listBackoff.reset();
+        await connectTo(s.url, signal);
       }
       status.set("stopped");
       await refreshing;
