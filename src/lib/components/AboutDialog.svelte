@@ -4,7 +4,14 @@
   import { alerter } from "#lib/alerter.svelte.ts";
   import { MAP_LEGEND } from "#lib/map/style.ts";
   import type { SourceStatus } from "#lib/model.ts";
-  import { CREDITS, EEW_JMA_URL, EEW_NOTICE, NOTICE } from "#lib/notice.ts";
+  import {
+    AXIS_EEW_NOTICE,
+    AXIS_SITE,
+    CREDITS,
+    EEW_JMA_URL,
+    EEW_NOTICE,
+    NOTICE,
+  } from "#lib/notice.ts";
   import type { RelayStatus } from "#lib/relay.ts";
 
   import StatusList from "./StatusList.svelte";
@@ -29,6 +36,10 @@
     relay: RelayStatus[];
   } = $props();
   let dialog = $state<HTMLDialogElement>();
+  // AXIS は家庭がトークンを設定したときだけ受ける。受けているときだけ、注意文と出典を足す (docs/design.md の 5 章)
+  const axisOn = $derived(
+    statuses.some((s) => s.id === "axis" && s.state !== "off"),
+  );
 
   $effect(() => {
     if (!dialog) return;
@@ -55,6 +66,9 @@
     <div class="stack body">
       <p>{NOTICE}</p>
       <p>{EEW_NOTICE}</p>
+      {#if axisOn}
+        <p data-testid="axis-notice">{AXIS_EEW_NOTICE}</p>
+      {/if}
       <p class="small">
         <!-- 到達予測時刻を出さないことは、上の EEW_NOTICE が書く -->
         緊急地震速報の最大予測震度と地域ごとの予測震度は、気象庁の発表の値のまま出しています。気象庁の説明では、予測震度には
@@ -140,6 +154,13 @@
             >Wolfx Project</a
           >
         </li>
+        {#if axisOn}
+          <li>
+            <a href={AXIS_SITE} target="_blank" rel="noopener"
+              >AXIS (合同会社プリオリス)</a
+            >
+          </li>
+        {/if}
         <li>
           <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener"
             >USGS Earthquake Hazards Program</a

@@ -18,6 +18,7 @@
   } from "#lib/format.ts";
   import type { Eew } from "#lib/model.ts";
   import {
+    AXIS_EEW_NOTICE,
     EEW_INT_NOTE,
     EEW_JMA_URL,
     EEW_NOTICE,
@@ -177,6 +178,10 @@
     </p>
   {/if}
   <p class="small muted">{EEW_NOTICE}</p>
+  {#if e.sources.includes("axis")}
+    <!-- AXIS から受けた速報には、AXIS が実験のためのサービスであることを添える (docs/design.md の 5 章) -->
+    <p class="small muted" data-testid="eew-axis-notice">{AXIS_EEW_NOTICE}</p>
+  {/if}
 </div>
 
 <style>

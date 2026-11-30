@@ -146,6 +146,14 @@ spec:
                   name: {{ .Values.secrets.name }}
                   key: {{ .Values.secrets.keys.youtubeApiKey }}
                   optional: true
+            # AXIS (合同会社プリオリス) のトークン。家庭ごとに AXIS に登録して取る。Secret に無ければ環境変数が入らず、AXIS の
+            # 受信だけを切って普通に動く (optional)。取り方は docs/install.md の「AXIS のトークン」
+            - name: AXIS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.name }}
+                  key: {{ .Values.secrets.keys.axisToken }}
+                  optional: true
             {{- end }}
             {{- if .Values.voicevox.enabled }}
             # 読み上げの声を作る VOICEVOX (templates/voicevox.yaml)。止まっていると、画面は端末の読み上げで読む

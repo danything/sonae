@@ -52,15 +52,42 @@ function predictedFill(
  * 緊急地震速報。鍵は地震識別番号。報数が今より大きいものだけを採る (予測震度も新しい報の値にする)。
  * 同じ報数が別の情報源から来たら sources に足し、警報の地域は和を取り、予測震度は `predictedFill` で埋める。
  * 取消を受けたら、その地震の速報はそこで終わり。
+ * AXIS の警報の電文 (`warningTelegram`) は報数が警報だけの数え方なので、報数で比べず、警報になったことと
+ * 地域・予測震度の欠けだけを足す (取消は報数に関わらず採る)
  */
 export function mergeEew(
   prev: Eew | undefined,
   r: EewReport,
   now: string,
 ): Eew | null {
-  const { source, ...fields } = r;
+  const { source, warningTelegram, ...fields } = r;
   if (!prev) return { ...fields, sources: [source], updatedAt: now };
   if (prev.cancelled) return null;
+  if (warningTelegram) {
+    if (r.cancelled)
+      return {
+        ...prev,
+        issuedAt:
+          ms(r.issuedAt) > ms(prev.issuedAt) ? r.issuedAt : prev.issuedAt,
+        cancelled: true,
+        sources: union(prev.sources, [source]),
+        updatedAt: now,
+      };
+    const next: Eew = {
+      ...prev,
+      kind: "warning",
+      areas: union(prev.areas ?? [], r.areas ?? []),
+      ...predictedFill(prev, r),
+      sources: union(prev.sources, [source]),
+    };
+    const changed =
+      prev.kind !== "warning" ||
+      (next.areas?.length ?? 0) !== (prev.areas?.length ?? 0) ||
+      next.maxInt !== prev.maxInt ||
+      JSON.stringify(next.areaInts) !== JSON.stringify(prev.areaInts) ||
+      next.sources.length !== prev.sources.length;
+    return changed ? { ...next, updatedAt: now } : null;
+  }
   if (r.cancelled) {
     if (r.serial < prev.serial) return null;
     return {
