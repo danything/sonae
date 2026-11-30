@@ -6,6 +6,7 @@
   import type { SourceStatus } from "#lib/model.ts";
   import {
     AXIS_EEW_NOTICE,
+    AXIS_JMX_NOTICE,
     AXIS_SITE,
     CREDITS,
     EEW_JMA_URL,
@@ -67,7 +68,7 @@
       <p>{NOTICE}</p>
       <p>{EEW_NOTICE}</p>
       {#if axisOn}
-        <p data-testid="axis-notice">{AXIS_EEW_NOTICE}</p>
+        <p data-testid="axis-notice">{AXIS_EEW_NOTICE} {AXIS_JMX_NOTICE}</p>
       {/if}
       <p class="small">
         <!-- 到達予測時刻を出さないことは、上の EEW_NOTICE が書く -->

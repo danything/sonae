@@ -1,4 +1,4 @@
-# AXIS (合同会社プリオリス) の `eew` チャンネルの JSON
+# AXIS (合同会社プリオリス) の `eew` と `jmx-*` チャンネルの JSON
 
 **どれも sonae が自分で作ったもの (`made-`) です。** AXIS から受けた本物のメッセージは入れていません。
 
@@ -12,3 +12,8 @@
 - `made-forecast.json`・`made-warning.json`・`made-forecast-after.json`・`made-cancel.json` は 1 つの地震の流れ (予報 → 警報 → 続きの予報 → 取消)。
   地震識別番号・時刻・震源・予測震度は作り物
 - 仮定震源 (PLUM 法・レベル法) を示す項目が例に無いので、M 1.0・深さ 10km の組を仮定震源とみなしている (`axis-json.ts`)。本物の速報の形と照らして確かめたら、この決め方と試験を見直す
+- `made-jmx-VXSE52.json` は `jmx-seismology` の作り物。中身は気象庁のサンプル電文 `tests/fixtures/jma/32-35_06_01_240613_VXSE52.xml` と同じ電文を、
+  AXIS の形にしたもの。形 (`uuid_` が気象庁のフィードの電文のファイル名・属性は頭が小文字のキーで `type` は `type_`・属性のある要素の文字は `valueOf_`・
+  名前空間の前置きが無い・幾つも来うる要素はいつも並び (`Earthquake`・`Magnitude`・`Coordinate`・`Headline/Information`)・`Control/DateTime` が `+00:00`・
+  空の報数が `""`) は、AXIS の文書 (https://axis.prioris.jp/docs/message/format/) の例と、同じ公開の受信の例の `VXSE5*.json` と気象庁の XML の組に合わせた
+- 公開の受信の例の JSON そのものは入れていない (AXIS から受けたものなので)。組で確かめた結果は docs/design.md の 2.1 に書いた

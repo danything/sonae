@@ -1,5 +1,5 @@
 /**
- * AXIS (合同会社プリオリス) の WebSocket で受けるものを読む。いま読むのは緊急地震速報のチャンネル (`eew`) だけ。
+ * AXIS (合同会社プリオリス) の WebSocket で受けるものを読む。読むのは緊急地震速報のチャンネル (`eew`) と、気象庁の電文のチャンネル (`jmx-*`。読み方は axis-jmx.ts)。
  *
  * 仕様: AXIS の文書 (https://axis.prioris.jp/docs/stream/subscriber/ と https://axis.prioris.jp/docs/message/format/)。
  * - つながると、まず文字の `hello` が来る。JSON はその後から読む
@@ -19,6 +19,7 @@
 
 import { type Intensity, isIntensity, type PredictedArea } from "#lib/model.ts";
 
+import { JMX_CHANNELS, type JmxMessage, parseAxisJmx } from "./axis-jmx.ts";
 import type { EewReport } from "./types.ts";
 import { wolfxShindo } from "./wolfx-json.ts";
 
@@ -55,6 +56,8 @@ export type AxisMessage =
   /** サーバーからの文字の知らせ (`error: Connection limit exceeded. max=2` など) */
   | { type: "error"; text: string }
   | { type: "eew"; report: EewReport; key: string }
+  /** 気象庁の電文のチャンネル (`jmx-*`。axis-jmx.ts) */
+  | { type: "jmx"; channel: string; message: JmxMessage }
   /** 読まないチャンネル (`channel` の名前だけを持つ) */
   | { type: "other"; channel: string }
   /** 形が違って読めなかった (`why` は受信の状態に出す訳) */
@@ -201,6 +204,8 @@ export function parseAxis(text: string): AxisMessage {
       type: "unknown",
       why: "channel と message の無いメッセージを受けました",
     };
+  if (JMX_CHANNELS.has(channel))
+    return { type: "jmx", channel, message: parseAxisJmx(o.message) };
   if (channel !== "eew") return { type: "other", channel };
   return parseAxisEew(o.message);
 }

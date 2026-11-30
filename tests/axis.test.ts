@@ -138,9 +138,13 @@ describe("AXIS の緊急地震速報を読む", () => {
       type: "error",
       text: "error: Connection limit exceeded. max=2",
     });
+    expect(parseAxis('{"channel":"quake-one","message":{}}')).toEqual({
+      type: "other",
+      channel: "quake-one",
+    });
     expect(
       parseAxis('{"channel":"jmx-seismology","message":{"Control":{}}}'),
-    ).toEqual({ type: "other", channel: "jmx-seismology" });
+    ).toMatchObject({ type: "jmx", message: { type: "skip" } });
     expect(parseAxis("not json").type).toBe("unknown");
     expect(parseAxis('{"message":{}}').type).toBe("unknown");
     expect(

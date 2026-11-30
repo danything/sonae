@@ -28,6 +28,13 @@ export const AXIS_SITE = "https://axis.prioris.jp/";
 export const AXIS_EEW_NOTICE =
   "この sonae は、AXIS (合同会社プリオリス) から受けた緊急地震速報も表示しています。AXIS は、災害・気象の情報を処理して伝える仕組みを試すための、実験のためのサービスです。届くことも、遅れずに届くことも保証されていません。";
 
+/**
+ * AXIS を受けているときに、`AXIS_EEW_NOTICE` に続けて「出典と注意」に足す文。地震情報の電文 (`jmx-seismology`) は、
+ * 気象庁のフィードより先に AXIS から届いたものを出す (docs/design.md の 2.1)
+ */
+export const AXIS_JMX_NOTICE =
+  "震度速報・震源に関する情報・震源・震度に関する情報などの地震情報も、気象庁のフィードより先に AXIS から届いたときは、AXIS が中継した気象庁の電文を表示します。";
+
 /** 予測震度の横に添える注意文 (`EEW_JMA_URL` へのリンクと並べる) */
 export const EEW_INT_NOTE =
   "予測震度は気象庁の発表の値です。±1 程度の誤差があり、続報で変わることがあります。";
