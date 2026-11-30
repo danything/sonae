@@ -91,7 +91,7 @@ export const RISKS: RiskKind[] = [
 export const riskOf = (id: string): RiskKind | undefined =>
   RISKS.find((r) => r.id === id);
 
-/** 1 枚のキキクル。形は雷・竜巻と同じ (時刻は UTC の `YYYYMMDDhhmmss`、member はタイルの URL の途中の名前) */
+/** 1 枚のキキクル。形式は雷・竜巻と同じ (時刻は UTC の `YYYYMMDDhhmmss`、member はタイルの URL の途中の名前) */
 export type RiskFrame = NowcFrame;
 
 /**
@@ -210,7 +210,7 @@ const lonLat = (p: unknown): [number, number] | null =>
 
 /**
  * 気象庁の `designated_river` の GeoJSON から、段 (2〜5) のある区間を取り出す。読めない地物は捨てる。
- * 名前は `fcstAreaNameJP` (「最上川下流」)、置き場は `labelLat`・`labelLon` (無ければいちばん長い線の真ん中の点)
+ * 名前は `fcstAreaNameJP` (「最上川下流」)、置き場は `labelLat`・`labelLon` (無ければ、点の数がいちばん多い線の真ん中の頂点)
  */
 export function riverSegments(raw: unknown): RiverSegment[] {
   const features = (raw as { features?: unknown } | null)?.features;

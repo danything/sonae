@@ -2,7 +2,7 @@
  * 災害時の通行止め (国土交通省が災害ごとに出す「通れるマップ」などの GeoJSON。docs/design.md の 2.12)。
  * サーバーが 30 分ごとに取って DB に置き (`#lib/server/sources/roads.ts`)、画面は `/api/roads` から読む。
  *
- * ここは画面とサーバーの両方から読む。線の properties の形と、吹き出しの中身を組む所
+ * ここは画面とサーバーの両方から読む。線の properties の形式と、吹き出しの中身を組む所
  */
 
 import type { PopupLine } from "#lib/map/marine.ts";

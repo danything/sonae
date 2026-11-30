@@ -7,6 +7,7 @@
  * 覚えて家の中の端末で使い回し、保存も配布もしない。ここは吹き出しの中身と、ページから画像の名前を読み取る所 (画面だけで使う)
  */
 
+import { jst } from "#lib/format.ts";
 import type { PopupLine } from "#lib/map/marine.ts";
 import { relayBase } from "#lib/relay.ts";
 
@@ -71,8 +72,8 @@ export interface CameraFrame {
 
 /**
  * カメラのページの HTML から、いちばん新しい画像を読み取る。ページは画像の名前を新しい順に
- * `file_array[0]="../camera/315_820081B0/20261128121001.jpg"` の形で並べる (2026-11-28 に確かめた)。
- * 決まった形 (火山のコードの 3 桁・16 進 8 桁・14 桁の時刻) に合わなければ undefined。ページの中身で読む先が
+ * `file_array[0]="../camera/315_820081B0/20261128121001.jpg"` の形式で並べる (2026-11-28 に確かめた)。
+ * 決まった形式 (火山のコードの 3 桁・16 進 8 桁・14 桁の時刻) に合わなければ undefined。ページの中身で読む先が
  * 決まるので、気象庁の画像の置き場の外は読まない
  */
 export function latestFrame(html: string): CameraFrame | undefined {
@@ -90,28 +91,20 @@ export function latestFrame(html: string): CameraFrame | undefined {
   };
 }
 
-const timeFmt = new Intl.DateTimeFormat("ja-JP", {
-  timeZone: "Asia/Tokyo",
-  month: "numeric",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 /** 「11/28 12:10 の画像」。古ければ、更新が止まっているかもしれないと足す */
 export function frameCaption(
   frame: CameraFrame,
   now: number,
   stale?: { fetchedAt?: number },
 ): string {
-  const at = timeFmt.format(new Date(frame.takenAt));
+  const at = jst(frame.takenAt);
   // 気象庁から新しいページを取れず、サーバーが覚えていた古いページを返したとき (docs/design.md の 2.14)。
   // 画像の時刻は出せるが、それより新しい画像があるかは分からない
   if (stale)
     return `${at} の画像。気象庁から新しい画像を取れていないため、いまの様子ではないことがあります${
       stale.fetchedAt === undefined
         ? ""
-        : ` (${timeFmt.format(new Date(stale.fetchedAt))} に取ったページから)`
+        : ` (${jst(new Date(stale.fetchedAt).toISOString())} に取ったページから)`
     }`;
   return now - Date.parse(frame.takenAt) > CAMERA_STALE_MS
     ? `${at} の画像 (それより後の画像がありません。点検などで止まっていることがあります)`
@@ -120,7 +113,7 @@ export function frameCaption(
 
 /** 画像の代わりの文 (alt)。何のカメラの、いつの画像か */
 export const frameAlt = (p: CameraPoint, frame: CameraFrame) =>
-  `${p.volcano} ${p.camera} の監視カメラの画像 (${timeFmt.format(new Date(frame.takenAt))})`;
+  `${p.volcano} ${p.camera} の監視カメラの画像 (${jst(frame.takenAt)})`;
 
 /** 吹き出しの上の行 (名前と種類)。画像はこの下に画面が足す */
 export function cameraHead(p: CameraPoint): PopupLine[] {

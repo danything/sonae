@@ -7,6 +7,7 @@
 
 import {
   JMATILE,
+  latestAnalysis,
   type NowcFrame,
   rows,
   stampAge,
@@ -149,21 +150,23 @@ export interface SnowFrame extends NowcFrame {
 
 /**
  * 時刻の表から、見せる枚の並びを作る。0 枚目はいちばん新しい解析 (いま)、その後に同じ解析からの予測を先の時刻の順に
- * 並べる。その要素の無い行は使わない。解析が無ければ空 (冬でない間は表が空か、要素が無い)
+ * 並べる。その要素の無い行は使わない。解析が無ければ空 (冬でない間は表が空か、要素が無い)。解析の選び方は
+ * 雷・竜巻と同じ (`#lib/map/nowc.ts` の `latestAnalysis`)
  */
 export function snowFrames(
   raw: unknown,
   element: SnowKind["element"],
 ): SnowFrame[] {
-  const rs = rows(raw).filter((r) => r.elements.includes(element));
-  let now: NowcFrame | null = null;
-  for (const r of rs)
-    if (r.basetime === r.validtime && (!now || r.validtime > now.validtime))
-      now = { basetime: r.basetime, validtime: r.validtime, member: r.member };
+  const now = latestAnalysis(raw, element);
   if (!now) return [];
   const base = now.basetime;
-  const fc = rs
-    .filter((r) => r.basetime === base && r.validtime > r.basetime)
+  const fc = rows(raw)
+    .filter(
+      (r) =>
+        r.elements.includes(element) &&
+        r.basetime === base &&
+        r.validtime > r.basetime,
+    )
     .map(({ basetime, validtime, member }) => ({
       basetime,
       validtime,

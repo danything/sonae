@@ -62,6 +62,7 @@ import {
   snowOf,
 } from "#lib/map/snow.ts";
 import {
+  destination,
   typhoonLineLayers,
   typhoonPointLayers,
   typhoonSources,
@@ -2280,8 +2281,8 @@ export function baseStyle(
       },
       // 台風の実況の中心と予報円の中心 (押すと吹き出し)。通行止めの線の上、海しるの点の下
       ...typhoonPointLayers(),
-      // 海しるの海上保安部署等 (白い縁の紺の丸に「海」) と潮汐推算の地点 (黒い縁の白い丸に「潮」)。いつも出し、押すと
-      // 吹き出し。港ごとに詰まって並ぶので、寄せたときだけ出す (`OFFICE_MINZOOM`・`TIDE_MINZOOM`)。海しるのほかの点の下
+      // 海しるの海上保安部署等 (白い縁の紺の丸に「海」) と潮汐推算の地点 (黒い縁の白い丸に「潮」)。重ねる図や地震の選択に
+      // かかわらず出し、押すと吹き出し。港ごとに詰まって並ぶので、寄せたときだけ出す (`OFFICE_MINZOOM`・`TIDE_MINZOOM`)。海しるのほかの点の下
       ...(
         [
           ["marine-office", "office", OFFICE_MINZOOM],
@@ -2562,24 +2563,11 @@ export function meFeatures(
   accuracyM: number,
   steps = 64,
 ) {
-  const R = 6_371_008.8;
-  const r = Math.max(accuracyM, 0) / R;
-  const φ = (lat * Math.PI) / 180;
-  const λ = (lon * Math.PI) / 180;
+  const km = Math.max(accuracyM, 0) / 1000;
   const ring: [number, number][] = [];
-  for (let i = 0; i <= steps; i++) {
-    const θ = (2 * Math.PI * (i % steps)) / steps;
-    const φ2 = Math.asin(
-      Math.sin(φ) * Math.cos(r) + Math.cos(φ) * Math.sin(r) * Math.cos(θ),
-    );
-    const λ2 =
-      λ +
-      Math.atan2(
-        Math.sin(θ) * Math.sin(r) * Math.cos(φ),
-        Math.cos(r) - Math.sin(φ) * Math.sin(φ2),
-      );
-    ring.push([(λ2 * 180) / Math.PI, (φ2 * 180) / Math.PI]);
-  }
+  // 最後の点は最初の点と同じ方位 (`i % steps`) にして、輪をちょうど閉じる
+  for (let i = 0; i <= steps; i++)
+    ring.push(destination(lat, lon, (360 * (i % steps)) / steps, km));
   return {
     type: "FeatureCollection" as const,
     features: [
