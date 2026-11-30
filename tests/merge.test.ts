@@ -210,6 +210,31 @@ describe("緊急地震速報の予測震度の結び方 (mergeEew)", () => {
     expect(filled?.maxInt).toBe("5-");
     expect(filled?.areaInts).toHaveLength(1);
 
+    // AXIS の予報の電文は Wolfx と同じく電文の値なので、P2P の近似を置き換える。警報の電文 (地域は警報の地域だけ) は置き換えない
+    const axisAreas: PredictedArea[] = [
+      { name: "上川地方北部", upper: "5+", lower: "5-" },
+      { name: "宗谷地方北部", upper: "4", lower: "3" },
+    ];
+    const axis = mergeEew(
+      p2p,
+      r({ source: "axis", maxInt: "5+", areaInts: axisAreas }),
+      NOW,
+    );
+    expect(axis?.maxInt).toBe("5+");
+    expect(axis?.areaInts).toEqual(axisAreas);
+    const axisWarning = mergeEew(
+      p2p,
+      r({
+        source: "axis",
+        warningTelegram: true,
+        kind: "warning",
+        maxInt: "5+",
+        areaInts: [{ name: "上川地方北部", upper: "5+", lower: "5-" }],
+      }),
+      NOW,
+    );
+    expect(axisWarning?.maxInt).toBe("5-");
+
     // Wolfx の最大予測震度だけを先に受けていたら、後の P2P の地域の並びでは埋めない (違う報の値を混ぜない)
     const wolfxMax = mergeEew(undefined, r({ maxInt: "5+" }), NOW);
     if (!wolfxMax) throw new Error("採っていない");

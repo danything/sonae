@@ -12,6 +12,7 @@
  * 暴風警戒域の外周は、気象庁の図と同じく、隣り合う円を接線でつないだ形 (凸包) を重ねた外周にする
  */
 
+import { TEXT_FONT } from "#lib/map/font.ts";
 import type { PopupLine } from "#lib/map/marine.ts";
 import type {
   CircleAxis,
@@ -691,7 +692,7 @@ export function typhoonPointLayers(): Record<string, unknown>[] {
       ],
       layout: {
         "text-field": ["get", "label"],
-        "text-font": ["Noto Sans JP", "sans-serif"],
+        "text-font": TEXT_FONT,
         "text-size": ["case", isNow, 13, 11],
         "text-anchor": "top",
         "text-offset": [0, 0.8],

@@ -363,7 +363,7 @@ export function bosaiWeatherSource(
   const now = opts.now ?? Date.now;
   const tag = `[${id}]`;
   let areas: { table: BosaiAreas; at: number } | undefined;
-  /** 本文が 404・410 だった速報 (一覧に載っている間は取り直さない) */
+  /** 本文が 404・410・413 だった速報 (一覧に載っている間は取り直さない) */
   const gone = new Set<string>();
   /** 全国の警報・注意報の一覧を最後に取得した時刻 (`MAP_MIN_INTERVAL_MS` より短くは取らない) */
   let mapAt = Number.NEGATIVE_INFINITY;

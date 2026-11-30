@@ -17,6 +17,7 @@ import {
   HYPO_RADIUS,
   radiusExpr,
 } from "#lib/map/epicenters.ts";
+import { TEXT_FONT } from "#lib/map/font.ts";
 import { livecamFeatures } from "#lib/map/livecams.ts";
 import { MSIL_SITE, OFFICE_MINZOOM, TIDE_MINZOOM } from "#lib/map/marine.ts";
 import {
@@ -182,9 +183,6 @@ export const CAMERA_MINZOOM = 7;
  */
 const GSI_VECTOR_URL = `${relayBase("gsi-vector")}/optimal_bvmap-v1/optimal_bvmap-v1.pmtiles`;
 const GSI_VECTOR_ATTRIBUTION = `<a href="https://github.com/gsi-cyberjapan/optimal_bvmap" target="_blank" rel="noopener">国土地理院最適化ベクトルタイル</a> を加工`;
-
-/** 地図の字と印に使う端末の字体 (字体のファイルは外から読まない。tools/gsi/build.ts と同じ) */
-export const TEXT_FONT_CSS = '"Noto Sans JP", sans-serif';
 
 /**
  * 重ねる図。選ぶのは 1 つだけ (色がぶつかるため)。雨雲 (`#lib/map/rain.ts`)・雨雲 (いま→予測) (`#lib/map/rain-loop.ts`)・
@@ -647,25 +645,25 @@ export const depthApplies = (id: HazardId): boolean =>
   snowOf(id) !== undefined;
 
 /**
- * 雨雲を出すか。地震を選んでいる間は隠す。雨雲の色 (気象庁の降水量の配色) は震度の色と同じ色を使うので、
+ * 雨雲を出すか。地震か降灰予報の範囲を見ている間 (`focus`) は隠す。雨雲の色 (気象庁の降水量の配色) は震度の色と同じ色を使うので、
  * 重ねると震度を読み違えるため (docs/map.md の「地震を選んでいる間」)。地震を見ている間に読みたいのは震度
  */
-export const rainShown = (id: HazardId, quake: boolean) =>
-  id === "rain" && !quake;
+export const rainShown = (id: HazardId, focus: boolean) =>
+  id === "rain" && !focus;
 
 /** 雨雲の層ごとに出すかどうか。時刻の表をまだ読めていない (`ready` でない) 間は出さない */
 export function rainVisibility(
   id: HazardId,
-  quake: boolean,
+  focus: boolean,
   ready: boolean,
 ): Record<string, boolean> {
-  const on = ready && rainShown(id, quake);
+  const on = ready && rainShown(id, focus);
   return Object.fromEntries(RAIN_TILE_ZOOMS.map((n) => [`rain-${n}`, on]));
 }
 
-/** 雨雲 (いま→予測) を出すか。雨雲と同じく、地震を選んでいる間は隠す (docs/map.md の「雨雲 (いま→予測)」) */
-export const loopShown = (id: HazardId, quake: boolean) =>
-  id === "rain-loop" && !quake;
+/** 雨雲 (いま→予測) を出すか。雨雲と同じく、地震か降灰予報の範囲を見ている間 (`focus`) は隠す (docs/map.md の「雨雲 (いま→予測)」) */
+export const loopShown = (id: HazardId, focus: boolean) =>
+  id === "rain-loop" && !focus;
 
 /**
  * 雨雲 (いま→予測) の層ごとに出すかどうか (`rainloop-<枚>-<ズーム>`)。`ready` は枚ごとに時刻の表を読めているか
@@ -673,10 +671,10 @@ export const loopShown = (id: HazardId, quake: boolean) =>
  */
 export function loopVisibility(
   id: HazardId,
-  quake: boolean,
+  focus: boolean,
   ready: readonly boolean[],
 ): Record<string, boolean> {
-  const on = loopShown(id, quake);
+  const on = loopShown(id, focus);
   return Object.fromEntries(
     LOOP_SLOTS.flatMap((s) =>
       RAIN_TILE_ZOOMS.map((n) => [loopLayerId(s, n), on && ready[s] === true]),
@@ -692,11 +690,11 @@ export const loopOpacity = (
 ) => (slot === shown ? depthOpacity(depth) : 0);
 
 /**
- * キキクルを出すか。雨雲と同じく、地震を選んでいる間は隠す。キキクルの黄・赤・紫は震度の色とぶつかるため
+ * キキクルを出すか。雨雲と同じく、地震か降灰予報の範囲を見ている間 (`focus`) は隠す。キキクルの黄・赤・紫は震度の色とぶつかるため
  * (docs/map.md の「地震を選んでいる間」)
  */
-export const riskShown = (id: HazardId, quake: boolean) =>
-  riskOf(id) !== undefined && !quake;
+export const riskShown = (id: HazardId, focus: boolean) =>
+  riskOf(id) !== undefined && !focus;
 
 /** 洪水キキクルの中小河川の線の層 (段ごとの source に縁と線の 2 つ) */
 export const floodLayerIds = (n: number) =>
@@ -716,10 +714,10 @@ export const RIVER_LAYERS = [
  */
 export function riskVisibility(
   id: HazardId,
-  quake: boolean,
+  focus: boolean,
   ready: boolean,
 ): Record<string, boolean> {
-  const on = ready && riskShown(id, quake);
+  const on = ready && riskShown(id, focus);
   const river = riskOf(id)?.draw === "river";
   return {
     ...Object.fromEntries(
@@ -902,7 +900,7 @@ function riverLayers(on: Record<string, boolean>): Record<string, unknown>[] {
           ],
           ")",
         ],
-        "text-font": ["Noto Sans JP", "sans-serif"],
+        "text-font": TEXT_FONT,
         "text-size": ["interpolate", ["linear"], ["zoom"], 10, 13, 14, 21],
         // 区間は数えるほどなので、地名と重なっても出す (気象庁の画面も必ず出す)
         "text-allow-overlap": true,
@@ -938,72 +936,72 @@ const RASRF_ATTRIBUTION = `<a href="${RASRF_PAGE}" target="_blank" rel="noopener
 const SLMCS_ATTRIBUTION = `<a href="${NOWC_PAGE}" target="_blank" rel="noopener">気象庁 線状降水帯の雨域</a> を加工`;
 
 /**
- * 雷・竜巻・今後の雨を出すか。雨雲と同じく、地震を選んでいる間は隠す。どれも気象庁の配色 (震度の色と同じ赤・橙・黄・紫) で
+ * 雷・竜巻・今後の雨を出すか。雨雲と同じく、地震か降灰予報の範囲を見ている間 (`focus`) は隠す。どれも気象庁の配色 (震度の色と同じ赤・橙・黄・紫) で
  * 塗るので、重ねると震度を読み違えるため (docs/map.md の「地震を選んでいる間」)
  */
-export const nowcShown = (id: HazardId, quake: boolean) =>
-  (id === "rain-forecast" || nowcOf(id) !== undefined) && !quake;
+export const nowcShown = (id: HazardId, focus: boolean) =>
+  (id === "rain-forecast" || nowcOf(id) !== undefined) && !focus;
 
 /** 雷・竜巻の層ごとに出すかどうか (`nowc-<ズーム>`。雷と竜巻は URL を替えて同じ source を使う) */
 export function nowcVisibility(
   id: HazardId,
-  quake: boolean,
+  focus: boolean,
   ready: boolean,
 ): Record<string, boolean> {
-  const on = ready && nowcOf(id) !== undefined && nowcShown(id, quake);
+  const on = ready && nowcOf(id) !== undefined && nowcShown(id, focus);
   return Object.fromEntries(N3_TILE_ZOOMS.map((n) => [`nowc-${n}`, on]));
 }
 
 /** 今後の雨の層ごとに出すかどうか (`rasrf-<ズーム>`) */
 export function rasrfVisibility(
   id: HazardId,
-  quake: boolean,
+  focus: boolean,
   ready: boolean,
 ): Record<string, boolean> {
-  const on = ready && id === "rain-forecast" && nowcShown(id, quake);
+  const on = ready && id === "rain-forecast" && nowcShown(id, focus);
   return Object.fromEntries(RASRF_TILE_ZOOMS.map((n) => [`rasrf-${n}`, on]));
 }
 
 /**
- * 今後の雪を出すか。雨雲と同じく、地震を選んでいる間は隠す (積雪の深さの赤・橙・黄・紫は震度の色と同じで、
+ * 今後の雪を出すか。雨雲と同じく、地震か降灰予報の範囲を見ている間 (`focus`) は隠す (積雪の深さの赤・橙・黄・紫は震度の色と同じで、
  * 重ねると震度を読み違えるため。docs/map.md の「地震を選んでいる間」)
  */
-export const snowShown = (id: HazardId, quake: boolean) =>
-  snowOf(id) !== undefined && !quake;
+export const snowShown = (id: HazardId, focus: boolean) =>
+  snowOf(id) !== undefined && !focus;
 
 /** 今後の雪の層ごとに出すかどうか (`snow-<ズーム>`。積雪の深さと降雪量は URL を替えて同じ source を使う) */
 export function snowVisibility(
   id: HazardId,
-  quake: boolean,
+  focus: boolean,
   ready: boolean,
 ): Record<string, boolean> {
-  const on = ready && snowShown(id, quake);
+  const on = ready && snowShown(id, focus);
   return Object.fromEntries(SNOW_TILE_ZOOMS.map((n) => [`snow-${n}`, on]));
 }
 
 /**
- * 重ねる図が重なっているか・地震を選んでいるかで、重ねる層の出し入れを決める (隠す層・代わりに出す層)。
- * 重ねる図が重なっている間は `HIDDEN_UNDER_HAZARD` を、地震を選んでいる間は `HIDDEN_UNDER_QUAKE` を
- * 隠し、どちらのときも特別警報の縁取りを出す。雨雲・雨雲 (いま→予測)・キキクル・雷・竜巻・今後の雨・今後の雪は地震を選んでいる間は
- * 出さない (`rainShown`・`loopShown`・`riskShown`・`nowcShown`・`snowShown`) ので、そのときは地震を選んでいる間の決まりだけになる
+ * 重ねる図が重なっているか・地震か降灰予報の範囲を見ているかで、重ねる層の出し入れを決める (隠す層・代わりに出す層)。
+ * 重ねる図が重なっている間は `HIDDEN_UNDER_HAZARD` を、地震か降灰予報の範囲を見ている間は `HIDDEN_UNDER_QUAKE` を
+ * 隠し、どちらのときも特別警報の縁取りを出す。雨雲・雨雲 (いま→予測)・キキクル・雷・竜巻・今後の雨・今後の雪はその間は
+ * 出さない (`rainShown`・`loopShown`・`riskShown`・`nowcShown`・`snowShown`) ので、そのときはその間の決まりだけになる
  */
 export function overlayVisibility(
   id: HazardId,
   /** いまのズーム。ハザードマップのタイルが無いズーム (活断層はズーム 11 未満) では何も重ならないので隠さない */
   zoom = Number.POSITIVE_INFINITY,
-  /** 一覧で地震を選んでいるか */
-  quake = false,
+  /** 地震か降灰予報の範囲を見ているか (QuakeMap の `focusShown`) */
+  focus = false,
 ): Record<string, boolean> {
   const on =
     hazardCovers(id, zoom) ||
-    rainShown(id, quake) ||
-    loopShown(id, quake) ||
-    riskShown(id, quake) ||
-    nowcShown(id, quake) ||
-    snowShown(id, quake);
+    rainShown(id, focus) ||
+    loopShown(id, focus) ||
+    riskShown(id, focus) ||
+    nowcShown(id, focus) ||
+    snowShown(id, focus);
   const hidden = new Set<string>([
     ...(on ? HIDDEN_UNDER_HAZARD : []),
-    ...(quake ? HIDDEN_UNDER_QUAKE : []),
+    ...(focus ? HIDDEN_UNDER_QUAKE : []),
   ]);
   return {
     ...Object.fromEntries(
@@ -1012,7 +1010,7 @@ export function overlayVisibility(
         !hidden.has(l),
       ]),
     ),
-    ...Object.fromEntries(SHOWN_UNDER_HAZARD.map((l) => [l, on || quake])),
+    ...Object.fromEntries(SHOWN_UNDER_HAZARD.map((l) => [l, on || focus])),
   };
 }
 

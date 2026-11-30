@@ -62,7 +62,7 @@
 {#snippet predictedList()}
   <ul class="predicted" data-testid="eew-predicted">
     {#each groups as g (g.text)}
-      <li><span class="label">{g.text}</span>{g.names.join("・")}</li>
+      <li><span class="label">{g.text}</span>{g.names.join("、")}</li>
     {/each}
   </ul>
 {/snippet}
@@ -106,7 +106,7 @@
         {#if e.kind === "warning" && e.warnAreas.length > 0}
           <p class="areas">
             <span class="label">警報の地域</span>
-            {e.warnAreas.join("・")}
+            {e.warnAreas.join("、")}
           </p>
         {/if}
         {#if groups.length > 0}

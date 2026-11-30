@@ -7,6 +7,8 @@
  * ここは画面とサーバーの両方から読む。点の properties の形式と、吹き出しの中身を組む所
  */
 
+import { TEXT_FONT_CSS } from "#lib/map/font.ts";
+
 /**
  * 海しるの層。`gnssa` は海底地殻変動観測点、`volcano` は海域火山データベース、`office` は海上保安部署等、
  * `tide` は潮汐推算の地点
@@ -353,8 +355,8 @@ export function marineIcons(): Record<string, ImageData> {
 /** 印の真ん中に 1 字を書く (太字) */
 function glyph(g: CanvasRenderingContext2D, ch: string, color: string): void {
   g.fillStyle = color;
-  // 避難場所の印と同じ字体 (`#lib/map/style.ts` の `TEXT_FONT_CSS`)
-  g.font = 'bold 22px "Noto Sans JP", sans-serif';
+  // 避難場所の印と同じ字体
+  g.font = `bold 22px ${TEXT_FONT_CSS}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillText(ch, 20, 21);

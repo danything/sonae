@@ -161,13 +161,4 @@
     display: flex;
     flex-direction: column;
   }
-  .facts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--so-space-1) var(--so-space-3);
-    margin: var(--so-space-2) 0 0;
-  }
-  .facts dd {
-    margin: 0;
-  }
 </style>

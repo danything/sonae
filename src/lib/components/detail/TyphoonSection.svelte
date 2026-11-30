@@ -191,7 +191,6 @@
   }
   td,
   th {
-    padding-inline: var(--so-space-2);
     padding-block: var(--so-space-1);
   }
   .num {
