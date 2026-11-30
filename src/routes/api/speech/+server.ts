@@ -36,6 +36,6 @@ export const POST: RequestHandler = async ({ request }) => {
   if (!v) error(503, "VOICEVOX は使っていません");
   const b = await jsonBody(request);
   if (typeof b.text !== "string" || b.text.length > 500)
-    error(400, "text が要ります");
+    error(400, "text (500 字まで) が要ります");
   return serveSpeech(v, b.text);
 };

@@ -4,7 +4,7 @@ import type { TideError } from "#lib/map/marine.ts";
 import { app } from "#lib/server/receiver.ts";
 import { msilKey, TideFetcher, TideRefused } from "#lib/server/sources/msil.ts";
 
-/** 鍵を替えたら作り直す (開発サーバーで環境変数を替えたとき) */
+/** キーを替えたら作り直す (開発サーバーで環境変数を替えたとき) */
 let fetcher: { key: string; f: TideFetcher } | undefined;
 
 const fail = (error: string, status: number) =>

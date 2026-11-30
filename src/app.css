@@ -52,7 +52,7 @@
   --so-z-heading: 3; /* 貼り付く日付の見出し */
   --so-z-dock: 30; /* 下のタブのすぐ上に浮かせる操作の 1 行 */
   --so-z-header: 40; /* 下のタブ */
-  --so-z-skip: 70; /* 本文へ移動のリンク */
+  --so-z-skip: 70; /* 一覧へ移動のリンク */
   --so-list-gap: 0.375rem;
   --so-item-h: 4rem;
   --so-mark: 2px;
@@ -812,7 +812,6 @@ button[data-on] {
   margin: 0;
   padding: 0 0 0 var(--so-space-3);
   list-style: none;
-  box-shadow: none;
 }
 .side-item {
   display: flex;
@@ -821,17 +820,10 @@ button[data-on] {
   gap: var(--so-space-3);
   width: 100%;
   min-height: 3rem;
-  margin: 0;
   padding: 0 var(--so-space-3);
-  border: 0;
   border-radius: var(--so-radius);
-  background: transparent;
-  box-shadow: none;
-  color: inherit;
   font-size: var(--so-text-sm);
   font-weight: var(--so-weight);
-  text-align: left;
-  text-decoration: none;
 }
 .side-item .side-sub {
   display: inline-flex;
@@ -941,14 +933,19 @@ dialog[open] > .modal-box {
 .modal-foot > * {
   pointer-events: auto;
 }
-/* 箱の巻き取りに合わせて、巻き切ったらフェードを消す。対応していないブラウザは、いつもフェード */
+/*
+ * 箱の巻き取りに合わせて、巻き切ったらフェードを消す。対応していないブラウザと、動きを減らす設定 (animation を
+ * 付けない。ファイルの最後) では、いつもフェード
+ */
 @supports (animation-timeline: scroll()) {
-  .modal-foot {
-    background: transparent;
-    /* 巻き切りの 0.5rem 手前までだけフェードを掛ける (割合ではなく距離で切る)。その先は animation が外れて消える */
-    animation: modal-foot-fade linear backwards;
-    animation-range: 0% calc(100% - 0.5rem);
-    animation-timeline: scroll(nearest block);
+  @media (prefers-reduced-motion: no-preference) {
+    .modal-foot {
+      background: transparent;
+      /* 巻き切りの 0.5rem 手前までだけフェードを掛ける (割合ではなく距離で切る)。その先は animation が外れて消える */
+      animation: modal-foot-fade linear backwards;
+      animation-range: 0% calc(100% - 0.5rem);
+      animation-timeline: scroll(nearest block);
+    }
   }
 }
 @keyframes modal-foot-fade {
@@ -1006,15 +1003,5 @@ dialog[open] > .modal-box {
   *::before,
   *::after {
     animation: none !important;
-  }
-}
-/* 動きを減らす設定では巻き取りの動き (animation) が止まるので、「閉じる」の段はいつもフェードを掛ける */
-@media (prefers-reduced-motion: reduce) {
-  .modal-foot {
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      var(--so-surface) var(--modal-fade)
-    );
   }
 }
