@@ -187,7 +187,7 @@ export function startReceiving(): void {
     "授権碼がありません",
     "授権碼 (CWA_API_KEY) が無いので、中央氣象署の受信は切ってあります",
   );
-  // AXIS の緊急地震速報。家庭ごとに AXIS に登録したトークンが要り、無ければ作らない (docs/design.md の 2.1)。
+  // AXIS の緊急地震速報と気象庁の電文 (jmx-*)。家庭ごとに AXIS に登録したトークンが要り、無ければ作らない (docs/design.md の 2.1)。
   // 月末に替わるトークンは DB の設定に覚える
   add(
     axisSource(ctx, axisToken(), axisTokenStore(a.store.db)),
