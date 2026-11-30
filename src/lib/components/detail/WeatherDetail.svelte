@@ -202,6 +202,5 @@
   /* 水位の小数点をそろえる */
   .num {
     text-align: end;
-    font-variant-numeric: tabular-nums;
   }
 </style>
