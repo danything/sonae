@@ -13,6 +13,7 @@ import { db } from "./db.ts";
 import { Pusher, vapidFromEnv } from "./push.ts";
 import { RtsBoard } from "./rts-board.ts";
 import { publicOrigin } from "./site.ts";
+import { axisSource, axisToken, axisTokenStore } from "./sources/axis.ts";
 import { cwaSource } from "./sources/cwa.ts";
 import { emscSource } from "./sources/emsc.ts";
 import { geonetSource } from "./sources/geonet.ts";
@@ -185,6 +186,14 @@ export function startReceiving(): void {
     "cwa",
     "授権碼がありません",
     "授権碼 (CWA_API_KEY) が無いので、中央氣象署の受信は切ってあります",
+  );
+  // AXIS の緊急地震速報。家庭ごとに AXIS に登録したトークンが要り、無ければ作らない (docs/design.md の 2.1)。
+  // 月末に替わるトークンは DB の設定に覚える
+  add(
+    axisSource(ctx, axisToken(), axisTokenStore(a.store.db)),
+    "axis",
+    "トークンがありません",
+    "AXIS のトークン (AXIS_TOKEN) が無いので、AXIS の受信は切ってあります",
   );
   // 海しるの点の層 (海底地殻変動観測点・海域火山・海上保安部署等・潮汐推算の地点)。API のキーが要り、無ければ層を出さないだけ (docs/design.md の 2.11)。
   // 取ったものは表 layer_cache に置くだけで、通知には届かない

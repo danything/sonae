@@ -14,6 +14,8 @@ export type SourceId =
   | "jma-weather"
   | "p2p"
   | "wolfx"
+  /** AXIS (合同会社プリオリス)。家庭ごとに登録したトークンがあるときだけ受ける (docs/design.md の 2.1) */
+  | "axis"
   | ForeignSource
   | "ptwc"
   | "jma-bosai"
@@ -127,7 +129,7 @@ export interface Eew {
    * `areaInts` で出す。P2P は警報しか流さず、この並びは無い
    */
   areas?: string[];
-  sources: ("wolfx" | "p2p")[];
+  sources: ("wolfx" | "p2p" | "axis")[];
   updatedAt: string;
 }
 

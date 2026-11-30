@@ -134,6 +134,8 @@ env_template() {
       '# MSIL_API_KEY=' \
       '# YouTube Data API のキー。無ければライブカメラを地図の中で再生せず、リンクだけを出す (docs/design.md の 2.13)' \
       '# YOUTUBE_API_KEY=' \
+      '# AXIS (合同会社プリオリス) のトークン。家庭ごとに登録して取る。無ければ AXIS の緊急地震速報を受けない (docs/install.md の「AXIS のトークン」)' \
+      '# AXIS_TOKEN=' \
       '# 災害時の通行止めは、国土交通省 道路局のページから通れるマップを自動で見つける。切るなら off (docs/design.md の 2.12)' \
       '# SONAE_ROAD_DISCOVER=off' \
       '# 自動で見つからない災害の予備。通れるマップの GeoJSON の URL (https の *.go.jp。カンマか空白で区切る)' \

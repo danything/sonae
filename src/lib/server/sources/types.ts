@@ -19,7 +19,12 @@ import type {
 
 /** 1 つの情報源の、1 つの報。まとめ方 (新旧の判定) は merge.ts がする */
 export type EewReport = Omit<Eew, "sources" | "updatedAt"> & {
-  source: "wolfx" | "p2p";
+  source: "wolfx" | "p2p" | "axis";
+  /**
+   * 警報の電文 (AXIS)。報数が警報だけの数え方で、予報の報数と比べられない。merge.ts は報数で新旧を決めず、
+   * 警報になったことと地域だけを足す
+   */
+  warningTelegram?: true;
 };
 
 export interface QuakeIncoming {

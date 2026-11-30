@@ -75,6 +75,9 @@ secrets:
     # YouTube Data API のキー。任意。無ければ YouTube のライブカメラを地図の中で再生せず、リンクだけを出す
     # (docs/design.md の 2.13)
     youtubeApiKey: youtube-api-key
+    # AXIS (合同会社プリオリス) のトークン。任意。家庭ごとに AXIS に登録して取る。無ければ AXIS の受信だけを切って動く
+    # (docs/install.md の「AXIS のトークン」)
+    axisToken: axis-token
 
 # 読み上げの声を作る VOICEVOX のエンジン (docs/design.md の 2.4)。公式のイメージを別の Pod で動かす。
 # 止まっていても sonae は動き、画面は端末の読み上げで読む。false にすると出さない (VOICEVOX_URL も渡さない)
