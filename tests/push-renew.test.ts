@@ -78,7 +78,7 @@ describe("sameKey", () => {
   });
 });
 
-describe("鍵を替えたときの購読の作り直し", () => {
+describe("鍵を替えたときに購読を作り直す", () => {
   test("鍵が同じなら何もしない", async () => {
     const sub = oldSub();
     const f = fakes();

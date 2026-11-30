@@ -28,7 +28,7 @@ const volcanoes = (await Bun.file(
   "static/areas/volcano-points.json",
 ).json()) as Record<string, [number, number, string?]>;
 
-// 気象庁のカメラのページの抜き書き (2026-11-28、箱根山 宮城野)
+// 気象庁のカメラのページから抜き書きしたもの (2026-11-28、箱根山 宮城野)
 const PAGE = `<script>
 var file_array = new Array();
 file_array[0]="../camera/315_820081B0/20261128121001.jpg";
@@ -42,7 +42,7 @@ test("ページからいちばん新しい画像の URL と時刻を読む", () 
   });
 });
 
-test("決まった形に合わない名前は読まない (気象庁の画像の置き場の外を読まない)", () => {
+test("決まった形に合わない名前は読まない (気象庁が画像を置く所の外は読まない)", () => {
   expect(latestFrame("")).toBeUndefined();
   expect(
     latestFrame(`file_array[0]="../camera/../../x/20261128121001.jpg"`),
@@ -151,7 +151,7 @@ test("地図: カメラの層はズーム 7 から、出典つきの source。�
   expect(layer?.source).toBe("cameras");
   expect(layer?.minzoom).toBe(CAMERA_MINZOOM);
   expect(CAMERA_MINZOOM).toBe(7);
-  // 海しるの点の上、観測点ごとの震度の丸の下
+  // 海しるの点の上、観測点ごとに震度を示す丸の下
   const ids = style.layers.map((l) => l.id);
   expect(ids.indexOf("cameras")).toBeGreaterThan(ids.indexOf("marine"));
   expect(ids.indexOf("cameras")).toBeLessThan(

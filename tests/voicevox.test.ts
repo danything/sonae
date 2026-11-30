@@ -22,7 +22,7 @@ function fakeEngine(opts: { down?: boolean } = {}) {
     { surface: string; pronunciation: string; accent_type: number }
   >();
   let n = 0;
-  let down = opts.down ?? false;
+  const down = opts.down ?? false;
   const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (down) throw new TypeError("connection refused");
     const url = new URL(String(input));
@@ -43,7 +43,7 @@ function fakeEngine(opts: { down?: boolean } = {}) {
             speaker_uuid: "0acebdee-a4a5-4e12-a695-e19609728e30",
             styles: [
               { name: "ノーマル", id: 52, type: "talk" },
-              // 声の数の上限を試すための架空のスタイル
+              // 声の数に上限があるのを試すための架空のスタイル
               { name: "試し1", id: 901, type: "talk" },
               { name: "試し2", id: 902, type: "talk" },
               { name: "試し3", id: 903, type: "talk" },
@@ -92,20 +92,12 @@ function fakeEngine(opts: { down?: boolean } = {}) {
     }
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
-  return {
-    f,
-    synth,
-    dict,
-    setDown(v: boolean) {
-      down = v;
-    },
-  };
+  return { f, synth, dict };
 }
 
-const settle = async (v: Voicevox) => {
+const settle = async () => {
   // 列が空になるまで待つ (合成は順に 1 つずつ)
   for (let i = 0; i < 50; i++) await Promise.resolve().then(() => Bun.sleep(1));
-  return v;
 };
 
 const text = async (r: Response) =>
@@ -122,7 +114,7 @@ describe("VOICEVOX", () => {
     expect(await v.check()).toBe(true);
     expect(v.info().voices.map((x) => x.id)).toEqual([21, 52, 901, 902, 903]);
     expect([...e.dict.values()].some((w) => w.surface === "渡島")).toBe(true);
-    await settle(v);
+    await settle();
     expect(v.isCached(DEFAULT_SPEAKER, OPENINGS.eewWarning)).toBe(true);
     expect(v.isCached(52, OPENINGS.eewWarning)).toBe(false);
   });
@@ -143,17 +135,17 @@ describe("VOICEVOX", () => {
     expect(e.dict.size).toBe(1);
   });
 
-  test("前の確かめが終わる前に次の確かめが来ても重ねて走らせず、辞書に同じ語を二重に足さない", async () => {
+  test("前の確認が終わる前に次の確認が来ても重ねて走らせず、辞書に同じ語を二重に足さない", async () => {
     const e = fakeEngine();
     const v = new Voicevox({ url: "http://vv:50021", fetch: e.f });
-    // エンジンが遅く、1 分ごとの次の回が前の回の途中で始まったとき
+    // エンジンが遅く、1 分ごとに走る次の回が、前の回の途中で始まったとき
     const [a, b] = await Promise.all([v.check(), v.check()]);
     expect([a, b]).toEqual([true, true]);
     expect(e.dict.size).toBe(READINGS.length);
-    // 終わった後の確かめはまた走る (足りない語は無い)
+    // 終わった後の確認はまた走る (足りない語は無い)
     expect(await v.check()).toBe(true);
     expect(e.dict.size).toBe(READINGS.length);
-    await settle(v);
+    await settle();
   });
 
   test("事象を受けたら変わる文を合成する。受けていない文は読ませない", async () => {
@@ -164,7 +156,7 @@ describe("VOICEVOX", () => {
       now: () => NOW,
     });
     await v.check();
-    await settle(v);
+    await settle();
     const before = e.synth.length;
     v.handle(
       eew({
@@ -173,7 +165,7 @@ describe("VOICEVOX", () => {
         warnAreas: ["宮崎県南部平野部"],
       }),
     );
-    await settle(v);
+    await settle();
     const made = e.synth.slice(before);
     expect(made).toEqual([
       "21:強い揺れに警戒が必要な地域は、宮崎県南部平野部です。",
@@ -204,7 +196,7 @@ describe("VOICEVOX", () => {
       maxBytes: 400,
     });
     await v.check();
-    await settle(v);
+    await settle();
     for (let i = 0; i < 20; i++) {
       v.handle(
         eew({
@@ -215,7 +207,7 @@ describe("VOICEVOX", () => {
         }),
       );
     }
-    await settle(v);
+    await settle();
     expect(v.isCached(21, "震源は震源0です。")).toBe(false);
     expect(v.isCached(21, "震源は震源19です。")).toBe(true);
     expect(v.isCached(21, OPENINGS.eewWarning)).toBe(true);
@@ -234,20 +226,20 @@ describe("VOICEVOX", () => {
     const heard: number[] = [];
     v.onVoice((id) => heard.push(id));
     await v.check();
-    await settle(v);
+    await settle();
     expect(v.info().voice).toBe(21);
     expect(v.setVoice(52, "sub-1")).toBe(true);
     expect(saved).toEqual([[52, "sub-1"]]);
     expect(heard).toEqual([52]);
     expect(v.info().voice).toBe(52);
-    await settle(v);
+    await settle();
     expect(v.isCached(52, OPENINGS.eewWarning)).toBe(true);
     // 上限を超えたので、前の声 (21) の決まった文から捨てた
     expect(v.isCached(21, OPENINGS.eewWarning)).toBe(false);
     // 同じ声を選び直しても、合成も知らせもしない
     const before = e.synth.length;
     expect(v.setVoice(52, "sub-2")).toBe(true);
-    await settle(v);
+    await settle();
     expect(e.synth.length).toBe(before);
     expect(heard).toEqual([52]);
     // 規約で外した声・エンジンに無い声は選べない
@@ -265,7 +257,7 @@ describe("VOICEVOX", () => {
       store: { load: () => 52, save: () => {} },
     });
     await v.check();
-    await settle(v);
+    await settle();
     // 決まった文も、既定の声 (21) では合成しない
     expect(e.synth.every((s) => s.startsWith("52:"))).toBe(true);
     expect(v.isCached(21, OPENINGS.eewWarning)).toBe(false);
@@ -277,7 +269,7 @@ describe("VOICEVOX", () => {
         warnAreas: ["宮崎県南部平野部"],
       }),
     );
-    await settle(v);
+    await settle();
     expect(e.synth.slice(before)).toEqual([
       "52:強い揺れに警戒が必要な地域は、宮崎県南部平野部です。",
       "52:震源は日向灘です。",
@@ -320,7 +312,7 @@ describe("声を替える (PUT /api/speech)", () => {
       body,
     });
 
-  test("ログインした人なら替えられる。ログイン無し・JSON でない・選べない声は断る", async () => {
+  test("ログインした人なら替えられる。ログイン無し・JSON でない・選べない声・VOICEVOX が無いときは断る", async () => {
     const e = fakeEngine();
     const saved: [number, string][] = [];
     const v = new Voicevox({

@@ -37,10 +37,10 @@ function volcano(file: string): Omit<Volcano, "updatedAt" | "cancelled"> {
   if (item?.type !== "volcano") throw new Error("火山ではありません");
   return item.volcano;
 }
-const event = (v: Volcano, at = v.reportedAt): SonaeEvent => ({
+const event = (v: Volcano): SonaeEvent => ({
   seq: 1,
   type: "volcano",
-  data: { ...v, reportedAt: at },
+  data: v,
 });
 const full = (file: string, over: Partial<Volcano> = {}): Volcano => ({
   ...volcano(file),

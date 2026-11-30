@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 
 import {
   collapseNotes,
@@ -11,6 +11,7 @@ import { WEATHER_CODES } from "#lib/server/sources/jma-weather.ts";
 import { jmaWeatherSource } from "#lib/server/sources/jma.ts";
 
 import {
+  codeOf,
   fixture,
   homeAt,
   memoryStore,
@@ -28,8 +29,7 @@ const TENKO = "29_01_01_140129_VPZI50.xml"; // 全般天候情報 (高温と少�
 const TENKO_CHIHO = "30_01_01_100915_VPCI50.xml"; // 地方天候情報 (梅雨明け)
 const SOUKI = "72_01_01_190327_VPAW51.xml"; // 早期天候情報 (高温、東北地方)
 
-const code = (file: string) => /_([A-Z]{4}\d{2})\.xml$/.exec(file)?.[1] ?? "";
-const info = (file: string) => weatherInfo(file, code(file));
+const info = (file: string) => weatherInfo(file, codeOf(file));
 const titles = (w: WeatherInfo) => (w.sections ?? []).map((s) => s.title);
 
 describe("電文を読む", () => {
@@ -149,7 +149,7 @@ describe("一覧と保存", () => {
       store.ingest({
         source: "jma-weather",
         key: file,
-        code: code(file),
+        code: codeOf(file),
         body: fixture(`jma/${file}`),
         items: [{ type: "weather", info: info(file) }],
       });
@@ -264,7 +264,6 @@ describe("フィード", () => {
 });
 
 test("その他のフィードで電文を取り残したら、取れたことにせず、後で長期フィードを読み直して取る", async () => {
-  const { setSystemTime } = await import("bun:test");
   const { ctx } = sourceContext();
   const feed = (entries: string[]) =>
     `<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom">${entries

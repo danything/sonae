@@ -21,7 +21,7 @@ const links = CREDITS.flatMap((c) =>
   c.parts.flatMap((p) => (typeof p === "string" ? [] : [p.href])),
 );
 
-test("出典: 各機関の規約の例の文言", () => {
+test("出典: 各機関が規約で例に挙げる文言", () => {
   // 気象庁ホームページの利用規約
   expect(all).toContain("出典：気象庁ホームページ（https://");
   expect(all).toContain("気象庁「予報区等GISデータ」（");
@@ -71,7 +71,7 @@ test("地図の隅の短い出典: 映している層に合わせる", () => {
 });
 
 test("地図の隅の短い出典: 台湾の観測点 (TREM-RTS) を映しているときは ExpTech の出典と非商用・非公式の旨", () => {
-  // ExpTech の 2026-11-29 の返事の条件: 地図の画面に出典と、非商業利用・非公式情報 (中央氣象署の発表が基準) の旨
+  // ExpTech が 2026-11-29 の返事で示した条件: 地図の画面に出典と、非商業利用・非公式情報 (中央氣象署の発表が基準) の旨
   expect(mapCredit({ hazard: "", grus: false, trem: true })).toBe(
     `出典: 国土地理院・気象庁 ほか ／ ${TREM_MAP_CREDIT}`,
   );
@@ -89,7 +89,7 @@ test("地図の隅の短い出典: 台湾の観測点 (TREM-RTS) を映してい
 });
 
 test("地図の隅の短い出典: 有志の観測点 (Wolfx SeisJS) を映しているときは Wolfx の出典", () => {
-  // Wolfx の 2026-11-17 の返事の出典「Wolfx Project (SeisJS)」
+  // Wolfx が 2026-11-17 の返事で示した出典「Wolfx Project (SeisJS)」
   expect(SEIS_MAP_CREDIT).toContain("Wolfx Project (SeisJS)");
   expect(mapCredit({ hazard: "", grus: false, seis: true })).toBe(
     `出典: 国土地理院・気象庁 ほか ／ ${SEIS_MAP_CREDIT}`,

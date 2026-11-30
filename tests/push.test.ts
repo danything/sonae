@@ -102,7 +102,7 @@ describe("通知の条件", () => {
     ).toBeNull();
   });
 
-  test("既定は 気象だけ住んでいる地域と現在地、ほかは全国 (前の既定と同じものを知らせる)", () => {
+  test("既定は気象だけ住んでいる地域と現在地、ほかは全国 (前の既定と同じものを知らせる)", () => {
     expect(DEFAULT_PREFS).toEqual({
       home: null,
       eew: "everywhere",
@@ -254,6 +254,7 @@ describe("何を知らせるか", () => {
 
   test("訓練・試験・遠地地震・古いものは知らせない", () => {
     expect(noticeOf(quake({ status: "training" }), NOW)).toBeNull();
+    expect(noticeOf(quake({ status: "test" }), NOW)).toBeNull();
     expect(noticeOf(quake({ foreign: true }), NOW)).toBeNull();
     // 起動したときに長期フィードで埋めた昔の地震
     expect(
@@ -625,7 +626,7 @@ describe("送り手", () => {
   });
 });
 
-/** RFC 8291 の受け手 (ブラウザ) の側の復号。送った本文が仕様どおりかを確かめる */
+/** RFC 8291 で受け手 (ブラウザ) がする復号。送った本文が仕様どおりかを確かめる */
 async function decrypt(
   body: Uint8Array<ArrayBuffer>,
   ua: CryptoKeyPair,
@@ -957,7 +958,7 @@ describe("送れなかったことと続報が重なるとき", () => {
   });
 });
 
-test("試しの通知の回数の制限: 窓の中で max 回まで、超えたら待つ秒数を返す。人ごとに数える", () => {
+test("試しの通知は回数を制限する: 窓の中で max 回まで、超えたら待つ秒数を返す。人ごとに数える", () => {
   let t = 0;
   const limit = new RateLimit(2, 60_000, () => t);
   expect(limit.take("me")).toBe(0);

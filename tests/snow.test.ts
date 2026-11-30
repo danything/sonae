@@ -110,7 +110,7 @@ describe("気象防災速報 (短時間大雪)", () => {
     expect(i.level).toBeUndefined();
   });
 
-  test("住んでいる地域の一次細分区域に出たら、記録的短時間大雨情報と同じ段・同じ形で知らせる (持ち主の決定、2026-11-28)", () => {
+  test("住んでいる地域の一次細分区域に出たら、線状降水帯と同じ段・同じ形で知らせる (持ち主の決定、2026-11-28)", () => {
     const lines = weatherInfo("82_01_01_260324_VPBS50.xml", "VPBS50");
     const cases: [typeof i, string, string][] = [
       [i, "2520300", "気象防災速報 (短時間大雪) 滋賀県長浜市"], // 滋賀県北部
@@ -135,7 +135,7 @@ describe("気象防災速報 (短時間大雪)", () => {
     }
   });
 
-  test("住んでいる地域でなければ知らせない。記録雨は取らないので知らせない", () => {
+  test("住んでいる地域でなければ知らせない。住んでいる地域を選んでいなければ知らせない", () => {
     const base = noticeOf(weatherEvent(i), Date.parse(i.reportedAt) + 60_000);
     if (!base) throw new Error("通知の元が無い");
     expect(noticeFor(base, prefs({ home: homeAt("1220400") }))).toBeNull();

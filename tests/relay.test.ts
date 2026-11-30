@@ -216,7 +216,7 @@ test("配信元が落ちていて覚えたものも無ければ 502 (覚えな�
   expect((await r.stats()).entries).toBe(0);
 });
 
-test("404 は短く覚え、500 は覚えないが、15 秒は取り直しに行かない", async () => {
+test("404 は短く覚え、500 は覚えないが、15 秒は取り直さない", async () => {
   const up = upstream((c) =>
     c.url.endsWith("/1.png")
       ? new Response("no", { status: 404 })
@@ -329,7 +329,7 @@ test("覚えない源は、覚えずブラウザにも覚えさせない", async
   expect((await r.stats()).entries).toBe(0);
 });
 
-test("Range は範囲ごとに覚え、ファイルの ETag が変わったら前の版の範囲を捨てる", async () => {
+test("Range は範囲ごとに覚え、ファイルの ETag が変わったら前のバージョンの範囲を捨てる", async () => {
   let etag = '"e1"';
   const up = upstream(
     (c) =>
@@ -348,7 +348,7 @@ test("Range は範囲ごとに覚え、ファイルの ETag が変わったら�
   expect(up.calls).toHaveLength(2);
   etag = '"e2"';
   await r.handle("r", "a.pmtiles", none, h({ range: "bytes=20-29" }));
-  // 0-9 は前の版なので捨ててあり、取り直す
+  // 0-9 は前のバージョンなので捨ててあり、取り直す
   const b = await r.handle("r", "a.pmtiles", none, h({ range: "bytes=0-9" }));
   expect(await b.text()).toContain('"e2"');
   expect(up.calls).toHaveLength(4);
@@ -904,7 +904,7 @@ test("403 (断られた) は配信元の不調に数え、覚えた古いもの�
   expect(a.headers.get("x-relay")).toBe("stale");
   expect(await a.text()).toBe("old");
   expect(stat(r, "t")?.state).toBe("failing");
-  // 15 秒は取り直しに行かず、その後も古いものは残っている
+  // 15 秒は取り直さず、その後も古いものは残っている
   await r.handle("t", "y/1.png", none, h());
   expect(up.calls).toHaveLength(2);
   c.add(16_000);
@@ -996,7 +996,7 @@ test("同じホストの源 (地理院タイルと地理院地図Vector) は、�
   ]);
 });
 
-test("Range の源で ETag が行き来しても、置き換えられた版は覚えず、いまの版の範囲を毎回捨てない", async () => {
+test("Range の源で ETag が行き来しても、置き換えられたバージョンは覚えず、いまのバージョンの範囲を毎回捨てない", async () => {
   let etag = '"A"';
   const up = upstream(
     (c) =>
@@ -1010,11 +1010,11 @@ test("Range の源で ETag が行き来しても、置き換えられた版は�
   await get("bytes=0-9");
   etag = '"B"';
   await get("bytes=10-19");
-  // 遅れて着いた前の版 (A) は返すが覚えず、B の範囲も捨てない
+  // 遅れて着いた前のバージョン (A) は返すが覚えず、B の範囲も捨てない
   etag = '"A"';
   const old = await get("bytes=20-29");
   expect(await old.text()).toContain('"A"');
-  // 覚えない版は、ブラウザにも覚えさせない
+  // 覚えないバージョンは、ブラウザにも覚えさせない
   expect(old.headers.get("cache-control")).toBe("no-store");
   expect((await r.stats()).entries).toBe(1);
   etag = '"B"';
@@ -1161,8 +1161,7 @@ test("読む上限 (4MB) を超える応答は覚えられないので、読ま�
 });
 
 test("gzip を受けない要求に開いて返すときも、開いた後の大きさは 4MB まで", async () => {
-  const { gzipSync } = await import("node:zlib");
-  const bomb = gzipSync(new Uint8Array(5 * 1024 * 1024));
+  const bomb = Bun.gzipSync(new Uint8Array(5 * 1024 * 1024));
   const up = upstream(
     () =>
       new Response(bomb, {
@@ -1181,7 +1180,7 @@ test("gzip を受けない要求に開いて返すときも、開いた後の大
   expect(gz.status).toBe(200);
 });
 
-test("置き換えられた ETag が続けて 3 回来たら、配信元が前の版に戻したとみなして、いまの版にする", async () => {
+test("置き換えられた ETag が続けて 3 回来たら、配信元が前のバージョンに戻したとみなして、いまのバージョンにする", async () => {
   let etag = '"A"';
   const up = upstream(
     (c) =>
@@ -1199,7 +1198,7 @@ test("置き換えられた ETag が続けて 3 回来たら、配信元が前�
   await get("bytes=20-29");
   await get("bytes=30-39");
   expect((await r.stats()).entries).toBe(1);
-  // 3 回目で A をいまの版にし、B の範囲を捨てる
+  // 3 回目で A をいまのバージョンにし、B の範囲を捨てる
   await get("bytes=40-49");
   expect((await r.stats()).entries).toBe(1);
   await get("bytes=50-59");

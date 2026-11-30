@@ -531,7 +531,7 @@ describe("津波", () => {
   });
 });
 
-test("お知らせは番号ごとに 1 つ", () => {
+test("お知らせは種別ごとに並ぶ (南海トラフ地震臨時情報と地震・津波に関するお知らせ)", () => {
   const { store } = memoryStore();
   store.ingest(jma("74_01_01_200512_VYSE50.xml"));
   store.ingest(jma("42_01_01_100514_VZSE40.xml"));

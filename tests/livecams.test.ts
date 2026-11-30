@@ -290,7 +290,7 @@ test("探し直しが失敗しても、配信中のカメラは出し続け、�
   expect(r.cams[cam.id]?.videoId).toBe("wOvC84yodk4");
   expect(r.cams[other.id]?.videoId).toBeUndefined();
   expect(r.cams[cam.id]?.checkedAt).toBe("2026-11-28T03:15:00.000Z");
-  // 状態の欄に理由を出す (次の回は 3 時間の間を空けるので探し直さず、直近のエラーは消える)
+  // 状態の欄に理由を出す (次の回は 3 時間の間を空けるので探し直さない)
   expect(errs.some((e) => e.includes("探し直せませんでした"))).toBe(true);
   expect(logs.join("\n")).toContain("403");
 });

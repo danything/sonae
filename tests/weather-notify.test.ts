@@ -152,9 +152,9 @@ describe("気象警報・注意報の通知", () => {
     const p = prefs({ home: home() });
     expect(planAlert(ev(advisory()), SHIMANE_AT, p, sent)).toBeNull();
     // 現在地 (住んでいる地域と別の市町村等) の注意報は、別に 1 回鳴らす
-    const here = home({ code: "3220100", name: "島根県松江市" });
+    const here = home();
     const away = prefs({
-      home: home({ code: "1310100", name: "東京都千代田区", office: "130000" }),
+      home: home({ code: "1310100" }),
     });
     const plans = planAlerts(ev(advisory()), SHIMANE_AT, away, sent, here);
     expect(plans.map((x) => [x.notice.here, x.renotify])).toEqual([
@@ -209,7 +209,7 @@ describe("気象警報・注意報の通知", () => {
       "INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at) VALUES ('e1', 's', 'k', 'a', '{}', '', 0, 0)",
     ).run();
     const log = sentLog(db, "push_log");
-    /** その日の注意報の数を使い切ってから送る */
+    /** その日に注意報を鳴らせる数を使い切ってから送る */
     const send = (e: SonaeEvent, h: Home, now: number) => {
       log.mark(
         "e1",
@@ -376,13 +376,7 @@ describe("気象警報・注意報の通知", () => {
   });
 
   test("「全国」なら、ほかの府県予報区の危険警報 (レベル 4) も府県予報区ごとに知らせる。警報 (レベル 3) は知らせない", () => {
-    // 同じ電文の大雨警報を大雨危険警報に書き換えた作り物 (危険警報のサンプル電文が無いため)
-    const danger = weatherWarning(RAIN, "VPWW55", (s) =>
-      s.replace(
-        /<Name>レベル３大雨警報<\/Name>\s*<Code>03<\/Code>/g,
-        "<Name>レベル４大雨危険警報</Name><Code>43</Code>",
-      ),
-    );
+    const danger = weatherWarning(RAIN, "VPWW55", toDanger);
     const far = home({ code: "1310100" });
     // 島根県の大雨警報 (レベル 3) は、全国でも東京都千代田区には知らせない
     expect(
@@ -428,7 +422,7 @@ describe("気象警報・注意報の通知", () => {
     expect(n && matches(n, prefs({ home: home(), weather: "off" }))).toBe(true);
   });
 
-  test("6 時間より古い報は知らせない (起動したときの埋め直し)", () => {
+  test("6 時間より古い報は知らせない (起動したときに長期フィードで埋めた報)", () => {
     expect(noticeOf(ev(shimane), SHIMANE_AT + 7 * 60 * 60_000)).toBeNull();
   });
 

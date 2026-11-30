@@ -233,7 +233,7 @@ test("重ねる図: 雷・竜巻・今後の雨は 1 つだけ選ぶ層。地震
   ).toBe(false);
   expect(overlayVisibility("thunder")["warning-fill"]).toBe(false);
   expect(overlayVisibility("thunder")["warning-special"]).toBe(true);
-  // 地震を選んでいる間は雷を隠すので、地震を選んでいる間の決まりだけ (警報・注意報の塗りを隠し、震度の塗りは出す)
+  // 地震を選んでいる間は雷を隠すので、地震を選んでいる間の決まりだけが残る (震度の塗りは出す)
   expect(overlayVisibility("thunder", 5, true)["quake-fill"]).toBe(true);
 });
 

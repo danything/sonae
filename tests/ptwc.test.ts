@@ -80,11 +80,11 @@ test("保存して、知らせない", () => {
   if (e?.type !== "advisory") throw new Error("お知らせではない");
   expect(store.advisory(e.data.id)?.code).toBe("PTWC");
   expect(noticeOf(e, Date.parse(e.data.reportedAt) + 1000)).toBeNull();
-  // 同じ電報は取り直さない (鍵で除く)
+  // 同じ電報は入れ直さない (鍵で除く)
   expect(store.ingest(m)).toEqual([]);
 });
 
-test("60 秒ごとに取り、同じ電報は 1 回だけ渡す", async () => {
+test("60 秒ごとに取る (短い間隔を渡しても 60 秒にする)。同じ電報は 1 回だけ渡す", async () => {
   const got: Incoming[] = [];
   const keys = new Set<string>();
   const ctx: SourceContext = {

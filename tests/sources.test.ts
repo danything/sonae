@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 
 import { RtsBoard } from "#lib/server/rts-board.ts";
 import { emscSource } from "#lib/server/sources/emsc.ts";
@@ -252,7 +252,7 @@ describe("気象庁のフィード", () => {
     expect(await alwaysFail("network")).toBe(3);
   });
 
-  test("取れなければ retrying にして、次の回にまた取る", async () => {
+  test("取れなければ retrying にして、訳を状態に出す", async () => {
     const { ctx } = context();
     const ac = new AbortController();
     const states: string[] = [];
@@ -607,7 +607,6 @@ describe("つなぎ方 (受信の状態に出す)", () => {
 });
 
 test("長期フィードの回で電文を取り残したら、高頻度フィードが取れても、10 分後に長期フィードを読み直して取る", async () => {
-  const { setSystemTime } = await import("bun:test");
   const { ctx } = context();
   const long = fixture("jma/made-feed.xml");
   // 高頻度フィードには電文が無い (長期フィードにしか載っていない)

@@ -152,6 +152,7 @@ describe("通知の許可が無いときの文", () => {
     );
     for (const t of [quiet, permissionDeniedText(EDGE_ANDROID)]) {
       expect(t).toContain("サイトの設定を消すと、許可の窓がまた出ます");
+      expect(t).not.toContain("鍵の印");
       expect(t).toContain("「Privacy and security」");
       expect(t).toContain("「Clear browsing data」");
       expect(t).toContain("「Site settings」(サイトの設定) だけに印を付けて");

@@ -13,18 +13,10 @@ import {
   cityWarnings,
   isExpired,
   warningsByOffice,
-  type WeatherWarning,
 } from "#lib/model.ts";
-import { parseWeatherXml } from "#lib/server/sources/jma-weather.ts";
 import { readView, selectHref } from "#lib/view.ts";
 
-import { fixture } from "./helpers.ts";
-
-function warning(file: string, code: string): WeatherWarning {
-  const [item] = parseWeatherXml(fixture(`jma/${file}`), code);
-  if (item?.type !== "warning") throw new Error("警報・注意報ではありません");
-  return { ...item.warning, updatedAt: "" };
-}
+import { weatherWarning as warning } from "./helpers.ts";
 
 const rain = warning("15_17_01_251222_VPWW55.xml", "VPWW55");
 const sediment = warning("15_16_01_241031_VPWW56.xml", "VPWW56");

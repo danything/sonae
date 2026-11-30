@@ -8,7 +8,7 @@ import { parseUsgs } from "#lib/server/sources/usgs.ts";
 import { FakeSocket, fixture, memoryStore, sourceContext } from "./helpers.ts";
 
 const lines = fixture("emsc/made-messages.jsonl").trim().split("\n");
-const BIG = lines[0] ?? ""; // M4.8 パプアニューギニア (USGS の fixture と同じ地震)
+const BIG = lines[0] ?? ""; // M4.9 パプアニューギニア (USGS の fixture と同じ地震)
 const SMALL = lines[1] ?? ""; // M2.1 (下限より小さい)
 const BLAST = lines[2] ?? ""; // 爆破
 

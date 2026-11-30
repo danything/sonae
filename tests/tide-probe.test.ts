@@ -187,7 +187,7 @@ test("tide_time.json: 時差の付いた time を読み、ほかは例外", () =
     expect(() => parseTideTime(bad)).toThrow();
 });
 
-/** 応答を順に返す fetch。受けた頭を控える */
+/** 応答を順に返す fetch。受けたヘッダーを控える */
 function fakeFetch(responses: (() => Response)[]) {
   const seen: { url: string; headers: Record<string, string> }[] = [];
   const f = (async (url: string, init?: RequestInit) => {
