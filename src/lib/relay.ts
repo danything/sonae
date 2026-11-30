@@ -19,7 +19,7 @@ export type RelaySourceId =
   | "gsi-search";
 
 /**
- * 中継の源ごとの、配信元との様子 (docs/design.md の 2.14 の「配信元が落ちたとき」)。受信の状態と地図の凡例に出す。
+ * 中継の源ごとの、配信元との様子 (docs/design.md の 2.14 の「失敗したとき」)。受信の状態と地図の凡例に出す。
  * サーバーは SSE の `event: relay` で、変わったときと 30 秒ごとに送る
  */
 export interface RelayStatus {
