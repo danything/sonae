@@ -93,13 +93,3 @@
     {/if}
   {/each}
 </div>
-
-<style>
-  table {
-    margin-top: var(--so-space-2);
-  }
-  td,
-  th {
-    padding-inline: var(--so-space-2);
-  }
-</style>

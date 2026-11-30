@@ -67,7 +67,7 @@ export interface RelaySource {
   concurrency?: number;
 }
 
-/** 返す見出しに写すもの */
+/** 返すヘッダーに写すもの */
 const PASS_HEADERS = [
   "content-type",
   "content-encoding",
@@ -659,7 +659,7 @@ export class Relay {
       };
     }
     // 大きすぎるものは断る (中継するのはタイルや表で、ふつうは数百 KB まで)。Content-Length が無くても、読みながら数えて切る。
-    // 見出しだけ返して本体の途中で切れた・返らなくなったものは、落ちたのと同じに数える
+    // ヘッダーだけ返して本体の途中で切れた・返らなくなったものは、落ちたのと同じに数える
     let body: Uint8Array | null;
     try {
       body = await readCapped(res, MAX_BODY_BYTES);

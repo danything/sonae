@@ -16,7 +16,7 @@ interface Call {
   headers: Record<string, string>;
 }
 
-/** 配信元のまね。`reply` が返すものを答え、呼ばれた URL と見出しを覚える */
+/** 配信元のまね。`reply` が返すものを答え、呼ばれた URL とヘッダーを覚える */
 function upstream(reply: (c: Call, n: number) => Response | Promise<Response>) {
   const calls: Call[] = [];
   const f = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -75,7 +75,7 @@ function clock(start = 1_000_000) {
   let t = start;
   return { now: () => t, add: (ms: number) => (t += ms) };
 }
-/** 本体 10 バイトのものを 1 つ覚えたときに数える大きさ (本体と、鍵・見出し・入れ物の分) */ async function oneSize(
+/** 本体 10 バイトのものを 1 つ覚えたときに数える大きさ (本体と、鍵・ヘッダー・入れ物の分) */ async function oneSize(
   sources: Record<string, RelaySource>,
   id: string,
   path: string,
@@ -424,7 +424,7 @@ test("本体は上限まで読み、Content-Length が無くても途中で切�
   ).toBeNull();
 });
 
-test("見出しの読み方", () => {
+test("ヘッダーの読み方", () => {
   expect(maxAgeOf("public, max-age=259200")).toBe(259200);
   expect(maxAgeOf("no-store")).toBe(0);
   expect(maxAgeOf(null)).toBeUndefined();
@@ -807,7 +807,7 @@ test("同時に取得中だったものが一度に落ちても、回路を開�
   expect(stat(r, "t")?.retryAt).toBe(new Date(c.now() + 15_000).toISOString());
 });
 
-test("見出しの後に本体の途中で切れたものも、落ちたのと同じに数えて古いものを返す", async () => {
+test("ヘッダーの後に本体の途中で切れたものも、落ちたのと同じに数えて古いものを返す", async () => {
   let broken = false;
   const up = upstream(() => {
     if (!broken) return png("old", { "cache-control": "max-age=60" });
@@ -830,7 +830,7 @@ test("見出しの後に本体の途中で切れたものも、落ちたのと�
   expect(stat(r, "t")?.state).toBe("failing");
 });
 
-test("取った時刻の見出しが読めない古いものは、時刻を出さない", () => {
+test("取った時刻のヘッダーが読めない古いものは、時刻を出さない", () => {
   const res = new Response("x", { headers: { "x-relay": "stale" } });
   expect(relayStale(res)).toEqual({});
   expect(relayStale(new Response("x"))).toBeUndefined();
@@ -957,7 +957,7 @@ test("覚えない源は、失敗した要求の文字も残さない", async ()
   expect(keys.some((k) => k.includes("q="))).toBe(false);
 });
 
-test("覚えた量は、本体だけでなく鍵と見出しと入れ物の分も数える", async () => {
+test("覚えた量は、本体だけでなく鍵とヘッダーと入れ物の分も数える", async () => {
   const size = await oneSize(SRC, "t", "a/1.png");
   expect(size).toBeGreaterThan(10 + 256);
 });

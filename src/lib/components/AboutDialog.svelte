@@ -37,7 +37,7 @@
     relay: RelayStatus[];
   } = $props();
   let dialog = $state<HTMLDialogElement>();
-  // AXIS は家庭がトークンを設定したときだけ受ける。受けているときだけ、注意文と出典を足す (docs/design.md の 5 章)
+  // AXIS は家庭がトークンを設定したときだけ受ける。設定している間 (つながっていない間も) だけ、注意文と出典を足す (docs/design.md の 5 章)
   const axisOn = $derived(
     statuses.some((s) => s.id === "axis" && s.state !== "off"),
   );

@@ -66,14 +66,14 @@ export interface RelayStore {
 interface Slot {
   entry: RelayEntry;
   usedAt: number;
-  /** 数える大きさ (本体と、鍵・見出し・入れ物の分) */
+  /** 数える大きさ (本体と、鍵・ヘッダー・入れ物の分) */
   size: number;
 }
 
 /** 1 つを覚える入れ物 (Map の枠・RelayEntry・数の欄) のおおよその大きさ。小さな 404 を大量に覚えても、数えた量が実際から離れすぎないように */
 const SLOT_OVERHEAD_BYTES = 256;
 
-/** 数える大きさ。本体だけでなく、鍵と見出しの字 (JS の文字列は 1 字 2 バイト) と入れ物の分も足す */
+/** 数える大きさ。本体だけでなく、鍵とヘッダーの字 (JS の文字列は 1 字 2 バイト) と入れ物の分も足す */
 function slotSize(key: string, entry: RelayEntry): number {
   let chars = key.length;
   for (const [k, v] of Object.entries(entry.headers))

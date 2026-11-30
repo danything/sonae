@@ -63,6 +63,7 @@
     nearestEpicenter,
     radiusAt,
   } from "#lib/map/epicenters.ts";
+  import { TEXT_FONT_CSS } from "#lib/map/font.ts";
   import {
     embedUrl,
     livecamById,
@@ -257,7 +258,6 @@
     snowShown,
     snowVisibility,
     specialWarningFilter,
-    TEXT_FONT_CSS,
     tilesIn,
     tsunamiPaint,
     volcanoMarks,
@@ -1314,7 +1314,7 @@
   /** 雨雲を出しているか (選んでいて、地震を選んでいない) */
   const rainOn = $derived(rainShown(hazard, focusShown));
   let rainFrame = $state<RainFrame | null>(null);
-  /** 最後に時刻の表を取りに行った時刻 (雨雲が古いかを決める) と、そのとき読めなかったか */
+  /** 最後に時刻の表を取得した時刻 (雨雲が古いかを決める) と、そのとき読めなかったか */
   let rainChecked = $state(0);
   let rainFailed = $state(false);
   let pageVisible = $state(true);
@@ -2614,32 +2614,43 @@
     }
   }
 
-  /** 押した所のカメラの印。海しるの点と同じく、押せる範囲は印より広い (指 22px・マウス 12px) */
-  function cameraHit(
+  /**
+   * 押した所に一番近い点の印 (properties と位置)。海しるの点と同じく、押せる範囲は印より広い (指 22px・マウス 12px)。
+   * `pick` が undefined を返す点は選ばない。火山の監視カメラと YouTube のライブカメラが使う
+   */
+  function pointHit<P>(
+    layer: string,
     pt: { x: number; y: number },
     ev: MouseEvent | TouchEvent | undefined,
-  ): { properties: CameraPoint; at: [number, number] } | undefined {
+    pick: (props: Record<string, unknown>) => P | undefined,
+  ): { properties: P; at: [number, number] } | undefined {
     const m = map;
-    if (!m?.getLayer("cameras")) return undefined;
+    if (!m?.getLayer(layer)) return undefined;
     const r = byFinger(ev) ? 22 : 12;
-    let best:
-      { properties: CameraPoint; at: [number, number]; d2: number } | undefined;
+    let best: { properties: P; at: [number, number]; d2: number } | undefined;
     for (const f of m.queryRenderedFeatures(
       [
         [pt.x - r, pt.y - r],
         [pt.x + r, pt.y + r],
       ],
-      { layers: ["cameras"] },
+      { layers: [layer] },
     )) {
       if (f.geometry.type !== "Point") continue;
+      const properties = pick(f.properties ?? {});
+      if (properties === undefined) continue;
       const at = f.geometry.coordinates as [number, number];
       const p = m.project(at);
       const d2 = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-      if (d2 <= r * r && (!best || d2 < best.d2))
-        best = { properties: f.properties as CameraPoint, at, d2 };
+      if (d2 <= r * r && (!best || d2 < best.d2)) best = { properties, at, d2 };
     }
     return best;
   }
+
+  /** 押した所のカメラの印 */
+  const cameraHit = (
+    pt: { x: number; y: number },
+    ev: MouseEvent | TouchEvent | undefined,
+  ) => pointHit("cameras", pt, ev, (p) => p as unknown as CameraPoint);
 
   /**
    * カメラの吹き出し。開くと、サーバーの中継から気象庁のカメラのページを読んでいちばん新しい画像の名前を拾い、その画像も
@@ -2729,35 +2740,15 @@
   }
 
   // ---- YouTube のライブカメラ (docs/map.md の「YouTube のライブカメラ」) ----
-  /** 押した所の印 (properties の id と位置)。押せる範囲は印より広い (指 22px・マウス 12px) */
-  function iconHit(
+  /** 押した所の印 (properties の id と位置。id の無い点は選ばない) */
+  const iconHit = (
     layer: string,
     pt: { x: number; y: number },
     ev: MouseEvent | TouchEvent | undefined,
-  ): { properties: { id: string }; at: [number, number] } | undefined {
-    const m = map;
-    if (!m?.getLayer(layer)) return undefined;
-    const r = byFinger(ev) ? 22 : 12;
-    let best:
-      | { properties: { id: string }; at: [number, number]; d2: number }
-      | undefined;
-    for (const f of m.queryRenderedFeatures(
-      [
-        [pt.x - r, pt.y - r],
-        [pt.x + r, pt.y + r],
-      ],
-      { layers: [layer] },
-    )) {
-      const id = f.properties?.id;
-      if (f.geometry.type !== "Point" || typeof id !== "string") continue;
-      const at = f.geometry.coordinates as [number, number];
-      const p = m.project(at);
-      const d2 = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-      if (d2 <= r * r && (!best || d2 < best.d2))
-        best = { properties: { id }, at, d2 };
-    }
-    return best;
-  }
+  ) =>
+    pointHit(layer, pt, ev, (p) =>
+      typeof p.id === "string" ? { id: p.id } : undefined,
+    );
 
   /**
    * ライブカメラの吹き出し。開くと `/api/livecams` で、サーバーが確かめたいまの配信を読み、配信中なら YouTube の

@@ -271,6 +271,24 @@ thead th {
 table {
   width: 100%;
 }
+/* 詳しい内容の小さな表 (津波・お知らせ・台風・気象の観測所)。行が多いので左右を詰める。画面ごとの値で上書きできるよう、:where で強さを上げない */
+:where(table.small) {
+  margin-top: var(--so-space-2);
+}
+:where(table.small) td,
+:where(table.small) th {
+  padding-inline: var(--so-space-2);
+}
+/* 詳しい内容の項目と値の 2 列 (`<dl class="facts">`) */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--so-space-1) var(--so-space-3);
+  margin: var(--so-space-2) 0 0;
+}
+.facts dd {
+  margin: 0;
+}
 
 /* ---- 並べる ---- */
 .stack {

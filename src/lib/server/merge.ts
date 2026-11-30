@@ -26,10 +26,11 @@ const union = <T>(a: readonly T[], b: readonly T[]) => [
 ];
 
 /**
- * 同じ報数を別の情報源から受けたとき (と AXIS の警報の電文を受けたとき) の予測震度 (最大予測震度と地域の並び)。
- * 前の報に予測震度が 1 つも無ければ受けた報の値を採り、あれば前の値を残す。ただし受けた報が Wolfx で
- * 予測震度を持っていれば、そちらを採る。Wolfx の最大予測震度は電文の値 (`MaxIntensity`) で、地域も予報の地域まで並べる。
- * P2P の最大予測震度は警報の地域の上限から出した近似で、地域は警報の地域だけ。AXIS も電文の値だが、前の値を残す側に入る。
+ * 同じ報数を別の情報源から受けたときと、AXIS の警報の電文を受けたときの予測震度 (最大予測震度と地域の並び)。
+ * 前の報に予測震度が 1 つも無ければ受けた報の値を採り、あれば前の値を残す。ただし受けた報が予報の地域まで並べた
+ * 電文の値 (Wolfx と、AXIS の予報の電文) で予測震度を持っていれば、そちらを採る。
+ * P2P の最大予測震度は警報の地域の上限から出した近似で、地域は警報の地域だけ。AXIS の警報の電文も、地域は警報の地域だけ
+ * なので前の値を残す側に入る。
  * 最大予測震度と地域の並びは採る報からそろえて採る。例外として、採る報に地域の並びが無く前の報にあれば、
  * その並びは残す (消すと画面から地域が消える)
  */
@@ -39,7 +40,9 @@ function predictedFill(
 ): Pick<Eew, "maxInt" | "maxIntOver" | "areaInts"> {
   const hasNew = r.maxInt !== undefined || (r.areaInts?.length ?? 0) > 0;
   const hasPrev = prev.maxInt !== undefined || (prev.areaInts?.length ?? 0) > 0;
-  const from = hasNew && (!hasPrev || r.source === "wolfx") ? r : prev;
+  const full =
+    r.source === "wolfx" || (r.source === "axis" && !r.warningTelegram);
+  const from = hasNew && (!hasPrev || full) ? r : prev;
   // 最大予測震度の 2 つは同じ報から採る (前の値が残って混ざらないよう、無い値も undefined で上書きする)
   return {
     maxInt: from.maxInt,
