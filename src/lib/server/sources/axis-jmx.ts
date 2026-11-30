@@ -134,8 +134,8 @@ const escape = (s: string) =>
 
 /** 属性か (名前の頭が小文字)。`valueOf_` は文字 */
 const isAttr = (k: string) => k !== "valueOf_" && /^[a-z]/.test(k);
-/** 名前を変えた属性 (`type_`) を戻す */
-const attrName = (k: string) => k.replace(/_$/, "");
+/** 名前を変えた属性を戻す。AXIS の JSON は Python の予約の名前と重なる `type` を `type_` にしている (ほかの属性は名前のまま) */
+const attrName = (k: string) => (k === "type_" ? "type" : k);
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json =>

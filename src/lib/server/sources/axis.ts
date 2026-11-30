@@ -266,15 +266,23 @@ export function axisSource(
 
   /**
    * 気象庁の電文 (`jmx-*`) を、気象庁のフィードと同じ源と鍵で入れる (先に着いたほうだけが入る。axis-jmx.ts)。
-   * 原文は AXIS の JSON のまま残す。読めなければ気象庁の源には入れず (気象庁のフィードが取りに行けるように)、
-   * AXIS の源に訳を付けて原文を残す
+   * 原文は AXIS の JSON のまま残す。AXIS の源にも同じ鍵で、受けた時刻だけの行を残す (気象庁のフィードとどちらが先に
+   * 着いたかを比べるため。docs/design.md の 2.1)。読めなければ気象庁の源には入れず (気象庁のフィードが取りに行けるように)、
+   * AXIS の源の行に訳と原文を残す
    */
   function jmx(j: JmxMessage, text: string): void {
     if (j.type === "skip") {
       if (!j.quiet) log(`[axis] ${j.why}`);
       return;
     }
-    if (ctx.seen(j.source, j.key)) return;
+    // AXIS で前に受けた電文 (同じものが 2 回来た)
+    if (ctx.seen("axis", j.key)) return;
+    const mark = { source: "axis" as const, key: j.key, code: j.code };
+    // 気象庁のフィードが先に入れた電文。受けた時刻だけを残す
+    if (ctx.seen(j.source, j.key)) {
+      ctx.emit({ ...mark, items: [] });
+      return;
+    }
     let items: Normalized[];
     try {
       items =
@@ -284,19 +292,11 @@ export function axisSource(
     } catch (e) {
       const why = `${j.code} を読めませんでした: ${e instanceof Error ? e.message : String(e)}`;
       log(`[axis] ${why}`);
-      const key = `jmx-error-${Bun.hash(text).toString(36)}`;
-      if (!ctx.seen("axis", key))
-        ctx.emit({
-          source: "axis",
-          key,
-          code: j.code,
-          body: text,
-          items: [],
-          error: why,
-        });
+      ctx.emit({ ...mark, body: text, items: [], error: why });
       return;
     }
     status.seen(true);
+    ctx.emit({ ...mark, items: [] });
     ctx.emit({ source: j.source, key: j.key, code: j.code, body: text, items });
   }
 

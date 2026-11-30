@@ -107,18 +107,23 @@ describe("AXIS の気象庁の電文を XML に戻す", () => {
     });
   });
 
-  test('文字の中の & < > " を戻す', () => {
+  test('文字の中の & < > " を戻す。属性の名前は type_ だけを戻す', () => {
     const xml = jmxToXml(
       {
         Control: { Title: "a&b" },
         Head: { Headline: { Text: "<x>", Information: [] } },
-        Body: { Code: { type_: 'q"', valueOf_: "1" }, Empty: null },
+        Body: {
+          Code: { type_: 'q"', valueOf_: "1" },
+          Unit: { unit_: "x", valueOf_: "2" },
+          Empty: null,
+        },
       },
       "VXSE52",
     );
     expect(xml).toContain("<Title>a&amp;b</Title>");
     expect(xml).toContain("<Text>&lt;x&gt;</Text>");
     expect(xml).toContain('<Code type="q&quot;">1</Code>');
+    expect(xml).toContain('<Unit unit_="x">2</Unit>');
     expect(xml).not.toContain("Empty");
     expect(xml).not.toContain("Information");
   });
@@ -216,26 +221,37 @@ describe("AXIS と気象庁のフィードの同じ電文", () => {
   test("AXIS が先: 気象庁の源と同じ鍵で入り、気象庁のフィードは同じ電文を取りに行かない", async () => {
     const { store, ctx, events, got } = storeContext();
     await axisDeliver(ctx, [fixture("axis/made-jmx-VXSE52.json")]);
-    expect(got).toHaveLength(1);
-    expect(got[0]).toMatchObject({
+    // AXIS の源には同じ鍵で受けた時刻だけ (原文なし)、気象庁の源に電文
+    expect(
+      got.map((m) => [m.source, m.key, m.items.length, m.body === undefined]),
+    ).toEqual([
+      ["axis", VXSE52_KEY, 0, true],
+      ["jma", VXSE52_KEY, 1, false],
+    ]);
+    expect(store.seen("axis", VXSE52_KEY)).toBe(true);
+    expect(got[1]).toMatchObject({
       source: "jma",
       key: VXSE52_KEY,
       code: "VXSE52",
     });
     // 原文は AXIS の JSON のまま
-    expect(got[0]?.body).toContain('"jmx-seismology"');
+    expect(got[1]?.body).toContain('"jmx-seismology"');
     expect(events.map((e) => e.type)).toEqual(["quake"]);
     expect(store.seen("jma", VXSE52_KEY)).toBe(true);
     expect(await jmaOnce(ctx)).toBe(0);
     expect(events).toHaveLength(1);
   });
 
-  test("気象庁のフィードが先: AXIS で後から着いた同じ電文は何もしない", async () => {
-    const { ctx, events, got } = storeContext();
+  test("気象庁のフィードが先: AXIS で後から着いた同じ電文は入れず、AXIS の源に受けた時刻だけを残す", async () => {
+    const { ctx, events, got, store } = storeContext();
     expect(await jmaOnce(ctx)).toBe(1);
     expect(events.map((e) => e.type)).toEqual(["quake"]);
     await axisDeliver(ctx, [fixture("axis/made-jmx-VXSE52.json")]);
-    expect(got).toHaveLength(1);
+    expect(got.map((m) => [m.source, m.items.length])).toEqual([
+      ["jma", 1],
+      ["axis", 0],
+    ]);
+    expect(store.seen("axis", VXSE52_KEY)).toBe(true);
     expect(events).toHaveLength(1);
   });
 
@@ -285,6 +301,8 @@ describe("AXIS と気象庁のフィードの同じ電文", () => {
     await axisDeliver(ctx, [JSON.stringify(msg)]);
     expect(got).toHaveLength(1);
     expect(got[0]?.source).toBe("axis");
+    expect(got[0]?.key).toBe(VXSE52_KEY);
+    expect(got[0]?.body).toContain('"jmx-seismology"');
     expect(got[0]?.error).toContain("ReportDateTime");
     expect(store.seen("jma", VXSE52_KEY)).toBe(false);
     expect(await jmaOnce(ctx)).toBe(1);
