@@ -43,7 +43,7 @@ const anno = style.layers
     },
   }));
 if (anno.length === 0)
-  throw new Error("注記の層がありません (std.json の形が変わった)");
+  throw new Error("注記の層がありません (std.json の形式が変わった)");
 await Bun.write(`${OUT}/anno.json`, `${JSON.stringify(anno)}\n`);
 
 for (const name of ["std.json", "std.png", "std@2x.json", "std@2x.png"]) {

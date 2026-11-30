@@ -83,8 +83,8 @@ jobs:
           branch="bump-sonae-image"
           git fetch --depth=1 origin main
           git checkout -B "$branch" FETCH_HEAD
-          # 書き換えるのは「tag: <40 桁の sha>」の行だけ。VOICEVOX のタグ (バージョン) は chart の values.yaml にあり、
-          # 形が違うので当たらない。values はインラインなのでインデントは深い。行頭の空白は幾つでも許す。
+          # 書き換えるのは「tag: <40 桁の sha>」の行だけ。VOICEVOX のタグは chart の values.yaml にあるバージョン (0.26.2 など) で、
+          # 40 桁の sha ではないので当たらない。values はインラインなのでインデントは深い。行頭の空白は幾つでも許す。
           # 1 行でなければ、どこを書くか分からないので止める
           pattern='^ +tag: [0-9a-f]{40}$'
           count=$(grep -cE "$pattern" "$file" || true)

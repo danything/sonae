@@ -21,7 +21,7 @@
  * - 名前はコード表の名前 (＊は付かない。コード表に無い観測点は位置の表の名前)。別名は、電文 (P2P) が前の名前で
  *   来ることがある観測点の、位置の表の名前
  *
- * 前の形 (観測点のコード → [経度, 緯度, 名前, 別名…]) の `intensity-stations.json` は、開いたままの古い画面が
+ * 前の形式 (観測点のコード → [経度, 緯度, 名前, 別名…]) の `intensity-stations.json` は、開いたままの古い画面が
  * 新しい形を読んで壊れないよう、名前を替えて消した (古い画面は 404 を受け、丸を出さないだけになる)
  */
 
@@ -45,7 +45,7 @@ function entryName(e: ZipEntry): string {
     try {
       return new TextDecoder(enc, { fatal: true }).decode(raw);
     } catch {
-      // 次の字の形で試す
+      // 次の文字コードで試す
     }
   return e.name;
 }

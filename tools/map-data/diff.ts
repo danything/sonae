@@ -5,7 +5,7 @@
  *   bun tools/map-data/diff.ts <前の volcano-points.json> <前の volcano-cameras.json>
  *
  * 標準出力に本文を、最後の行に `changes=<数>` を出す。数は、足された・消えた・名前か位置が変わった項目の合計。
- * ファイルは変わったのに数が 0 (約 100 m 未満の位置の違い・出力の形の違い) なら、workflow は自分でマージしない
+ * ファイルは変わったのに数が 0 (約 100 m 未満の位置の違い・出力の形式の違い) なら、workflow は自分でマージしない
  */
 type Points = Record<string, [number, number, string?]>;
 interface Cameras {

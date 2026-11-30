@@ -66,7 +66,7 @@ const areaCode = new Map(
   tsunami.features.map((f) => [f.properties.name, f.properties.code]),
 );
 
-/** 都道府県の名前 → 市町村等のコードの上 2 桁 (cities.json の 2 列目の頭から取る) */
+/** 都道府県の名前。並びの番号に 1 を足したものが、市町村等のコードの上 2 桁 */
 const PREFS = [
   "北海道",
   "青森県",
@@ -140,7 +140,7 @@ for (const line of readFileSync(TSV, "utf8").split("\n")) {
     const hits = inPref.filter(([, row]) =>
       wants.some((w) => String(row[0]).startsWith(w)),
     );
-    // 「森町」で「森…町」を拾わないよう、名前がちょうど同じものがあればそれだけにする
+    // 「森町」を「森…町」に当てないよう、名前がちょうど同じものがあればそれだけにする
     const exact =
       same.length > 0
         ? same

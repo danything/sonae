@@ -2,7 +2,7 @@ name: Map data
 
 # 気象庁ホームページの一覧から作る火山の表 (活火山の位置・火山の監視カメラ) を 1 日 1 回作り直し、変わっていたら PR を出す
 # (docs/map.md の「火山の表を作り直す」)。変わった項目が少なければ、試験を通してから自分でマージし、イメージを組み直す。
-# 一覧の形が変わって作れなくなったら、issue を立てて知らせる。区域の GIS データは作り直しに手が要るので、ここではなく
+# 一覧の形式が変わって作れなくなったら、issue を立てて知らせる。区域の GIS データは作り直しに手が要るので、ここではなく
 # 5ym/repo-config の pin-watch で更新に気づく (docs/map.md の「GIS データの更新に気づく」)
 on:
   schedule:
@@ -94,9 +94,9 @@ jobs:
             if [ "$CHANGES" -ge 1 ] && [ "$CHANGES" -le "$MAX_AUTO_CHANGES" ]; then
               echo "変わった項目は ${CHANGES} で、${MAX_AUTO_CHANGES} 以下なので、試験を通してから自分でマージします。"
             elif [ "$CHANGES" -eq 0 ]; then
-              echo "ファイルは変わりましたが、足された・消えた・名前か位置が変わった項目はありません (約 100 m 未満の位置の違いか、出力の形の違い)。自分でマージしません。差を見てからマージしてください。"
+              echo "ファイルは変わりましたが、足された・消えた・名前か位置が変わった項目はありません (約 100 m 未満の位置の違いか、出力の形式の違い)。自分でマージしません。差を見てからマージしてください。"
             else
-              echo "変わった項目が ${CHANGES} あり、${MAX_AUTO_CHANGES} を超えるので、自分でマージしません。一覧の形が変わっていないか、地図で確かめてからマージしてください。"
+              echo "変わった項目が ${CHANGES} あり、${MAX_AUTO_CHANGES} を超えるので、自分でマージしません。一覧の形式が変わっていないか、地図で確かめてからマージしてください。"
             fi
             echo
             echo "lint・check・\`bun test tests\`・build は、この PR を作った run で通しました: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
@@ -117,7 +117,7 @@ jobs:
             gh pr edit "$BRANCH" --add-assignee "$GITHUB_REPOSITORY_OWNER" || true
           fi
 
-      # 作れなかったら issue で知らせる (同じ題の issue が開いていれば、コメントを足す)
+      # 作れなかったら issue で知らせる (同じタイトルの issue が開いていれば、コメントを足す)
       - name: Report a failure
         if: failure()
         env:
@@ -129,10 +129,10 @@ jobs:
         run: |
           set -eu
           run="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          # どの step で落ちたか。作る (build.sh) で落ちたなら一覧の形が変わったことが多い。試験・PR・マージで落ちたなら別の原因
+          # どの step で落ちたか。作る (build.sh) で落ちたなら一覧の形式が変わったことが多い。試験・PR・マージで落ちたなら別の原因
           body="火山の表の作り直しが失敗しました: ${run}
           step ごとの結果: 作る ${BUILD}・比べる ${COMPARE}・試験 ${TEST}・PR とマージ ${OPEN}
-          作るで落ちて一覧の形が変わっていたら、tools/volcanoes/build.sh・tools/cameras/build.sh を直してください (docs/map.md の「火山の表を作り直す」)。"
+          作るで落ちて一覧の形式が変わっていたら、tools/volcanoes/build.sh・tools/cameras/build.sh を直してください (docs/map.md の「火山の表を作り直す」)。"
           n=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"

@@ -46,7 +46,7 @@ export function readZip(buf: Buffer): ZipEntry[] {
         const raw = buf.subarray(start, start + size);
         if (method === 0) return Buffer.from(raw);
         if (method === 8) return inflateRawSync(raw);
-        throw new Error(`zip の圧縮の形 ${method} は読めません`);
+        throw new Error(`zip の圧縮方式 ${method} は読めません`);
       },
     });
   }
