@@ -133,6 +133,10 @@ export interface SocketLoopOptions {
   onClose?(ws: SocketLike): void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   log?: (msg: string) => void;
+  /**
+   * 止めたときに状態を「停止」にしない (呼ぶ側が続けて別の接続先へ張り直すとき。AXIS は接続先の一覧を取り直す)
+   */
+  keepStateOnStop?: boolean;
 }
 
 const CONNECT_TIMEOUT = 30_000;
@@ -158,7 +162,7 @@ export async function runSocket(o: SocketLoopOptions): Promise<void> {
     );
     await wait(delay, o.signal);
   }
-  o.status.set("stopped");
+  if (!o.keepStateOnStop) o.status.set("stopped");
 }
 
 /** 1 回つないで、切れるまで待つ。つながった時刻を返す (つながらなければ undefined) */

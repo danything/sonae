@@ -405,7 +405,7 @@ describe("AXIS の情報源", () => {
     await run;
   });
 
-  test("hello を受けないまま続けてつなぎ直したら、接続先の一覧を取り直す", async () => {
+  test("続かない接続 (hello の前でも後でも) が続いたら、接続先の一覧を取り直す。その間は「停止」にしない", async () => {
     const { ctx } = context();
     let lists = 0;
     const fakeFetch = (async (input: string | URL | Request) => {
@@ -418,6 +418,7 @@ describe("AXIS の情報源", () => {
         : new Response("unauthorized", { status: 401 });
     }) as unknown as typeof fetch;
     let sockets = 0;
+    const states: string[] = [];
     const ac = new AbortController();
     const src = axisSource(
       ctx,
@@ -426,6 +427,7 @@ describe("AXIS の情報源", () => {
       {
         fetch: fakeFetch,
         log: () => {},
+        onStatus: (st) => states.push(st.state),
         // 張り直しの短い待ちはすぐ進め、長い待ち (一覧の取り直し・トークンの確かめ) は止めるまで待つ
         sleep: (ms, signal) =>
           ms < 60_000 ? Promise.resolve() : untilAbort(ms, signal),
@@ -434,9 +436,11 @@ describe("AXIS の情報源", () => {
         connect: () => {
           sockets++;
           const s = new FakeSocket();
-          // つながってすぐ切れる (hello が来ない)
+          // つながってすぐ切れる (1 本目は hello の後、2 本目は hello の前に)
+          const hello = sockets === 1;
           queueMicrotask(() => {
             s.fire("open");
+            if (hello) s.fire("message", { data: "hello" });
             s.close();
           });
           return s;
@@ -449,6 +453,7 @@ describe("AXIS の情報源", () => {
     expect(sockets).toBe(2);
     expect(lists).toBe(2);
     expect(src.status().lastError).toContain("トークンが受け付けられません");
+    expect(states).not.toContain("stopped");
     ac.abort();
     await run;
   });

@@ -6,7 +6,7 @@
  *   AXIS は、接続するソフトを配るときは使う人ごとに登録するよう求めている。2026-11-30 に、登録した人が自分の
  *   サーバーで受け、自分と同居の家族の画面と通知にだけ出す使い方は私的な利用に入ると、プリオリスから確かめた
  * - トークンは秘密。ログ・受信の状態・URL には出さない (接続は `Authorization` のヘッダーで送り、`?token=` は使わない)
- * - 接続先は Available Servers List API で 1 つ選ぶ。使い始めと、`hello` を受けないまま 5 回続けてつなぎ直したときに選び直す (接続先が止まった・トークンが受け付けられなくなったときに、同じ所へ張り直し続けないため)。接続は 1 本 (1 アカウントの同時接続は 2 まで)
+ * - 接続先は Available Servers List API で 1 つ選ぶ。使い始めと、60 秒続かない接続 (`hello` の前でも後でも) が 5 回続いたときに選び直す (接続先が止まった・トークンが受け付けられなくなったときに、同じ所へ張り直し続けないため)。接続は 1 本 (1 アカウントの同時接続は 2 まで)
  * - つながると文字の `hello` が来る。JSON はその後から読む。上限を超えると `error: …` が来るので、切って間隔を空ける
  * - 接続を保つため、60 秒ごとに `hb` を送る (文書は 60 秒に 1 回ほどを勧める)。サーバーからの定期の送信は文書に無いので、
  *   無通信では切らず、切れたことは close で知る
@@ -50,6 +50,8 @@ const REJECTED_WAIT_MS = 6 * 60 * 60_000;
 const HEARTBEAT_MS = 60_000;
 /** `hello` を受けないまま続けてこの回数つなぎ直したら、接続先の一覧を取り直す */
 const MAX_FAILED_CONNECTS = 5;
+/** この長さ続いた接続は、うまくつながったとみなす */
+const STABLE_MS = 60_000;
 
 /**
  * JWT の有効期限 (`exp`、ミリ秒)。読めなければ undefined。署名は確かめない (AXIS のサーバーが確かめる)。
@@ -258,8 +260,8 @@ export function axisSource(
   }
 
   /**
-   * 1 つの接続先に張り続ける。`hello` を受けないまま MAX_FAILED_CONNECTS 回続けば戻る (接続先の一覧を取り直す。
-   * 接続先が止まった・一覧から外れた・トークンが受け付けられなくなったときに、同じ所へ張り直し続けないため)
+   * 1 つの接続先に張り続ける。60 秒続かなかった接続 (`hello` の前でも後でも) が MAX_FAILED_CONNECTS 回続けば戻る
+   * (接続先の一覧を取り直す。接続先が止まった・一覧から外れた・トークンが受け付けられなくなったときに、同じ所へ張り直し続けないため)
    */
   async function connectTo(url: string, signal: AbortSignal): Promise<void> {
     const inner = new AbortController();
@@ -268,8 +270,9 @@ export function axisSource(
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     /** `hello` を受けたか (受けるまで JSON を読まない) */
     let ready = false;
-    /** `hello` を受けないまま続けた接続の数 */
+    /** 60 秒続かなかった接続の数 (続いた接続で 0 に戻す。張り直しの間隔を戻す runSocket の長さと同じ) */
     let failed = 0;
+    let openedAt = 0;
     await runSocket({
       url,
       signal: inner.signal,
@@ -279,17 +282,20 @@ export function axisSource(
           // 止めてから例外にすると、runSocket は張り直さずに戻る
           inner.abort();
           throw new Error(
-            `${maxFailed} 回続けてつながらないので、接続先の一覧を取り直します`,
+            `${maxFailed} 回続けて接続が続かないので、接続先の一覧を取り直します`,
           );
         }
         return connect(u, auth());
       },
       backoff: o.backoff ?? new Backoff(5_000, 10 * 60_000),
       idleMs: null,
+      // 止めずに戻るのは接続先の一覧を取り直すとき。そのまま「再接続中」に見せる
+      keepStateOnStop: true,
       sleep: o.sleep,
       log,
       onOpen(ws) {
         ready = false;
+        openedAt = Date.now();
         clearInterval(heartbeat);
         heartbeat = setInterval(() => {
           try {
@@ -300,6 +306,7 @@ export function axisSource(
         }, heartbeatMs);
       },
       onClose() {
+        if (Date.now() - openedAt >= STABLE_MS) failed = 0;
         clearInterval(heartbeat);
         heartbeat = undefined;
         ready = false;
@@ -309,7 +316,6 @@ export function axisSource(
         const m = parseAxis(text);
         if (m.type === "hello") {
           ready = true;
-          failed = 0;
           status.recovered();
           return;
         }
