@@ -1,6 +1,7 @@
 /**
  * 画面に出す注意文と出典 (docs/design.md の 5 章「法と表示」)。文言を変えるときは設計書も直す
  */
+import { KMONI_TERMS_URL, LMONI_URL } from "#lib/kmoni.ts";
 import { VOLCAM_PAGE } from "#lib/map/cameras.ts";
 import { GOOGLE_PRIVACY, YOUTUBE_TERMS } from "#lib/map/livecams.ts";
 import { MSIL_DISCLAIMER, MSIL_SITE } from "#lib/map/marine.ts";
@@ -42,6 +43,13 @@ export const EEW_INT_NOTE =
 /** 気象庁の「緊急地震速報 (警報) 及び (予報) について」(予測震度の誤差と、伝え方の説明) */
 export const EEW_JMA_URL =
   "https://www.jma.go.jp/jma/kishou/know/jishin/eew/shikumi/shousai.html";
+
+/**
+ * 「強震モニタ」の窓で、画像のすぐ下に出す注意文。強震モニタの利用条件が「お願い」として書く、色の変化に生活振動やノイズも
+ * 含まれることと、気象庁の震度とは一致しないこと (docs/design.md 1 章の「入れない」)
+ */
+export const KMONI_NOTE =
+  "色の変化には、地震のほか生活振動やノイズも含まれます。気象庁が発表する震度とは一致しません。";
 
 /** 出典の文の 1 片。URL を持つ片は、窓でその URL へのリンクにする (字はそのまま出す) */
 type CreditPart = string | { text: string; href: string };
@@ -270,6 +278,20 @@ export const CREDITS: Credit[] = [
     ],
   },
   {
+    // 強震モニタの利用条件 (出典を書く。複製したものの転載・改変・送信・再配布はお断り。色から値を取り出した情報の公開は控える)。
+    // 画像はブラウザが防災科研から直接読み、そのまま出すだけ (docs/design.md 1 章の「入れない」)
+    label: "強震モニタ (リアルタイム震度)",
+    parts: [
+      "出典：防災科学技術研究所「",
+      // 強震モニタ本体は HTTP だけなので、出典のリンクは HTTPS の説明のページ (利用条件もここ) にする
+      { text: "強震モニタ", href: KMONI_TERMS_URL },
+      "」「",
+      { text: "長周期地震動モニタ", href: LMONI_URL },
+      "」(K-NET・KiK-net)。「強震モニタ」の窓を開いている間だけ、ブラウザが長周期地震動モニタから地表のリアルタイム震度の画像を直接読み、公式のページと同じく背景の地図と凡例に重ねて、そのまま出します。sonae のサーバーは画像を取得も保存も配布もせず、色から値を読み取ることもしません。",
+      KMONI_NOTE,
+    ],
+  },
+  {
     // 海しる API 利用規約の 5 条の文 (文のまま) と、出典の書き方「出典：海洋状況表示システム（URL）」
     label: "海底地殻変動観測点・海域火山・海上保安部署・潮汐推算",
     parts: [
@@ -469,9 +491,3 @@ export const showsGrus = (
   e >= GRUS_BOX[0] &&
   s <= GRUS_BOX[3] &&
   n >= GRUS_BOX[1];
-
-/**
- * 防災科研の公式の強震モニタ。リンクだけを置き、データは取らず埋め込みもしない
- * (docs/design.md 1 章の「入れない」。地図に重ねるのは防災科研に問い合わせてから)
- */
-export const KMONI_URL = "http://www.kmoni.bosai.go.jp/";

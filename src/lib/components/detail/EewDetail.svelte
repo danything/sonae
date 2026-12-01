@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ExternalLink from "~icons/lucide/external-link";
   import TriangleAlert from "~icons/lucide/triangle-alert";
 
   import Icon from "#lib/components/Icon.svelte";
@@ -22,7 +21,6 @@
     EEW_INT_NOTE,
     EEW_JMA_URL,
     EEW_NOTICE,
-    KMONI_URL,
   } from "#lib/notice.ts";
 
   /**
@@ -32,9 +30,13 @@
    * いま出ているもの (`active`。訓練・試験を除き、最後の報から 3 分の間。`#lib/eew.ts`) は、先頭の箱に出す (docs/ui.md の「自動で開く」)。
    * 警報は状態の赤で塗り「強い揺れに警戒」と警報の地域、予報は震源と M、どちらも最大予測震度と地域ごとの予測震度、
    * 取消は取り消されたこと。
-   * 箱は `role="alert"` で、続報で中身が変わるたびに読み上げソフトにも伝わる。強震モニタへのリンクもここ
+   * 箱は `role="alert"` で、続報で中身が変わるたびに読み上げソフトにも伝わる。「強震モニタ」の窓を開くボタン (`onkmoni`) もここ
    */
-  let { e, active = false }: { e: Eew; active?: boolean } = $props();
+  let {
+    e,
+    active = false,
+    onkmoni,
+  }: { e: Eew; active?: boolean; onkmoni?: () => void } = $props();
   const title = $derived(
     e.cancelled
       ? "緊急地震速報 (取消)"
@@ -127,17 +129,18 @@
           .join("、")}
       </p>
       {#if !e.cancelled}
-        <!-- 揺れの広がりは防災科研の公式の強震モニタで見てもらう (リンクだけ。docs/design.md 1 章) -->
-        <p class="small">
-          <a
-            class="kmoni"
-            href={KMONI_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="eew-kmoni"
-            >強震モニタを開く<Icon icon={ExternalLink} size={0.875} /></a
-          >
-        </p>
+        <!-- 揺れの広がりは、防災科研のリアルタイム震度の画像をそのまま出す「強震モニタ」の窓で見てもらう (docs/design.md 1 章) -->
+        {#if onkmoni}
+          <p class="small">
+            <button
+              type="button"
+              class="kmoni"
+              aria-haspopup="dialog"
+              onclick={onkmoni}
+              data-testid="eew-kmoni">強震モニタを開く</button
+            >
+          </p>
+        {/if}
       {/if}
     </section>
   {:else}
@@ -286,11 +289,16 @@
     font-weight: var(--so-weight);
     opacity: 0.85;
   }
+  /* 窓を開くボタンだが、箱の字の色 (警報は状態の赤の上の字) のまま、下線のリンクの姿で置く */
   .kmoni {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--so-space-1);
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
     color: inherit;
+    font-size: inherit;
+    cursor: pointer;
     font-weight: var(--so-weight-bold);
     text-decoration: underline;
     text-underline-offset: 0.2em;

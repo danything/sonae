@@ -1,6 +1,8 @@
 /**
  * Service Worker (docs/design.md の 2.4)。Web Push を受けて通知を出し、押されたらその事象の画面を開く。
  * 画面やデータの控え (オフライン) はしない (古い地震情報を出さないため)。fetch も横取りしない。
+ * 「強震モニタ」の窓の画像 (防災科研の www.lmoni.bosai.go.jp) も素通しで、ここで控えない (利用条件。docs/design.md 1 章の「入れない」)。
+ * fetch の処理を足すときも、このホストは横取りしない。
  * SvelteKit が自動で登録する (/service-worker.js)。
  */
 
