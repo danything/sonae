@@ -12,7 +12,6 @@
   import {
     KMONI_BASE_MAP,
     KMONI_FAIL_NOTE_AFTER,
-    KMONI_LAG,
     KMONI_SCALE,
     KMONI_SIZE,
     KMONI_TICK_MS,
@@ -21,6 +20,7 @@
     kmoniShindoUrl,
     LMONI_URL,
     nextLag,
+    startLag,
   } from "#lib/kmoni.ts";
   import { isLite } from "#lib/lite.ts";
   import { KMONI_NOTE } from "#lib/notice.ts";
@@ -54,8 +54,8 @@
   /** 自動で読まない端末か (ソフトウェアで描いている・動きを減らす設定) */
   let still = $state(false);
   let visible = $state(true);
-  /** 何秒前の画像を読むか。窓を閉じても覚えておき、次に開いたときもそこから始める */
-  let lag: KmoniLag = { lag: KMONI_LAG.start, streak: 0 };
+  /** 何秒前の画像を読むか。読み始めるたび (窓を開いた・画面がまた見えた・▶ を押した) に始めの値に戻す */
+  let lag: KmoniLag = startLag();
   /** 最後に読み始めた時刻 (ミリ秒)。止めて始め直しても、1 秒より短い間隔で読まない */
   let lastStart = 0;
 
@@ -73,10 +73,11 @@
     };
   });
 
-  // 開くたびに、自動で読まない端末では止めて始める。閉じたら出していた 1 枚を捨てる (次に開いたとき古い画像を出さない)
+  // 開くたびに、自動で読まない端末では止めて始める。閉じたら出していた 1 枚を捨てる (次に開いたとき古い画像を出さない)。
+  // 開いている間に端末の設定が替わっても、人が押した ⏸ / ▶ は上書きしない
   $effect(() => {
     if (open) {
-      playing = !still;
+      playing = !untrack(() => still);
     } else {
       shown = null;
       failures = 0;
@@ -89,6 +90,9 @@
     const auto = playing;
     // 出している 1 枚が替わるたびに読み直しの間を数え直さないよう、shown は追わない
     if (!auto && untrack(() => shown) !== null) return;
+    // 長く読めなかった後の遅れを持ち越さない
+    lag = startLag();
+    failures = 0;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let probe: HTMLImageElement | null = null;
@@ -102,13 +106,12 @@
       const done = (ok: boolean) => {
         if (stopped) return;
         lag = nextLag(lag, ok);
-        if (ok) {
-          failures = 0;
+        failures = lag.fails;
+        if (ok)
           shown = {
             url,
             at: new Date(Math.floor(ms / 1000) * 1000).toISOString(),
           };
-        } else failures += 1;
         if (auto) schedule();
         else if (!ok && failures < KMONI_FAIL_NOTE_AFTER) schedule();
       };

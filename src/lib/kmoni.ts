@@ -26,11 +26,17 @@ export const KMONI_SIZE = { width: 352, height: 400 } as const;
 export const KMONI_TICK_MS = 1000;
 /**
  * 端末の時計から何秒前の画像を読むか (始めの値と、詰める・遅らせる幅)。防災科研の画像は 1 秒ほど遅れてできる
- * (2026-12-01 に確かめた。いまの秒はまだ空のことがある)。読めなかったら 1 秒遅らせ、続けて読めたら 1 秒詰める
+ * (2026-12-01 に確かめた。いまの秒はまだ空のことがある)。読めなかったら 1 秒遅らせ、続けて読めたら 1 秒詰める。
+ * 窓を開くたびと、画面がまた見えたときは始めの値に戻す
  */
-export const KMONI_LAG = { start: 2, min: 1, max: 30 } as const;
+export const KMONI_LAG = { start: 2, min: 1, max: 15 } as const;
 /** 何回続けて読めたら 1 秒詰めるか */
-export const KMONI_SHRINK_AFTER = 30;
+export const KMONI_SHRINK_AFTER = 10;
+/**
+ * 続けて読めなかったとき、何回目まで遅らせるか。画像がまだできていない (遅れが足りない・端末の時計が少し進んでいる) なら数秒で読めるようになる。
+ * それより長く読めないのは通信か配信元の問題なので、遅れを伸ばし続けない (戻ったときに古い画像を出し続けないため)
+ */
+export const KMONI_GROW_LIMIT = 5;
 
 const JST_MS = 9 * 60 * 60 * 1000;
 
@@ -47,21 +53,39 @@ export function kmoniShindoUrl(ms: number): string {
   return `${LMONI}/img_svr/data/map_img/RealTimeImg/jma_s/${s.slice(0, 8)}/${s}.jma_s.gif`;
 }
 
-/** 遅れ (秒) と、続けて読めた回数 */
+/** 遅れ (秒) と、続けて読めた回数・続けて読めなかった回数 */
 export interface KmoniLag {
   lag: number;
   streak: number;
+  fails: number;
 }
 
+/** 始めの遅れ (窓を開いたときと、画面がまた見えたとき) */
+export const startLag = (): KmoniLag => ({
+  lag: KMONI_LAG.start,
+  streak: 0,
+  fails: 0,
+});
+
 /**
- * 1 枚を読んだ後の遅れ。読めなければ 1 秒遅らせ (上限まで)、`KMONI_SHRINK_AFTER` 回続けて読めたら 1 秒詰める (下限まで)。
- * 端末の時計が進んでいても遅れていても、読める所に寄っていく
+ * 1 枚を読んだ後の遅れ。読めなければ、続けて `KMONI_GROW_LIMIT` 回目までは 1 秒遅らせる (上限まで)。
+ * `KMONI_SHRINK_AFTER` 回続けて読めたら 1 秒詰める (下限まで)。端末の時計が少し進んでいても遅れていても、読める所に寄っていく
  */
-export function nextLag({ lag, streak }: KmoniLag, ok: boolean): KmoniLag {
-  if (!ok) return { lag: Math.min(lag + 1, KMONI_LAG.max), streak: 0 };
+export function nextLag(
+  { lag, streak, fails }: KmoniLag,
+  ok: boolean,
+): KmoniLag {
+  if (!ok) {
+    const grow = fails < KMONI_GROW_LIMIT;
+    return {
+      lag: grow ? Math.min(lag + 1, KMONI_LAG.max) : lag,
+      streak: 0,
+      fails: fails + 1,
+    };
+  }
   if (streak + 1 >= KMONI_SHRINK_AFTER && lag > KMONI_LAG.min)
-    return { lag: lag - 1, streak: 0 };
-  return { lag, streak: streak + 1 };
+    return { lag: lag - 1, streak: 0, fails: 0 };
+  return { lag, streak: streak + 1, fails: 0 };
 }
 
 /** 何回続けて読めなかったら、窓に「読めていません」と出すか */

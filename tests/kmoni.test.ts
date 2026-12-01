@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import {
   jstStamp,
   KMONI_BASE_MAP,
+  KMONI_GROW_LIMIT,
   KMONI_LAG,
   KMONI_SCALE,
   KMONI_SHRINK_AFTER,
@@ -11,6 +12,7 @@ import {
   kmoniShindoUrl,
   LMONI_URL,
   nextLag,
+  startLag,
 } from "#lib/kmoni.ts";
 import { CREDITS, creditText, KMONI_NOTE } from "#lib/notice.ts";
 
@@ -52,22 +54,42 @@ test("強震モニタ: 読む間隔は 1 秒より短くしない", () => {
 });
 
 test("強震モニタ: 読めなければ 1 秒遅らせ、上限で止める", () => {
-  expect(nextLag({ lag: 2, streak: 5 }, false)).toEqual({ lag: 3, streak: 0 });
-  expect(nextLag({ lag: KMONI_LAG.max, streak: 0 }, false)).toEqual({
+  expect(nextLag({ lag: 2, streak: 5, fails: 0 }, false)).toEqual({
+    lag: 3,
+    streak: 0,
+    fails: 1,
+  });
+  expect(nextLag({ lag: KMONI_LAG.max, streak: 0, fails: 0 }, false)).toEqual({
     lag: KMONI_LAG.max,
     streak: 0,
+    fails: 1,
   });
 });
 
+test("強震モニタ: 長く読めないとき (通信が切れた) は、遅れを伸ばし続けない", () => {
+  let s = startLag();
+  for (let i = 0; i < 60; i++) s = nextLag(s, false);
+  expect(s.lag).toBe(KMONI_LAG.start + KMONI_GROW_LIMIT);
+  expect(s.fails).toBe(60);
+  // 戻ったら、続けて読めるたびに詰めていき、始めの値まで数十秒で戻る
+  let n = 0;
+  while (s.lag > KMONI_LAG.start) {
+    s = nextLag(s, true);
+    n++;
+  }
+  expect(n).toBe(KMONI_GROW_LIMIT * KMONI_SHRINK_AFTER);
+  expect(n * KMONI_TICK_MS).toBeLessThanOrEqual(60_000);
+});
+
 test("強震モニタ: 続けて読めたら 1 秒詰め、下限より詰めない", () => {
-  let s = { lag: 3, streak: 0 };
+  let s = { lag: 3, streak: 0, fails: 0 };
   for (let i = 0; i < KMONI_SHRINK_AFTER - 1; i++) s = nextLag(s, true);
-  expect(s).toEqual({ lag: 3, streak: KMONI_SHRINK_AFTER - 1 });
-  expect(nextLag(s, true)).toEqual({ lag: 2, streak: 0 });
+  expect(s).toEqual({ lag: 3, streak: KMONI_SHRINK_AFTER - 1, fails: 0 });
+  expect(nextLag(s, true)).toEqual({ lag: 2, streak: 0, fails: 0 });
   // 下限では詰めず、数え続ける
   expect(
-    nextLag({ lag: KMONI_LAG.min, streak: KMONI_SHRINK_AFTER }, true),
-  ).toEqual({ lag: KMONI_LAG.min, streak: KMONI_SHRINK_AFTER + 1 });
+    nextLag({ lag: KMONI_LAG.min, streak: KMONI_SHRINK_AFTER, fails: 0 }, true),
+  ).toEqual({ lag: KMONI_LAG.min, streak: KMONI_SHRINK_AFTER + 1, fails: 0 });
 });
 
 test("強震モニタ: 始めの遅れは下限と上限の間", () => {
