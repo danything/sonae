@@ -1,0 +1,111 @@
+import { expect, test } from "bun:test";
+
+import {
+  jstStamp,
+  KMONI_BASE_MAP,
+  KMONI_GROW_LIMIT,
+  KMONI_LAG,
+  KMONI_SCALE,
+  KMONI_SHRINK_AFTER,
+  KMONI_TICK_MS,
+  KMONI_URL,
+  kmoniShindoUrl,
+  LMONI_URL,
+  nextLag,
+  startLag,
+} from "#lib/kmoni.ts";
+import { CREDITS, creditText, KMONI_NOTE } from "#lib/notice.ts";
+
+test("強震モニタ: 時刻は日本時間の YYYYMMDDhhmmss で、秒より下は切り捨てる", () => {
+  // 2026-12-01 04:42:31.900 (UTC) は日本時間で 13:42:31
+  expect(jstStamp(Date.UTC(2026, 11, 1, 4, 42, 31, 900))).toBe(
+    "20261201134231",
+  );
+  // 日本時間で日付をまたぐ (UTC では前の日の 15:00)
+  expect(jstStamp(Date.UTC(2026, 10, 30, 15, 0, 0))).toBe("20261201000000");
+  // 年をまたぐ
+  expect(jstStamp(Date.UTC(2026, 11, 31, 14, 59, 59))).toBe("20261231235959");
+  expect(jstStamp(Date.UTC(2026, 11, 31, 15, 0, 0))).toBe("20270101000000");
+});
+
+test("強震モニタ: 地表のリアルタイム震度の画像は、長周期地震動モニタ (HTTPS) の日付のフォルダの 1 秒ごとの GIF", () => {
+  expect(kmoniShindoUrl(Date.UTC(2026, 11, 1, 4, 42, 31, 400))).toBe(
+    "https://www.lmoni.bosai.go.jp/img_svr/data/map_img/RealTimeImg/jma_s/20261201/20261201134231.jma_s.gif",
+  );
+  // 日本時間の日付でフォルダを分ける
+  expect(kmoniShindoUrl(Date.UTC(2026, 10, 30, 15, 0, 1))).toBe(
+    "https://www.lmoni.bosai.go.jp/img_svr/data/map_img/RealTimeImg/jma_s/20261201/20261201000001.jma_s.gif",
+  );
+});
+
+test("強震モニタ: ブラウザが読む先は長周期地震動モニタの HTTPS だけ (強震モニタ本体の HTTP はリンクだけ)", () => {
+  for (const url of [
+    KMONI_BASE_MAP,
+    KMONI_SCALE,
+    kmoniShindoUrl(Date.UTC(2026, 11, 1)),
+  ])
+    expect(url.startsWith("https://www.lmoni.bosai.go.jp/")).toBe(true);
+  expect(KMONI_URL).toBe("http://www.kmoni.bosai.go.jp/");
+  expect(LMONI_URL.startsWith("https://www.lmoni.bosai.go.jp/")).toBe(true);
+});
+
+test("強震モニタ: 読む間隔は 1 秒より短くしない", () => {
+  expect(KMONI_TICK_MS).toBeGreaterThanOrEqual(1000);
+});
+
+test("強震モニタ: 読めなければ 1 秒遅らせ、上限で止める", () => {
+  expect(nextLag({ lag: 2, streak: 5, fails: 0 }, false)).toEqual({
+    lag: 3,
+    streak: 0,
+    fails: 1,
+  });
+  expect(nextLag({ lag: KMONI_LAG.max, streak: 0, fails: 0 }, false)).toEqual({
+    lag: KMONI_LAG.max,
+    streak: 0,
+    fails: 1,
+  });
+});
+
+test("強震モニタ: 長く読めないとき (通信が切れた) は、遅れを伸ばし続けない", () => {
+  let s = startLag();
+  for (let i = 0; i < 60; i++) s = nextLag(s, false);
+  expect(s.lag).toBe(KMONI_LAG.start + KMONI_GROW_LIMIT);
+  expect(s.fails).toBe(60);
+  // 戻ったら、続けて読めるたびに詰めていき、始めの値まで数十秒で戻る
+  let n = 0;
+  while (s.lag > KMONI_LAG.start) {
+    s = nextLag(s, true);
+    n++;
+  }
+  expect(n).toBe(KMONI_GROW_LIMIT * KMONI_SHRINK_AFTER);
+  expect(n * KMONI_TICK_MS).toBeLessThanOrEqual(60_000);
+});
+
+test("強震モニタ: 続けて読めたら 1 秒詰め、下限より詰めない", () => {
+  let s = { lag: 3, streak: 0, fails: 0 };
+  for (let i = 0; i < KMONI_SHRINK_AFTER - 1; i++) s = nextLag(s, true);
+  expect(s).toEqual({ lag: 3, streak: KMONI_SHRINK_AFTER - 1, fails: 0 });
+  expect(nextLag(s, true)).toEqual({ lag: 2, streak: 0, fails: 0 });
+  // 下限では詰めず、数え続ける
+  expect(
+    nextLag({ lag: KMONI_LAG.min, streak: KMONI_SHRINK_AFTER, fails: 0 }, true),
+  ).toEqual({ lag: KMONI_LAG.min, streak: KMONI_SHRINK_AFTER + 1, fails: 0 });
+});
+
+test("強震モニタ: 始めの遅れは下限と上限の間", () => {
+  expect(KMONI_LAG.start).toBeGreaterThanOrEqual(KMONI_LAG.min);
+  expect(KMONI_LAG.start).toBeLessThanOrEqual(KMONI_LAG.max);
+});
+
+test("強震モニタ: 出典は防災科研の 2 つのモニタと K-NET・KiK-net、注意は生活振動・ノイズと気象庁の震度との違い", () => {
+  const c = CREDITS.find((x) => x.label.startsWith("強震モニタ"));
+  if (!c) throw new Error("強震モニタの出典がありません");
+  const text = creditText(c);
+  expect(text).toContain(
+    "出典：防災科学技術研究所「強震モニタ」「長周期地震動モニタ」",
+  );
+  expect(text).toContain("K-NET・KiK-net");
+  expect(text).toContain("色から値を読み取ることもしません");
+  expect(KMONI_NOTE).toContain("生活振動やノイズ");
+  expect(KMONI_NOTE).toContain("気象庁が発表する震度とは一致しません");
+});

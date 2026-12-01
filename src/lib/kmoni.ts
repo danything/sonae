@@ -1,0 +1,92 @@
+/**
+ * 防災科研の強震モニタの「リアルタイム震度」を、「強震モニタ」の窓にそのまま出すための URL と時刻 (docs/design.md 1 章の「入れない」・docs/ui.md)。
+ *
+ * 見る人のブラウザが `<img>` で防災科研 (長周期地震動モニタ www.lmoni.bosai.go.jp。強震モニタ本体は HTTP だけで、HTTPS の sonae からは読めない) から
+ * 直接読む。sonae のサーバーは画像にも時刻の JSON にも触れない (中継・キャッシュ・取得をしない)。画像の色は読まず、数値にも通知にも使わない。
+ * 時刻の JSON (`latest.json`) は CORS のヘッダーが無くブラウザから読めないので使わず、端末の時計から「いま − 数秒」の画像を選ぶ
+ */
+
+/** 強震モニタの公式のページ (HTTP だけ。リンクで開くだけ) */
+export const KMONI_URL = "http://www.kmoni.bosai.go.jp/";
+/** 長周期地震動モニタの公式のページ (画像はここから読む) */
+export const LMONI_URL = "https://www.lmoni.bosai.go.jp/monitor/";
+/** 強震モニタの利用条件 (出典の書き方と、お断りしていること) */
+export const KMONI_TERMS_URL =
+  "https://www.kyoshin.bosai.go.jp/ja/about_kmoni/";
+
+const LMONI = "https://www.lmoni.bosai.go.jp";
+/** 背景の地図 (公式のページと同じもの。揺れの画像と同じ 352 × 400) */
+export const KMONI_BASE_MAP = `${LMONI}/img_svr/data/map_img/CommonImg/base_map_w.gif`;
+/** 地表のリアルタイム震度の凡例 (同じ大きさで、地図に重ねて出す) */
+export const KMONI_SCALE = `${LMONI}/monitor/data/data/map_img/ScaleImg2/nied_jma_s_w_scale.png`;
+/** 画像の幅と高さ (px) */
+export const KMONI_SIZE = { width: 352, height: 400 } as const;
+
+/** 読む間隔。防災科研は 1 秒ごとに画像を作るので、これより短くしない */
+export const KMONI_TICK_MS = 1000;
+/**
+ * 端末の時計から何秒前の画像を読むか (始めの値と、詰める・遅らせる幅)。防災科研の画像は 1 秒ほど遅れてできる
+ * (2026-12-01 に確かめた。いまの秒はまだ空のことがある)。読めなかったら 1 秒遅らせ、続けて読めたら 1 秒詰める。
+ * 窓を開くたびと、画面がまた見えたときは始めの値に戻す
+ */
+export const KMONI_LAG = { start: 2, min: 1, max: 15 } as const;
+/** 何回続けて読めたら 1 秒詰めるか */
+export const KMONI_SHRINK_AFTER = 10;
+/**
+ * 続けて読めなかったとき、何回目まで遅らせるか。画像がまだできていない (遅れが足りない・端末の時計が少し進んでいる) なら数秒で読めるようになる。
+ * それより長く読めないのは通信か配信元の問題なので、遅れを伸ばし続けない (戻ったときに古い画像を出し続けないため)
+ */
+export const KMONI_GROW_LIMIT = 5;
+
+const JST_MS = 9 * 60 * 60 * 1000;
+
+/** 時刻 (ミリ秒) を日本時間の `YYYYMMDDhhmmss` にする */
+export function jstStamp(ms: number): string {
+  const d = new Date(Math.floor(ms / 1000) * 1000 + JST_MS);
+  const p = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${p(d.getUTCFullYear(), 4)}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`;
+}
+
+/** その時刻 (ミリ秒。秒より下は切り捨て) の地表のリアルタイム震度の画像 */
+export function kmoniShindoUrl(ms: number): string {
+  const s = jstStamp(ms);
+  return `${LMONI}/img_svr/data/map_img/RealTimeImg/jma_s/${s.slice(0, 8)}/${s}.jma_s.gif`;
+}
+
+/** 遅れ (秒) と、続けて読めた回数・続けて読めなかった回数 */
+export interface KmoniLag {
+  lag: number;
+  streak: number;
+  fails: number;
+}
+
+/** 始めの遅れ (窓を開いたときと、画面がまた見えたとき) */
+export const startLag = (): KmoniLag => ({
+  lag: KMONI_LAG.start,
+  streak: 0,
+  fails: 0,
+});
+
+/**
+ * 1 枚を読んだ後の遅れ。読めなければ、続けて `KMONI_GROW_LIMIT` 回目までは 1 秒遅らせる (上限まで)。
+ * `KMONI_SHRINK_AFTER` 回続けて読めたら 1 秒詰める (下限まで)。端末の時計が少し進んでいても遅れていても、読める所に寄っていく
+ */
+export function nextLag(
+  { lag, streak, fails }: KmoniLag,
+  ok: boolean,
+): KmoniLag {
+  if (!ok) {
+    const grow = fails < KMONI_GROW_LIMIT;
+    return {
+      lag: grow ? Math.min(lag + 1, KMONI_LAG.max) : lag,
+      streak: 0,
+      fails: fails + 1,
+    };
+  }
+  if (streak + 1 >= KMONI_SHRINK_AFTER && lag > KMONI_LAG.min)
+    return { lag: lag - 1, streak: 0, fails: 0 };
+  return { lag, streak: streak + 1, fails: 0 };
+}
+
+/** 何回続けて読めなかったら、窓に「読めていません」と出すか */
+export const KMONI_FAIL_NOTE_AFTER = 5;

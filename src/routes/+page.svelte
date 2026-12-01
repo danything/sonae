@@ -40,6 +40,7 @@
   import Grade from "#lib/components/Grade.svelte";
   import Icon from "#lib/components/Icon.svelte";
   import Intensity from "#lib/components/Intensity.svelte";
+  import KmoniDialog from "#lib/components/KmoniDialog.svelte";
   import Menu from "#lib/components/Menu.svelte";
   import PushSettings from "#lib/components/PushSettings.svelte";
   import QuakeMap from "#lib/components/QuakeMap.svelte";
@@ -101,7 +102,7 @@
     WEATHER_INFO_LABEL,
     type WeatherInfo,
   } from "#lib/model.ts";
-  import { KMONI_URL, NOTICE, SHORT_CREDIT } from "#lib/notice.ts";
+  import { NOTICE, SHORT_CREDIT } from "#lib/notice.ts";
   import { PHONE_FORM } from "#lib/phone-form.ts";
   import type { Place } from "#lib/places.ts";
   import {
@@ -894,6 +895,8 @@
 
   /** 通知の設定の窓 (開いているとき・Web Push・Webhook) */
   let pushOpen = $state(false);
+  /** 強震モニタの窓 (防災科研のリアルタイム震度。KmoniDialog) */
+  let kmoniOpen = $state(false);
   let userMenu = $state(false);
   let moreMenu = $state(false);
   let dockMenu = $state(false);
@@ -929,10 +932,13 @@
         selEew !== null &&
         target.kind === "quake" &&
         snap.quakes.some((q) => q.id === target.id && followsEew(q, selEew)),
-      dialog: v.about || pushOpen,
+      dialog: v.about || pushOpen || kmoniOpen,
     });
     if (!plan) return;
-    if (plan.closeDialog) pushOpen = false;
+    if (plan.closeDialog) {
+      pushOpen = false;
+      kmoniOpen = false;
+    }
     const href = openHref(params, target, plan.closeDialog);
     if (opening === href) return;
     const same =
@@ -1116,17 +1122,14 @@
 {/snippet}
 
 {#snippet kmoniItem()}
-  <!-- 防災科研の公式の強震モニタ。リンクだけ (データは取らず、埋め込まない。docs/design.md 1 章) -->
-  <a
-    class="menu-item kmoni"
-    href={KMONI_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    data-testid="kmoni"
+  <!-- 防災科研のリアルタイム震度の画像をそのまま出す窓 (KmoniDialog。docs/design.md 1 章) -->
+  <button
+    type="button"
+    class="menu-item"
+    aria-haspopup="dialog"
+    onclick={() => (kmoniOpen = true)}
+    data-testid="kmoni">強震モニタ</button
   >
-    強震モニタを開く
-    <Icon icon={ExternalLink} size={0.875} />
-  </a>
 {/snippet}
 
 {#snippet evacItem()}
@@ -1491,7 +1494,11 @@
           {:else if selTsunami}
             <TsunamiDetail t={selTsunami} now={live.now} />
           {:else if selEew}
-            <EewDetail e={selEew} active={selEewLive} />
+            <EewDetail
+              e={selEew}
+              active={selEewLive}
+              onkmoni={() => (kmoniOpen = true)}
+            />
           {:else if selVolcano}
             <VolcanoDetail v={selVolcano} />
           {:else if selForeign}
@@ -1763,7 +1770,7 @@
     </button>
     <!--
       よく使うものはタブに出す (docs/ui.md の「スマホの形」)。通知は条件を見直す・試しに送る入口、
-      強震モニタは揺れたときにすぐ開きたい外のページ (新しいタブ)。タブに出したものは「その他」に入れない
+      強震モニタは揺れたときにすぐ開きたい窓 (防災科研のリアルタイム震度)。タブに出したものは「その他」に入れない
     -->
     {#if user}
       <button
@@ -1777,17 +1784,16 @@
         <span>通知</span>
       </button>
     {/if}
-    <a
+    <button
+      type="button"
       class="tab"
-      href={KMONI_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="強震モニタ (防災科研のページを新しいタブで開く)"
+      aria-haspopup="dialog"
+      onclick={() => (kmoniOpen = true)}
       data-testid="tab-kmoni"
     >
       <Icon icon={Activity} />
       <span>強震モニタ</span>
-    </a>
+    </button>
     <div class="tab-more">
       <Menu bind:open={moreMenu} side="top" align="end" nav>
         {#snippet trigger(props)}
@@ -1813,6 +1819,7 @@
     statuses={snap.statuses}
     relay={snap.relay}
   />
+  <KmoniDialog bind:open={kmoniOpen} />
   {#if user}
     <PushSettings bind:open={pushOpen} />
   {/if}
@@ -1887,7 +1894,6 @@
     font-size: var(--so-text-sm);
   }
   /* メニューの項目 (`.menu-item`) の字と、外へ開くアイコンの間を詰める */
-  .kmoni,
   .evac {
     gap: var(--so-space-1);
   }
