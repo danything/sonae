@@ -52,6 +52,14 @@ spec:
             clientId: b0fa498f-7e6a-4fe1-a1c6-16fbbb6f397e
             # 通すのはアプリロール admin を割り当てられた人だけ。家族と共有するときは family 用のロールに替える
             role: admin
+          # Receives and normalizes multiple live hazard feeds and maintains map
+          # state; this is separate from the heavier VOICEVOX process below.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
 
         # 中身は SopsSecret (deploy/secrets.sops.yaml) が作る Secret。
         # chart に作らせないのは、この Argo CD が Secret を同期しないため (denpa で chart の Secret が作られず、起動できなかった)
