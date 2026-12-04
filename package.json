@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",
-    "@iconify-json/lucide": "^1.2.163",
+    "@iconify-json/lucide": "^1.2.164",
     "@maplibre/maplibre-gl-style-spec": "^27.1.0",
     "@sveltejs/adapter-bun": "^1.0.3",
     "@sveltejs/kit": "^3.4.1",
