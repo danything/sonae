@@ -1,0 +1,145 @@
+name: JMA GIS
+
+# 気象庁の予報区等 GIS データとコード表に新しい版が出ていたら、tools/areas/update.sh で static/areas/ を作り直し、
+# PR を出す (docs/map.md の「GIS データの更新を取り込む」)。static/areas/ が変わったら、区域の形を人が確かめるので
+# 自分でマージしない。記録と日付だけが変わったら、試験を通してから自分でマージする。
+# ページの形が変わって作れなくなったら、issue を立てて知らせる
+on:
+  schedule:
+    # 月曜 06:41 (日本時間)。変わっていなければ、気象庁へはページを 2 つ読むだけ
+    - cron: "41 21 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: jma-gis
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  statuses: write
+  issues: write
+
+env:
+  BRANCH: update-jma-gis
+  ISSUE_TITLE: "気象庁の GIS データを取り込めない (jma-gis)"
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Update
+        id: update
+        run: SUMMARY="$RUNNER_TEMP/summary.md" sh tools/areas/update.sh
+
+      - name: Compare
+        id: diff
+        run: |
+          set -eu
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --stat
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          if git diff --quiet -- static; then
+            echo "areas=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "areas=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # PR を GITHUB_TOKEN で作ると check.yml が走らないので、同じ試験をここで回す
+      - name: Test
+        id: test
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          bun i --frozen-lockfile
+          bun run lint
+          bun run check
+          bun test tests
+          bun run build
+
+      - name: Open the PR
+        id: open
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AREAS: ${{ steps.diff.outputs.areas }}
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add static/areas docs/map.md tools/areas/sources.txt
+          title="chore: 気象庁の GIS データの新しい版で区域を作り直す"
+          git commit -m "$title"
+          git push --force origin "$BRANCH"
+          {
+            echo "気象庁の予報区等 GIS データかコード表に新しい版が出たので、\`tools/areas/update.sh\` で作り直しました。"
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo '```'
+            git diff --stat HEAD~1
+            echo '```'
+            echo
+            if [ "$AREAS" = true ]; then
+              echo "\`static/areas/\` が変わったので、自分でマージしません。地図で警報の塗りと現在地の市町村等を見て、区域の形が変わっていたら簡略化の間隔 (docs/map.md の「区域の簡略化」) が合っているかを確かめてからマージしてください。更新履歴に書かれた区域の説明が docs/map.md の表 (「令和 8 年 5 月下旬からの区域」など) と合わなくなっていたら直してください。"
+            else
+              echo "\`static/areas/\` は変わらず、版の記録と docs/map.md の日付だけが変わったので、試験を通してから自分でマージします。"
+            fi
+            echo
+            echo "lint・check・\`bun test tests\`・build は、この PR を作った run で通しました: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md" \
+            || gh pr edit "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          for context in check build; do
+            gh api "repos/${GITHUB_REPOSITORY}/statuses/$(git rev-parse HEAD)" \
+              -f state=success \
+              -f context="$context" \
+              -f description="jma-gis: tested in this run" \
+              -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          done
+          if [ "$AREAS" = true ]; then
+            gh pr edit "$BRANCH" --add-assignee "$GITHUB_REPOSITORY_OWNER" || true
+          else
+            gh pr merge "$BRANCH" --squash --delete-branch
+          fi
+
+      # 作れなかったら issue で知らせる (同じタイトルの issue が開いていれば、コメントを足す)
+      - name: Report a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPDATE: ${{ steps.update.outcome }}
+          TEST: ${{ steps.test.outcome }}
+          OPEN: ${{ steps.open.outcome }}
+        run: |
+          set -eu
+          run="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          body="気象庁の GIS データの取り込みが失敗しました: ${run}
+          step ごとの結果: 作り直す ${UPDATE}・試験 ${TEST}・PR とマージ ${OPEN}
+          作り直すで落ちたら、ページの形が変わって zip の名前が取れないか、zip の中身が変わったことが多いです。tools/areas/update.sh・build.sh・build-weather.sh を直してください (docs/map.md の「GIS データの更新を取り込む」)。"
+          n=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "$body"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$body"
+          fi
+
+      # 作れるようになったら、開いている issue を閉じる
+      - name: Close the failure issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          n=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue close "$n" --comment "取り込めるようになりました: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          fi
