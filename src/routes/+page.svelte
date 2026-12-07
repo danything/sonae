@@ -1121,10 +1121,15 @@
   </svg>
 {/snippet}
 
+<!--
+  メニューの項目。`menu` は、置く先が `role="menu"` のメニュー (広い形の利用者のメニュー) か。
+  ナビのメニュー (スマホの形の「その他」) には menuitem の role を付けない (Menu.svelte)
+-->
 {#snippet kmoniItem()}
-  <!-- 防災科研のリアルタイム震度の画像をそのまま出す窓 (KmoniDialog。docs/design.md 1 章) -->
+  <!-- 防災科研のリアルタイム震度の画像をそのまま出す窓 (KmoniDialog。docs/design.md 1 章)。広い形の利用者のメニューだけに置く -->
   <button
     type="button"
+    role="menuitem"
     class="menu-item"
     aria-haspopup="dialog"
     onclick={() => (kmoniOpen = true)}
@@ -1132,10 +1137,11 @@
   >
 {/snippet}
 
-{#snippet evacItem()}
+{#snippet evacItem(menu: boolean)}
   <!-- 避難情報と避難所は県のポータルで見てもらう (リンクだけ。ページは読まない。#lib/evac.ts) -->
   {#if evacPortal}
     <a
+      role={menu ? "menuitem" : undefined}
       class="menu-item evac"
       href={evacPortal.href}
       target="_blank"
@@ -1148,25 +1154,29 @@
   {/if}
 {/snippet}
 
-{#snippet themeItems()}
+{#snippet themeItems(menu: boolean)}
   <p class="menu-head">テーマ</p>
   {#each THEMES as t (t.mode)}
     <button
       type="button"
-      role="menuitemradio"
+      role={menu ? "menuitemradio" : undefined}
       class="menu-item"
-      aria-checked={theme === t.mode}
+      aria-checked={menu ? theme === t.mode : undefined}
+      aria-pressed={menu ? undefined : theme === t.mode}
       onclick={() => setTheme(t.mode)}>{t.label}</button
     >
   {/each}
 {/snippet}
 
-{#snippet accountItems()}
+{#snippet accountItems(menu: boolean)}
   {#if user && user.subject !== "dev" && user.subject !== "trusted-network"}
     <div class="menu-gap"></div>
     <form method="POST" action="/auth/logout" class="menu-form">
-      <button type="submit" class="menu-item" data-testid="logout"
-        >ログアウト</button
+      <button
+        type="submit"
+        role={menu ? "menuitem" : undefined}
+        class="menu-item"
+        data-testid="logout">ログアウト</button
       >
     </form>
   {/if}
@@ -1395,10 +1405,10 @@
           >
         {/snippet}
         {@render kmoniItem()}
-        {@render evacItem()}
+        {@render evacItem(true)}
         <div class="menu-gap"></div>
-        {@render themeItems()}
-        {@render accountItems()}
+        {@render themeItems(true)}
+        {@render accountItems(true)}
       </Menu>
     </nav>
   </header>
@@ -1803,11 +1813,11 @@
           </button>
         {/snippet}
         {#if user}<p class="menu-head">{user.name}</p>{/if}
-        {@render evacItem()}
+        {@render evacItem(false)}
         <a class="menu-item" href={aboutHref}>出典と注意</a>
         <div class="menu-gap"></div>
-        {@render themeItems()}
-        {@render accountItems()}
+        {@render themeItems(false)}
+        {@render accountItems(false)}
       </Menu>
     </div>
   </nav>

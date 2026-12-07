@@ -47,15 +47,17 @@
 
   /** 出している 1 枚 (URL と、その画像の時刻) */
   let shown = $state<{ url: string; at: string } | null>(null);
-  /** 続けて読めなかった回数 */
-  let failures = $state(0);
   /** 1 秒ごとに読んでいるか。人が止めるか、自動で読まない端末では止まる */
   let playing = $state(true);
   /** 自動で読まない端末か (ソフトウェアで描いている・動きを減らす設定) */
   let still = $state(false);
+  /** 画面 (タブ) が見えているか */
   let visible = $state(true);
-  /** 何秒前の画像を読むか。読み始めるたび (窓を開いた・画面がまた見えた・▶ を押した) に始めの値に戻す */
-  let lag: KmoniLag = startLag();
+  /**
+   * 何秒前の画像を読むかと、続けて読めた・読めなかった回数。読み始めるたび (窓を開いた・画面がまた見えた・▶ を押した)
+   * と、窓を閉じたときに始めの値に戻す
+   */
+  let lag = $state.raw<KmoniLag>(startLag());
   /** 最後に読み始めた時刻 (ミリ秒)。止めて始め直しても、1 秒より短い間隔で読まない */
   let lastStart = 0;
 
@@ -80,7 +82,7 @@
       playing = !untrack(() => still);
     } else {
       shown = null;
-      failures = 0;
+      lag = startLag();
     }
   });
 
@@ -88,11 +90,10 @@
   $effect(() => {
     if (!open || !visible) return;
     const auto = playing;
-    // 出している 1 枚が替わるたびに読み直しの間を数え直さないよう、shown は追わない
+    // 出している 1 枚が替わるたびに読む間を数え直さないよう、shown は追わない
     if (!auto && untrack(() => shown) !== null) return;
     // 長く読めなかった後の遅れを持ち越さない
     lag = startLag();
-    failures = 0;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let probe: HTMLImageElement | null = null;
@@ -106,14 +107,13 @@
       const done = (ok: boolean) => {
         if (stopped) return;
         lag = nextLag(lag, ok);
-        failures = lag.fails;
         if (ok)
           shown = {
             url,
             at: new Date(Math.floor(ms / 1000) * 1000).toISOString(),
           };
         if (auto) schedule();
-        else if (!ok && failures < KMONI_FAIL_NOTE_AFTER) schedule();
+        else if (!ok && lag.fails < KMONI_FAIL_NOTE_AFTER) schedule();
       };
       img.onload = () => done(true);
       img.onerror = () => done(false);
@@ -134,8 +134,27 @@
     };
   });
 
-  const failing = $derived(failures >= KMONI_FAIL_NOTE_AFTER);
+  const failing = $derived(lag.fails >= KMONI_FAIL_NOTE_AFTER);
+
+  /** 窓の下に置く公式のページ (強震モニタは HTTP だけ。開くだけで、画像は読まない) */
+  const OFFICIAL = [
+    { name: "強震モニタ", href: KMONI_URL, testid: "kmoni-official" },
+    { name: "長周期地震動モニタ", href: LMONI_URL, testid: undefined },
+  ];
 </script>
+
+<!-- 重ねる 1 枚 (3 枚とも同じ大きさ。参照元は付けない) -->
+{#snippet layer(src: string, alt: string, testid?: string)}
+  <img
+    {src}
+    {alt}
+    width={KMONI_SIZE.width}
+    height={KMONI_SIZE.height}
+    referrerpolicy="no-referrer"
+    draggable="false"
+    data-testid={testid}
+  />
+{/snippet}
 
 <dialog
   bind:this={dialog}
@@ -162,33 +181,15 @@
         色は読まない (canvas に描かない)。揺れの画像は、先に読み終えた 1 枚だけを出す
       -->
       <div class="figure" data-testid="kmoni-figure">
-        <img
-          src={KMONI_BASE_MAP}
-          alt=""
-          width={KMONI_SIZE.width}
-          height={KMONI_SIZE.height}
-          referrerpolicy="no-referrer"
-          draggable="false"
-        />
+        {@render layer(KMONI_BASE_MAP, "")}
         {#if shown}
-          <img
-            src={shown.url}
-            alt="地表のリアルタイム震度 ({jstSeconds(shown.at)})"
-            width={KMONI_SIZE.width}
-            height={KMONI_SIZE.height}
-            referrerpolicy="no-referrer"
-            draggable="false"
-            data-testid="kmoni-shindo"
-          />
+          {@render layer(
+            shown.url,
+            `地表のリアルタイム震度 (${jstSeconds(shown.at)})`,
+            "kmoni-shindo",
+          )}
         {/if}
-        <img
-          src={KMONI_SCALE}
-          alt="凡例 (リアルタイム震度の色)"
-          width={KMONI_SIZE.width}
-          height={KMONI_SIZE.height}
-          referrerpolicy="no-referrer"
-          draggable="false"
-        />
+        {@render layer(KMONI_SCALE, "凡例 (リアルタイム震度の色)")}
       </div>
     {/if}
     <div class="stack body">
@@ -202,35 +203,30 @@
       {/if}
       {#if still && !playing}
         <p class="tiny muted" data-testid="kmoni-still">
-          この端末では自動で読み直しません。▶ を押すと 1 秒ごとに読み直します。
+          この端末では自動で再読み込みしません。▶ を押すと 1
+          秒ごとに再読み込みします。
         </p>
       {/if}
       <p class="small">{KMONI_NOTE}</p>
       <p class="tiny muted" data-testid="kmoni-credit">
         出典：防災科学技術研究所 強震モニタ・長周期地震動モニタ
-        (K-NET・KiK-net)。画像は、このブラウザが防災科研から直接読み、そのまま出しています。
+        (K-NET・KiK-net)。画像はこのブラウザが防災科研から直接読み、そのまま出しています。
       </p>
       <ul class="small links">
-        <li>
-          <a
-            href={KMONI_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="kmoni-official"
-            >強震モニタ (公式のページ)<Icon
-              icon={ExternalLink}
-              size={0.875}
-            /></a
-          >
-        </li>
-        <li>
-          <a href={LMONI_URL} target="_blank" rel="noopener noreferrer"
-            >長周期地震動モニタ (公式のページ)<Icon
-              icon={ExternalLink}
-              size={0.875}
-            /></a
-          >
-        </li>
+        {#each OFFICIAL as o (o.href)}
+          <li>
+            <a
+              href={o.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid={o.testid}
+              >{o.name} (公式のページ)<Icon
+                icon={ExternalLink}
+                size={0.875}
+              /></a
+            >
+          </li>
+        {/each}
       </ul>
     </div>
     <div class="modal-foot">
@@ -240,7 +236,9 @@
       <button
         type="button"
         class="ghost small play"
-        aria-label={playing ? "読み直すのを止める" : "1 秒ごとに読み直す"}
+        aria-label={playing
+          ? "自動の再読み込みを止める"
+          : "1 秒ごとに再読み込み"}
         onclick={() => (playing = !playing)}
         data-testid="kmoni-play"><Icon icon={playing ? Pause : Play} /></button
       >
