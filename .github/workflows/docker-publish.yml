@@ -82,6 +82,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           branch="bump-sonae-image"
+          # どの終わり方でも (差し替え済み・止めた・取り消された) 作業用のブランチを残さない
+          trap 'git push origin --delete "$branch" >/dev/null 2>&1 || true' EXIT
           # 書き換えるのは「tag: <40 桁の sha>」の行だけ。VOICEVOX のタグは chart の values.yaml にあるバージョン (0.26.2 など) で、
           # 40 桁の sha ではないので当たらない。values はインラインなのでインデントは深い。行頭の空白は幾つでも許す。
           # 1 行でなければ、どこを書くか分からないので止める
@@ -113,12 +115,10 @@ jobs:
                 -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             done
             if git push origin "$sha:refs/heads/main"; then
-              git push origin --delete "$branch" || true
               exit 0
             fi
             echo "main が進んだため push が断られました (${attempt} 回目)。取り直します" >&2
           done
-          git push origin --delete "$branch" || true
           echo "3 回とも main に push できませんでした" >&2
           exit 1
         env:
