@@ -10,7 +10,7 @@
 #   - AreaForecastLocalE か AreaTsunami … build.sh と build-weather.sh (市町村等が入る細分区域・津波予報区も変わるため)
 #   - AreaInformationCity_weather かコード表 … build-weather.sh
 # 作り直したら sources.txt と docs/map.md の日付を書き換える。SUMMARY を渡すと、変わったものをそのファイルに書く (PR の本文)。
-# ページから zip の名前が取れないとき (ページの形が変わったとき) は 1 で終わる
+# ページから zip の名前が取れないとき (ページの構成が変わったとき) と、ページか zip を 3 回試しても取れないときは 1 で終わる
 set -eu
 DIR=$(dirname "$0")
 ROOT=$DIR/../..
@@ -22,25 +22,19 @@ SUMMARY=${SUMMARY:-/dev/null}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-# bun の slim には curl が無いので、bun の fetch で取る
-fetch() {
-  bun -e '
-    const [url, out] = process.argv.slice(1);
-    const res = await fetch(url, { headers: { "User-Agent": "sonae (+https://github.com/danything/sonae)" } });
-    if (!res.ok) throw new Error(`${url}: ${res.status}`);
-    await Bun.write(out, res);
-  ' "$1" "$2"
-}
+# fetch.ts で取る。1 回ごとに上限 (秒) を付けて 3 回まで試し、取れなければ URL と理由を出して止める
+# (xml.kishou.go.jp は Actions のランナーから、ときどき応答が返らない)
+fetch() { bun "$DIR/fetch.ts" "$1" "$2" "$3"; }
 
-fetch "$GIS_PAGE" "$WORK/gis.html"
-fetch "$CODE_PAGE" "$WORK/code.html"
+fetch "$GIS_PAGE" "$WORK/gis.html" 60
+fetch "$CODE_PAGE" "$WORK/code.html" 60
 
 # ページのリンク (href) から、名前に合う zip を探す。日付の古いものも並んだまま残るので、一番新しい日付のものを取る
 links() { grep -o -E "href=\"[^\"]*$2\"" "$1" | sed -e 's/^href="//' -e 's/"$//' | sort -u; }
 latest_link() {
   found=$(links "$1" "$2" | awk -F/ '{ print $NF "\t" $0 }' | sort | tail -n 1 | cut -f 2)
   if [ -z "$found" ]; then
-    echo "$1 に $2 のリンクが無い (ページの形が変わった?)" >&2
+    echo "$1 に $2 のリンクが無い (ページの構成が変わった?)" >&2
     exit 1
   fi
   echo "$found"
@@ -105,7 +99,7 @@ for key in $(need | tr ' ' '\n' | sort -u); do
   link=$(latest_link "$(page "$key")" "$(pattern "$key")")
   url=$(bun -e 'console.log(new URL(process.argv[1], process.argv[2]).href)' "$link" "$(base "$key")")
   echo "取る: $url"
-  fetch "$url" "$WORK/zips/${link##*/}"
+  fetch "$url" "$WORK/zips/${link##*/}" 600
 done
 
 if [ "$quake" = true ]; then
@@ -140,6 +134,6 @@ history=$(sed -n '/更新履歴/,/<\/table>/p' "$WORK/gis.html" | tr -d '\r' | g
   echo
   echo "GIS データのページの更新履歴 (新しい 3 行):"
   echo
-  echo "${history:-"- 読めなかった (ページの形が変わった?)。$GIS_PAGE で確かめる"}"
+  echo "${history:-"- 読めなかった (ページの構成が変わった?)。$GIS_PAGE で確かめる"}"
 } > "$SUMMARY"
 cat "$WORK/summary.md"
