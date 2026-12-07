@@ -11,8 +11,8 @@ on:
     # `*.md` はリポジトリの直下だけ (static/ の下の .md は build/ に入る)。
     # **release.yml の images ジョブの `git log` の除外と同じものにする**
     paths-ignore:
-      # 画像タグを差し替える PR のマージは deploy/ しか変えない。ここで起動しないことで
-      # ビルド → 差し替えの PR → マージ → ビルド の輪を止める
+      # 画像タグを差し替えるコミットは deploy/ しか変えない。ここで起動しないことで
+      # ビルド → 差し替え → ビルド の輪を止める
       - "deploy/**"
       # chart だけの変更はイメージを変えない (Argo CD が chart を読んで当てる)
       - "charts/**"
@@ -43,8 +43,7 @@ jobs:
     permissions:
       contents: write
       packages: write
-      pull-requests: write
-      # 差し替えの PR が自分の必須のチェックを書くため (下の段)
+      # 差し替えのコミットに必須のチェックを書くため (下の段)
       statuses: write
     steps:
       - uses: actions/checkout@v7
@@ -71,49 +70,56 @@ jobs:
           cache-to: type=gha,mode=max
 
       # 出すのは、deploy/application.yaml (Helm chart の Application) の helm.valuesObject の image.tag を
-      # 差し替える PR を作って自分でマージすることで行う (ashi と同じ形)。GITHUB_TOKEN で作った PR は
-      # ワークフローを起こさないので、必須のチェック (check・build) はここで書く。差し替えるのは画像タグだけで、
-      # その画像は上の段で組んで push 済み
-      - name: Open and self-merge PR to update the image tag
+      # 差し替えるコミットを main に入れることで行う。差し替えるのは画像タグだけで、その画像は上の段で組んで push 済み。
+      # **PR は作らない。** GITHUB_TOKEN で作った PR にも pull_request の run が承認待ちで作られ、すぐにマージして
+      # ブランチが消えると「workflow file issue」の失敗で終わるため。コミットを作業用のブランチに置いて
+      # 必須のチェック (check・build) を書き、同じコミットを main に fast-forward で push する
+      # (ルールセットは、必須のチェックが付いたコミットの直接の push を通す)
+      - name: Push the image tag update to main
         run: |
           set -eu
           file=deploy/application.yaml
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           branch="bump-sonae-image"
-          git fetch --depth=1 origin main
-          git checkout -B "$branch" FETCH_HEAD
           # 書き換えるのは「tag: <40 桁の sha>」の行だけ。VOICEVOX のタグは chart の values.yaml にあるバージョン (0.26.2 など) で、
           # 40 桁の sha ではないので当たらない。values はインラインなのでインデントは深い。行頭の空白は幾つでも許す。
           # 1 行でなければ、どこを書くか分からないので止める
           pattern='^ +tag: [0-9a-f]{40}$'
-          count=$(grep -cE "$pattern" "$file" || true)
-          if [ "$count" != "1" ]; then
-            echo "$file の image.tag (40 桁の sha) が 1 行ではありません (${count} 行)" >&2
-            exit 1
-          fi
-          sed -i -E "s#^( +tag:) [0-9a-f]{40}\$#\1 ${GITHUB_SHA}#" "$file"
-          if git diff --quiet -- "$file"; then
-            echo "$file already points at ${GITHUB_SHA}; nothing to deploy"
-            exit 0
-          fi
-          git add "$file"
-          git commit -m "chore: update sonae image to ${GITHUB_SHA}"
-          git push --force origin "$branch"
-          title="chore: update sonae image to ${GITHUB_SHA::7}"
-          body="Automated image tag bump for commit ${GITHUB_SHA}. Merges itself once the checks below are reported."
-          gh pr create --base main --head "$branch" --title "$title" --body "$body" \
-            || gh pr edit "$branch" --title "$title" --body "$body"
-
-          for context in check build; do
-            gh api "repos/${GITHUB_REPOSITORY}/statuses/$(git rev-parse HEAD)" \
-              -f state=success \
-              -f context="$context" \
-              -f description="deploy-only bump; image built by this run" \
-              -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          # 途中で main が進むと fast-forward にならず push が断られるので、取り直して 3 回まで試す
+          for attempt in 1 2 3; do
+            git fetch --depth=1 origin main
+            git checkout -B "$branch" FETCH_HEAD
+            count=$(grep -cE "$pattern" "$file" || true)
+            if [ "$count" != "1" ]; then
+              echo "$file の image.tag (40 桁の sha) が 1 行ではありません (${count} 行)" >&2
+              exit 1
+            fi
+            sed -i -E "s#^( +tag:) [0-9a-f]{40}\$#\1 ${GITHUB_SHA}#" "$file"
+            if git diff --quiet -- "$file"; then
+              echo "$file already points at ${GITHUB_SHA}; nothing to deploy"
+              exit 0
+            fi
+            git add "$file"
+            git commit -m "chore: update sonae image to ${GITHUB_SHA::7}" -m "Automated image tag bump for commit ${GITHUB_SHA}."
+            sha=$(git rev-parse HEAD)
+            # 結果を書くコミットは GitHub に無ければならないので、先に作業用のブランチに置く
+            git push --force origin "$sha:refs/heads/$branch"
+            for context in check build; do
+              gh api "repos/${GITHUB_REPOSITORY}/statuses/${sha}" \
+                -f state=success \
+                -f context="$context" \
+                -f description="deploy-only bump; image built by this run" \
+                -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            done
+            if git push origin "$sha:refs/heads/main"; then
+              git push origin --delete "$branch" || true
+              exit 0
+            fi
+            echo "main が進んだため push が断られました (${attempt} 回目)。取り直します" >&2
           done
-
-          # マージは squash だけ許してある
-          gh pr merge "$branch" --squash || gh pr merge "$branch" --auto --squash
+          git push origin --delete "$branch" || true
+          echo "3 回とも main に push できませんでした" >&2
+          exit 1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

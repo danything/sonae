@@ -11,9 +11,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # 画像タグの差し替えの PR は GITHUB_TOKEN で作られ、ワークフローを起こさない。
-    # その "build" の結果は docker-publish.yml が自分で書く。これは他の人が作ったときの保険
-    if: github.head_ref != 'bump-sonae-image'
     steps:
       - uses: actions/checkout@v7
 
