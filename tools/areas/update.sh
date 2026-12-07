@@ -1,9 +1,9 @@
 #!/bin/sh
-# 気象庁の予報区等 GIS データとコード表に新しい版が出ていたら、取ってきて static/areas/ を作り直す。
+# 気象庁の予報区等 GIS データとコード表に新しいものが出ていたら、取ってきて static/areas/ を作り直す。
 # 週 1 回 GitHub Actions (.github/workflows/jma-gis.yml) が流す。手元ではホストに何も入れず、コンテナの中で動かす:
 #   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.4.5-slim sh tools/areas/update.sh
 #
-# 今の版は tools/areas/sources.txt。次の 2 つのページの一番新しいファイル名と比べる:
+# いま使っているものは tools/areas/sources.txt。次の 2 つのページの一番新しいファイル名と比べる:
 #   - https://www.data.jma.go.jp/developer/gis.html … AreaForecastLocalE・AreaTsunami・AreaInformationCity_weather の zip
 #   - https://xml.kishou.go.jp/tec_material.html    … コード表 jmaxml_*_Code.zip
 # どれも同じなら何もしない (zip も取らない)。新しいものがあれば、要る zip だけ取って作り直す:
@@ -65,7 +65,7 @@ for key in $KEYS; do
   new=${link##*/}
   old=$(current "$key")
   echo "$key" "$new" >> "$WORK/sources"
-  # 古い日付の zip も並んだまま残る。区域を変える日より前に、変えた後の版が並ぶこともあるので、2 つ以上あれば PR で使い始める日を確かめてもらう
+  # 古い日付の zip も並んだまま残る。区域を変える日より前に、変えた後の zip が並ぶこともあるので、2 つ以上あれば PR で使い始める日を確かめてもらう
   count=$(links "$(page "$key")" "$(pattern "$key")" | wc -l)
   if [ "$count" -gt 1 ]; then
     echo "- **${key} の zip が ${count} つ並んでいる** ($(links "$(page "$key")" "$(pattern "$key")" | sed 's|.*/||' | tr '\n' ' ')): 一番新しい \`${new}\` を取った。使い始める日をページで確かめる" >> "$WORK/summary.md"
@@ -93,7 +93,7 @@ if [ "$quake" = true ]; then
   weather=true
 fi
 
-# 作り直すのに要る zip を取る (1 つ 90〜150MB)。日付の違う zip が同じ所に並ばないよう、取るのは各 1 つ
+# 作り直すのに要る zip を取る (1 つ 90〜150 MB)。日付の違う zip が同じ所に並ばないよう、取るのは各 1 つ
 mkdir "$WORK/zips"
 need() {
   if [ "$quake" = true ]; then

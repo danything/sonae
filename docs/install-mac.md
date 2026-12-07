@@ -13,7 +13,7 @@ curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | s
 ## していること
 
 1. 最新のリリースの `sonae-<バージョン>-darwin-<arm64|x64>.tar.gz` と `.sha256` を取って照らす。中身は bun (公式のリリース)・ビルドしたアプリ・VOICEVOX の取り方 (`voicevox.txt`)・ライセンス
-2. `voicevox.txt` のバージョンの VOICEVOX のエンジン (Mac の CPU 版の vvpp。Apple Silicon は 1 つ、Intel は 2 つに分けたもの) を
+2. `voicevox.txt` のバージョンの VOICEVOX のエンジン (Mac 用の vvpp。分けて置いてあるものはつなぐ) を
    [VOICEVOX/voicevox_engine のリリース](https://github.com/VOICEVOX/voicevox_engine/releases) から取り、sha256 を照らして開く (2 GB ほど。入っているバージョンと同じなら取らない)
 3. **揃ってから止める** (取ってこられなかったら、動いているものに触らない)。`server/` (と、取り直したときは `voicevox/`) を入れ替える
 4. `data/sonae.env` が無ければ雛形を作り、VAPID の鍵が無ければ配布物の bun で作る
@@ -39,12 +39,12 @@ sudo nano "/Library/Application Support/sonae/data/sonae.env"
 # 書いたら流し直す (または sudo launchctl kickstart -k system/io.github.danything.sonae)
 ```
 
-置き場 (`SONAE_DATA`)・ポート・VOICEVOX の宛先は `sonae.sh` が決めるので、書いても効きません。書き方は [install.md](install.md#環境変数を足す-sonaeenv)。
+置き場 (`SONAE_DATA`)・ポート・VOICEVOX の宛先は `sonae.sh` が上書きします。書き方は [install.md](install.md#環境変数を足す-sonaeenv)。
 
 ## Linux と違うところ
 
 - ポートの 3030 は Mac が直に開けます (genkan は使わない)。そのマシンのブラウザは <http://localhost:3030> で、Web Push も使えます
-- 本体は root で動きます (denpa の Mac 版と同じ。誰もログインしていなくても動かすため)
+- 本体は root で動きます (denpa の Mac 向けと同じ。誰もログインしていなくても動かすため)
 
 ## 確かめたこと
 

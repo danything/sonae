@@ -35,7 +35,7 @@ services:
       # 止めるとき、処理中の要求を待つ上限 (秒)。SSE は終わらないので長く待たない
       SHUTDOWN_TIMEOUT: "5"
     volumes:
-      # DB (sonae.db) の置き場。イメージの既定 (SONAE_DATA=/data) のまま
+      # DB (sonae.db) の置き場 (上の SONAE_DATA)
       - sonae-data:/data
     ports:
       # 3000 は denpa などと重なりやすいので、ホストには 3030 で出す
