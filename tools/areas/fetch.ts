@@ -7,7 +7,8 @@
  * 1 回ごとに上限を付け、間を空けて 3 回まで試す。3 回とも取れなければ、URL と理由を出して 1 で終わる。
  */
 const [url, out, seconds] = process.argv.slice(2);
-if (!url || !out || !seconds) {
+const limitMs = Number(seconds) * 1000;
+if (!url || !out || !(Number.isFinite(limitMs) && limitMs > 0)) {
   console.error("使い方: bun fetch.ts <URL> <書く先> <1 回の上限 (秒)>");
   process.exit(2);
 }
@@ -20,7 +21,7 @@ for (let i = 1; i <= TRIES; i++) {
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": "sonae (+https://github.com/danything/sonae)" },
-      signal: AbortSignal.timeout(Number(seconds) * 1000),
+      signal: AbortSignal.timeout(limitMs),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const bytes = await Bun.write(out, res);
