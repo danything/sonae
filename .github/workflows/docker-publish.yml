@@ -117,7 +117,7 @@ jobs:
             if git push origin "$sha:refs/heads/main"; then
               exit 0
             fi
-            echo "main が進んだため push が断られました (${attempt} 回目)。取り直します" >&2
+            echo "main への push が断られました (${attempt} 回目。理由は上の git の出力)。main が進んだときのために取り直します" >&2
           done
           echo "3 回とも main に push できませんでした" >&2
           exit 1
