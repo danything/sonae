@@ -6,7 +6,7 @@
 irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 ```
 
-**管理者の PowerShell で流します** (スタートボタンを右クリックして「ターミナル (管理者)」)。誰もログインしていなくても動くように、
+**管理者の PowerShell で流します** (スタートボタンを右クリックして「ターミナル (管理者)」。Windows 10 は「Windows PowerShell (管理者)」)。誰もログインしていなくても動くように、
 タスク スケジューラの「起動したら起こす」タスクに **SYSTEM で**載せるためです。終わると <http://localhost:3030> が開きます。
 
 引数を渡すときはこの書き方です。`-NoOpen` (ブラウザを開かない)・`-Uninstall` (止めて外す。DB と設定は残す)。
@@ -39,7 +39,7 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 ## 環境変数を足す (`sonae.env`)
 
 管理者のメモ帳で `%ProgramData%\sonae\sonae.env` を開いて書き、install.ps1 を流し直すか Windows を再起動します。
-置き場・ポート・VOICEVOX の宛先は `sonae.cmd` が決めるので、書いても効きません。書き方は [install.md](install.md#環境変数を足す-sonaeenv)。
+置き場・ポート・VOICEVOX の宛先は `sonae.cmd` が上書きします。書き方は [install.md](install.md#環境変数を足す-sonaeenv)。
 
 ## 確かめたこと
 

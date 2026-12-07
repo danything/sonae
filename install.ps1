@@ -6,8 +6,8 @@
 #       引数を渡すときはこの書き方。-NoOpen (ブラウザを開かない) / -Uninstall (止めて外す。DB と設定は残す)
 #
 # **sonae 本体も VOICEVOX のエンジンも Windows の上でそのまま動かす** (コンテナは使わない)。本体は配布物の bun と
-# ビルドしたアプリ (`sonae-<バージョン>-windows-x64.zip`)、VOICEVOX は公式のエンジンの Windows 用 (CPU 版。
-# VOICEVOX/voicevox_engine の GitHub のリリース)。どちらもタスク スケジューラの「起動したら起こす」タスクに **SYSTEM で**
+# ビルドしたアプリ (`sonae-<バージョン>-windows-x64.zip`)、VOICEVOX は公式のエンジンの Windows の CPU 用
+# (VOICEVOX/voicevox_engine の GitHub のリリース)。どちらもタスク スケジューラの「起動したら起こす」タスクに **SYSTEM で**
 # 載せるので、誰もログインしていなくても動き、地震を受けられる。そのために管理者で流す。
 #
 # もう一度流せば最新に上げ直す (VOICEVOX は 2 GB ほどあるので、バージョンが変わったときだけ取り直す)。
@@ -20,8 +20,7 @@
 #   %ProgramData%\sonae\     DB (sonae.db)・sonae.env (環境変数と秘密。無いときだけ雛形を作る)・起こす sonae.cmd と voicevox.cmd・
 #                            logs\ (sonae.log・voicevox.log)。SYSTEM と管理者だけが読み書きできる
 #
-# 環境変数: SONAE_VERSION (v1.2.3 のように。既定は最新のリリース)、SONAE_SERVER_ZIP (手元で組んだ本体の zip を絶対パスで。CI と開発用)、
-# SONAE_VAPID_SUBJECT (Web Push の連絡先。mailto:… か https://…。既定はこのリポジトリの URL)
+# インストーラの環境変数 (SONAE_VERSION・SONAE_VAPID_SUBJECT と、CI と開発用の SONAE_SERVER_ZIP) は docs/install.md
 #
 # Windows に最初から入っている PowerShell 5.1 で動くように書く (pwsh でも動く)。
 # `irm | iex` は呼んだ人のセッションでそのまま走るので、exit は使わない (窓ごと閉じる)。
@@ -296,7 +295,7 @@ function Initialize-Env([string]$Bun, [string]$Work) {
     }
     if (-not (Test-EnvKey $envFile 'VAPID_SUBJECT')) {
         $subject = if ($env:SONAE_VAPID_SUBJECT) { $env:SONAE_VAPID_SUBJECT } else { $VapidSubjectDefault }
-        Add-Line $envFile '# Web Push の配信サービスが困ったときの連絡先。自分の mailto:… に替えてよい'
+        Add-Line $envFile '# Web Push の配信サービスが送り手に知らせることがあるときの連絡先。自分の mailto:… に替えてよい'
         Add-Line $envFile "VAPID_SUBJECT=$subject"
     }
     return $envFile
@@ -399,7 +398,7 @@ function Invoke-Main([switch]$NoOpen, [switch]$Uninstall) {
     $ProgressPreference = 'SilentlyContinue'
 
     if (-not (Test-Admin)) {
-        throw '管理者の PowerShell で流してください (スタートボタンを右クリックして「ターミナル (管理者)」)。sonae と VOICEVOX を、ログインしなくても動くタスク (SYSTEM) に載せるためです'
+        throw '管理者の PowerShell で流してください (スタートボタンを右クリックして「ターミナル (管理者)」。Windows 10 は「Windows PowerShell (管理者)」)。sonae と VOICEVOX を、ログインしなくても動くタスク (SYSTEM) に載せるためです'
     }
 
     if ($Uninstall) {
@@ -422,7 +421,7 @@ function Invoke-Main([switch]$NoOpen, [switch]$Uninstall) {
     if ($build -lt $MinBuild) {
         throw "この Windows (ビルド $build) では動きません。Windows 10 1809 / Windows Server 2019 (ビルド $MinBuild) 以降が必要です"
     }
-    if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw '対応しているのは x64 の Windows だけです (VOICEVOX の CPU 版が x64 用だけです)' }
+    if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw '対応しているのは x64 の Windows だけです (VOICEVOX のエンジンの Windows の CPU 用が x64 だけのため)' }
 
     $ref = if ($env:SONAE_SERVER_ZIP) { '' } else { Get-Version }
     Install-Sonae $ref

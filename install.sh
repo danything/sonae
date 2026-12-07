@@ -11,7 +11,7 @@
 #
 # **Linux** は Docker Compose で、sonae と VOICEVOX のエンジンを動かす (compose.prod.yml をそのまま置く)。
 # **Mac** (Apple Silicon・Intel) は、コンテナを使わず Mac の上でそのまま動かす。sonae 本体は配布物の bun とビルドしたアプリ
-# (`sonae-<バージョン>-darwin-<arm64|x64>.tar.gz`)、VOICEVOX は公式のエンジンの Mac 用 (CPU 版。VOICEVOX/voicevox_engine の
+# (`sonae-<バージョン>-darwin-<arm64|x64>.tar.gz`)、VOICEVOX は公式のエンジンの Mac 用 (CPU で動くもの。VOICEVOX/voicevox_engine の
 # GitHub のリリース)。どちらも **root の LaunchDaemon** に載せるので、誰もログインしていなくても動き、地震を受けられる。
 # そのために sudo で流す。
 #
@@ -31,22 +31,9 @@
 # 動いていればそれを使い、無ければ 80 と 443 が空いているときだけ ~/genkan に入れて、
 # http://sonae.localhost で開けるようにする (登録は compose.override.yml に書く)。ポート 3030 は残す。
 #
-# 置き場:
-#   Linux        ~/sonae (SONAE_HOME で変えられる)    compose.yml (上げ直すたびに上書き)・compose.override.yml
-#                                                     (手を入れるならここ。無いときだけ雛形を作り、あれば触らない)・
-#                                                     sonae.env (秘密と手で足す環境変数。本人だけが読める。無いときだけ作る)
-#                Docker のボリューム sonae_sonae-data  DB (sonae.db)
-#   Mac          /Library/Application Support/sonae/  server/ (bun とアプリ)・voicevox/ (VOICEVOX のエンジン)・
-#                                                     data/ (DB・sonae.env・本体を起こす sonae.sh。root だけが読み書きできる)
-#                /Library/LaunchDaemons/io.github.danything.{sonae,sonae-voicevox}.plist  起動したら起こし、落ちたら起こし直す
-#                /Library/Logs/sonae/{sonae,voicevox}.log                                  ログ
-#
-# 環境変数: SONAE_VERSION (v1.2.3 のように。既定は最新のリリース。Linux は main などの git の ref も渡せる (イメージは latest))、
-# SONAE_HOME (Linux)、SONAE_COMPOSE_FILE (Linux: compose.prod.yml の代わりに置く手元のファイル。CI と開発用)、
-# SONAE_IMAGE (Linux: sonae のイメージの代わりに使う手元で組んだイメージ。CI と開発用)、
-# SONAE_SERVER_TARBALL (Mac: 手元で組んだ本体の tar.gz を絶対パスで。CI と開発用)、
-# SONAE_VAPID_SUBJECT (Web Push の連絡先。mailto:… か https://…。既定はこのリポジトリの URL)。
-# Mac で渡すときは sudo に -E を付ける (sudo は環境変数を落とす)
+# 置き場と、インストーラの環境変数 (SONAE_VERSION・SONAE_HOME・SONAE_VAPID_SUBJECT と、CI と開発用の
+# SONAE_COMPOSE_FILE・SONAE_IMAGE・SONAE_SERVER_TARBALL) は docs/install.md と docs/install-mac.md。
+# Mac で環境変数を渡すときは sudo に -E を付ける (sudo は環境変数を落とす)
 #
 # macOS の bash は 3.2 なので、4 以降の書き方 (連想配列・mapfile など) は使わない。
 # ---------------------------------------------------------------------------
@@ -59,7 +46,7 @@ GENKAN_URL=http://sonae.localhost
 SONAE_DIR="${SONAE_HOME:-$HOME/sonae}"
 # install.sh が書いた compose.yml の 1 行目 (手で置いたものと見分けるので、文言は変えない)
 MARK="# install.sh が置いた (版"
-# Web Push の連絡先の既定 (docs/push.md)。配信サービス (FCM・Mozilla・Apple) が困ったときに見る。
+# Web Push の連絡先の既定 (docs/push.md)。配信サービス (FCM・Mozilla・Apple) が送り手に知らせることがあるときに使う。
 # https でない URL (http://localhost) は受け付けないので、PUBLIC_URL に頼らずここで決める
 VAPID_SUBJECT_DEFAULT="https://github.com/$REPO"
 
@@ -74,7 +61,7 @@ done
 
 say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[31mエラー:\033[0m %s\n' "$*" >&2; exit 1; }
-# 時間の上限を付ける。繋がったまま止まる相手だと、付けなければいつまでも待つ。時間切れも --retry が試し直す
+# 時間の上限を付ける。つながったまま応答しない相手だと、付けなければいつまでも待つ。時間切れも --retry が試し直す
 CURL_LIMITS=(--connect-timeout 20 --max-time 300)
 fetch() { curl -fsSL --retry 3 "${CURL_LIMITS[@]}" -o "$2" "$1" || die "ダウンロードできません: $1"; }
 
@@ -90,7 +77,8 @@ version() {
     *) die "sonae にはまだリリースがありません (試すなら SONAE_VERSION=main を付けて流す。イメージは main の最新)" ;;
   esac
 }
-is_release() { printf '%s' "${1#v}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; }
+# grep -q はパイプの後ろに置かない (pipefail で、見つけて先に閉じると前のコマンドが SIGPIPE で失敗に数えられる)
+is_release() { grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "${1#v}"; }
 image_tag() { if is_release "$1"; then echo "${1#v}"; else echo latest; fi; }
 
 # sonae.env に KEY= の行があるか (コメントにした行は数えない)
@@ -154,12 +142,12 @@ ensure_vapid() {
   if ! env_has "$file" VAPID_PRIVATE_JWK; then
     say "Web Push の鍵 (VAPID) を作ります"
     jwk=$("$@" | tail -n 1 | tr -d '\r') || die "VAPID の鍵を作れませんでした ($1)"
-    printf '%s' "$jwk" | grep -q '"crv":"P-256"' || die "VAPID の鍵を作れませんでした"
+    grep -q '"crv":"P-256"' <<< "$jwk" || die "VAPID の鍵を作れませんでした"
     env_add "$file" "# Web Push の鍵 (install.sh が作った。替えると、どのブラウザの購読にも送れなくなる。docs/push.md)"
     env_add "$file" "VAPID_PRIVATE_JWK=$jwk"
   fi
   if ! env_has "$file" VAPID_SUBJECT; then
-    env_add "$file" "# Web Push の配信サービスが困ったときの連絡先。自分の mailto:… に替えてよい"
+    env_add "$file" "# Web Push の配信サービスが送り手に知らせることがあるときの連絡先。自分の mailto:… に替えてよい"
     env_add "$file" "VAPID_SUBJECT=${SONAE_VAPID_SUBJECT:-$VAPID_SUBJECT_DEFAULT}"
   fi
 }
@@ -190,7 +178,7 @@ docker_ready() {
     return 1
   fi
   if docker info >/dev/null 2>&1; then return 0; fi
-  if [ "$(id -u)" != 0 ] && ! id -nG | grep -qw docker; then
+  if [ "$(id -u)" != 0 ] && ! grep -qw docker <<< "$(id -nG)"; then
     say "Docker に触る権限がありません。sudo usermod -aG docker $(id -un) のあとログインし直して、もう一度流してください"
   else
     say "Docker が動いていません。$2"
@@ -202,9 +190,9 @@ docker_ready() {
 # 止めてあるものは起こし直さない (意図して止めた人の genkan を、上げ直すたびに復活させない)
 genkan_installed() { docker network inspect genkan >/dev/null 2>&1; }
 genkan_running() {
-  genkan_installed && docker ps --filter network=genkan --format '{{.Image}}' | grep -q caddy-docker-proxy
+  genkan_installed && grep -q caddy-docker-proxy <<< "$(docker ps --filter network=genkan --format '{{.Image}}')"
 }
-# そのポートで誰かが待ち受けているか。bash の /dev/tcp で繋いでみる
+# そのポートで誰かが待ち受けているか。bash の /dev/tcp でつないでみる
 port_used() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 # genkan を使えるようにする。使えれば 0。**80 か 443 が埋まっていれば入れない** (誰かのものを奪わない)
@@ -241,7 +229,7 @@ ensure_genkan() {
 
 # genkan に sonae を登録する断片。http:// を付けるので HTTPS にせず、証明書の信頼も要らない
 # (*.localhost はブラウザが安全な文脈として扱うので、Web Push もそのマシンのブラウザで使える)。
-# **私設網の外から来たものは genkan で断る** (ほかのアプリのために 80 番を外へ開けていると、Host を偽るだけで素通りになる)
+# **プライベートのアドレスの外から来たものは genkan で断る** (ほかのアプリのために 80 番を外へ開けていると、Host を偽るだけで素通りになる)
 genkan_override() {
   printf '%s\n' 'services:' '  sonae:' '    labels:' \
     '      caddy: http://sonae.localhost' \
@@ -254,8 +242,8 @@ genkan_override() {
 
 # genkan のネットワークの範囲とゲートウェイ ("172.20.0.0/16 172.20.0.1")。Docker が決めるので、ここで調べる。読めなければ空
 genkan_net() {
-  docker network inspect genkan -f '{{range .IPAM.Config}}{{.Subnet}} {{.Gateway}}{{println}}{{end}}' 2>/dev/null \
-    | grep -m1 '^[0-9.]*/[0-9]* [0-9.]*$' || true
+  grep -m1 '^[0-9.]*/[0-9]* [0-9.]*$' \
+    <<< "$(docker network inspect genkan -f '{{range .IPAM.Config}}{{.Subnet}} {{.Gateway}}{{println}}{{end}}' 2>/dev/null)" || true
 }
 
 # **genkan を前段として認める** (sonae の environment の断片)。genkan のネットワークを TRUSTED_PROXIES に書き、
@@ -287,7 +275,7 @@ place_compose() {
   fi
   # 手で置いたもの・手を入れたものは黙って上書きせず、compose.yml.bak に退けてそう言う。
   # install.sh が書いたものは 1 行目が印で、残りは前に書いた控え (.compose.yml.orig) と同じはず
-  if [ -f "$SONAE_DIR/compose.yml" ] && ! { head -1 "$SONAE_DIR/compose.yml" | grep -q "^$MARK" \
+  if [ -f "$SONAE_DIR/compose.yml" ] && ! { grep -q "^$MARK" <<< "$(head -1 "$SONAE_DIR/compose.yml")" \
     && tail -n +2 "$SONAE_DIR/compose.yml" | cmp -s - "$SONAE_DIR/.compose.yml.orig"; }; then
     mv "$SONAE_DIR/compose.yml" "$SONAE_DIR/compose.yml.bak"
     say "手を入れた $SONAE_DIR/compose.yml を compose.yml.bak に退避しました。変更は compose.override.yml に移してください"
@@ -344,7 +332,7 @@ wait_and_open() {
       # localhost は Docker の中継を通り、送信元が Docker のゲートウェイに見える (TRUSTED_NETWORKS に入れない) ので、
       # このマシンのブラウザでも LAN の IP で開く
       url=$URL
-      if printf '%s' "$1" | grep -Eq '^[0-9.]+$'; then url="http://$1:$PORT"; fi
+      if grep -Eq '^[0-9.]+$' <<< "$1"; then url="http://$1:$PORT"; fi
       # genkan 越しにも答えれば、そちらを開く (Caddy がラベルを読むまで少し掛かる)
       if [ "$2" = yes ]; then
         for _ in $(seq 15); do
@@ -647,9 +635,7 @@ mac_main() {
   chmod 600 "$envfile"
   mac_stop "system/$SERVER_LABEL"
   [ "$vv_new" = no ] || mac_stop "system/$VOICEVOX_LABEL"
-  mkdir -p "$PREFIX" "$LOGS"
-  chown root:wheel "$PREFIX"
-  chmod 755 "$PREFIX"
+  mkdir -p "$LOGS"
   parts=server
   [ "$vv_new" = no ] || parts="$parts voicevox"
   # 前のものは .old に退けてから入れ替え、入ってから消す (途中で落ちても、前のものが残る)
