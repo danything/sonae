@@ -52,8 +52,7 @@ spec:
             clientId: b0fa498f-7e6a-4fe1-a1c6-16fbbb6f397e
             # 通すのはアプリロール admin を割り当てられた人だけ。家族と共有するときは family 用のロールに替える
             role: admin
-          # Receives and normalizes multiple live hazard feeds and maintains map
-          # state; this is separate from the heavier VOICEVOX process below.
+          # sonae 本体の分。いくつもの情報源を受けて読み、地図の状態を持つ。重い VOICEVOX は下で別に見積もる
           resources:
             requests:
               cpu: 100m
