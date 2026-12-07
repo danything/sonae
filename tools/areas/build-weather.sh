@@ -4,7 +4,7 @@
 #
 # 元 (どれも気象庁ホームページの利用規約。出典は docs/map.md):
 #   - https://www.data.jma.go.jp/developer/gis.html
-#     - *_AreaInformationCity_weather_GIS.zip … 市町村等 (気象警報等) の面。20260226 版 (令和 8 年 5 月下旬からの
+#     - *_AreaInformationCity_weather_GIS.zip … 市町村等 (気象警報等) の面。20261202 版 (令和 8 年 5 月下旬からの
 #       区域)。日付の違う zip を同じ所に置かない (1 つだけ置く)
 #     - *_AreaForecastLocalE_GIS.zip         … 地震情報／細分区域の面 (市町村等がどの細分区域に入るかを決める)
 #   - https://xml.kishou.go.jp/tec_material.html
