@@ -41,6 +41,8 @@ jobs:
         id: diff
         run: |
           set -eu
+          # build が static/areas/ に新しい名前のファイルを足したときも差分に出るよう、追跡に入れておく
+          git add -N static/areas
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
