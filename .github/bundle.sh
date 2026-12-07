@@ -52,7 +52,7 @@ chmod 755 "$d/$bun_name"
 curl -fsSL --retry 5 --retry-all-errors -o "$d/licenses/bun-LICENSE.md" "https://raw.githubusercontent.com/oven-sh/bun/bun-v${bun_version}/LICENSE.md"
 cp LICENSE "$d/licenses/sonae-LICENSE"
 cp package.json "$d/app/package.json"
-cp -r build "$d/app/build"
+cp -R build "$d/app/build"
 
 # VOICEVOX の配布物の名前と sha256 (GitHub の API の digest)。1 つのもの (.vvpp) か、分けたもの (.001.vvppp, .002.vvppp …)
 api="https://api.github.com/repos/VOICEVOX/voicevox_engine/releases/tags/$vv_version"
