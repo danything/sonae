@@ -126,7 +126,7 @@ jobs:
           run="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           body="気象庁の GIS データの取り込みが失敗しました: ${run}
           step ごとの結果: 作り直す ${UPDATE}・試験 ${TEST}・PR とマージ ${OPEN}
-          「作り直す」が失敗したときは、ログに出た理由を見てください。ページの構成が変わって zip の名前が取れないか、zip の中身が変わったときは、tools/areas/update.sh・build.sh・build-weather.sh を直してください (docs/map.md の「GIS データの更新を取り込む」)。ページか zip を 3 回試しても取れなかったとき (ログに URL と「を取れない」が出る) は、気象庁のサーバーが一時的に応答しなかったことが多いので、手で流し直すか、次の週の run を待ってください。"
+          「作り直す」が失敗したときは、ログに出た理由を見てください。ページの構成が変わって zip の名前が取れないか、zip の中身が変わったときは、tools/areas/update.sh・build.sh・build-weather.sh を直してください (docs/map.md の「GIS データの更新を取り込む」)。ページか zip を 3 回試しても取れなかったとき (ログの最後に URL と「を取れない (3/3 回目」が出る) は、気象庁のサーバーが一時的に応答しなかったことが多いので、手で流し直すか、次の週の run を待ってください。"
           n=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"
