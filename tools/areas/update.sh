@@ -1,7 +1,6 @@
 #!/bin/sh
 # 気象庁の予報区等 GIS データとコード表に新しいものが出ていたら、取ってきて static/areas/ を作り直す。
-# 週 1 回流す GitHub Actions のワークフロー (.github/workflows/jma-gis.yml) はまだ無いので、それまでは手で流す (docs/map.md)。
-# ホストに何も入れず、コンテナの中で動かす:
+# 週 1 回 GitHub Actions (.github/workflows/jma-gis.yml) が流す。手元ではホストに何も入れず、コンテナの中で動かす:
 #   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.4.5-slim sh tools/areas/update.sh
 #
 # いま使っているものは tools/areas/sources.txt。次の 2 つのページの一番新しいファイル名と比べる:
