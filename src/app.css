@@ -793,12 +793,18 @@ button[data-on] {
   font-size: var(--so-text-xs);
   font-weight: var(--so-weight-bold);
 }
-/* 選択肢の選んでいる項目は左の縦線と主の色の太字 */
-.menu-item:where([role="menuitemradio"][aria-checked="true"]) {
+/* 選択肢の選んでいる項目は左の縦線と主の色の太字 (ナビのメニューでは role を付けず aria-pressed) */
+.menu-item:where(
+  [role="menuitemradio"][aria-checked="true"],
+  [aria-pressed="true"]
+) {
   color: var(--so-primary-text);
   font-weight: var(--so-weight-bold);
 }
-.menu-item:where([role="menuitemradio"][aria-checked="true"])::before {
+.menu-item:where(
+    [role="menuitemradio"][aria-checked="true"],
+    [aria-pressed="true"]
+  )::before {
   content: "";
   position: absolute;
   inset-block: 0.5rem;

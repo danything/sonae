@@ -36,7 +36,7 @@
     e,
     active = false,
     onkmoni,
-  }: { e: Eew; active?: boolean; onkmoni?: () => void } = $props();
+  }: { e: Eew; active?: boolean; onkmoni: () => void } = $props();
   const title = $derived(
     e.cancelled
       ? "緊急地震速報 (取消)"
@@ -130,17 +130,15 @@
       </p>
       {#if !e.cancelled}
         <!-- 揺れの広がりは、防災科研のリアルタイム震度の画像をそのまま出す「強震モニタ」の窓で見てもらう (docs/design.md 1 章) -->
-        {#if onkmoni}
-          <p class="small">
-            <button
-              type="button"
-              class="kmoni"
-              aria-haspopup="dialog"
-              onclick={onkmoni}
-              data-testid="eew-kmoni">強震モニタを開く</button
-            >
-          </p>
-        {/if}
+        <p class="small">
+          <button
+            type="button"
+            class="kmoni"
+            aria-haspopup="dialog"
+            onclick={onkmoni}
+            data-testid="eew-kmoni">強震モニタを開く</button
+          >
+        </p>
       {/if}
     </section>
   {:else}
