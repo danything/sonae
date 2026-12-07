@@ -40,7 +40,7 @@ spec:
       valuesObject:
         image:
           # main にマージするたびに CI が書き換える (そのコミットの sha)。手で触らない
-          tag: 8d9d85012b1621ac870101b873b9be430cd531ae
+          tag: 298f04544edf41c91a530768eea9ceae96161daa
           pullPolicy: IfNotPresent
 
         sonae:
@@ -52,7 +52,7 @@ spec:
             clientId: b0fa498f-7e6a-4fe1-a1c6-16fbbb6f397e
             # 通すのはアプリロール admin を割り当てられた人だけ。家族と共有するときは family 用のロールに替える
             role: admin
-          # sonae の Pod は情報源を受けて読み、画面に配るだけ。重い読み上げの合成は下の VOICEVOX の Pod が受け持つ
+          # sonae 本体の分。いくつもの情報源を受けて読み、地図の状態を持つ。重い VOICEVOX は下で別に見積もる
           resources:
             requests:
               cpu: 100m

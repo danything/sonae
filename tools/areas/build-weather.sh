@@ -3,9 +3,9 @@
 #   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.4.5-slim sh tools/areas/build-weather.sh <zip を置いた所>
 #
 # 元 (どれも気象庁ホームページの利用規約。出典は docs/map.md):
+#   いま使っているものは tools/areas/sources.txt。新しいものが出たら tools/areas/update.sh が zip を取ってこれを流す (手で流してもよい)
 #   - https://www.data.jma.go.jp/developer/gis.html
-#     - *_AreaInformationCity_weather_GIS.zip … 市町村等 (気象警報等) の面。2026-12-02 に更新したもの (令和 8 年 5 月下旬からの
-#       区域)。日付の違う zip を同じ所に置かない (1 つだけ置く)
+#     - *_AreaInformationCity_weather_GIS.zip … 市町村等 (気象警報等) の面。日付の違う zip を同じ所に置かない (1 つだけ置く)
 #     - *_AreaForecastLocalE_GIS.zip         … 地震情報／細分区域の面 (市町村等がどの細分区域に入るかを決める)
 #   - https://xml.kishou.go.jp/tec_material.html
 #     - jmaxml_*_Code.zip                     … コード表 (市町村等の名前と、属する一次細分区域・府県予報区)

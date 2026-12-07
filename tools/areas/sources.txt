@@ -1,0 +1,5 @@
+# static/areas/ の区域を作った気象庁の zip。tools/areas/update.sh が読み、新しいもので作り直したら書き換える
+AreaForecastLocalE 20240520_AreaForecastLocalE_GIS.zip
+AreaTsunami 20240520_AreaTsunami_GIS.zip
+AreaInformationCity_weather 20261202_AreaInformationCity_weather_GIS.zip
+Code jmaxml_20261118_Code.zip

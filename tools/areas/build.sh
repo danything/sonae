@@ -4,9 +4,10 @@
 #   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.4.5-slim sh tools/areas/build.sh <zip を置いた所>
 #
 # 元: https://www.data.jma.go.jp/developer/gis.html
-#   - 20240520_AreaForecastLocalE_GIS.zip … 地震情報／細分区域 (面)
-#   - 20240520_AreaTsunami_GIS.zip       … 津波予報区 (線)
-# 利用条件は気象庁ホームページの利用規約。出典は docs/map.md。
+#   - *_AreaForecastLocalE_GIS.zip … 地震情報／細分区域 (面)
+#   - *_AreaTsunami_GIS.zip        … 津波予報区 (線)
+# 利用条件は気象庁ホームページの利用規約。出典は docs/map.md。今の版は tools/areas/sources.txt。
+# 新しい版が出たら tools/areas/update.sh が zip を取ってこれを流す (手で流してもよい)
 #
 # 出力 (static/areas/):
 #   - quake-areas.geojson   … 細分区域の面 (code・name)。震度の色と、緊急地震速報の警報の地域を塗る
