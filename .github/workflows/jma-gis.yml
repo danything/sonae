@@ -1,9 +1,9 @@
 name: JMA GIS
 
-# 気象庁の予報区等 GIS データとコード表に新しい版が出ていたら、tools/areas/update.sh で static/areas/ を作り直し、
+# 気象庁の予報区等 GIS データとコード表に新しいバージョンが出ていたら、tools/areas/update.sh で static/areas/ を作り直し、
 # PR を出す (docs/map.md の「GIS データの更新を取り込む」)。static/areas/ が変わったら、区域の形を人が確かめるので
 # 自分でマージしない。記録と日付だけが変わったら、試験を通してから自分でマージする。
-# ページの形が変わって作れなくなったら、issue を立てて知らせる
+# ページの構成が変わったり、ページか zip を取れなかったりして作れなかったら、issue を立てて知らせる
 on:
   schedule:
     # 月曜 06:41 (日本時間)。変わっていなければ、気象庁へはページを 2 つ読むだけ
@@ -78,11 +78,11 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add static/areas docs/map.md tools/areas/sources.txt
-          title="chore: 気象庁の GIS データの新しい版で区域を作り直す"
+          title="chore: 気象庁の GIS データの新しいバージョンで区域を作り直す"
           git commit -m "$title"
           git push --force origin "$BRANCH"
           {
-            echo "気象庁の予報区等 GIS データかコード表に新しい版が出たので、\`tools/areas/update.sh\` で作り直しました。"
+            echo "気象庁の予報区等 GIS データかコード表に新しいバージョンが出たので、\`tools/areas/update.sh\` で作り直しました。"
             echo
             cat "$RUNNER_TEMP/summary.md"
             echo
@@ -91,9 +91,9 @@ jobs:
             echo '```'
             echo
             if [ "$AREAS" = true ]; then
-              echo "\`static/areas/\` が変わったので、自分でマージしません。地図で警報の塗りと現在地の市町村等を見て、区域の形が変わっていたら簡略化の間隔 (docs/map.md の「区域の簡略化」) が合っているかを確かめてからマージしてください。更新履歴に書かれた区域の説明が docs/map.md の表 (「令和 8 年 5 月下旬からの区域」など) と合わなくなっていたら直してください。"
+              echo "\`static/areas/\` が変わったので、自分でマージしません。地図で、警報で塗った区域と現在地の市町村等を見て、区域の形が変わっていたら簡略化の間隔 (docs/map.md の「区域の簡略化」) が合っているかを確かめてからマージしてください。更新履歴に書かれた区域の説明が docs/map.md の表 (「令和 8 年 5 月下旬からの区域」など) と合わなくなっていたら直してください。"
             else
-              echo "\`static/areas/\` は変わらず、版の記録と docs/map.md の日付だけが変わったので、試験を通してから自分でマージします。"
+              echo "\`static/areas/\` は変わらず、使った zip の記録 (tools/areas/sources.txt) と docs/map.md の日付だけが変わったので、試験を通してから自分でマージします。"
             fi
             echo
             echo "lint・check・\`bun test tests\`・build は、この PR を作った run で通しました: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
@@ -126,7 +126,7 @@ jobs:
           run="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           body="気象庁の GIS データの取り込みが失敗しました: ${run}
           step ごとの結果: 作り直す ${UPDATE}・試験 ${TEST}・PR とマージ ${OPEN}
-          作り直すで落ちたら、ページの形が変わって zip の名前が取れないか、zip の中身が変わったことが多いです。tools/areas/update.sh・build.sh・build-weather.sh を直してください (docs/map.md の「GIS データの更新を取り込む」)。"
+          「作り直す」が失敗したときは、ログに出た理由を見てください。ページの構成が変わって zip の名前が取れないか、zip の中身が変わったときは、tools/areas/update.sh・build.sh・build-weather.sh を直してください (docs/map.md の「GIS データの更新を取り込む」)。ページか zip を 3 回試しても取れなかったとき (ログに URL と「を取れない」が出る) は、気象庁のサーバーが一時的に応答しなかったことが多いので、手で流し直すか、次の週の run を待ってください。"
           n=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"
