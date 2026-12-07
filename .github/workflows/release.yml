@@ -194,7 +194,7 @@ jobs:
       - uses: azure/setup-helm@v5
         if: steps.ver.outputs.skip != 'true'
         with:
-          version: v4.3.2
+          version: v4.3.3
 
       - name: Log in to GHCR (helm)
         if: steps.ver.outputs.skip != 'true'

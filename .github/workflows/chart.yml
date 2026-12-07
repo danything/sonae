@@ -33,7 +33,7 @@ jobs:
       # ランナーに入っている Helm のバージョンに頼らず、決めたものを入れる (Renovate が上げる)
       - uses: azure/setup-helm@v5
         with:
-          version: v4.3.2
+          version: v4.3.3
 
       - run: helm lint charts/sonae
 
