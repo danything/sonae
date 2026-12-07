@@ -130,7 +130,9 @@ sed -i -E \
   -e "s/コード表 \`jmaxml_\\*_Code\\.zip\` \\([0-9]{4}-[0-9]{2}-[0-9]{2}\\)/コード表 \`jmaxml_*_Code.zip\` ($(date_of Code))/g" \
   "$MAP"
 
-# 更新履歴の新しい 3 行を添える (何が変わったかの説明)
+# 更新履歴の新しい 3 行を添える (何が変わったかの説明)。ページの形が変わって読めなければ、そう書く
+history=$(sed -n '/更新履歴/,/<\/table>/p' "$WORK/gis.html" | tr -d '\r' | grep '<tr>' | head -n 3 |
+  sed -e 's/<[^>]*>/ /g' -e 's/  */ /g' -e 's/^ */- /' -e 's/ *$//' || true)
 {
   echo "変わった zip:"
   echo
@@ -138,7 +140,6 @@ sed -i -E \
   echo
   echo "GIS データのページの更新履歴 (新しい 3 行):"
   echo
-  sed -n '/更新履歴/,/<\/table>/p' "$WORK/gis.html" | tr -d '\r' | grep '<tr>' | head -n 3 |
-    sed -e 's/<[^>]*>/ /g' -e 's/  */ /g' -e 's/^ */- /' -e 's/ *$//'
+  echo "${history:-"- 読めなかった (ページの形が変わった?)。$GIS_PAGE で確かめる"}"
 } > "$SUMMARY"
 cat "$WORK/summary.md"
