@@ -6,6 +6,9 @@
 
 import { inflateRawSync } from "node:zlib";
 
+/** 1 つのファイルを戻した大きさの上限 (壊れた zip や zip 爆弾で、メモリを使い切らないため) */
+const MAX_ENTRY_BYTES = 1_000_000_000;
+
 export interface ZipEntry {
   /** 名前 (区切りは / か \)。Shift_JIS の zip でも latin1 で読んだ字のまま */
   name: string;
@@ -29,6 +32,7 @@ export function readZip(buf: Buffer): ZipEntry[] {
       throw new Error("zip の中央ディレクトリが読めません");
     const method = buf.readUInt16LE(p + 10);
     const size = buf.readUInt32LE(p + 20);
+    const unpacked = buf.readUInt32LE(p + 24);
     const nameLen = buf.readUInt16LE(p + 28);
     const extraLen = buf.readUInt16LE(p + 30);
     const commentLen = buf.readUInt16LE(p + 32);
@@ -45,7 +49,21 @@ export function readZip(buf: Buffer): ZipEntry[] {
           buf.readUInt16LE(local + 28);
         const raw = buf.subarray(start, start + size);
         if (method === 0) return Buffer.from(raw);
-        if (method === 8) return inflateRawSync(raw);
+        if (method === 8) {
+          // 中央ディレクトリに書いた大きさより多くは戻さない
+          if (unpacked > MAX_ENTRY_BYTES)
+            throw new Error(
+              `${name} は戻すと ${unpacked} バイトで、上限を超えます`,
+            );
+          const data = inflateRawSync(raw, {
+            maxOutputLength: Math.max(unpacked, 1),
+          });
+          if (data.length !== unpacked)
+            throw new Error(
+              `${name} の戻した大きさが中央ディレクトリと違います`,
+            );
+          return data;
+        }
         throw new Error(`zip の圧縮方式 ${method} は読めません`);
       },
     });
