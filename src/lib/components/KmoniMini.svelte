@@ -1,5 +1,6 @@
 <script lang="ts">
   import Play from "~icons/lucide/play";
+  import TriangleAlert from "~icons/lucide/triangle-alert";
   import X from "~icons/lucide/x";
 
   import Icon from "#lib/components/Icon.svelte";
@@ -11,7 +12,7 @@
    * 「強震モニタ」の窓と同じ 3 枚重ねの図を縮めて出すだけ (画像は変えない)。読み込みは窓と同じ 1 つの仕組み (`feed`) で、
    * 窓が開いていても同じ 1 枚を出す。押すと窓が開く。
    *
-   * - 止まっている (自動で読まない端末・人が止めた) ときは、図の真ん中に ▶ を出す
+   * - 止まっている (自動で読まない端末・人が止めた) ときは、図の真ん中に ▶ を出す。続けて読めていないときは、図の右上に注意の三角を出す
    * - 隠すボタン (`onhide`) は、置く側が渡したときだけ出す (緊急地震速報が出ている間は隠せない)
    * - 置き場所 (地図の左下) は置く側が決める
    */
@@ -37,6 +38,17 @@
   >
     <KmoniFigure shown={feed.shown} testid="kmoni-mini" />
   </button>
+  {#if feed.failing}
+    <!-- 続けて読めていない (止まった端末では、読み直しもやめている)。詳しくは窓に出す -->
+    <span
+      class="fail"
+      role="img"
+      aria-label="防災科研から新しい画像を読めていません"
+      title="防災科研から新しい画像を読めていません (押すと窓で詳しく)"
+      data-testid="kmoni-mini-fail"
+      ><Icon icon={TriangleAlert} size={0.875} /></span
+    >
+  {/if}
   {#if !feed.playing}
     <button
       type="button"
@@ -110,6 +122,21 @@
     box-shadow: var(--so-shadow-pop);
     color: var(--so-fg);
     transform: translate(-50%, -50%);
+  }
+  /* 読めていない印。図の右上の角に、操作の層の丸で重ねる (押せない。押すのは図) */
+  .fail {
+    position: absolute;
+    top: calc(2 * var(--so-space-1));
+    right: calc(2 * var(--so-space-1));
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--so-radius-full);
+    background: var(--so-float);
+    box-shadow: var(--so-shadow-pop);
+    color: var(--so-warn-text);
+    pointer-events: none;
   }
   .foot {
     display: flex;

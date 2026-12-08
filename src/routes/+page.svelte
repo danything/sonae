@@ -76,6 +76,7 @@
     weatherTitle,
   } from "#lib/format.ts";
   import { createKmoniFeed } from "#lib/kmoni-feed.svelte.ts";
+  import { kmoniMiniShown } from "#lib/kmoni.ts";
   import { live } from "#lib/live.svelte.ts";
   import { typhoonsOnMap } from "#lib/map/typhoon.ts";
   import {
@@ -913,10 +914,19 @@
     else writePref("kmoni.mini", "off");
   }
   const kmoniMiniForced = $derived(pinnedEews.length > 0);
+  /** 画面を描いた後か (小さな枠はブラウザだけで出す。サーバーの HTML と食い違わないよう、描いた後に出す) */
+  let mounted = $state(false);
+  $effect(() => {
+    mounted = true;
+  });
   const kmoniMini = $derived(
-    browser &&
-      (kmoniMiniPref || kmoniMiniForced) &&
-      (!phone.current || tab === "map"),
+    mounted &&
+      kmoniMiniShown({
+        hidden: !kmoniMiniPref,
+        eew: kmoniMiniForced,
+        phone: phone.current,
+        mapTab: tab === "map",
+      }),
   );
   /** 強震モニタの画像を読む 1 つの仕組み (窓と小さな枠が同じ 1 枚を出す) */
   const kmoniFeed = createKmoniFeed(() => kmoniOpen || kmoniMini);

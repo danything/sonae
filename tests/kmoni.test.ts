@@ -3,13 +3,17 @@ import { expect, test } from "bun:test";
 import {
   jstStamp,
   KMONI_BASE_MAP,
+  KMONI_FAIL_NOTE_AFTER,
   KMONI_GROW_LIMIT,
   KMONI_LAG,
   KMONI_SCALE,
   KMONI_SHRINK_AFTER,
   KMONI_TICK_MS,
   KMONI_URL,
+  kmoniContinues,
+  kmoniMiniShown,
   kmoniShindoUrl,
+  kmoniStarts,
   LMONI_URL,
   nextLag,
   startLag,
@@ -108,4 +112,45 @@ test("強震モニタ: 出典は防災科研の 2 つのモニタと K-NET・KiK
   expect(text).toContain("色から値を読み取ることもしません");
   expect(KMONI_NOTE).toContain("生活振動やノイズ");
   expect(KMONI_NOTE).toContain("気象庁が発表する震度とは一致しません");
+});
+
+test("強震モニタ: 地図の左下の小さな枠は既定で出し、隠していても緊急地震速報が出ている間は出す。スマホの形は地図のタブだけ", () => {
+  const wide = { phone: false, mapTab: false };
+  expect(kmoniMiniShown({ hidden: false, eew: false, ...wide })).toBe(true);
+  expect(kmoniMiniShown({ hidden: true, eew: false, ...wide })).toBe(false);
+  expect(kmoniMiniShown({ hidden: true, eew: true, ...wide })).toBe(true);
+  // スマホの形: 一覧のタブでは、緊急地震速報が出ていても出さない
+  expect(
+    kmoniMiniShown({ hidden: false, eew: true, phone: true, mapTab: false }),
+  ).toBe(false);
+  expect(
+    kmoniMiniShown({ hidden: false, eew: false, phone: true, mapTab: true }),
+  ).toBe(true);
+  expect(
+    kmoniMiniShown({ hidden: true, eew: true, phone: true, mapTab: true }),
+  ).toBe(true);
+});
+
+test("強震モニタ: 止めている間は、まだ出していないときと窓を開いたときだけ 1 枚読む", () => {
+  // 1 秒ごとに読んでいれば、いつも読む
+  expect(kmoniStarts({ playing: true, shown: true, kicked: false })).toBe(true);
+  // 止めた端末の出し始め (まだ 1 枚も無い)
+  expect(kmoniStarts({ playing: false, shown: false, kicked: false })).toBe(
+    true,
+  );
+  // 出している 1 枚があれば、読み直さない (小さな枠と窓の両方が出ていても 1 回)
+  expect(kmoniStarts({ playing: false, shown: true, kicked: false })).toBe(
+    false,
+  );
+  // 窓を開いた (古い 1 枚を出し続けない)
+  expect(kmoniStarts({ playing: false, shown: true, kicked: true })).toBe(true);
+});
+
+test("強震モニタ: 止めている間の 1 枚は、読めなかったときだけ決めた回数まで読み直す", () => {
+  expect(kmoniContinues(true, true, 0)).toBe(true);
+  expect(kmoniContinues(true, false, 99)).toBe(true);
+  expect(kmoniContinues(false, true, 0)).toBe(false);
+  expect(kmoniContinues(false, false, 1)).toBe(true);
+  expect(kmoniContinues(false, false, KMONI_FAIL_NOTE_AFTER - 1)).toBe(true);
+  expect(kmoniContinues(false, false, KMONI_FAIL_NOTE_AFTER)).toBe(false);
 });

@@ -3,8 +3,10 @@ import { untrack } from "svelte";
 import {
   KMONI_FAIL_NOTE_AFTER,
   KMONI_TICK_MS,
+  kmoniContinues,
   type KmoniLag,
   kmoniShindoUrl,
+  kmoniStarts,
   nextLag,
   startLag,
 } from "#lib/kmoni.ts";
@@ -76,7 +78,14 @@ export function createKmoniFeed(active: () => boolean) {
     const auto = playing;
     const k = kick;
     // 出している 1 枚が替わるたびに読む間を数え直さないよう、shown は追わない
-    if (!auto && untrack(() => shown) !== null && k === lastKick) return;
+    if (
+      !kmoniStarts({
+        playing: auto,
+        shown: untrack(() => shown) !== null,
+        kicked: k !== lastKick,
+      })
+    )
+      return;
     lastKick = k;
     // 長く読めなかった後の遅れを持ち越さない
     lag = startLag();
@@ -98,8 +107,7 @@ export function createKmoniFeed(active: () => boolean) {
             url,
             at: new Date(Math.floor(ms / 1000) * 1000).toISOString(),
           };
-        if (auto) schedule();
-        else if (!ok && lag.fails < KMONI_FAIL_NOTE_AFTER) schedule();
+        if (kmoniContinues(auto, ok, lag.fails)) schedule();
       };
       img.onload = () => done(true);
       img.onerror = () => done(false);

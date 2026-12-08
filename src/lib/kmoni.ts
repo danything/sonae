@@ -90,3 +90,36 @@ export function nextLag(
 
 /** 何回続けて読めなかったら、窓に「読めていません」と出すか */
 export const KMONI_FAIL_NOTE_AFTER = 5;
+
+/**
+ * 地図の左下の小さな強震モニタを出すか (docs/ui.md の「強震モニタ」)。既定で出し、隠していても緊急地震速報 (取消を除く。`eew`)
+ * が出ている間は出す。スマホの形は地図のタブだけ (一覧のタブでは出さない)
+ */
+export function kmoniMiniShown(o: {
+  hidden: boolean;
+  eew: boolean;
+  phone: boolean;
+  mapTab: boolean;
+}): boolean {
+  return (!o.hidden || o.eew) && (!o.phone || o.mapTab);
+}
+
+/**
+ * 読み始めるか。1 秒ごとに読む (`playing`) なら読む。止めている間は、まだ 1 枚も出していない (`shown` が無い) か、
+ * 1 枚だけ読み直す合図 (`kicked`。窓を開いたとき) があるときだけ 1 枚読む
+ */
+export const kmoniStarts = (o: {
+  playing: boolean;
+  shown: boolean;
+  kicked: boolean;
+}): boolean => o.playing || !o.shown || o.kicked;
+
+/**
+ * 1 枚を読んだ後に、次を読むか。1 秒ごとに読んでいれば読む。止めている間の 1 枚は、読めなかったときだけ
+ * 読み直し、`KMONI_FAIL_NOTE_AFTER` 回続けて読めなければやめる (▶ か窓を開き直すまで)
+ */
+export const kmoniContinues = (
+  playing: boolean,
+  ok: boolean,
+  fails: number,
+): boolean => playing || (!ok && fails < KMONI_FAIL_NOTE_AFTER);
