@@ -7,7 +7,7 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 ```
 
 **管理者の PowerShell で流します** (スタートボタンを右クリックして「ターミナル (管理者)」。Windows 10 は「Windows PowerShell (管理者)」)。誰もログインしていなくても動くように、
-タスク スケジューラの「起動したら起こす」タスクに **SYSTEM で**載せるためです。終わると <http://localhost:3030> が開きます。
+タスク スケジューラのスタートアップ時に動くタスクに **SYSTEM で**載せるためです。終わると <http://localhost:3030> が開きます。
 
 引数を渡すときはこの書き方です。`-NoOpen` (ブラウザを開かない)・`-Uninstall` (止めて外す。DB と設定は残す)。
 
@@ -19,9 +19,9 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 
 ## していること
 
-1. 最新のリリースの `sonae-<バージョン>-windows-x64.zip` と `.sha256` を取って照らす。中身は bun (公式のリリースの baseline。AVX2 の無い CPU でも動く)・ビルドしたアプリ・VOICEVOX の取り方 (`voicevox.txt`)・ライセンス
+1. 最新のリリースの `sonae-<バージョン>-windows-x64.zip` と `.sha256` を取って照らす (中身は下の表の `server\`。bun は公式のリリースの baseline で、AVX2 の無い CPU でも動く)
 2. `voicevox.txt` のバージョンの VOICEVOX のエンジン (`voicevox_engine-windows-cpu-<バージョン>.vvpp`) を
-   [VOICEVOX/voicevox_engine のリリース](https://github.com/VOICEVOX/voicevox_engine/releases) から取り、sha256 を照らして開く (2 GB ほど。入っているバージョンと同じなら取らない)
+   [VOICEVOX/voicevox_engine のリリース](https://github.com/VOICEVOX/voicevox_engine/releases) から取り、sha256 を照らして展開する (2 GB ほど。入っているバージョンと同じなら取らない)
 3. **揃ってから止める** (取ってこられなかったら、動いているものに触らない)。`server\` (と、取り直したときは `voicevox\`) を入れ替える
 4. `%ProgramData%\sonae` を SYSTEM と管理者だけにし、`sonae.env` が無ければ雛形を作り、VAPID の鍵が無ければ配布物の bun で作る
 5. タスク (`sonae`・`sonae-voicevox`) を載せ、ファイアウォールでポート 3030 をプライベートとドメインのネットワークにだけ開ける。`/health` が答えるまで待って、ログインしている人のブラウザで開く
@@ -39,7 +39,7 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 ## 環境変数を足す (`sonae.env`)
 
 管理者のメモ帳で `%ProgramData%\sonae\sonae.env` を開いて書き、install.ps1 を流し直すか Windows を再起動します。
-置き場・ポート・VOICEVOX の宛先は `sonae.cmd` が上書きします。書き方は [install.md](install.md#環境変数を足す-sonaeenv)。
+置き場・ポート・VOICEVOX の宛先などは `sonae.cmd` が上書きします。書き方は [install.md](install.md#環境変数を足す-sonaeenv)。
 
 ## 確かめたこと
 
