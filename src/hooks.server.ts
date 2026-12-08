@@ -45,7 +45,10 @@ export const init: ServerInit = () => {
         : "OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET が揃っていません。画面は開きません (/health など、ログイン無しで開ける所だけ答えます)",
     );
   }
-  if (process.env.NODE_ENV === "production" && !process.env.PUBLIC_URL) {
+  if (
+    process.env.NODE_ENV === "production" &&
+    !process.env.PUBLIC_URL?.trim()
+  ) {
     console.warn(
       "PUBLIC_URL が空です。ログインの戻り先を要求の Host から組みます (本番では sonae を開く URL (例: https://sonae.example.com) を入れてください)",
     );

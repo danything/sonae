@@ -170,7 +170,7 @@ export function startReceiving(): void {
     "SONAE_TREM=off で切ってあります",
     "SONAE_TREM=off なので、TREM の受信は切ってあります",
   );
-  // 有志の観測点の揺れ (Wolfx SeisJS)。受けたものは a.seis に入れるだけ。帯域を多く使う (1 日 800MB ほど) ので
+  // 有志の観測点の揺れ (Wolfx SeisJS)。受けたものは a.seis に入れるだけ。帯域を多く使う (観測点 1 か所あたり 1 日 110 MB ほど) ので
   // `SONAE_SEISJS=off` で切れるようにしておく (docs/install.md)
   add(
     isOff("SONAE_SEISJS")
@@ -239,7 +239,7 @@ export function startReceiving(): void {
       console.error(`[${s.id}] 受信が止まりました: ${err}`),
     );
   }
-  // 潮位観測情報の遅れを、津波・大きな地震・波浪警報の間だけ測る (docs/design.md)。情報源ではないので
+  // 潮位観測情報の遅れを、津波・大きな地震・波浪警報の間だけ測る (docs/design.md の「測り直し」)。情報源ではないので
   // 「受信の状態」には並べない。`SONAE_TIDE_PROBE=off` で切る
   if (isOff("SONAE_TIDE_PROBE"))
     console.log(

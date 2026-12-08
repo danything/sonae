@@ -870,7 +870,7 @@ export const RELAY_SOURCES = {
     // 避難場所は災害時に要るので残し、写真と活断層図は先に捨てる
     priority: (path) => (/^(?:skhb|sih|sfh)/.test(path) ? 1 : 0),
   },
-  // 地理院地図Vector の PMTiles (約 16.9GB の 1 ファイル)。範囲で読むだけにし、まるごとは取らせない
+  // 地理院地図Vector の PMTiles (約 16.9 GB の 1 ファイル)。範囲で読むだけにし、まるごとは取らせない
   "gsi-vector": {
     upstream: "https://cyberjapandata.gsi.go.jp/xyz/",
     path: /^optimal_bvmap-v1\/optimal_bvmap-v1\.pmtiles$/,
