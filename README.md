@@ -57,7 +57,7 @@ https://github.com/user-attachments/assets/18562868-c1cd-46c3-adf2-664088f2ea77
 **1 行で、sonae と VOICEVOX のエンジンが立ち上がり、ブラウザが開く。** clone は要らない。
 
 ```sh
-# Linux (x86_64。Docker Compose で動かす。Docker は先に入れておく)
+# Linux (x86_64。Docker は先に入れておく)
 curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | bash
 # Mac (Apple Silicon・Intel。管理者のパスワードを聞かれる)
 curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | sudo bash
@@ -69,7 +69,7 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 ```
 
 - Linux は Docker Compose で動かす。Mac と Windows はコンテナを使わず、配布物の bun とアプリ、公式の VOICEVOX のエンジン (CPU 用) をそのまま動かす (Mac は専用のユーザー `_sonae` の LaunchDaemon、Windows は LOCAL SERVICE のタスク)
-- 開くのは、Mac・Windows は <http://localhost:3030>、Linux は genkan があれば <http://sonae.localhost>、無ければ `http://<IP>:3030`。もう一度流せば最新に上げ直し、`--uninstall` (Windows は `-Uninstall`) で止めて外す (DB と設定は残す。Linux はコンテナを止めて消すだけ)
+- 開くのは、Mac・Windows は <http://localhost:3030>、Linux は <http://sonae.localhost> (genkan。genkan を入れられないときと、LAN のほかの機器からは `http://<IP>:3030`)。もう一度流せば最新に上げ直し、`--uninstall` (Windows は `-Uninstall`) で止めて外す (DB と設定は残す。Linux はコンテナを止めて消すだけ)
 - **家の LAN (とそのマシンのブラウザ) からは、ログインなしで開ける** (`sonae.env` の `TRUSTED_NETWORKS`)。その中の誰でも設定を変えられるので、家の外からも開くならログイン (OIDC) を足す。http の LAN の IP で開いた端末では Web Push は使えない
 - https の前段 (リバースプロキシ) の後ろに置くなら、`sonae.env` に `PUBLIC_URL` と `ORIGIN` を同じ値で書く ([docs/install.md の「https の前段を置く」](docs/install.md#https-の前段を置く))
 - 置き場・環境変数・ログイン・VOICEVOX のバージョンと規約は [docs/install.md](docs/install.md) ([Mac](docs/install-mac.md)・[Windows](docs/install-windows.md))
