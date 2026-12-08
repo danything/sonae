@@ -165,8 +165,9 @@ export const handle: Handle = async (input) => {
   try {
     res.headers.set("x-frame-options", "DENY");
     return res;
-  } catch {
+  } catch (err) {
     // headers を書き換えられない答え (fetch の答えをそのまま返したものなど) は、写して付ける
+    if (!(err instanceof TypeError)) throw err;
     const copy = new Response(res.body, res);
     copy.headers.set("x-frame-options", "DENY");
     return copy;
