@@ -16,10 +16,12 @@
 import type { Database } from "bun:sqlite";
 
 import type { SonaeEvent } from "#lib/model.ts";
+import type { Notice } from "#lib/notify.ts";
 import { normalizePrefs, type PushPayload, type PushPrefs } from "#lib/push.ts";
 
 import {
   type Job,
+  matches,
   noticeOf,
   payloadOf,
   planSends,
@@ -155,15 +157,43 @@ export function textOf(
 }
 
 /**
+ * 機械が読むイベントの中身。denpa が緊急地震速報で局を切り替えるのに使う (docs/push.md の「Webhook」)。
+ * `kind`・`cancelled` は緊急地震速報だけに付ける。`matched` は、この報がその送り先の条件に合うか。
+ * 前に送った tag の続報は条件に合わなくても送るので、false になりうる。取消と解除はいつも false
+ */
+export interface WebhookEvent {
+  type: SonaeEvent["type"];
+  kind?: "warning" | "forecast";
+  cancelled?: boolean;
+  matched: boolean;
+}
+
+/** 送ると決めた通知と、その送り先の条件から、機械が読むイベントの中身を作る */
+export function eventOf(n: Notice, prefs: PushPrefs): WebhookEvent {
+  const e = n.event;
+  const matched = matches(n, prefs);
+  if (e.type === "eew")
+    return {
+      type: e.type,
+      kind: e.data.kind,
+      cancelled: e.data.cancelled,
+      matched,
+    };
+  return { type: e.type, matched };
+}
+
+/**
  * 送る本文。Discord は `content` だけ。上限を超えたら切り詰め、`@everyone` のような字が入っていても
  * 誰にも通知が飛ばないよう、メンションは全部切る。
- * ほかの送り先 (Slack・Home Assistant など) は、Slack が読む `text` と、機械が読む項目を一緒に送る
+ * ほかの送り先 (Slack・Home Assistant など) は、Slack が読む `text` と、機械が読む項目を一緒に送る。
+ * `event` は報から送るときだけ付ける (「試しに送る」には付けない)
  */
 export function bodyOf(
   url: string,
   payload: PushPayload,
   origin: string | undefined,
   sentAt: number,
+  event?: WebhookEvent,
 ): Record<string, unknown> {
   const text = textOf(payload, url, origin);
   if (discord(url)) {
@@ -183,6 +213,7 @@ export function bodyOf(
     url: origin ? `${origin}${payload.url}` : payload.url,
     timestamp: new Date(payload.timestamp).toISOString(),
     sentAt: new Date(sentAt).toISOString(),
+    ...(event ? { event } : {}),
   };
 }
 
@@ -276,7 +307,11 @@ export class Webhooks {
   }
 
   private async deliver(j: Job<Webhook>): Promise<string> {
-    const r = await this.send(j.target, payloadOf(j.notice, j.renotify));
+    const r = await this.send(
+      j.target,
+      payloadOf(j.notice, j.renotify),
+      eventOf(j.notice, j.target.prefs),
+    );
     // 送れなかったら控えを送る前に戻す (次の続報で送り直せるように)
     if (r !== "ok") undoJob(this.log, j.target.id, j);
     return r;
@@ -284,16 +319,20 @@ export class Webhooks {
 
   /**
    * 1 つの Webhook に送り、結果を行に残す。戻り値も同じ結果 (`ok` か失敗の理由)。
-   * 「試しに送る」はこれを待つ (結果を見せるため)
+   * 「試しに送る」はこれを待つ (結果を見せるため)。`event` は報から送るときだけ渡す
    */
-  async send(hook: Webhook, payload: PushPayload): Promise<string> {
+  async send(
+    hook: Webhook,
+    payload: PushPayload,
+    event?: WebhookEvent,
+  ): Promise<string> {
     const at = this.now();
     let status = "ok";
     try {
       const res = await this.fetch(hook.url, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(bodyOf(hook.url, payload, this.origin, at)),
+        body: JSON.stringify(bodyOf(hook.url, payload, this.origin, at, event)),
         signal: AbortSignal.timeout(10_000),
         // 外の送り先が内側の URL へ飛ばしても、そこへは送らない
         redirect: "manual",
