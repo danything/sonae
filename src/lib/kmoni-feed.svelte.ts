@@ -2,12 +2,15 @@ import { untrack } from "svelte";
 
 import {
   KMONI_FAIL_NOTE_AFTER,
+  KMONI_LOAD_TIMEOUT_MS,
   KMONI_TICK_MS,
   kmoniContinues,
+  kmoniKickOnOpen,
   type KmoniLag,
   kmoniShindoUrl,
   kmoniStarts,
   nextLag,
+  probeKmoni,
   startLag,
 } from "#lib/kmoni.ts";
 import { isLite } from "#lib/lite.ts";
@@ -23,14 +26,19 @@ export interface KmoniShot {
  * これが読んだ同じ 1 枚を出す (同じ画像を 2 回読まない。docs/ui.md の「強震モニタ」)。
  *
  * - 画像は見る人のブラウザが `Image` で防災科研 (長周期地震動モニタ) から直接読む。sonae のサーバーは触れず、色も読まない (`#lib/kmoni.ts`)
- * - 読むのは、窓か小さな枠が出ていて (`active`) 画面が見えている間だけ。1 秒ごとに、端末の時計の「いま − 数秒」の 1 枚を読む。
- *   読めたら出している 1 枚と入れ替え、読めなければ出している 1 枚を残す (壊れた画像を出さない)
+ * - 読むのは、窓か小さな枠が出ていて (`active`) 画面 (タブ) が見えていて、ほかの窓に覆われていない (`covered`) 間だけ。
+ *   1 秒ごとに、端末の時計の「いま − 数秒」の 1 枚を読む。読めたら出している 1 枚と入れ替え、読めなければ出している 1 枚を残す
+ *   (壊れた画像を出さない)。1 枚は `KMONI_LOAD_TIMEOUT_MS` まで待ち、過ぎたら読めなかったことにする
  * - ソフトウェアで描いている端末 (`data-lite`) と動きを減らす設定では、出し始めに 1 枚だけ読んで止める (▶ で 1 秒ごとに読む)
+ * - 人が押した ⏸ / ▶ は、窓を開き直しても上書きしない
  * - どちらも出さなくなったら、出していた 1 枚を捨てる (次に出すとき古い画像を出さない)
  *
  * `$effect` を使うので、コンポーネントの初期化の中で呼ぶ
  */
-export function createKmoniFeed(active: () => boolean) {
+export function createKmoniFeed(
+  active: () => boolean,
+  covered: () => boolean = () => false,
+) {
   let shown = $state<KmoniShot | null>(null);
   /** 1 秒ごとに読んでいるか。人が止めるか、自動で読まない端末では止まる */
   let playing = $state(true);
@@ -63,6 +71,7 @@ export function createKmoniFeed(active: () => boolean) {
   // 出し始めるたびに、自動で読まない端末では止めて始める。出さなくなったら出していた 1 枚を捨てる。
   // 出している間に端末の設定が替わっても、人が押した ⏸ / ▶ は上書きしない
   const on = $derived(active());
+  const hidden = $derived(covered());
   $effect(() => {
     if (on) {
       playing = !untrack(() => still);
@@ -72,9 +81,10 @@ export function createKmoniFeed(active: () => boolean) {
     }
   });
 
-  // 読む。出していて画面が見えている間だけ。止めている間は、まだ 1 枚も出していないか、読み直す合図があれば 1 枚だけ読む
+  // 読む。出していて画面が見えていて、ほかの窓に覆われていない間だけ。
+  // 止めている間は、まだ 1 枚も出していないか、読み直す合図があれば 1 枚だけ読む
   $effect(() => {
-    if (!on || !visible) return;
+    if (!on || !visible || hidden) return;
     const auto = playing;
     const k = kick;
     // 出している 1 枚が替わるたびに読む間を数え直さないよう、shown は追わない
@@ -91,15 +101,15 @@ export function createKmoniFeed(active: () => boolean) {
     lag = startLag();
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let probe: HTMLImageElement | null = null;
+    /** 読みかけの 1 枚をやめる */
+    let cancel: (() => void) | undefined;
     const tick = () => {
       lastStart = Date.now();
       const ms = lastStart - lag.lag * 1000;
       const url = kmoniShindoUrl(ms);
       const img = new Image();
       img.referrerPolicy = "no-referrer";
-      probe = img;
-      const done = (ok: boolean) => {
+      cancel = probeKmoni(img, url, KMONI_LOAD_TIMEOUT_MS, (ok) => {
         if (stopped) return;
         lag = nextLag(lag, ok);
         if (ok)
@@ -108,10 +118,7 @@ export function createKmoniFeed(active: () => boolean) {
             at: new Date(Math.floor(ms / 1000) * 1000).toISOString(),
           };
         if (kmoniContinues(auto, ok, lag.fails)) schedule();
-      };
-      img.onload = () => done(true);
-      img.onerror = () => done(false);
-      img.src = url;
+      });
     };
     const schedule = () => {
       timer = setTimeout(
@@ -124,7 +131,7 @@ export function createKmoniFeed(active: () => boolean) {
       stopped = true;
       clearTimeout(timer);
       // 読みかけの 1 枚は捨てる (出さなくなった後に読み終えても出さない)
-      if (probe) probe.src = "";
+      cancel?.();
     };
   });
 
@@ -146,14 +153,11 @@ export function createKmoniFeed(active: () => boolean) {
       return lag.fails >= KMONI_FAIL_NOTE_AFTER;
     },
     /**
-     * 窓を開いた。自動で読まない端末では止めたまま 1 枚だけ読み直す (小さな枠が前に読んだ古い 1 枚を窓に出し続けない)。
-     * ほかの端末では 1 秒ごとの読み込みに戻す (読み込み中なら、そのまま続ける)
+     * 窓を開いた。止まっていて自動で読まない端末なら、止めたまま 1 枚だけ読み直す (小さな枠が前に読んだ古い 1 枚を窓に出し続けない)。
+     * 人が押した ⏸ / ▶ は上書きしない (▶ で読ませている間はそのまま続け、⏸ で止めた後に開き直しても止めたまま)
      */
     opened() {
-      if (still) {
-        playing = false;
-        kick++;
-      } else playing = true;
+      if (kmoniKickOnOpen(still, playing)) kick++;
     },
   };
 }

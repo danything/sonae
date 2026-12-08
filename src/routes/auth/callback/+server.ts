@@ -5,14 +5,15 @@ import {
   enabled,
   readPending,
   redirectUri,
+  safeReturn,
 } from "#lib/server/oidc.ts";
 import { plain } from "#lib/server/request.ts";
 import {
-  COOKIE,
   cookieOptions,
   create,
-  PENDING_COOKIE,
+  pendingCookie,
   SESSION_TTL,
+  sessionCookie,
 } from "#lib/server/session.ts";
 import { siteOrigin } from "#lib/server/site.ts";
 
@@ -25,8 +26,8 @@ const failed = (message: string) =>
 /** IdP から戻ってくるところ。state が合うことが「自分が始めたログイン」の証拠。 */
 export const GET: RequestHandler = async ({ url, cookies }) => {
   if (!enabled()) return plain(404, "OIDC が設定されていません");
-  const pending = readPending(cookies.get(PENDING_COOKIE));
-  cookies.delete(PENDING_COOKIE, { path: "/" });
+  const pending = readPending(cookies.get(pendingCookie(url)));
+  cookies.delete(pendingCookie(url), { path: "/" });
 
   const error = url.searchParams.get("error");
   if (error !== null) {
@@ -50,6 +51,6 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
   }
   const session = create(who.subject, who.name);
   console.log(`[auth] ログイン: ${who.name || who.subject}`);
-  cookies.set(COOKIE, session.id, cookieOptions(url, SESSION_TTL));
-  redirect(303, pending.to);
+  cookies.set(sessionCookie(url), session.id, cookieOptions(url, SESSION_TTL));
+  redirect(303, safeReturn(pending.to));
 };

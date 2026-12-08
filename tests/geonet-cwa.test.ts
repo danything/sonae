@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   CWA_URL,
+  cwaLink,
   cwaSource,
   cwaTime,
   parseCwa,
@@ -64,6 +65,14 @@ describe("中央氣象署 (台湾)", () => {
       "2026-11-13T02:20:30.000Z",
     );
     expect(cwaTime("不明")).toBeUndefined();
+  });
+
+  test("リンクにするのは CWA とその下の名前の https だけ", () => {
+    expect(cwaLink("https://scweb.cwa.gov.tw/zh-tw/earthquake/")).toBe(true);
+    expect(cwaLink("https://cwa.gov.tw/")).toBe(true);
+    expect(cwaLink("https://evilcwa.gov.tw/")).toBe(false);
+    expect(cwaLink("http://www.cwa.gov.tw/")).toBe(false);
+    expect(cwaLink("https://cwa.gov.tw.example/")).toBe(false);
   });
 
   test("地震を読み、読めない項目は飛ばす", () => {

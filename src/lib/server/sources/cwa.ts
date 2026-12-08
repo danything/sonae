@@ -28,6 +28,10 @@ const num = (v: unknown) =>
 const str = (v: unknown) =>
   typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
 
+/** 画面にリンクとして出してよい URL か (CWA とその下の名前の https だけ) */
+export const cwaLink = (url: string): boolean =>
+  /^https:\/\/(?:[a-z0-9-]+\.)*cwa\.gov\.tw\//.test(url);
+
 /** 「2026-11-13 10:20:30」(台湾の時刻) を ISO 8601 (UTC) に。時差が付いていればそれに従う */
 export function cwaTime(v: string | undefined): string | undefined {
   if (!v) return undefined;
@@ -63,11 +67,7 @@ export function parseCwa(text: string): Incoming[] {
     const report: ForeignReport = {
       source: "cwa",
       sourceId: String(no),
-      // 画面にリンクとして出すので、CWA の https だけを採る
-      url:
-        web && /^https:\/\/[a-z0-9.-]*cwa\.gov\.tw\//.test(web)
-          ? web
-          : undefined,
+      url: web && cwaLink(web) ? web : undefined,
       originTime: time,
       lat,
       lon,

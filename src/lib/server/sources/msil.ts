@@ -264,7 +264,7 @@ export function msilSource(
           "ocp-apim-subscription-key": k as string,
         },
         signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
-        redirect: "follow",
+        redirect: "error",
       });
       // 答えの本文にキーは入らないが、念のため状態の欄には番号だけを出す
       if (!res.ok) throw new Error(`${l.path} が ${res.status} を返しました`);
@@ -430,7 +430,7 @@ export class TideFetcher {
           "ocp-apim-subscription-key": this.key,
         },
         signal: AbortSignal.timeout(TIDE_TIMEOUT_MS),
-        redirect: "follow",
+        redirect: "error",
       });
       if (!res.ok) throw new Error(`潮汐推算が ${res.status} を返しました`);
       const day = parseTide(code, date, await res.text());

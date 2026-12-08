@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { plain } from "#lib/server/request.ts";
-import { cookieOptions } from "#lib/server/session.ts";
+import {
+  cookieOptions,
+  pendingCookie,
+  sessionCookie,
+} from "#lib/server/session.ts";
 
 import { GET as callback } from "../src/routes/auth/callback/+server.ts";
 import { GET as login } from "../src/routes/auth/login/+server.ts";
@@ -48,4 +52,15 @@ test("cookieOptions は https のときだけ secure を付ける", () => {
     maxAge: 60,
   });
   expect(cookieOptions(new URL("http://sonae.test/"), 60).secure).toBe(false);
+});
+
+test("Cookie の名前は https のときだけ __Host- を付ける", () => {
+  expect(sessionCookie(new URL("https://sonae.test/"))).toBe(
+    "__Host-sonae_session",
+  );
+  expect(sessionCookie(new URL("http://sonae.test/"))).toBe("sonae_session");
+  expect(pendingCookie(new URL("https://sonae.test/"))).toBe(
+    "__Host-sonae_login",
+  );
+  expect(pendingCookie(new URL("http://sonae.test/"))).toBe("sonae_login");
 });
