@@ -46,7 +46,7 @@ spec:
               {{- if gt (int .Values.voicevox.cpuThreads) 0 }}
               value: {{ .Values.voicevox.cpuThreads | quote }}
               {{- else }}
-              # limits.cpu (無ければノードの allocatable の CPU の数。端数は切り上げ)
+              # limits.cpu (無ければノードで割り当てられる CPU の数 (allocatable)。端数は切り上げ)
               valueFrom:
                 resourceFieldRef:
                   containerName: voicevox

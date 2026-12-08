@@ -19,9 +19,9 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex   #
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
 | **Linux** (x86_64)              | Docker Compose で sonae と VOICEVOX のエンジン (公式のイメージ) を動かす。compose.prod.yml を `~/sonae/compose.yml` として置く                   | <http://sonae.localhost> (genkan) か `http://<IP>:3030` |
 | **Mac** (Apple Silicon・Intel)  | コンテナを使わず、そのまま。sonae 本体 (配布物の bun とアプリ) と VOICEVOX のエンジンを LaunchDaemon に載せる (専用のユーザー `_sonae` で動かす) | <http://localhost:3030>                                 |
-| **Windows** (x64。10 1809 以降) | コンテナを使わず、そのまま。同じ 2 つを、タスク スケジューラの「起動したら起こす」タスク (LOCAL SERVICE で動かす) に載せる                       | <http://localhost:3030>                                 |
+| **Windows** (x64。10 1809 以降) | コンテナを使わず、そのまま。同じ 2 つを、タスク スケジューラのスタートアップ時に動くタスク (LOCAL SERVICE で動かす) に載せる                     | <http://localhost:3030>                                 |
 
-- **もう一度流せば、最新のリリースに上げ直します。** DB・設定・VAPID の鍵はそのまま。VOICEVOX のエンジン (2 GB ほど) は、バージョンが変わったときだけ取り直します
+- **もう一度流せば、最新のリリースに上げ直します。** DB と設定 (VAPID の鍵も入る `sonae.env`) はそのまま。VOICEVOX のエンジン (2 GB ほど) は、バージョンが変わったときだけ取り直します
 - **外すときは `--uninstall`** (Windows は `-Uninstall`)。止めて、入れたプログラムを外します (Linux はコンテナを止めて消すだけで、compose のファイルとイメージ・genkan は残します)。**DB と設定 (sonae.env) は残します**
 
   ```sh
@@ -35,7 +35,7 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex   #
 
 - **Docker は入れません** (Linux)。無ければ入れ方 (<https://get.docker.com>) を示して止まります
 - **入口は [genkan](https://github.com/danything/genkan)** (Linux。ホスト名でコンテナに振り分けるリバースプロキシ)。
-  動いていればそれを使い、無ければ 80 と 443 が空いているときだけ `~/genkan` に入れて <http://sonae.localhost> で開きます。
+  動いていればそれを使い、無ければ 80 と 443 が空いていて git があるときだけ `~/genkan` に入れて <http://sonae.localhost> で開きます。
   `*.localhost` はブラウザが安全な文脈として扱うので、そのマシンのブラウザなら Web Push も使えます。LAN のほかの機器からは `http://<IP>:3030`
 - ポートは **3030** (denpa などがよく使う 3000 と重ねない) で、どの OS でも LAN に開きます。Linux は Docker が公開するので ufw などのファイアウォールを通らず、Windows はプライベートとドメインのネットワークにだけ開けます。誰が開けるかは下の「ログイン」
 - VOICEVOX のエンジンは外に出しません。Linux は compose のネットワークの中だけ、Mac と Windows はループバックの 50121 (VOICEVOX のアプリの 50021 と重ねない) で待ち受けます
@@ -43,10 +43,10 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex   #
 
 ### Linux の置き場
 
-| 場所                                   | 中身                                                                                                           |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `~/sonae` (`SONAE_HOME` で変えられる)  | `compose.yml` (上げ直すたびに上書き)・`compose.override.yml` (手を入れるならここ。あれば触らない)・`sonae.env` |
-| Docker のボリューム `sonae_sonae-data` | DB (`sonae.db`)                                                                                                |
+| 場所                                   | 中身                                                                                                                                                        |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `~/sonae` (`SONAE_HOME` で変えられる)  | `compose.yml` (上げ直すたびに上書き。手を入れてあれば `compose.yml.bak` に退ける)・`compose.override.yml` (手を入れるならここ。あれば触らない)・`sonae.env` |
+| Docker のボリューム `sonae_sonae-data` | DB (`sonae.db`)                                                                                                                                             |
 
 ### インストーラの環境変数
 
@@ -66,7 +66,7 @@ Mac と Windows の配布物には、このリポジトリのリリースの wor
 **`gh` が入っていてログインしていれば、インストーラがこれも確かめ、合わなければ入れません** (無ければ `.sha256` だけで進む)。手で確かめるなら次のとおりです。
 
 ```sh
-gh attestation verify sonae-0.1.0-windows-x64.zip -R danything/sonae
+gh attestation verify sonae-<バージョン>-windows-x64.zip -R danything/sonae
 ```
 
 VOICEVOX のエンジンは、sonae のリリースを作ったときに記録した sha256 (配布物の `voicevox.txt`) と照らすので、後から差し替えられても気づけます。
@@ -76,10 +76,10 @@ Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) �
 
 **家の LAN (と、そのマシンのブラウザ) からは、ログインなしで開けます。** インストーラが `sonae.env` を作るときに `TRUSTED_NETWORKS` を書くためです (`sonae.env` が無いときだけ。前からある `sonae.env` には足さない)。
 
-| OS           | 書く `TRUSTED_NETWORKS`                                                 | 開き方                                                                                                                                            |
-| ------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux        | `192.168.0.0/16,10.0.0.0/8` と、genkan で開くなら genkan のゲートウェイ | <http://sonae.localhost> (genkan) か `http://<IP>:3030`。`http://localhost:3030` は Docker の中継で送信元が Docker の網に見え、通らないことがある |
-| Mac・Windows | `127.0.0.0/8,::1/128,192.168.0.0/16,10.0.0.0/8`                         | <http://localhost:3030> か `http://<名前>:3030`                                                                                                   |
+| OS           | 書く `TRUSTED_NETWORKS`                                                 | 開き方                                                                                                                                                      |
+| ------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux        | `192.168.0.0/16,10.0.0.0/8` と、genkan で開くなら genkan のゲートウェイ | <http://sonae.localhost> (genkan) か `http://<IP>:3030`。`http://localhost:3030` は Docker の中継で送信元が Docker のネットワークに見え、通らないことがある |
+| Mac・Windows | `127.0.0.0/8,::1/128,192.168.0.0/16,10.0.0.0/8`                         | <http://localhost:3030> か、Mac は `http://<名前>.local:3030`、Windows は `http://<PC の名前>:3030`                                                         |
 
 > [!WARNING]
 > **このネットワークの中の誰でも、設定 (読み上げの声・通知の条件・Web Push の購読・Webhook) を変えられます。** ログインしていない人は全員、「家のネットワーク」という 1 人の利用者になるためです。
@@ -92,8 +92,8 @@ Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) �
   自分のドメインや Tailscale の名前 (`.tail1234.ts.net`) で開くなら `ALLOWED_HOSTS` に書きます
 - **Docker のネットワーク (`172.16.0.0/12`) は入れません。** 前段 (genkan など) 越しの人が全員当たってしまうためです。前段の後ろに置くなら、前段のアドレスを `TRUSTED_PROXIES` に書きます
   (直の相手がそこのときだけ `X-Forwarded-For` を読む)。genkan に登録したときは、install.sh が `compose.override.yml` に書きます。
-  adapter-bun の `ADDRESS_HEADER` を書くと、信頼するネットワークは効きません (そのヘッダは誰でも名乗れるため)
-- 断ったときは 403 と理由 (接続元のアドレス) を返します。LAN が別の範囲 (`172.16.0.0/12` など) なら、その範囲を足します
+  adapter-bun の `ADDRESS_HEADER` を書くと、信頼するネットワークは効きません (そのヘッダーは誰でも名乗れるため)
+- 断ったときは 403 と理由 (接続元のアドレス) を返します。LAN が別の範囲なら、その LAN の範囲だけ (`172.16.1.0/24` など) を足します。`172.16.0.0/12` 全体は Docker のネットワークも入るので足しません
 
 **家の外からも開くなら、ログイン (OIDC) を足します。** 3 つ (`OIDC_ISSUER`・`OIDC_CLIENT_ID`・`OIDC_CLIENT_SECRET`) が揃うと、信頼するネットワークの外の人はログインして開きます (中の人はログインなしのまま)。
 `TRUSTED_NETWORKS` も OIDC も無ければ、画面は開かず `/health` だけ答えます。Helm chart は `TRUSTED_NETWORKS` を書かないので、既定では OIDC だけです。
@@ -110,7 +110,7 @@ Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) �
 1 行に `KEY=値` で、値は引用符で囲まずに書きます。**BOM の無い UTF-8** で保存します (Windows のメモ帳は「UTF-8」を選ぶ。「UTF-8 (BOM 付き)」だと 1 行目が読めない)。
 Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると崩れることがあります (OIDC のクライアントシークレットに入っていたら、作り直すのが確か)。
 
-置き場・ポート・VOICEVOX の宛先はインストーラが決めるので、書いても効きません (Linux は `compose.override.yml` で変えられる)。
+置き場・ポート・VOICEVOX の宛先など (`HOST`・`TZ`・`NODE_ENV` なども) はインストーラが決めるので、書いても効きません (Linux は `compose.override.yml` で変えられる)。
 
 | 名前                                                       | 中身                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -127,13 +127,13 @@ Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると�
 | `SONAE_ROAD_DISCOVER=off`                                  | 災害時の通行止めを、国土交通省 道路局のトップページから自動で見つけない (既定は 3 時間ごとに読んで見つける)。`SONAE_ROAD_GEOJSON` も無ければ、通行止めは何もしない ([design.md の 2.12](design.md#212-災害時の通行止め))                                                                                                             |
 | `SONAE_TRAINING=on`                                        | 緊急地震速報の訓練・試験も一覧と地図に出す。既定は出さない。出しても音・読み上げ・通知・Web Push・Webhook では知らせない ([design.md の 2.2](design.md#22-正規化したイベントのモデル))                                                                                                                                               |
 | `SONAE_TREM=off`                                           | 台湾の観測点の揺れ (ExpTech の TREM-RTS) を受けない。商用で立てるか公開のインスタンスにして、ExpTech の同意が無いときは切る ([README の「ライセンス」](../README.md#ライセンス))                                                                                                                                                     |
-| `SONAE_SEISJS=off`                                         | 有志の観測点の揺れ (Wolfx SeisJS) を受けない。受けると 1 日 800 MB ほど使うので、回線の量が気になるときは切る ([design.md の 2.10](design.md#210-有志の観測点の揺れ-wolfx-seisjs))                                                                                                                                                   |
+| `SONAE_SEISJS=off`                                         | 有志の観測点の揺れ (Wolfx SeisJS) を受けない。観測点 1 か所あたり 1 日 110 MB ほど使う (観測点の数は参加する人しだい) ので、回線の量が気になるときは切る ([design.md の 2.10](design.md#210-有志の観測点の揺れ-wolfx-seisjs))                                                                                                        |
 | `SONAE_TIDE_PROBE=off`                                     | 津波・大きな地震・波浪警報の間に、気象庁の潮位観測情報の遅れを測らない ([design.md の「情報源の判断」にある「測り直し」](design.md#情報源の判断))                                                                                                                                                                                    |
 | `SONAE_RELAY_CACHE_MB`                                     | 地図のタイルなどの中継 (サーバーが配信元から取って覚え、家の中の端末で使い回す) で覚える量の上限 (MB)。既定は 64。メモリに置き、超えたら長く使っていないものから捨てる ([design.md の 2.14](design.md#214-外のものをサーバーで中継する))                                                                                             |
 | `SONAE_RELAY_MAX_TTL`                                      | 中継で覚える期限の上限 (秒)。既定は 86400 (1 日)。配信元がもっと長い期限を書いても、これより長くは覚えない ([design.md の 2.14](design.md#214-外のものをサーバーで中継する))                                                                                                                                                         |
 | `SONAE_RECEIVE=off`                                        | 情報源につながない (画面だけ触りたいとき)                                                                                                                                                                                                                                                                                            |
 
-読み上げの声と通知の条件・Webhook は環境変数では決めず、画面の「通知」で選びます (声を選んでいなければ剣崎雌雄で読む)。
+読み上げの声と通知の条件・Webhook は環境変数では決めず、画面の「通知」で選びます (下の「VOICEVOX」)。
 
 ### AXIS のトークン
 
@@ -145,19 +145,17 @@ Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると�
 **トークンは、使う家庭がそれぞれ自分で登録して取ります。** AXIS は、接続するソフトを配るときは、使う人がそれぞれ登録するよう求めています。ほかの人のトークンは使いません。
 登録した人が自分のサーバーで受け、自分と同居の家族の画面と通知にだけ出す使い方は私的な利用に入ると、2026-11-30 にプリオリスに確かめました。家族の外 (友人・公開のサービスなど) には配れません。
 
-登録の前に、AXIS の [Documents](https://axis.prioris.jp/docs/stream/subscriber/) と[登録のページ](https://axis.prioris.jp/accounts/signup/)の注意を読んでください。下は要点で、正は AXIS のページです。
+登録の前に、AXIS の [Documents](https://axis.prioris.jp/docs/stream/subscriber/) と[登録のページ](https://axis.prioris.jp/accounts/signup/)の注意を読んでください。下は要点で、元の文は AXIS のページにあります。
 
 - ベータ (試験運用) のサービスで、止まったり、配信が遅れたりすることがある。届くことも、遅れずに届くことも保証されていない
 - 受けたものは、私的な利用か、実験・研究の目的にだけ使える。非商用なら無料
 - 1 つのアカウントの同時接続は 2 まで。同じ人が 2 つ登録しない。おかしな接続や、短い間の再接続を繰り返すアカウントは止められる
 
-取り方は次のとおりです。
-
 1. AXIS の[登録のページ](https://axis.prioris.jp/accounts/signup/)で登録する (いまは GitHub のアカウントで登録する)
 2. ログインして、受けるチャンネルに `eew` (緊急地震速報) と `jmx-seismology` (気象庁の地震の電文) を選ぶ。`jmx-seismology` は選ばなくても動き、地震情報を気象庁のフィードだけから受ける
 3. アクセストークンを発行し、`sonae.env` に `AXIS_TOKEN=<トークン>` と書いて、sonae を起こし直す (Kubernetes は Secret の `axis-token`。chart の `secrets.keys.axisToken`)
 
-- ほかのチャンネル (`jmx-volcanology`・`jmx-meteorology` など) と、`jmx-seismology` の津波・長周期地震動などの電文は、いまは読まずに捨てます。AXIS の形で欠ける要素が無いか、まだ確かめていないためです ([design.md の 2.1](design.md#21-受信-情報源ごとのアダプター))
+- ほかのチャンネル (`jmx-volcanology`・`jmx-meteorology` など) と、`jmx-seismology` の津波・長周期地震動などの電文は、いまは読まずに捨てます。AXIS の形式で欠ける要素が無いか、まだ確かめていないためです ([design.md の 2.1](design.md#21-受信-情報源ごとのアダプター))
 - トークンは秘密です。sonae はログ・画面・URL に出しません
 - トークンは毎月の末で切れます。月の残りが 7 日を切ると、sonae が AXIS の Token Refresh API で翌月末までのものに替え、DB に覚えます (呼ぶのは 1 日に 1 回まで)。覚えたトークンは DB (`sonae.db` の `settings`) にそのまま入るので、DB のバックアップや写しにもトークンが入ります。DB は人に渡さないでください。契約が切れて替えられないときは、「出典と注意」の受信の状態に出るので、AXIS で発行し直して `AXIS_TOKEN` を書き換えます
 - 同じアカウントをほかのアプリでも使うなら、同時接続 2 のうち 1 つを sonae が使います。3 つ目はつながらず、受信の状態に AXIS が返した理由を出します
@@ -172,7 +170,7 @@ Linux は sonae のイメージの bun で、Mac と Windows は配布物の bun
 連絡先 (`VAPID_SUBJECT`) は、既定ではこのリポジトリの URL を書きます。sonae は `VAPID_SUBJECT` が無ければ `PUBLIC_URL` を使いますが、`http://localhost` では配信サービスが受けないためです。
 自分の `mailto:…` に替えてかまいません。
 
-家の外やスマホで受けるなら、https の前段を置いて `PUBLIC_URL` を書きます (`http://<IP>:3030` では通知を登録できない。上の「ログイン」)。
+家の外やスマホで受けるなら、https の前段を置いて `PUBLIC_URL` を書きます (上の「ログイン」)。
 
 ## https の前段を置く
 
@@ -186,7 +184,7 @@ ORIGIN=https://sonae.example.com
 **`ORIGIN` が無いと、ログアウトが 403 になることがあります** (「Cross-site POST form submissions are forbidden」)。
 SvelteKit は、フォームの POST の `Origin` を自分の URL と比べて、違えば断ります。自分の URL は、`ORIGIN` が無ければ要求の `Host` に `https://` を付けたものです。
 前段が `Host` を書き換える (nginx の `proxy_pass http://localhost:3030` の既定など) と、ブラウザの `https://sonae.example.com` と食い違います。
-2026-11-21 に v0.4.6 のイメージで確かめました (`Host: localhost:3000`・`Origin: https://sonae.example.com` のログアウトは、`ORIGIN` が無ければ 403、あれば 200。`Host` をそのまま渡す前段なら、無くても 200)。
+2026-11-21 に v0.4.6 のイメージで、`Host` を書き換えたログアウトは `ORIGIN` が無ければ 403、あれば 200 になることを確かめました。`Host` をそのまま渡す前段なら、無くても 200 です。
 
 `ORIGIN` を書くと、ほかの URL で開いたときのログアウトは 403 になります。`http://<IP>:3030` で開いたときは、`ORIGIN` があっても無くても 403 です (adapter-bun が、`ORIGIN` が無ければ https とみなすため)。
 ログアウトはログイン (OIDC) した人にだけ出すので、家の LAN の中からログインなしで開いた人には出ません。
@@ -194,7 +192,7 @@ SvelteKit は、フォームの POST の `Origin` を自分の URL と比べて�
 ## VOICEVOX
 
 読み上げの声は、sonae と一緒に動かす [VOICEVOX](https://voicevox.hiroshiba.jp/) のエンジンで作ります ([design.md の 2.4 の「読み上げ」](design.md#読み上げ-voicevox))。
-既定の声は「VOICEVOX:剣崎雌雄」で、画面で替えられます。エンジンが止まっているときは、ブラウザの読み上げで同じ文を読みます。
+既定の声は「VOICEVOX:剣崎雌雄」で、画面の「通知」で替えられます。エンジンが止まっているときは、ブラウザの読み上げで同じ文を読みます。
 
 | OS      | 入れるもの                                                                                      | 取り方                                                                                                   |
 | ------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -210,16 +208,16 @@ SvelteKit は、フォームの POST の `Origin` を自分の URL と比べて�
 
 ### ライセンスと規約
 
-| もの                    | ライセンス・規約                                                                                                                                                                              |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VOICEVOX ENGINE         | LGPL v3 と、ソースの公開の要らない別のライセンスのデュアルライセンス ([LICENSE](https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE))。sonae は別のプロセスとして HTTP で使うだけ |
-| VOICEVOX CORE           | MIT ([voicevox_core](https://github.com/VOICEVOX/voicevox_core))。エンジンの中に入っている                                                                                                    |
-| VOICEVOX (ソフトウェア) | [利用規約](https://voicevox.hiroshiba.jp/term/)。商用・非商用を問わず使え、「VOICEVOX を利用したことがわかるクレジット表記が必要」。無断の再配布はできない                                    |
-| 声 (音声ライブラリ)     | キャラクターごとの規約。既定の剣崎雌雄は [『VOICE VOX剣崎雌雄』利用規約](https://frontier.creatia.cc/fanclubs/413/posts/4507)。クレジットは「VOICEVOX:剣崎雌雄」                              |
+| もの                    | ライセンス・規約                                                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VOICEVOX ENGINE         | LGPL v3 と、ソースを公開しなくてよい別のライセンスとのデュアルライセンス ([LICENSE](https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE))。sonae は別のプロセスとして HTTP で使うだけ |
+| VOICEVOX CORE           | MIT ([voicevox_core](https://github.com/VOICEVOX/voicevox_core))。エンジンの中に入っている                                                                                                        |
+| VOICEVOX (ソフトウェア) | [利用規約](https://voicevox.hiroshiba.jp/term/)。商用・非商用を問わず使え、「VOICEVOX を利用したことがわかるクレジット表記が必要」。無断の再配布はできない                                        |
+| 声 (音声ライブラリ)     | キャラクターごとの規約。既定の剣崎雌雄は [『VOICE VOX剣崎雌雄』利用規約](https://frontier.creatia.cc/fanclubs/413/posts/4507)。クレジットは「VOICEVOX:剣崎雌雄」                                  |
 
 sonae の画面は、出典と注意の窓に、読んでいる声のクレジット (「VOICEVOX:剣崎雌雄」など) を出します。
 声を替えたときは、その声のキャラクターの規約に従ってください (VOICEVOX の [キャラクター一覧](https://voicevox.hiroshiba.jp/) から辿れます)。
-エンジンに入っている各声の規約の要約は、エンジンの `/speakers` と `engine_manifest.json`・`licenses.json` (置き場の `voicevox/` の下) にもあります。
+エンジンに入っている各声の規約の要約は、エンジンの `/speakers` と `engine_manifest.json`・`licenses.json` (Mac と Windows は置き場の `voicevox/` の下) にもあります。
 
 ## うまくいかないとき
 
