@@ -139,7 +139,7 @@ jobs:
           # どの step で落ちたか。作る (build.sh) で落ちたなら一覧の形式が変わったことが多い。試験・PR・マージで落ちたなら別の原因
           body="火山の表の作り直しが失敗しました: ${run}
           step ごとの結果: 作る ${BUILD}・比べる ${COMPARE}・試験 ${TEST}・PR とマージ ${OPEN}
-          作るで落ちて一覧の形式が変わっていたら、tools/volcanoes/build.sh・tools/cameras/build.sh を直してください (docs/map.md の「火山の表を作り直す」)。"
+          作る段で落ちて一覧の形式が変わっていたら、tools/volcanoes/build.sh・tools/cameras/build.sh を直してください (docs/map.md の「火山の表を作り直す」)。"
           n=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"

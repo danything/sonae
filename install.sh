@@ -19,7 +19,7 @@
 # **Docker は勝手に入れない** (Linux)。無い・起きていない・触る権限が無いときは、入れ方を案内して止まる。
 # もう一度流せば、そのまま最新に上げ直す (Linux は pull して up -d、Mac は配布物を取り直して入れ替える。
 # VOICEVOX は 2 GB ほどあるので、バージョンが変わったときだけ取り直す)。
-# compose ファイルもイメージも**最新のリリースのバージョン**に揃える (取ってきた compose.yml のタグを書き換える)。
+# compose ファイルもイメージも**最新のリリースのバージョン**にそろえる (取ってきた compose.yml のタグを書き換える)。
 #
 # **Web Push の VAPID の鍵は、無ければ作る** (docs/push.md と同じ作り方。P-256 の ECDSA の秘密鍵を JWK に)。
 # 作るのは一度だけで、上げ直しても替えない (替えると、どのブラウザの購読にも送れなくなる)。
@@ -73,7 +73,7 @@ CURL_LIMITS=(--connect-timeout 20 --max-time 300)
 fetch() { curl -fsSL --retry 3 "${CURL_LIMITS[@]}" -o "$2" "$1" || die "ダウンロードできません: $1"; }
 
 # 入れるバージョン。compose ファイルはこのバージョン (git の ref) から取り、イメージは x.y.z の形式のときだけそのバージョンに
-# 揃える (コミットやブランチなら latest)。API を使わず、latest の転送先からタグを読む (API は回数制限がある)。
+# そろえる (コミットやブランチなら latest)。API を使わず、latest の転送先からタグを読む (API は回数制限がある)。
 # リリースがまだ無いと、転送先は /releases になる
 version() {
   if [ -n "${SONAE_VERSION:-}" ]; then echo "$SONAE_VERSION"; return; fi
@@ -113,7 +113,7 @@ env_template() {
       '# このほかの名前 (自分のドメイン・Tailscale の名前) で、ログインなしで開くなら書く (IP・localhost・.local などは要らない)' \
       '# ALLOWED_HOSTS=sonae.example.com' \
       '#' \
-      '# ログイン (OIDC)。3 つ揃えば、上のネットワークの外からもログインして開ける (docs/entra.md)。IdP には <開く URL>/auth/callback を登録する' \
+      '# ログイン (OIDC)。3 つそろえば、上のネットワークの外からもログインして開ける (docs/entra.md)。IdP には <開く URL>/auth/callback を登録する' \
       '# OIDC_ISSUER=https://login.microsoftonline.com/<テナントの ID>/v2.0' \
       '# OIDC_CLIENT_ID=' \
       '# OIDC_CLIENT_SECRET=' \
@@ -285,7 +285,7 @@ genkan_env() {
 # ~/sonae で docker compose。-f を付けないので compose.yml と compose.override.yml を Compose が自分で重ねる
 compose() { (cd "$SONAE_DIR" && docker compose "$@"); }
 
-# compose.prod.yml を ~/sonae/compose.yml に置く。**バージョンはタグで揃える** (取ってきたものの latest を書き換える)
+# compose.prod.yml を ~/sonae/compose.yml に置く。**バージョンはタグでそろえる** (取ってきたものの latest を書き換える)
 place_compose() {
   ref=$1
   if [ -n "${SONAE_COMPOSE_FILE:-}" ]; then
@@ -336,16 +336,16 @@ place_override() {
       fi
     } > "$override"
   elif ! grep -q 'sonae.localhost' "$override" && genkan_running; then
-    say "compose.override.yml には触りません。genkan の $GENKAN_URL で開くなら、次を足して流し直してください:"
+    say "compose.override.yml には触りません。genkan の $GENKAN_URL で開くなら、次を足して流し直してください"
     genkan_override
   elif grep -q 'sonae.localhost' "$override" && ! grep -q 'TRUSTED_PROXIES' "$override" && genkan_running; then
     # 前のバージョンが書いた登録。genkan 越しにログインなしで開くには、前段として認める行が要る
-    say "compose.override.yml には触りません。genkan 越しにログインなしで開くなら、sonae: の下に次を足して流し直してください:"
+    say "compose.override.yml には触りません。genkan 越しにログインなしで開くなら、sonae: の下に次を足して流し直してください"
     genkan_env
   fi
 }
 
-# 答えるまで待って、開けるなら開く。LAN から入るときの住所も出す
+# 答えるまで待って、開けるなら開く。LAN から入るときのアドレスも出す
 wait_and_open() {
   say "sonae の応答を待ちます"
   for _ in $(seq 90); do
@@ -518,7 +518,7 @@ mac_bootstrap() {
   launchctl bootstrap system "$1" || die "LaunchDaemon に載せられません。ログを見てください: $2 (載せ直すなら sudo launchctl bootstrap system \"$1\")"
 }
 
-# 本体の配布物を取って new/server に開く。VOICEVOX の取り方 (voicevox.txt) も中に入っている
+# 本体の配布物を取って new/server に展開する。VOICEVOX の取り方 (voicevox.txt) も中に入っている
 mac_payload() {
   tarball="${SONAE_SERVER_TARBALL:-}"
   if [ -z "$tarball" ]; then
@@ -536,7 +536,7 @@ mac_payload() {
   done
 }
 
-# VOICEVOX のエンジンを new/voicevox に揃える。**入っているものと同じバージョンなら取らない** (2 GB ほどある)。
+# VOICEVOX のエンジンを new/voicevox にそろえる。**入っているものと同じバージョンなら取らない** (2 GB ほどある)。
 # 取り方は配布物の voicevox.txt (1 行目が `version <バージョン>`、続く `part <sha256> <名前>` を順につなぐと vvpp (zip) になる)。
 # 取ってくるのは VOICEVOX/voicevox_engine の GitHub のリリースからで、ハッシュは sonae のリリースを作ったときに
 # GitHub が示していたもの。取ってきたかを $vv_new (yes/no) に入れる
@@ -550,7 +550,7 @@ mac_voicevox() {
     return 0
   fi
   free=$(df -Pk "$PWD" | awk 'NR == 2 { print $4 }')
-  [ "${free:-0}" -gt 6000000 ] || die "VOICEVOX を開くのに 6 GB ほど要ります ($(df -Ph "$PWD" | awk 'NR == 2 { print $4 }') しか空いていません)"
+  [ "${free:-0}" -gt 6000000 ] || die "VOICEVOX を展開するのに 6 GB ほど要ります ($(df -Ph "$PWD" | awk 'NR == 2 { print $4 }') しか空いていません)"
   say "VOICEVOX のエンジン $vv_version を取ってきます (2 GB ほど。数分かかります)"
   : > engine.zip
   parts=0
@@ -695,7 +695,7 @@ mac_main() {
 
   ref=""
   [ -n "${SONAE_SERVER_TARBALL:-}" ] || ref=$(version)
-  # --- 揃えてから止める (取ってこられなかったら、動いているものに触らない) ---
+  # --- そろえてから止める (取ってこられなかったら、動いているものに触らない) ---
   mac_payload "$ref"
   mac_voicevox
   # 置き場と sonae.env (VAPID の鍵は取ってきた bun で作る) も、止める前に済ませる

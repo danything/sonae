@@ -6,7 +6,7 @@ on:
 
 jobs:
   claude-review:
-    # Draft PR と bot (renovate/dependabot) の PR はスキップ。
+    # Draft PR と bot (名前が [bot] で終わるもの。Renovate など) の PR は飛ばす。
     # fork からの PR も対象外 (secrets が渡らないため)。
     # そちらは claude-code-review-fork.yml がラベル起動で処理する。
     if: >-
@@ -36,10 +36,10 @@ jobs:
             このプルリクエストをレビューしてください。回答は日本語で書いてください。
 
             観点:
-            1. 不具合 — ロジックの誤り、null/境界値、エラーハンドリング漏れ、競合状態
-            2. セキュリティ — 入力値の検証、認証・認可、シークレットの混入
-            3. 設計 — 既存コードとの一貫性、重複、過剰な複雑さ
-            4. テスト — 変更に対するテストの有無と質
+            1. 不具合 (ロジックの誤り、null/境界値、エラーハンドリング漏れ、競合状態)
+            2. セキュリティ (入力値の検証、認証・認可、シークレットの混入)
+            3. 設計 (既存コードとの一貫性、重複、過剰な複雑さ)
+            4. テスト (変更に対するテストの有無と質)
 
             進め方:
             - リポジトリの規約 (CLAUDE.md / README / 周辺コード) に従うこと
@@ -50,4 +50,4 @@ jobs:
             - スタイルの好みだけの指摘や、変更されていない箇所の指摘はしないこと
 
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment ${{ github.event.pull_request.number }}:*),Bash(gh pr diff ${{ github.event.pull_request.number }}:*),Bash(gh pr view ${{ github.event.pull_request.number }}:*)"

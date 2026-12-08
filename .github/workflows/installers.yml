@@ -3,12 +3,11 @@ name: Installers
 # **1 行で入れるインストーラ (install.sh・install.ps1) を、各 OS のランナーで通しで流す** (docs/install.md)。
 # Mac と Windows は、リリースと同じ組み方 (.github/bundle.sh) で組んだ本体の配布物を手元のファイルとして渡し、
 # VOICEVOX のエンジンは本物を VOICEVOX/voicevox_engine のリリースから取る (2 GB ほど)。
-# Linux は compose.prod.yml をこのコミットのものにして、本物のイメージ (sonae は latest) を引いて起こす。
+# Linux は compose.prod.yml をこのコミットのものにして、このコミットから組んだイメージ (`sonae:ci`) で起こす。
 # どれも、答えるまで・VOICEVOX が既定の声で合成できるまで・上げ直し・外すまでを見る。
 #
-# 重いので、インストーラと配布物に関わるファイルを変えたときと、手で回したときだけ。
-# 手で回すときに release (latest か v0.1.0) を渡すと、組まずに、使う人と同じくリリースの配布物とイメージで入れる
-# (gh workflow run installers.yml -f release=latest)。
+# 重いので、インストーラと配布物に関わるファイルを変えたときと、手で回したときだけ
+# (手で回すときは下の release。`gh workflow run installers.yml -f release=latest`)。
 on:
   pull_request:
     paths:

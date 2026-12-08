@@ -4,14 +4,14 @@ on:
   push:
     branches: [main]
     # **イメージの中身に関わらない変更では組まず、image.tag も差し替えない。** 本番は Recreate なので、
-    # 差し替えるたびに数秒つながらない (docs/design.md の 8 章)。
+    # 差し替えるたびに数秒〜十数秒つながらない (docs/design.md の 8 章)。
     # 並べるのは「Dockerfile のビルド (`bun run build`) が読まない」と言い切れるものだけ。
     # 分からないもの (新しく足した設定のファイルなど) は組む側に倒す (組みすぎても入れ替わるだけで、
     # 取りこぼすとコードの変更が出ない)。
     # `*.md` はリポジトリの直下だけ (static/ の下の .md は build/ に入る)。
     # **release.yml の images ジョブの `git log` の除外と同じものにする**
     paths-ignore:
-      # 画像タグを差し替えるコミットは deploy/ しか変えない。ここで起動しないことで
+      # イメージのタグを差し替えるコミットは deploy/ しか変えない。ここで起動しないことで
       # ビルド → 差し替え → ビルド の輪を止める
       - "deploy/**"
       # chart だけの変更はイメージを変えない (Argo CD が chart を読んで当てる)
@@ -75,12 +75,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 出すのは、deploy/application.yaml (Helm chart の Application) の helm.valuesObject の image.tag を
-      # 差し替えるコミットを main に入れることで行う。差し替えるのは画像タグだけで、その画像は上の段で組んで push 済み。
-      # **PR は作らない。** GITHUB_TOKEN で作った PR にも pull_request の run が承認待ちで作られ、すぐにマージして
-      # ブランチが消えると「workflow file issue」の失敗で終わるため。コミットを作業用のブランチに置いて
-      # 必須のチェック (check・build) を書き、同じコミットを main に fast-forward で push する
-      # (ルールセットは、必須のチェックが付いたコミットの直接の push を通す)
+      # deploy/application.yaml の image.tag を、上の段で push したイメージの sha に書き換えて main に入れる
+      # (PR を作らない理由と流れは docs/design.md の 8 章)。作業用のブランチに置いて必須のチェック (check・build) を書き、
+      # 同じコミットを main に fast-forward で push する
       - name: Push the image tag update to main
         run: |
           set -eu
