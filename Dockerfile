@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.5-slim AS base
+FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS base
 WORKDIR /usr/src/app
 
 FROM base AS builder
@@ -18,7 +18,7 @@ RUN mkdir -p /rootfs/data && chown 1000:1000 /rootfs/data
 #
 # 配信用は Bun の distroless (シェルもパッケージマネージャも無い)。uid 1000 で動かす。
 # アプリ (package.json・build/) は root の持ち物のまま写し、動かすユーザーには書かせない。書けるのは /data だけ
-FROM oven/bun:1.4.5-distroless
+FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a
 WORKDIR /usr/src/app
 ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo
 COPY --from=rootfs /rootfs/ /

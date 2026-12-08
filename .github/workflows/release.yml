@@ -44,7 +44,7 @@ jobs:
   images:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.inputs.ref || github.event.release.tag_name }}
           fetch-depth: 0
@@ -73,10 +73,10 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "貼る名前: $version ${version%.*} (元は $sha)"
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
         if: steps.names.outputs.skip != 'true'
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         if: steps.names.outputs.skip != 'true'
         with:
           registry: ${{ env.REGISTRY }}
@@ -118,7 +118,7 @@ jobs:
       attestations: write
     steps:
       # 書けるトークンを .git/config に残さない (下の bun i・build にトークンを見せない)。添える段は gh に GH_TOKEN で渡す
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
@@ -133,7 +133,7 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         if: steps.ver.outputs.skip != 'true'
         with:
           bun-version-file: .bun-version
@@ -158,7 +158,7 @@ jobs:
       # 添える前に出所の証明を付ける (`gh attestation verify <ファイル> -R danything/sonae` で確かめられる)
       - name: Attest
         if: steps.ver.outputs.skip != 'true'
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: |
             dist/sonae-*.tar.gz
@@ -174,7 +174,7 @@ jobs:
   charts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # リリースのタグそのものを見る
           ref: ${{ github.event.inputs.ref || github.event.release.tag_name }}
@@ -193,7 +193,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - uses: azure/setup-helm@v5
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         if: steps.ver.outputs.skip != 'true'
         with:
           version: v4.3.3
