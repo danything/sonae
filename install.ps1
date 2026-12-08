@@ -7,18 +7,17 @@
 #
 # **sonae 本体も VOICEVOX のエンジンも Windows の上でそのまま動かす** (コンテナは使わない)。本体は配布物の bun と
 # ビルドしたアプリ (`sonae-<バージョン>-windows-x64.zip`)、VOICEVOX は公式のエンジンの Windows の CPU 用
-# (VOICEVOX/voicevox_engine の GitHub のリリース)。どちらもタスク スケジューラの「起動したら起こす」タスクに **SYSTEM で**
-# 載せるので、誰もログインしていなくても動き、地震を受けられる。そのために管理者で流す。
+# (VOICEVOX/voicevox_engine の GitHub のリリース)。どちらもタスク スケジューラの「起動したら起こす」タスクに **LOCAL SERVICE で**
+# 載せるので、誰もログインしていなくても動き、地震を受けられる (LAN に開いたものを SYSTEM や管理者で動かさない)。
+# タスクを載せるのに、管理者で流す。
 #
 # もう一度流せば最新に上げ直す (VOICEVOX は 2 GB ほどあるので、バージョンが変わったときだけ取り直す)。
 # **Web Push の VAPID の鍵は、無ければ作る** (docs/push.md と同じ作り方)。一度作ったら替えない。
 # **誰を通すか:** この PC のブラウザ (ループバック) と家の LAN からはログインなしで開けるように、sonae.env に TRUSTED_NETWORKS を
 # 書く (sonae.env が無いときだけ)。**その中の誰でも設定を変えられる。** 外からも開くなら OIDC を sonae.env に書く (docs/install.md の「ログイン」)。
 #
-# 置き場:
-#   %ProgramFiles%\sonae\    server\ (bun とアプリ)・voicevox\ (VOICEVOX のエンジン)。管理者しか書けない
-#   %ProgramData%\sonae\     DB (sonae.db)・sonae.env (環境変数と秘密。無いときだけ雛形を作る)・起こす sonae.cmd と voicevox.cmd・
-#                            logs\ (sonae.log・voicevox.log)。SYSTEM と管理者だけが読み書きできる
+# 置き場は docs/install-windows.md の表。本体・VOICEVOX・起こす .cmd は %ProgramFiles%\sonae\ (管理者しか書けない)、
+# DB・sonae.env・ログは %ProgramData%\sonae\ (SYSTEM と管理者と LOCAL SERVICE だけ)
 #
 # インストーラの環境変数 (SONAE_VERSION・SONAE_VAPID_SUBJECT と、CI と開発用の SONAE_SERVER_ZIP) は docs/install.md
 #
@@ -41,6 +40,8 @@ $FirewallRule = 'sonae'
 $VapidSubjectDefault = "https://github.com/$Repo"
 $System = 'S-1-5-18'
 $Administrators = 'S-1-5-32-544'
+# 本体と VOICEVOX を動かすアカウント (LOCAL SERVICE)。LAN に開いたものを SYSTEM で動かさない
+$LocalService = 'S-1-5-19'
 # 動く Windows の下限のビルド (Windows 10 1809 / Windows Server 2019)。bun と curl.exe がそれより前を受けない
 $MinBuild = 17763
 
@@ -59,6 +60,24 @@ function Assert-Hash([string]$Path, [string]$Expected) {
     if ((Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash -ne $Expected.ToUpperInvariant()) {
         throw "$Path のハッシュが合いません (ダウンロード中に壊れた可能性があります。もう一度流してください)"
     }
+}
+
+# 配布物の出所の証明 (release.yml の Attest) を確かめる (install.sh の verify_attestation と同じ)。
+# gh があってログインしていれば確かめ、合わなければ止める。無ければ .sha256 だけで進む
+function Assert-Attestation([string]$Path) {
+    $gh = Get-Command gh.exe -ErrorAction SilentlyContinue
+    if ($gh) {
+        Use-Continue
+        & $gh.Source auth status *> $null
+        $loggedIn = $LASTEXITCODE -eq 0
+    }
+    if (-not $gh -or -not $loggedIn) {
+        Say 'gh が無いか、ログインしていないので、出所の証明は確かめません (gh があれば gh attestation verify で確かめます)'
+        return
+    }
+    & $gh.Source attestation verify $Path -R $Repo | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "$Path の出所の証明 (gh attestation verify) が合いません。入れるのをやめます" }
+    Say '出所の証明を確かめました (gh attestation verify)'
 }
 
 # 入れるバージョン。API を使わず、latest の転送先からタグを読む (install.sh と同じ)。リリースがまだ無いと /releases に転送される
@@ -99,18 +118,23 @@ function Test-Health {
     return $LASTEXITCODE -eq 0
 }
 
-# フォルダの持ち主と DACL を書く。許すのは $Sids (FullControl、下にも継がせる) だけで、親からは継がない。
+# フォルダの持ち主と DACL を書く。許すのは $Sids (FullControl)・$ModifySids (変更)・$ReadSids (読み取りと実行) だけで、
+# どれも下にも継がせ、親からは継がない。下にある前からのファイルにも継がせたものが及ぶ。
 # **フォルダがリンク (junction など) なら止める** (リンク先の権限を書き換えてしまう)。持ち主は icacls で
-function Set-Owned([string]$Path, [string[]]$Sids, [string]$Owner) {
+function Set-Owned([string]$Path, [string[]]$Sids, [string]$Owner, [string[]]$ModifySids = @(), [string[]]$ReadSids = @()) {
     if (-not (Test-Path -LiteralPath $Path)) { New-Item -ItemType Directory -Path $Path | Out-Null }
     if ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
         throw "$Path がリンクになっています。中身を確かめて消してから、もう一度流してください"
     }
     $acl = New-Object Security.AccessControl.DirectorySecurity
     $acl.SetAccessRuleProtection($true, $false)
-    foreach ($sid in $Sids) {
-        $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule (New-Object Security.Principal.SecurityIdentifier $sid),
-                'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
+    $rules = @()
+    foreach ($sid in $Sids) { $rules += , @($sid, 'FullControl') }
+    foreach ($sid in $ModifySids) { $rules += , @($sid, 'Modify') }
+    foreach ($sid in $ReadSids) { $rules += , @($sid, 'ReadAndExecute') }
+    foreach ($rule in $rules) {
+        $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule (New-Object Security.Principal.SecurityIdentifier $rule[0]),
+                $rule[1], 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
     }
     $info = Get-Item -LiteralPath $Path
     try {
@@ -139,11 +163,13 @@ function Write-Loop([string]$Path, [Collections.Specialized.OrderedDictionary]$V
     Write-Text $Path (($lines -join "`r`n") + "`r`n")
 }
 
-# 起動したら起こすタスク (SYSTEM。誰もログインしていなくても動く)。時間の上限は外す (既定は 3 日で止められる)
+# 起動したら起こすタスク (LOCAL SERVICE。誰もログインしていなくても動く。管理者の権限は持たせない)。
+# 時間の上限は外す (既定は 3 日で止められる)。アカウントの名前は言語で違うので、SID から引く
 function Register-Loop([string]$Name, [string]$Cmd, [string]$Description, [int]$Priority) {
     $action = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\cmd.exe" -Argument "/d /c `"$Cmd`""
     $trigger = New-ScheduledTaskTrigger -AtStartup
-    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    $account = (New-Object Security.Principal.SecurityIdentifier $LocalService).Translate([Security.Principal.NTAccount]).Value
+    $principal = New-ScheduledTaskPrincipal -UserId $account -LogonType ServiceAccount -RunLevel Limited
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -DontStopOnIdleEnd `
         -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
     $settings.Priority = $Priority
@@ -170,8 +196,17 @@ function Stop-Part([string]$Task, [string[]]$Names, [string]$Under) {
     throw "$Task が止まりません ($Under の下のプロセスをタスク マネージャーで止めてから、もう一度流してください)"
 }
 
-function Stop-Server { Stop-Part $ServerTask @('bun.exe') "$Prefix\server\"; Stop-Part $ServerTask @() "$Data\sonae.cmd" }
-function Stop-Voicevox { Stop-Part $VoicevoxTask @('run.exe') "$Prefix\voicevox\"; Stop-Part $VoicevoxTask @() "$Data\voicevox.cmd" }
+# 起こす .cmd は $Prefix にある (前のバージョンは $Data に置いていたので、そちらで動いているものも止める)
+function Stop-Server {
+    Stop-Part $ServerTask @('bun.exe') "$Prefix\server\"
+    Stop-Part $ServerTask @() "$Prefix\sonae.cmd"
+    Stop-Part $ServerTask @() "$Data\sonae.cmd"
+}
+function Stop-Voicevox {
+    Stop-Part $VoicevoxTask @('run.exe') "$Prefix\voicevox\"
+    Stop-Part $VoicevoxTask @() "$Prefix\voicevox.cmd"
+    Stop-Part $VoicevoxTask @() "$Data\voicevox.cmd"
+}
 
 # zip をまるごと $To (まだ無いフォルダ) に開く。Expand-Archive は 5.1 だとファイルの多い zip で何分も掛かる
 function Expand-Zip([string]$Path, [string]$To) {
@@ -190,6 +225,7 @@ function Get-Server([string]$Ref, [string]$Work) {
         Get-Url "https://github.com/$Repo/releases/download/$Ref/$name" $zip
         Get-Url "https://github.com/$Repo/releases/download/$Ref/$name.sha256" "$zip.sha256"
         Assert-Hash $zip ((Get-Content -LiteralPath "$zip.sha256" -Raw) -split '\s+')[0]
+        Assert-Attestation $zip
     }
     Expand-Zip $zip "$Work\new\server"
     foreach ($file in 'bun.exe', 'app\build\index.js', 'app\package.json', 'voicevox.txt') {
@@ -303,7 +339,7 @@ function Initialize-Env([string]$Bun, [string]$Work) {
 
 function Register-Voicevox {
     $vars = [ordered]@{}
-    $cmd = "$Data\voicevox.cmd"
+    $cmd = "$Prefix\voicevox.cmd"
     Write-Loop $cmd $vars '' "$Prefix\voicevox" "`"$Prefix\voicevox\run.exe`" --host 127.0.0.1 --port $VoicevoxPort" "$Logs\voicevox.log"
     # 優先度は普通より少し低く (7 は「低い」。読み上げは地震のときに要るので、そこまでは下げない)
     Register-Loop $VoicevoxTask $cmd 'sonae の読み上げの声を作る VOICEVOX のエンジン (install.ps1 が入れた)' 6
@@ -322,11 +358,11 @@ function Register-Server([string]$EnvFile) {
         VOICEVOX_URL = "http://127.0.0.1:$VoicevoxPort"
         CONNECTION_IDLE_TIMEOUT = '255'
         SHUTDOWN_TIMEOUT = '5'
-        # bun が変換した .ts を SYSTEM のフォルダへ溜めない
+        # bun が変換したものを LOCAL SERVICE のフォルダへ溜めない
         BUN_RUNTIME_TRANSPILER_CACHE_PATH = '0'
     }
-    # 秘密 (sonae.env) を読むので、SYSTEM と管理者だけが読める $Data に置く
-    $cmd = "$Data\sonae.cmd"
+    # 秘密は書かない (sonae.env を読むだけ)。LOCAL SERVICE が書き換えられないよう、管理者しか書けない $Prefix に置く
+    $cmd = "$Prefix\sonae.cmd"
     Write-Loop $cmd $vars $EnvFile "$server\app" "`"$server\bun.exe`" .\build\index.js" "$Logs\sonae.log"
     Register-Loop $ServerTask $cmd 'sonae 本体 (install.ps1 が入れた)' 4
 
@@ -355,12 +391,21 @@ function Install-Sonae([string]$Ref) {
         Get-Server $Ref $work
         $voicevoxNew = Get-Voicevox $work
         # 置き場と sonae.env (VAPID の鍵は取ってきた bun で作る) も、止める前に済ませる (失敗しても、動いているものに触らない)
-        Set-Owned $Data @($System, $Administrators) $Administrators
+        # $Data は LOCAL SERVICE (動かすアカウント) が書ける。前のバージョン (SYSTEM で動かしていた) が置いたものにも及ぶ
+        Set-Owned $Data @($System, $Administrators) $Administrators -ModifySids @($LocalService)
         New-Item -ItemType Directory -Force -Path $Logs | Out-Null
         $envFile = Initialize-Env "$work\new\server\bun.exe" $work
+        # VOICEVOX は、入れ替えるときと、タスクが無いか LOCAL SERVICE で載っていない (前のバージョンは SYSTEM) ときに起こし直す
+        $account = (New-Object Security.Principal.SecurityIdentifier $LocalService).Translate([Security.Principal.NTAccount]).Value
+        $task = Get-ScheduledTask -TaskName $VoicevoxTask -ErrorAction SilentlyContinue
+        $voicevoxRestart = $voicevoxNew -or -not $task -or ($task.Principal.UserId -notin @($account, ($account -split '\\')[-1]))
         Stop-Server
-        if ($voicevoxNew) { Stop-Voicevox }
-        New-Item -ItemType Directory -Force -Path $Prefix | Out-Null
+        if ($voicevoxRestart) { Stop-Voicevox }
+        # $Prefix は管理者だけが書け、LOCAL SERVICE は読んで動かすだけ
+        Set-Owned $Prefix @($System, $Administrators) $Administrators -ReadSids @($LocalService)
+        foreach ($file in 'sonae.cmd', 'voicevox.cmd') {
+            if (Test-Path -LiteralPath "$Data\$file") { Remove-Item -Force -LiteralPath "$Data\$file" }
+        }
         $parts = @('server')
         if ($voicevoxNew) { $parts += 'voicevox' }
         # 前のものは .old に退けてから入れ替え、入ってから消す (途中で落ちても、前のものが残る)
@@ -376,11 +421,21 @@ function Install-Sonae([string]$Ref) {
             }
             if (Test-Path -LiteralPath $old) { Remove-Item -Recurse -Force -LiteralPath $old }
         }
+        # 同じドライブの中で動かしたものは、一時フォルダの権限 (管理者だけ) のまま来る (前のバージョンが置いたものも)。
+        # $Prefix のものを継がせ直し、LOCAL SERVICE が読めるようにする。VOICEVOX はファイルが多いので、
+        # 起こし直すとき (入れ替えたときと、前のバージョンから上げたとき) だけ
+        $reset = @('server')
+        if ($voicevoxRestart) { $reset += 'voicevox' }
+        foreach ($part in $reset) {
+            if (-not (Test-Path -LiteralPath "$Prefix\$part")) { continue }
+            & icacls.exe "$Prefix\$part" /reset /t /c /q | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "$Prefix\$part の権限を整えられません (icacls /reset)" }
+        }
     } finally {
         Remove-Item -Recurse -Force -LiteralPath $work -ErrorAction SilentlyContinue
     }
-    # VOICEVOX は入れ替えたときと、タスクが無いときだけ起こし直す (モデルを読むのに時間が掛かる)
-    if ($voicevoxNew -or -not (Get-ScheduledTask -TaskName $VoicevoxTask -ErrorAction SilentlyContinue)) { Register-Voicevox }
+    # VOICEVOX は上で決めたときだけ起こし直す (モデルを読むのに時間が掛かる)
+    if ($voicevoxRestart) { Register-Voicevox }
     Register-Server $envFile
     $trusted = Select-String -LiteralPath $envFile -Pattern '^TRUSTED_NETWORKS=(.*)$' | Select-Object -Last 1
     if ($trusted) {
@@ -398,7 +453,7 @@ function Invoke-Main([switch]$NoOpen, [switch]$Uninstall) {
     $ProgressPreference = 'SilentlyContinue'
 
     if (-not (Test-Admin)) {
-        throw '管理者の PowerShell で流してください (スタートボタンを右クリックして「ターミナル (管理者)」。Windows 10 は「Windows PowerShell (管理者)」)。sonae と VOICEVOX を、ログインしなくても動くタスク (SYSTEM) に載せるためです'
+        throw '管理者の PowerShell で流してください (スタートボタンを右クリックして「ターミナル (管理者)」。Windows 10 は「Windows PowerShell (管理者)」)。sonae と VOICEVOX を、ログインしなくても動くタスクに載せるためです'
     }
 
     if ($Uninstall) {

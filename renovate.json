@@ -1,11 +1,21 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>5ym/repo-config"],
+  "extends": ["github>5ym/repo-config", "helpers:pinGitHubActionDigests"],
   "packageRules": [
     {
       "description": "VOICEVOX のエンジンのイメージは charts/sonae/values.yaml (helm-values) と compose.yml・compose.prod.yml の 3 か所にあり (Mac と Windows の配布物のバージョンも compose.prod.yml から読む。.github/bundle.sh)、同じバージョンにそろえる。sonae のイメージ (deploy/application.yaml の image.tag) は公開のワークフローが差し替えるので Renovate は見ない",
       "matchPackageNames": ["voicevox/voicevox_engine"],
       "groupName": "VOICEVOX engine"
+    },
+    {
+      "description": "npm は出てから 3 日待って上げる (乗っ取られた版は数日のうちに見つかって取り下げられることが多い)。5ym/repo-config の 1 時間より後に書くので、こちらが勝つ",
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Dockerfile のベースのイメージ (oven/bun) はダイジェストで固定する。タグを差し替えられても、組むイメージは変わらない。compose と chart の VOICEVOX は、タグをインストーラと配布物 (.github/bundle.sh) が読むので固定しない",
+      "matchManagers": ["dockerfile"],
+      "pinDigests": true
     }
   ]
 }

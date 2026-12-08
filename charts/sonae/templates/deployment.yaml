@@ -29,12 +29,25 @@ spec:
       securityContext:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
+      # sonae は Kubernetes の API を使わない
+      automountServiceAccountToken: false
       # SHUTDOWN_TIMEOUT (5 秒) に余裕を足す
       terminationGracePeriodSeconds: 15
       containers:
         - name: sonae
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # 書けるのは /data (PVC) と /tmp (emptyDir) だけ
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - containerPort: 3000
           # /health は起きていることだけを見る (情報源の受信の状態は見ない)
@@ -78,6 +91,9 @@ spec:
             # (ブラウザは Last-Event-ID で張り直す)
             - name: SHUTDOWN_TIMEOUT
               value: "5"
+            # bun が変換したものの置き場 (キャッシュ) を使わない。ルートのファイルシステムは読み取り専用 (Mac・Windows と同じ)
+            - name: BUN_RUNTIME_TRANSPILER_CACHE_PATH
+              value: "0"
             {{- with .Values.sonae.oidc.issuer }}
             - name: OIDC_ISSUER
               value: {{ . | quote }}
@@ -175,6 +191,8 @@ spec:
           volumeMounts:
             - name: sonae-data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
       {{- with .Values.sonae.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -191,3 +209,5 @@ spec:
         - name: sonae-data
           persistentVolumeClaim:
             claimName: {{ include "sonae.pvcName" . }}
+        - name: tmp
+          emptyDir: {}

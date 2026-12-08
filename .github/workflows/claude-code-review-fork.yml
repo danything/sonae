@@ -42,7 +42,7 @@ jobs:
       #    checkout v7 は pull_request_target で fork のコードを取るのを既定で断るので、
       #    allow-unsafe-pr-checkout で明示的に許す。**取るだけで実行はしない**から許せる:
       #    ワークスペース直下は base のまま、PR のコードを走らせる step は無く、
-      #    Claude に渡す道具もコメントと gh pr diff/view だけ (下の allowedTools)。
+      #    Claude に渡す道具も、この PR へのコメントと gh pr diff/view だけ (下の allowedTools。PR の番号で絞る)。
       #    PR のコードを build / test / install する step をここに足してはいけない。
       - name: Checkout PR head into isolated directory
         uses: actions/checkout@v7
@@ -94,4 +94,4 @@ jobs:
 
           claude_args: |
             --add-dir pr-head
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment ${{ github.event.pull_request.number }}:*),Bash(gh pr diff ${{ github.event.pull_request.number }}:*),Bash(gh pr view ${{ github.event.pull_request.number }}:*)"

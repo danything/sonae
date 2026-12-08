@@ -25,11 +25,13 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 組んだイメージが distroless のまま起動して /health に答えるか
+      # 組んだイメージが distroless のまま起動して /health に答えるか。chart の securityContext と同じく、
+      # ルートを読み取り専用にし (書けるのは /data のボリュームと /tmp だけ)、権限を全部落として動かす
       - name: Smoke test
         run: |
           # 情報源にはつながない (CI から気象庁・P2P・Wolfx に余計な接続を増やさない)
-          docker run -d --name sonae -p 3000:3000 -e SONAE_RECEIVE=off sonae:check
+          docker run -d --name sonae -p 3000:3000 -e SONAE_RECEIVE=off -e BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges sonae:check
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:3000/health; then exit 0; fi
             sleep 1

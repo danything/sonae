@@ -16,13 +16,14 @@ RUN mkdir -p /rootfs/data && chown 1000:1000 /rootfs/data
 # node_modules をイメージに載せない (新しく足す依存も devDependencies に。dependencies に入れると
 # 束ねられず、本番で見つからない)。
 #
-# 配信用は Bun の distroless (シェルもパッケージマネージャも無い)。uid 1000 で動かす
+# 配信用は Bun の distroless (シェルもパッケージマネージャも無い)。uid 1000 で動かす。
+# アプリ (package.json・build/) は root の持ち物のまま写し、動かすユーザーには書かせない。書けるのは /data だけ
 FROM oven/bun:1.4.5-distroless
 WORKDIR /usr/src/app
 ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo
 COPY --from=rootfs /rootfs/ /
-COPY --from=builder --chown=1000:1000 /usr/src/app/package.json ./package.json
-COPY --from=builder --chown=1000:1000 /usr/src/app/build ./build
+COPY --from=builder /usr/src/app/package.json ./package.json
+COPY --from=builder /usr/src/app/build ./build
 USER 1000:1000
 VOLUME /data
 EXPOSE 3000

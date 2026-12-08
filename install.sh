@@ -12,8 +12,9 @@
 # **Linux** は Docker Compose で、sonae と VOICEVOX のエンジンを動かす (compose.prod.yml をそのまま置く)。
 # **Mac** (Apple Silicon・Intel) は、コンテナを使わず Mac の上でそのまま動かす。sonae 本体は配布物の bun とビルドしたアプリ
 # (`sonae-<バージョン>-darwin-<arm64|x64>.tar.gz`)、VOICEVOX は公式のエンジンの Mac 用 (CPU で動くもの。VOICEVOX/voicevox_engine の
-# GitHub のリリース)。どちらも **root の LaunchDaemon** に載せるので、誰もログインしていなくても動き、地震を受けられる。
-# そのために sudo で流す。
+# GitHub のリリース)。どちらも **LaunchDaemon** に載せるので、誰もログインしていなくても動き、地震を受けられる。
+# 動かすのは専用の隠しユーザー `_sonae` で、root では動かさない。
+# 載せるのとユーザーを作るのに、sudo で流す。
 #
 # **Docker は勝手に入れない** (Linux)。無い・起きていない・触る権限が無いときは、入れ方を案内して止まる。
 # もう一度流せば、そのまま最新に上げ直す (Linux は pull して up -d、Mac は配布物を取り直して入れ替える。
@@ -43,9 +44,15 @@ REPO=danything/sonae
 PORT=3030
 URL=http://localhost:$PORT
 GENKAN_URL=http://sonae.localhost
+# genkan を入れる init.sh は、このコミットのものを sha256 を確かめて流す。上げるときは両方を書き換える
+# (init.sh は genkan のリポジトリを clone して compose で起こす。clone するのは genkan の main)
+GENKAN_COMMIT=e182c3397baa039c44dc50cf4a637f6e6d056bbb
+GENKAN_INIT_SHA256=01553d9063642530ae9fc4b5bdc87ce4bf90ef38e33733259b077c40dab6406d
 SONAE_DIR="${SONAE_HOME:-$HOME/sonae}"
-# install.sh が書いた compose.yml の 1 行目 (手で置いたものと見分けるので、文言は変えない)
-MARK="# install.sh が置いた (版"
+# install.sh が書いた compose.yml の 1 行目 (手で置いたものと見分ける。文言を変えるときは、前のものを OLD_MARK に残す)
+MARK="# install.sh が置いた (バージョン"
+# 前のバージョンの install.sh が書いた 1 行目。これも install.sh が書いたものとして見分ける
+OLD_MARK="# install.sh が置いた (版"
 # Web Push の連絡先の既定 (docs/push.md)。配信サービス (FCM・Mozilla・Apple) が送り手に知らせることがあるときに使う。
 # https でない URL (http://localhost) は受け付けないので、PUBLIC_URL に頼らずここで決める
 VAPID_SUBJECT_DEFAULT="https://github.com/$REPO"
@@ -211,10 +218,23 @@ ensure_genkan() {
     return 1
   fi
   say "genkan を $HOME/genkan に入れます ($GENKAN_URL で開けるように)"
+  # init.sh はコミットで固定して取り、sha256 を確かめてから流す (main の今のものをそのまま流さない)
+  local init try
+  init=$(mktemp)
+  if ! curl -fsSL --retry 3 "${CURL_LIMITS[@]}" -o "$init" "https://raw.githubusercontent.com/danything/genkan/$GENKAN_COMMIT/init.sh"; then
+    rm -f "$init"
+    say "genkan の init.sh を取れませんでした (ポート $PORT で開きます)"
+    return 1
+  fi
+  if [ "$(sha256sum "$init" | awk '{print $1}')" != "$GENKAN_INIT_SHA256" ]; then
+    rm -f "$init"
+    say "genkan の init.sh のハッシュが合わないので流しません (ポート $PORT で開きます)"
+    return 1
+  fi
   # イメージの取得は、レジストリが一時的に断ることがある。init.sh は何度流しても同じ結果になるので、間を空けて 3 回まで
-  local try
   for try in 1 2 3; do
-    if (cd "$HOME" && curl -fsSL "${CURL_LIMITS[@]}" https://raw.githubusercontent.com/danything/genkan/main/init.sh | sh -s); then
+    if (cd "$HOME" && sh "$init"); then
+      rm -f "$init"
       genkan_running
       return
     fi
@@ -223,6 +243,7 @@ ensure_genkan() {
       sleep $((try * 10))
     fi
   done
+  rm -f "$init"
   say "genkan を入れられませんでした (ポート $PORT で開きます)"
   return 1
 }
@@ -275,7 +296,7 @@ place_compose() {
   fi
   # 手で置いたもの・手を入れたものは黙って上書きせず、compose.yml.bak に退けてそう言う。
   # install.sh が書いたものは 1 行目が印で、残りは前に書いた控え (.compose.yml.orig) と同じはず
-  if [ -f "$SONAE_DIR/compose.yml" ] && ! { grep -q "^$MARK" <<< "$(head -1 "$SONAE_DIR/compose.yml")" \
+  if [ -f "$SONAE_DIR/compose.yml" ] && ! { first=$(head -1 "$SONAE_DIR/compose.yml"); [[ "$first" == "$MARK"* || "$first" == "$OLD_MARK"* ]] \
     && tail -n +2 "$SONAE_DIR/compose.yml" | cmp -s - "$SONAE_DIR/.compose.yml.orig"; }; then
     mv "$SONAE_DIR/compose.yml" "$SONAE_DIR/compose.yml.bak"
     say "手を入れた $SONAE_DIR/compose.yml を compose.yml.bak に退避しました。変更は compose.override.yml に移してください"
@@ -405,13 +426,17 @@ linux_main() {
 }
 
 # ---------------------------------------------------------------------------
-# Mac: sonae 本体と VOICEVOX を root の LaunchDaemon で
+# Mac: sonae 本体と VOICEVOX を LaunchDaemon で (動かすのは専用のユーザー _sonae)
 # ---------------------------------------------------------------------------
 SERVER_LABEL=io.github.danything.sonae
 VOICEVOX_LABEL=io.github.danything.sonae-voicevox
 PREFIX="/Library/Application Support/sonae"
-# DB・sonae.env・本体を起こす sonae.sh。root だけが読み書きできる
+# DB・sonae.env。動かすユーザーだけが読み書きできる
 DATA="$PREFIX/data"
+# 本体と VOICEVOX を動かすユーザー (ログインできない隠しユーザー)。LAN に開いたものを root で動かさない。
+# 書けるのは $DATA・$SVC_HOME (VOICEVOX のユーザーデータ)・ログだけで、本体と VOICEVOX と起こす sonae.sh は root のもの
+SVC_USER=_sonae
+SVC_HOME="$PREFIX/home"
 SERVER_PLIST="/Library/LaunchDaemons/$SERVER_LABEL.plist"
 VOICEVOX_PLIST="/Library/LaunchDaemons/$VOICEVOX_LABEL.plist"
 LOGS=/Library/Logs/sonae
@@ -434,14 +459,55 @@ check() {
   [ "$(shasum -a 256 "$1" | awk '{print $1}')" = "$2" ] || die "$1 のハッシュが合いません (ダウンロード中に壊れた可能性があります。もう一度流してください)"
 }
 
+# 配布物の出所の証明 (release.yml の Attest) を確かめる。.sha256 は配布物と同じ所から取るので、取り替えられたら一緒に替わる。
+# gh があってログインしていれば確かめ、合わなければ止める。無ければ .sha256 だけで進む
+verify_attestation() {
+  if ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
+    say "gh が無いか、ログインしていないので、出所の証明は確かめません (gh があれば gh attestation verify で確かめます)"
+    return 0
+  fi
+  gh attestation verify "$1" -R "$REPO" >/dev/null || die "$1 の出所の証明 (gh attestation verify) が合いません。入れるのをやめます"
+  say "出所の証明を確かめました (gh attestation verify)"
+}
+
 # sh の一重引用符で囲む (sonae.sh に置き場を書くため。"Application Support" に空白がある)
 quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
-# 本体の置き場 ($DATA)。DB・鍵・sonae.env があるので、root だけにする
+# 動かすユーザー ($SVC_USER) と、同じ名前のグループを無ければ作る。番号は 300〜499 (システムのユーザーの範囲) の空きから
+mac_service_user() {
+  if dscl . -read "/Users/$SVC_USER" >/dev/null 2>&1; then return 0; fi
+  used=$(dscl . -list /Users UniqueID | awk '{print $2}'; dscl . -list /Groups PrimaryGroupID | awk '{print $2}')
+  id=""
+  for n in $(seq 499 -1 300); do
+    if ! grep -qx "$n" <<< "$used"; then id=$n; break; fi
+  done
+  [ -n "$id" ] || die "動かすユーザー $SVC_USER の番号 (300〜499) に空きがありません"
+  say "sonae を動かすユーザー $SVC_USER (番号 $id) を作ります"
+  dscl . -create "/Groups/$SVC_USER" PrimaryGroupID "$id"
+  dscl . -create "/Groups/$SVC_USER" RealName "sonae"
+  dscl . -create "/Groups/$SVC_USER" Password '*'
+  dscl . -create "/Users/$SVC_USER" UniqueID "$id"
+  dscl . -create "/Users/$SVC_USER" PrimaryGroupID "$id"
+  dscl . -create "/Users/$SVC_USER" UserShell /usr/bin/false
+  dscl . -create "/Users/$SVC_USER" NFSHomeDirectory "$SVC_HOME"
+  dscl . -create "/Users/$SVC_USER" RealName "sonae"
+  dscl . -create "/Users/$SVC_USER" Password '*'
+  dscl . -create "/Users/$SVC_USER" IsHidden 1
+}
+
+# 動かすユーザーが書く所 ($DATA・$SVC_HOME・ログ)。DB・鍵・sonae.env があるので、そのユーザーだけにする
 mac_data_dir() {
-  mkdir -p "$DATA"
-  chown root:wheel "$DATA"
-  chmod 700 "$DATA"
+  mkdir -p "$DATA" "$SVC_HOME" "$LOGS"
+  chmod 700 "$DATA" "$SVC_HOME"
+  chmod 755 "$LOGS"
+  # root がこのあと書き足す sonae.env がリンクなら止める (リンク先を root で書き換えてしまう)
+  [ ! -L "$DATA/sonae.env" ] || die "$DATA/sonae.env がリンクになっています。中身を確かめて消してから、もう一度流してください"
+}
+
+# 持ち主を動かすユーザーにする。止めてから (前のバージョンは root で動かしていたので、動いている間に root のファイルが増える)。
+# -R はリンクをたどらない
+mac_data_owner() {
+  chown -R "$SVC_USER:$SVC_USER" "$DATA" "$SVC_HOME" "$LOGS"
 }
 
 # LaunchDaemon に載せる (plist は root のもので、ほかの人が書けないこと。launchd がそうでないものを断る)
@@ -462,6 +528,7 @@ mac_payload() {
     fetch "https://github.com/$REPO/releases/download/$1/$tarball" "$tarball"
     fetch "https://github.com/$REPO/releases/download/$1/$tarball.sha256" "$tarball.sha256"
     check "$tarball" "$(awk '{print $1}' "$tarball.sha256")"
+    verify_attestation "$tarball"
   fi
   mkdir -p new/server && tar -xzf "$tarball" -C new/server
   for f in bun app/build/index.js app/package.json voicevox.txt; do
@@ -512,6 +579,9 @@ mac_register_voicevox() {
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$VOICEVOX_LABEL</string>
+  <key>UserName</key><string>$SVC_USER</string>
+  <key>GroupName</key><string>$SVC_USER</string>
+  <key>EnvironmentVariables</key><dict><key>HOME</key><string>$SVC_HOME</string></dict>
   <key>ProgramArguments</key><array>
     <string>$PREFIX/voicevox/run</string>
     <string>--host</string><string>127.0.0.1</string>
@@ -564,15 +634,21 @@ mac_register_server() {
     done
     echo "cd $(quote "$server/app") || exit 1"
     echo "exec $(quote "$server/bun") ./build/index.js"
-  } > "$DATA/sonae.sh"
-  chmod 700 "$DATA/sonae.sh"
+  } > "$PREFIX/sonae.sh"
+  # root のもので、動かすユーザーは書き換えられない (読んで動かすだけ。秘密は sonae.env にあり、ここには書かない)
+  chown root:wheel "$PREFIX/sonae.sh"
+  chmod 755 "$PREFIX/sonae.sh"
+  # 前のバージョンは $DATA に置いていた
+  rm -f "$DATA/sonae.sh"
   cat > "$SERVER_PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$SERVER_LABEL</string>
-  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$DATA/sonae.sh</string></array>
+  <key>UserName</key><string>$SVC_USER</string>
+  <key>GroupName</key><string>$SVC_USER</string>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$PREFIX/sonae.sh</string></array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>StandardOutPath</key><string>$LOGS/sonae.log</string>
@@ -600,10 +676,10 @@ mac_main() {
   if [ "$uninstall" = yes ]; then
     mac_stop "system/$SERVER_LABEL"
     mac_stop "system/$VOICEVOX_LABEL"
-    rm -f "$SERVER_PLIST" "$VOICEVOX_PLIST" "$DATA/sonae.sh"
+    rm -f "$SERVER_PLIST" "$VOICEVOX_PLIST" "$PREFIX/sonae.sh" "$DATA/sonae.sh"
     rm -rf "${PREFIX:?}/server" "${PREFIX:?}/voicevox"
     say "外しました。残してあるもの (要らなければ手で消してください):"
-    say "  DB と sonae.env $DATA / ログ $LOGS"
+    say "  DB と sonae.env $DATA / ログ $LOGS / 動かすユーザー $SVC_USER (DB の持ち主。消すなら sudo dscl . -delete /Users/$SVC_USER と /Groups/$SVC_USER)"
     return 0
   fi
 
@@ -626,6 +702,7 @@ mac_main() {
   mkdir -p "$PREFIX"
   chown root:wheel "$PREFIX"
   chmod 755 "$PREFIX"
+  mac_service_user
   mac_data_dir
   envfile="$DATA/sonae.env"
   # この Mac のブラウザ (ループバック) と LAN。Mac の上でそのまま動かすので、前段は無い
@@ -633,9 +710,12 @@ mac_main() {
   printf '%s\n' "$VAPID_JS" > vapid.mjs
   ensure_vapid "$envfile" "$work/new/server/bun" vapid.mjs
   chmod 600 "$envfile"
+  # VOICEVOX は、入れ替えるときと、前のバージョンが root で載せたまま (plist に UserName が無い) のときに起こし直す
+  vv_restart=$vv_new
+  if [ -f "$VOICEVOX_PLIST" ] && ! grep -q '<key>UserName</key>' "$VOICEVOX_PLIST"; then vv_restart=yes; fi
   mac_stop "system/$SERVER_LABEL"
-  [ "$vv_new" = no ] || mac_stop "system/$VOICEVOX_LABEL"
-  mkdir -p "$LOGS"
+  [ "$vv_restart" = no ] || mac_stop "system/$VOICEVOX_LABEL"
+  mac_data_owner
   parts=server
   [ "$vv_new" = no ] || parts="$parts voicevox"
   # 前のものは .old に退けてから入れ替え、入ってから消す (途中で落ちても、前のものが残る)
