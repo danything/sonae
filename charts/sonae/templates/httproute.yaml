@@ -2,7 +2,7 @@
 {{- if not .Values.httpRoute.parentRefs }}
 {{- fail "httpRoute.enabled のときは httpRoute.parentRefs が要ります (HTTPRoute は自分では待ち受けを持たないため)" }}
 {{- end }}
-# Gateway API の HTTPRoute。**認証は sonae 自身がやる** (OIDC。docs/design.md の 2.6) ので、前段は名前を届けるだけ。
+# Gateway API の HTTPRoute。**認証は sonae 自身がやる** (OIDC。docs/design.md の 2.6) ので、前段はホスト名で sonae に振り分けるだけ。
 # 証明書は Gateway 側のリスナーが持つので、ここでは指定しない
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

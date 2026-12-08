@@ -12,9 +12,9 @@ curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | s
 
 ## していること
 
-1. 最新のリリースの `sonae-<バージョン>-darwin-<arm64|x64>.tar.gz` と `.sha256` を取って照らす。中身は bun (公式のリリース)・ビルドしたアプリ・VOICEVOX の取り方 (`voicevox.txt`)・ライセンス
+1. 最新のリリースの `sonae-<バージョン>-darwin-<arm64|x64>.tar.gz` と `.sha256` を取って照らす (中身は下の表の `server/`)
 2. `voicevox.txt` のバージョンの VOICEVOX のエンジン (Mac 用の vvpp。分けて置いてあるものはつなぐ) を
-   [VOICEVOX/voicevox_engine のリリース](https://github.com/VOICEVOX/voicevox_engine/releases) から取り、sha256 を照らして開く (2 GB ほど。入っているバージョンと同じなら取らない)
+   [VOICEVOX/voicevox_engine のリリース](https://github.com/VOICEVOX/voicevox_engine/releases) から取り、sha256 を照らして展開する (2 GB ほど。入っているバージョンと同じなら取らない)
 3. **揃ってから止める** (取ってこられなかったら、動いているものに触らない)。`server/` (と、取り直したときは `voicevox/`) を入れ替える
 4. `data/sonae.env` が無ければ雛形を作り、VAPID の鍵が無ければ配布物の bun で作る
 5. LaunchDaemon を載せて、`/health` が答えるまで待つ。ログインしている人のブラウザで開く
@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | s
 | `/Library/LaunchDaemons/io.github.danything.sonae-voicevox.plist` | VOICEVOX のエンジン (`run --host 127.0.0.1 --port 50121`)                         |
 | `/Library/Logs/sonae/`                                            | `sonae.log`・`voicevox.log`                                                       |
 
-- 本体は `0.0.0.0:3030` で待ち受けます (LAN のほかの機器からは `http://<名前>.local:3030`)。VOICEVOX はループバックの 50121 だけ
+- 本体は `0.0.0.0:3030` で待ち受けます (LAN のほかの機器からは `http://<名前>.local:3030`)。Linux と違って genkan は使いません。VOICEVOX はループバックの 50121 だけ
 - VOICEVOX のエンジンのユーザーデータ (辞書) は root のホームの下 (`/var/root/Library/Application Support/`) にできます。sonae がつながるたびに足すので、消えても困りません
 - curl で取ったファイルには「インターネットから来た」印が付かないので、Gatekeeper に止められません
 
@@ -39,12 +39,7 @@ sudo nano "/Library/Application Support/sonae/data/sonae.env"
 # 書いたら流し直す (または sudo launchctl kickstart -k system/io.github.danything.sonae)
 ```
 
-置き場 (`SONAE_DATA`)・ポート・VOICEVOX の宛先は `sonae.sh` が上書きします。書き方は [install.md](install.md#環境変数を足す-sonaeenv)。
-
-## Linux と違うところ
-
-- ポートの 3030 は Mac が直に開けます (genkan は使わない)。そのマシンのブラウザは <http://localhost:3030> で、Web Push も使えます
-- 本体は root で動きます (denpa の Mac 向けと同じ。誰もログインしていなくても動かすため)
+置き場 (`SONAE_DATA`)・ポート・VOICEVOX の宛先などは `sonae.sh` が上書きします。書き方は [install.md](install.md#環境変数を足す-sonaeenv)。
 
 ## 確かめたこと
 

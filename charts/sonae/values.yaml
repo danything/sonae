@@ -9,7 +9,8 @@
 
 image:
   repository: ghcr.io/danything/sonae
-  # main に中身の変更が入るたびに `latest` と `<コミットの sha>` が出る。固定するなら sha のタグを書き、pullPolicy は IfNotPresent でよい
+  # main に中身の変更が入るたびに `latest` と `<コミットの sha>` が、リリースのたびにバージョン (`0.9.0` と `0.9`) が出る。
+  # 固定するならバージョンか sha のタグを書き、pullPolicy は IfNotPresent でよい
   tag: latest
   pullPolicy: Always
 
@@ -43,8 +44,9 @@ sonae:
   # 30 分ごとに取って地図に出す。ふつうは空でよい (docs/design.md の 2.12)
   # 例: ["https://www.qsr.mlit.go.jp/<災害>/dourokisei.geojson"]
   roadGeojson: []
-  # 追加の環境変数。そのまま container.env に入る。使える名前と意味は docs/install.md の「環境変数を足す」の表
-  # (信頼するネットワークの `TRUSTED_NETWORKS`、商用か公開のインスタンスで ExpTech の同意が無いときに台湾の TREM-RTS の受信を切る `SONAE_TREM=off` など)
+  # 追加の環境変数。そのまま container.env に入る。使える名前と意味は docs/install.md の「環境変数を足す」の表。
+  # たとえば信頼するネットワークの `TRUSTED_NETWORKS` と、ExpTech の同意が無い商用・公開のインスタンスで
+  # 台湾の TREM-RTS の受信を切る `SONAE_TREM=off`
   #   - name: SONAE_TREM
   #     value: "off"
   extraEnv: []
@@ -59,7 +61,7 @@ sonae:
 # 作り方の例:
 #   kubectl -n sonae create secret generic sonae-secrets --from-literal=oidc-client-secret=…
 secrets:
-  # Secret の名前。空なら、どの秘密も渡さない (OIDC が揃わないので、`sonae.extraEnv` で TRUSTED_NETWORKS を渡さなければ画面は開かない)
+  # Secret の名前。空なら、どの秘密も渡さない
   name: ""
   # Secret の中のキーの名前
   keys:
@@ -89,9 +91,9 @@ voicevox:
     repository: voicevox/voicevox_engine
     tag: 0.26.2
     pullPolicy: IfNotPresent
-  # 合成に使うスレッドの数 (VV_CPU_NUM_THREADS)。**0 ならマシンの全部を使う** (読み上げは急ぐので)。
-  # 0 のときは Downward API で resources.limits.cpu を渡す。limits.cpu が無ければ Kubernetes はノードの
-  # allocatable の CPU の数を渡すので、ノードの論理 CPU の全部になる。
+  # 合成に使うスレッドの数 (VV_CPU_NUM_THREADS)。**0 なら limits.cpu の数、limits.cpu が無ければノードの全部を使う**
+  # (読み上げは急ぐので)。0 のときは Downward API で resources.limits.cpu を渡す。limits.cpu が無ければ
+  # Kubernetes はノードで割り当てられる CPU の数 (allocatable) を渡すので、ノードの論理 CPU の全部になる。
   # エンジン自身の既定 (0 か未指定) は論理 CPU の半分 (VOICEVOX ENGINE 0.26 の cpu_execution.py) で、
   # 全部にはならないので、chart はエンジンに 0 を渡さない。
   # 論理 CPU の全部でも物理コアの数より遅くはならない (Ryzen 5 5600X の 12 と 6 で、長い文が 5.9 秒と 6.5 秒)
@@ -137,7 +139,7 @@ persistence:
   # {apiGroup: volsync.backube, kind: ReplicationDestination, name: sonae-data-dst})。今ある PVC には効かない
   dataSourceRef: {}
   # **PVC を Argo CD に消させない** (Prune=false,Delete=false)。消えると DB (Web Push の購読・セッション・履歴) が消える
-  # ので既定は true。false にすると、マニフェストから外れた時点でボリュームごと消える。後ろ盾のバックアップを用意してから
+  # ので既定は true。false にすると、マニフェストから外れた時点でボリュームごと消えるので、先にバックアップを用意する
   protectFromPruning: true
 
 service:
