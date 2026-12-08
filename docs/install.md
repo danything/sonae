@@ -15,11 +15,11 @@ curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | s
 irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex   # Windows (管理者の PowerShell)
 ```
 
-| OS                              | 動かし方                                                                                                                       | 開く URL                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| **Linux** (x86_64)              | Docker Compose で sonae と VOICEVOX のエンジン (公式のイメージ) を動かす。compose.prod.yml を `~/sonae/compose.yml` として置く | <http://sonae.localhost> (genkan) か `http://<IP>:3030` |
-| **Mac** (Apple Silicon・Intel)  | コンテナを使わず、そのまま。sonae 本体 (配布物の bun とアプリ) と VOICEVOX のエンジンを root の LaunchDaemon に載せる          | <http://localhost:3030>                                 |
-| **Windows** (x64。10 1809 以降) | コンテナを使わず、そのまま。同じ 2 つを、タスク スケジューラの「起動したら起こす」タスク (SYSTEM) に載せる                     | <http://localhost:3030>                                 |
+| OS                              | 動かし方                                                                                                                                         | 開く URL                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| **Linux** (x86_64)              | Docker Compose で sonae と VOICEVOX のエンジン (公式のイメージ) を動かす。compose.prod.yml を `~/sonae/compose.yml` として置く                   | <http://sonae.localhost> (genkan) か `http://<IP>:3030` |
+| **Mac** (Apple Silicon・Intel)  | コンテナを使わず、そのまま。sonae 本体 (配布物の bun とアプリ) と VOICEVOX のエンジンを LaunchDaemon に載せる (専用のユーザー `_sonae` で動かす) | <http://localhost:3030>                                 |
+| **Windows** (x64。10 1809 以降) | コンテナを使わず、そのまま。同じ 2 つを、タスク スケジューラの「起動したら起こす」タスク (LOCAL SERVICE で動かす) に載せる                       | <http://localhost:3030>                                 |
 
 - **もう一度流せば、最新のリリースに上げ直します。** DB・設定・VAPID の鍵はそのまま。VOICEVOX のエンジン (2 GB ほど) は、バージョンが変わったときだけ取り直します
 - **外すときは `--uninstall`** (Windows は `-Uninstall`)。止めて、入れたプログラムを外します (Linux はコンテナを止めて消すだけで、compose のファイルとイメージ・genkan は残します)。**DB と設定 (sonae.env) は残します**
@@ -62,14 +62,15 @@ Mac で渡すときは `sudo -E` にします (sudo は環境変数を落とす)
 ### 配布物を確かめる
 
 インストーラが照らす `.sha256` は同じリリースに置いてあるので、分かるのはダウンロード中に壊れたことだけです (リリースごと差し替えられたら気づけない)。
-Mac と Windows の配布物には、このリポジトリのリリースの workflow が作ったという出所の証明 (attestation) を付けてあるので、気になるときは確かめてから入れます。
+Mac と Windows の配布物には、このリポジトリのリリースの workflow が作ったという出所の証明 (attestation) を付けてあります。
+**`gh` が入っていてログインしていれば、インストーラがこれも確かめ、合わなければ入れません** (無ければ `.sha256` だけで進む)。手で確かめるなら次のとおりです。
 
 ```sh
 gh attestation verify sonae-0.1.0-windows-x64.zip -R danything/sonae
 ```
 
 VOICEVOX のエンジンは、sonae のリリースを作ったときに記録した sha256 (配布物の `voicevox.txt`) と照らすので、後から差し替えられても気づけます。
-Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) の `init.sh` を流して入れます (同じ持ち主のもの)。
+Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) の `init.sh` を流して入れます (同じ持ち主のもの)。`init.sh` はコミットで固定し、sha256 を照らしてから流します (`init.sh` が clone する genkan そのものは main)。
 
 ## ログイン
 
@@ -105,7 +106,7 @@ Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) �
 ## 環境変数を足す (`sonae.env`)
 
 **手で書き足すのは `sonae.env` です。** インストーラは無いときだけ雛形を作り、あとは触りません (VAPID の鍵と連絡先の行が無ければ足すだけ)。
-秘密 (VAPID の鍵・OIDC のクライアントシークレット) が入るので、本人だけ (Linux)・root だけ (Mac)・SYSTEM と管理者だけ (Windows) が読めるようにしてあります。
+秘密 (VAPID の鍵・OIDC のクライアントシークレット) が入るので、本人だけ (Linux)・root と `_sonae` だけ (Mac)・SYSTEM と管理者と LOCAL SERVICE だけ (Windows) が読めるようにしてあります。
 1 行に `KEY=値` で、値は引用符で囲まずに書きます。**BOM の無い UTF-8** で保存します (Windows のメモ帳は「UTF-8」を選ぶ。「UTF-8 (BOM 付き)」だと 1 行目が読めない)。
 Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると崩れることがあります (OIDC のクライアントシークレットに入っていたら、作り直すのが確か)。
 

@@ -28,6 +28,16 @@ spec:
         - name: voicevox
           image: "{{ .Values.voicevox.image.repository }}:{{ .Values.voicevox.image.tag }}"
           imagePullPolicy: {{ .Values.voicevox.image.pullPolicy }}
+          # 公式のイメージは root で起き、入口 (/entrypoint.sh) が gosu で user (uid 1001) に替わってからエンジンを動かす。
+          # そのため runAsNonRoot は付けず、替わるのに要る SETUID・SETGID だけを残す (替わったあとは何も持たない)。
+          # readOnlyRootFilesystem は、エンジンが書く所を確かめていないので付けない
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [SETUID, SETGID]
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - containerPort: 50021
           env:

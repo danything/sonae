@@ -28,7 +28,10 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      # 書けるトークンを .git/config に残さない (下の bun i・build にトークンを見せない)。push する段だけで渡す
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
@@ -55,7 +58,7 @@ jobs:
             echo "areas=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # PR を GITHUB_TOKEN で作ると check.yml が走らないので、同じ試験をここで回す
+      # GITHUB_TOKEN で作った PR の check.yml などの run は承認待ちで作られ、流れない。同じ試験をここで回し、結果を status で書く
       - name: Test
         id: test
         if: steps.diff.outputs.changed == 'true'
@@ -74,6 +77,10 @@ jobs:
           AREAS: ${{ steps.diff.outputs.areas }}
         run: |
           set -eu
+          # checkout はトークンを残していないので、この段の git にだけ渡す (checkout と同じ http.extraheader の形)
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
@@ -126,7 +133,7 @@ jobs:
           run="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           body="気象庁の GIS データの取り込みが失敗しました: ${run}
           step ごとの結果: 作り直す ${UPDATE}・試験 ${TEST}・PR とマージ ${OPEN}
-          「作り直す」が失敗したときは、ログに出た理由を見てください。ページの構成が変わって zip の名前が取れないか、zip の中身が変わったときは、tools/areas/update.sh・build.sh・build-weather.sh を直してください (docs/map.md の「GIS データの更新を取り込む」)。ページか zip を 3 回試しても取れなかったとき (ログの最後に URL と「を取れない (3/3 回目」が出る) は、気象庁のサーバーが一時的に応答しなかったことが多いので、手で流し直すか、次の週の run を待ってください。"
+          「作り直す」が失敗したときは、ログに出た理由を見てください。ページの構成が変わって zip の名前が取れないか、zip の中身が変わったときは、tools/areas/update.sh・build.sh・build-weather.sh を直してください (docs/map.md の「GIS データの更新を取り込む」)。ページか zip を取れなかったとき (ログの最後に「<URL> を取れない」と理由が出る) は、気象庁のサーバーが一時的に応答しなかったことが多いので、手で流し直すか、次の週の run を待ってください。"
           n=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"

@@ -32,7 +32,10 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      # 書けるトークンを .git/config に残さない (下の bun i・build にトークンを見せない)。push する段だけで渡す
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
@@ -60,7 +63,7 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "changes=$(sed -n 's/^changes=//p' "$RUNNER_TEMP/diff.md")" >> "$GITHUB_OUTPUT"
 
-      # PR を GITHUB_TOKEN で作ると check.yml が走らないので、同じ試験をここで回す
+      # GITHUB_TOKEN で作った PR の check.yml などの run は承認待ちで作られ、流れない。同じ試験をここで回し、結果を status で書く
       - name: Test
         id: test
         if: steps.diff.outputs.changed == 'true'
@@ -79,6 +82,10 @@ jobs:
           CHANGES: ${{ steps.diff.outputs.changes }}
         run: |
           set -eu
+          # checkout はトークンを残していないので、この段の git にだけ渡す (checkout と同じ http.extraheader の形)
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
