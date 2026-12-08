@@ -40,7 +40,7 @@ spec:
         image:
           # イメージに関わる変更が main に入るたびに、docker-publish.yml がこの 1 行をそのコミットの sha に書き換えて
           # main に push する。手で触らない
-          tag: 21f790c410d344bee09021904f96eb4a103a50ae
+          tag: 18ca9396dd8b9a5e433ce5cb626f24b160a81cc4
           pullPolicy: IfNotPresent
 
         sonae:
