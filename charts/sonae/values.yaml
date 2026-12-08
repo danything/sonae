@@ -50,7 +50,7 @@ sonae:
   #   - name: SONAE_TREM
   #     value: "off"
   extraEnv: []
-  # 空なら付けない。家の本番は requests の cpu 100m・memory 256Mi と、limits の memory 1Gi (deploy/application.yaml)
+  # 空なら付けない (家の本番の値は deploy/application.yaml)
   resources: {}
   nodeSelector: {}
   tolerations: []
