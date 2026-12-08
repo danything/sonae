@@ -15,14 +15,14 @@
 # volcano (火山の名前)・camera (カメラの名前)。2026-11-28 は 49 火山の 95 台。.github/workflows/map-data.yml が 1 日 1 回流す。
 set -eu
 DIR=$(dirname "$0")/../../static
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$DIR/cameras"
+# 取るのは tools/areas/fetch.ts (1 回 60 秒・10 MB まで。試し直し方もそこに書いてある)
+bun "$(dirname "$0")/../areas/fetch.ts" \
+  https://www.data.jma.go.jp/vois/data/obs/volcam/param/geojson/camicon.geojson "$WORK/camicon.geojson" 60 10
 bun -e '
-  const url = "https://www.data.jma.go.jp/vois/data/obs/volcam/param/geojson/camicon.geojson";
-  const res = await fetch(url, {
-    headers: { "user-agent": "sonae (+https://github.com/danything/sonae)" },
-  });
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  const src = await res.json();
+  const src = await Bun.file(process.argv[3]).json();
   // 火山の名前は活火山の一覧 (tools/volcanoes/build.sh) から引き、カメラの名前と分ける (「霧島山 新燃岳南西」)
   const volcanoes = await Bun.file(process.argv[2]).json();
   const features = [];
@@ -52,4 +52,4 @@ bun -e '
     JSON.stringify({ type: "FeatureCollection", features }) + "\n",
   );
   console.log(`${new Set(features.map((f) => f.properties.volcano)).size} 火山の ${features.length} 台`);
-' "$DIR/cameras/volcano-cameras.json" "$DIR/areas/volcano-points.json"
+' "$DIR/cameras/volcano-cameras.json" "$DIR/areas/volcano-points.json" "$WORK/camicon.geojson"

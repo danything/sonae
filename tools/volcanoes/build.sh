@@ -1,7 +1,7 @@
 #!/bin/sh
 # 活火山の位置の表 (static/areas/volcano-points.json) を作る。地図の火山の印を置くのに使う。
 # 噴火警報・予報 (VFVO50) には火山の位置が載っているが、噴火速報 (VFVO56) には無いので、この表で補う。
-# 依存はホストに入れず、コンテナの中で動かす (bun の slim には curl が無いので、取るのも bun の fetch):
+# 依存はホストに入れず、コンテナの中で動かす (bun の slim には curl が無いので、取るのも bun。tools/areas/fetch.ts):
 #   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.4.5-slim sh tools/volcanoes/build.sh
 #
 # 元: 気象庁ホームページの活火山の一覧 (https://www.jma.go.jp/bosai/volcano/const/volcano_list.json)。
@@ -12,13 +12,13 @@
 # 一覧の項目が多い)。年に何度も変わらない。.github/workflows/map-data.yml が 1 日 1 回流す。
 set -eu
 OUT=$(dirname "$0")/../../static/areas/volcano-points.json
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+# 取るのは tools/areas/fetch.ts (1 回 60 秒・10 MB まで。試し直し方もそこに書いてある)
+bun "$(dirname "$0")/../areas/fetch.ts" \
+  https://www.jma.go.jp/bosai/volcano/const/volcano_list.json "$WORK/volcano_list.json" 60 10
 bun -e '
-  const url = "https://www.jma.go.jp/bosai/volcano/const/volcano_list.json";
-  const res = await fetch(url, {
-    headers: { "user-agent": "sonae (+https://github.com/danything/sonae)" },
-  });
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  const list = await res.json();
+  const list = await Bun.file(process.argv[2]).json();
   const out = {};
   for (const v of list) {
     // 「全国の活火山」(900) のような、位置の無いまとめの項目は飛ばす
@@ -29,4 +29,4 @@ bun -e '
   }
   await Bun.write(process.argv[1], JSON.stringify(out));
   console.log(`${Object.keys(out).length} 火山`);
-' "$OUT"
+' "$OUT" "$WORK/volcano_list.json"
