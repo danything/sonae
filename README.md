@@ -15,7 +15,7 @@ https://github.com/user-attachments/assets/18562868-c1cd-46c3-adf2-664088f2ea77
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/map.webp" alt="地図と一覧" width="380"><br><sub><b>地図と一覧</b> — 津波注意報の海岸と気象の警報・注意報を地図に、全部の種類を新しい順に 1 本の一覧に</sub></td>
+    <td align="center"><img src="docs/images/map.webp" alt="地図と一覧" width="380"><br><sub><b>地図と一覧</b> — 津波注意報の海岸と気象の警報・注意報を地図に、全部の種類を新しい順に 1 本の一覧に。地図の左下に小さな強震モニタ</sub></td>
     <td align="center"><img src="docs/images/detail.webp" alt="詳しい内容" width="380"><br><sub><b>詳しい内容</b> — 行を押すと、震源・M・各地域の震度。地図も各地の震度で塗り、観測点ごとの震度を丸で置く</sub></td>
     <td align="center"><img src="docs/images/notify.webp" alt="通知の窓の先頭。住んでいる地域 (千葉県千葉市) と、緊急地震速報・地震・津波・火山・気象の 3 択と、それぞれ何を知らせるかの 1 文" width="380"><br><sub><b>通知</b> — 種類ごとに全国・住んでいる地域と現在地・知らせないを選ぶ。音と読み上げ・Web Push・Webhook も</sub></td>
   </tr>
@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/18562868-c1cd-46c3-adf2-664088f2ea77
   </tr>
 </table>
 
-動画と画面は、試験用のデータ (気象庁のサンプル電文を書き換えた作り物と、手で組んだ緊急地震速報) を入れて撮った。実際の地震ではない。
+動画と画面は、試験用のデータ (気象庁のサンプル電文を書き換えた作り物と、手で組んだ緊急地震速報) を入れて撮った。実際の地震ではない。画面の地図の左下の小さな強震モニタだけは、撮ったときの防災科研の画像 (出典: 防災科学技術研究所 強震モニタ・長周期地震動モニタ)。
 読み上げの声は「VOICEVOX:剣崎雌雄」([利用規約](https://frontier.creatia.cc/fanclubs/413/posts/4507))。
 動画の OS の通知は、撮ったブラウザ (ヘッドレス) に出す場所が無いので、sonae が出そうとした通知と同じ見出しと本文を、画面の右下に通知の形で描いている。
 
