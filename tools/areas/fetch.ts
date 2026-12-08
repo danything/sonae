@@ -9,7 +9,7 @@
  * - 408・5xx と、つながらない・応答が返らないときは、15 秒あけて試し直す。429・503 は Retry-After に従う (2 分まで。それより長ければ諦める)
  * - ほかの 4xx は、試し直しても変わらないので、すぐ失敗にする
  * - 途中まで受けて (1 MB を超えて) から切れたときは、試し直さない。zip (1 つ 90〜150 MB) を始めから何度も取らないため
- * - リダイレクトは追わない (どの取り先もしない。2026-12-08 に確かめた)。別のホストや http に飛ばされても取らないため
+ * - リダイレクトは追わない (今の取り先はどれもリダイレクトしない。2026-12-08 に確かめた)。別のホストや http に飛ばされても取らないため
  * - 本文は読みながら数え、大きさの上限を超えたら切る (試し直さない)
  * 取れなければ、URL と理由を出して 1 で終わる (fetchBytes は例外を投げる)。
  */
@@ -80,15 +80,19 @@ export function retryAfterMs(
 
 class Fatal extends Error {}
 
+/** 取り方。試験で差し替える */
+type Get = (url: string, init: RequestInit) => Promise<Response>;
+
 /** 1 回取る。取れれば本文、取れなければ失敗の中身 */
 async function once(
   url: string,
   limitMs: number,
   maxBytes: number,
+  get: Get,
 ): Promise<{ body: Uint8Array } | { failure: Failure; reason: string }> {
   let received = 0;
   try {
-    const res = await fetch(url, {
+    const res = await get(url, {
       headers: { "User-Agent": USER_AGENT },
       signal: AbortSignal.timeout(limitMs),
       redirect: "manual",
@@ -110,7 +114,7 @@ async function once(
       };
     }
     const length = Number(res.headers.get("content-length"));
-    if (length > maxBytes) {
+    if (Number.isFinite(length) && length > maxBytes) {
       await res.body?.cancel();
       throw new Fatal(
         `大きさ ${length} バイトが上限 ${maxBytes} バイトを超える`,
@@ -144,14 +148,18 @@ async function once(
 /** URL (https だけ) を取る。1 回ごとに seconds 秒、本文は maxMB MB まで。試し直しは nextTry */
 export async function fetchBytes(
   url: string,
-  { seconds, maxMB = DEFAULT_MAX_MB }: { seconds: number; maxMB?: number },
+  {
+    seconds,
+    maxMB = DEFAULT_MAX_MB,
+    get = fetch,
+  }: { seconds: number; maxMB?: number; get?: Get },
 ): Promise<Uint8Array> {
   if (new URL(url).protocol !== "https:")
     throw new Error(`https でない URL は取らない: ${url}`);
   for (let i = 1; ; i++) {
     const start = performance.now();
     const took = () => `${((performance.now() - start) / 1000).toFixed(1)} 秒`;
-    const got = await once(url, seconds * 1000, maxMB * 1_000_000);
+    const got = await once(url, seconds * 1000, maxMB * 1_000_000, get);
     if ("body" in got) {
       console.error(
         `取った: ${url} (${got.body.byteLength} バイト、${took()})`,
