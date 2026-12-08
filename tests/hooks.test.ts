@@ -162,6 +162,7 @@ describe("ログインしているとき", () => {
     const s = create("user-1", "テスト 太郎");
     const r = await run("/", { accept: HTML, cookie: s.id });
     expect(r.res?.headers.get("x-frame-options")).toBe("DENY");
+    // 控えの無い fetch は 401 で断る。断った答えにも付ける
     expect((await run("/api/stream")).res?.headers.get("x-frame-options")).toBe(
       "DENY",
     );
