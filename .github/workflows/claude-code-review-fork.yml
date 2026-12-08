@@ -34,7 +34,7 @@ jobs:
       #    PR の内容をここに checkout してはいけない。
       #    https://github.com/anthropics/claude-code-action/blob/main/docs/security.md
       - name: Checkout base branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
 
@@ -45,7 +45,7 @@ jobs:
       #    Claude に渡す道具も、この PR へのコメントと gh pr diff/view だけ (下の allowedTools。PR の番号で絞る)。
       #    PR のコードを build / test / install する step をここに足してはいけない。
       - name: Checkout PR head into isolated directory
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
@@ -55,7 +55,7 @@ jobs:
           allow-unsafe-pr-checkout: true
 
       - name: Claude Code Review
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # 既定の「OIDC を Claude の GitHub App のトークンに交換する」方式は、fork の
