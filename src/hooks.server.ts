@@ -157,7 +157,7 @@ const guard: Handle = async ({ event, resolve }) => {
 };
 
 /**
- * 答えはどれも、ほかのサイトの枠 (iframe) の中には出さない (`X-Frame-Options: DENY`)。ログインなしで通す人は
+ * 返す答えはどれも、ほかのサイトの枠 (iframe) の中には出さない (`X-Frame-Options: DENY`。投げて送る 301・302 は本文が無いので付けない)。ログインなしで通す人は
  * Cookie を使わないので、枠に埋めて押させる (クリックジャッキング) と設定を変えさせられるため
  */
 export const handle: Handle = async (input) => {
