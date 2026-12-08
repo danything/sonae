@@ -2,7 +2,7 @@ name: Chart
 
 # Helm chart (charts/sonae) を lint して、値の組ごとに描けるかを確かめる。
 # 描く組は、chart の既定値・外向きの宛先を足した値・この家の本番の値 (deploy/application.yaml の helm.valuesObject)・
-# Ingress と VOICEVOX 無し
+# Ingress あり・VOICEVOX 無し
 on:
   pull_request:
     paths:

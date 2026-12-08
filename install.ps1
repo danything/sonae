@@ -208,13 +208,13 @@ function Stop-Voicevox {
     Stop-Part $VoicevoxTask @() "$Data\voicevox.cmd"
 }
 
-# zip をまるごと $To (まだ無いフォルダ) に開く。Expand-Archive は 5.1 だとファイルの多い zip で何分も掛かる
+# zip をまるごと $To (まだ無いフォルダ) に展開する。Expand-Archive は 5.1 だとファイルの多い zip で何分も掛かる
 function Expand-Zip([string]$Path, [string]$To) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($Path, $To)
 }
 
-# 本体の配布物を取って $Work\new\server に開く
+# 本体の配布物を取って $Work\new\server に展開する
 function Get-Server([string]$Ref, [string]$Work) {
     $zip = $env:SONAE_SERVER_ZIP
     if (-not $zip) {
@@ -235,7 +235,7 @@ function Get-Server([string]$Ref, [string]$Work) {
     Get-ChildItem -Recurse -File "$Work\new" | Unblock-File
 }
 
-# VOICEVOX のエンジンを $Work\new\voicevox に揃える。**入っているものと同じバージョンなら取らず $false を返す** (2 GB ほどある)。
+# VOICEVOX のエンジンを $Work\new\voicevox にそろえる。**入っているものと同じバージョンなら取らず $false を返す** (2 GB ほどある)。
 # 取り方は配布物の voicevox.txt (install.sh の mac_voicevox と同じ。part を順につなぐと vvpp (zip) になる)
 function Get-Voicevox([string]$Work) {
     $manifest = Get-Content -LiteralPath "$Work\new\server\voicevox.txt"
@@ -247,7 +247,7 @@ function Get-Voicevox([string]$Work) {
         Say "VOICEVOX $version は入っています"
         return $false
     }
-    # 一時フォルダ (取ってきて開く) と Program Files (置く。別のドライブならそちらにも写す) の両方に空きが要る
+    # 一時フォルダ (取ってきて展開する) と Program Files (置く。別のドライブならそちらにも写す) の両方に空きが要る
     foreach ($path in $Work, $env:ProgramFiles) {
         $drive = Get-PSDrive -Name ([IO.Path]::GetPathRoot($path).Substring(0, 1))
         if ($drive.Free -lt 6GB) { throw "VOICEVOX を置くのに $($drive.Name): に 6 GB ほど要ります ($([math]::Round($drive.Free / 1GB, 1)) GB しか空いていません)" }
@@ -295,7 +295,7 @@ function Initialize-Env([string]$Bun, [string]$Work) {
                     '# このほかの名前 (自分のドメイン・Tailscale の名前) で、ログインなしで開くなら書く (IP・localhost・PC の名前などは要らない)',
                     '# ALLOWED_HOSTS=sonae.example.com',
                     '#',
-                    '# ログイン (OIDC)。3 つ揃えば、上のネットワークの外からもログインして開ける (docs/entra.md)。IdP には <開く URL>/auth/callback を登録する',
+                    '# ログイン (OIDC)。3 つそろえば、上のネットワークの外からもログインして開ける (docs/entra.md)。IdP には <開く URL>/auth/callback を登録する',
                     '# OIDC_ISSUER=https://login.microsoftonline.com/<テナントの ID>/v2.0',
                     '# OIDC_CLIENT_ID=',
                     '# OIDC_CLIENT_SECRET=',
@@ -387,7 +387,7 @@ function Install-Sonae([string]$Ref) {
     $work = Join-Path ([IO.Path]::GetTempPath()) "sonae-install-$([Guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Force -Path "$work\new" | Out-Null
     try {
-        # --- 揃えてから止める (取ってこられなかったら、動いているものに触らない) ---
+        # --- そろえてから止める (取ってこられなかったら、動いているものに触らない) ---
         Get-Server $Ref $work
         $voicevoxNew = Get-Voicevox $work
         # 置き場と sonae.env (VAPID の鍵は取ってきた bun で作る) も、止める前に済ませる (失敗しても、動いているものに触らない)

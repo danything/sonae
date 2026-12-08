@@ -9,14 +9,14 @@ name: Release
 # | `charts`  | Helm chart (GHCR の OCI レジストリ。README の `oci://ghcr.io/danything/charts/sonae`)                  | Kubernetes                   |
 #
 # リリースのタグは `v0.1.0` の形式 (x.y.z の形式でなければ、名前も配布物も chart も出さない)。
-# **プレリリースにも出す** (latest ではないので、install.sh・install.ps1 の既定 (最新のリリース) には降ってこない)。
+# **プレリリースにも出す。** プレリリースは latest にならないので、install.sh・install.ps1 の既定 (最新のリリース) には降ってこない。
 #
-# chart の作りは denpa の release.yml の charts ジョブと同じ形。
+# chart の作りは denpa の release.yml (charts ジョブ) と同じ形。
 #
 # chart のバージョン (Chart.yaml の version) とアプリのバージョン (appVersion) は、リリースのタグの
 # バージョン (`v` を落とす。`v0.1.0` → `0.1.0`) で上書きしてパッケージにする。リポジトリの Chart.yaml は書き戻さない。
 # chart の既定の image.tag は `latest` (main に中身の変更が入るたびに動く) なので、chart のバージョンを上げなくても中身は動く。
-# 固定したい人は values で image.tag に sha のタグを書く。
+# 固定したい人は values の image.tag にバージョンのタグ (`0.9.0`) か sha のタグを書く。
 on:
   release:
     types: [published]
@@ -40,7 +40,7 @@ jobs:
   # タグのコミットがイメージに関わらないものだけを変えたもの (イメージのタグの差し替えのコミット・docs だけの PR など) だと
   # イメージが無いので、その前の、中身を変えた最後のコミットのイメージを使う (docker-publish.yml の paths-ignore と同じ)。
   # タグを打つのは main に入れた直後のことが多いので、そのイメージが出るまで 30 分まで待つ。
-  # `latest` は動かさない (main に中身の変更が入るたびに docker-publish.yml が動かす。chart の既定が latest のため)
+  # `latest` は動かさない (上の説明のとおり、docker-publish.yml が動かす)
   images:
     runs-on: ubuntu-latest
     steps:
