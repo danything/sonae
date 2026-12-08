@@ -141,9 +141,17 @@ describe("海しるの答えを読む", () => {
 
 /** 決まった答えを返す fetch。取った URL とヘッダーを控える */
 function fakeFetch(bodies: Record<string, string | number>) {
-  const calls: { url: string; headers: Record<string, string> }[] = [];
+  const calls: {
+    url: string;
+    headers: Record<string, string>;
+    redirect?: RequestRedirect;
+  }[] = [];
   const f = (async (url: string, init: RequestInit) => {
-    calls.push({ url, headers: init.headers as Record<string, string> });
+    calls.push({
+      url,
+      headers: init.headers as Record<string, string>,
+      redirect: init.redirect,
+    });
     const u = new URL(url);
     const path = u.pathname.split("/")[1] ?? "";
     const offset = u.searchParams.get("resultOffset") ?? "0";
@@ -195,6 +203,8 @@ describe("海しるの情報源", () => {
     for (const c of calls) {
       expect(c.headers["ocp-apim-subscription-key"]).toBe(KEY);
       expect(c.url).not.toContain(KEY);
+      // キーをヘッダーに付けたまま、ほかの所へ送られない
+      expect(c.redirect).toBe("error");
     }
     expect(waits).toEqual([MSIL_INTERVAL_MS]);
     const r = marineResponse(db, true);

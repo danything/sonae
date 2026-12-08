@@ -158,10 +158,16 @@ describe("ログインしているとき", () => {
     expect(r.set).toEqual([]);
   });
 
-  test("通した答えは、ほかのサイトの枠の中に出させない (X-Frame-Options)", async () => {
+  test("答えはどれも (通したものも断ったものも)、ほかのサイトの枠の中に出させない (X-Frame-Options)", async () => {
     const s = create("user-1", "テスト 太郎");
     const r = await run("/", { accept: HTML, cookie: s.id });
     expect(r.res?.headers.get("x-frame-options")).toBe("DENY");
+    expect((await run("/api/stream")).res?.headers.get("x-frame-options")).toBe(
+      "DENY",
+    );
+    expect((await run("/privacy")).res?.headers.get("x-frame-options")).toBe(
+      "DENY",
+    );
   });
 
   test("古くなった控えは延ばし、Cookie を書き直す", async () => {

@@ -66,17 +66,12 @@ export const init: ServerInit = () => {
 /**
  * 通した要求を画面へ渡す。前の画面の URL (`/quakes/[id]`・`/map` など) は、1 つの画面の URL へ 301 で送る
  * (`#lib/view.ts` の `legacyRedirect`。共有したリンクとブックマークを生かす)。ログインの後に送るので、
- * ログインへの戻り先には元の URL が残る。
- *
- * ほかのサイトの枠 (iframe) の中には出さない (`X-Frame-Options: DENY`)。ログインなしで通す人は Cookie を使わないので、
- * 枠に埋めて押させる (クリックジャッキング) と設定を変えさせられるため
+ * ログインへの戻り先には元の URL が残る
  */
-const pass: Handle = async ({ event, resolve }) => {
+const pass: Handle = ({ event, resolve }) => {
   const to = legacyRedirect(event.url);
   if (to !== null) redirect(301, to);
-  const res = await resolve(event);
-  res.headers.set("x-frame-options", "DENY");
-  return res;
+  return resolve(event);
 };
 
 /**
@@ -99,7 +94,7 @@ const PUBLIC = new Set([
  * (手元の開発の `AUTH_DISABLED=1` も)。IdP とのやり取りは /auth/login と /auth/callback に
  * 閉じてあり、普段の要求で外へ出ることはない。ロールはログインを通った時点で確かめてある。
  */
-export const handle: Handle = async ({ event, resolve }) => {
+const guard: Handle = async ({ event, resolve }) => {
   const { pathname, search } = event.url;
   if (PUBLIC.has(pathname)) return resolve(event);
 
@@ -159,4 +154,14 @@ export const handle: Handle = async ({ event, resolve }) => {
     return new Response("login required", { status: 401 });
   }
   redirect(302, `/auth/login?to=${encodeURIComponent(pathname + search)}`);
+};
+
+/**
+ * 答えはどれも、ほかのサイトの枠 (iframe) の中には出さない (`X-Frame-Options: DENY`)。ログインなしで通す人は
+ * Cookie を使わないので、枠に埋めて押させる (クリックジャッキング) と設定を変えさせられるため
+ */
+export const handle: Handle = async (input) => {
+  const res = await guard(input);
+  res.headers.set("x-frame-options", "DENY");
+  return res;
 };
