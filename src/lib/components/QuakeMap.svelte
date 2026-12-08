@@ -4081,7 +4081,11 @@
     flex-direction: column-reverse;
     align-items: flex-end;
     gap: var(--so-space-2);
-    max-width: min(18rem, calc(100% - 2 * var(--so-space-3)));
+    /* 左下に置いたもの (小さな強震モニタ。`--map-left` はその幅) にかからない幅まで */
+    max-width: min(
+      18rem,
+      calc(100% - 2 * var(--so-space-3) - var(--map-left, 0px))
+    );
     /* 上の帯 (音が止まっているとき)・上の余白・スマホの形の上の角の出典にかからない高さまで */
     max-height: calc(
       100% - var(--map-top, 0px) - var(--map-bottom, 0px) - var(--credit-top) -
