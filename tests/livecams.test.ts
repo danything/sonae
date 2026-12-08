@@ -145,7 +145,7 @@ test("採るのは、ライブ中・公開・埋め込み可・子ども向け�
 /** YouTube Data API の代わり。呼ばれたパスと query を残す */
 function fakeApi(o: { videos: Record<string, YtVideo>; search?: string[] }) {
   const calls: { path: string; q: URLSearchParams }[] = [];
-  const f = (async (input: string | URL | Request) => {
+  const f = (async (input: string | URL | Request): Promise<Response> => {
     const u = new URL(String(input));
     const path = u.pathname.split("/").pop() ?? "";
     calls.push({ path, q: u.searchParams });
@@ -296,7 +296,7 @@ test("探し直しが失敗しても、配信中のカメラは出し続け、�
 });
 
 test("fetch が投げたエラーの文に URL があっても、ログと状態の欄ではキーを伏せる", async () => {
-  const f = (async (input: string | URL | Request) => {
+  const f = (async (input: string | URL | Request): Promise<Response> => {
     throw new Error(`fetch failed: ${String(input)}`);
   }) as typeof fetch;
   const ac = new AbortController();
