@@ -20,6 +20,7 @@ import {
   LIVECAMS,
 } from "#lib/map/livecams.ts";
 
+import { redact } from "./poll.ts";
 import { sleep, StatusTracker, USER_AGENT } from "./retry.ts";
 import type { Source, SourceContext } from "./types.ts";
 
@@ -124,7 +125,8 @@ export function youtubeSource(
       headers: { "user-agent": USER_AGENT, accept: "application/json" },
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
     });
-    // URL にキーが入るので、エラーには API の名前 (path) と HTTP のステータスだけを出す
+    // URL にキーが入るので、エラーには API の名前 (path) と HTTP のステータスだけを出す。
+    // fetch が投げたエラーの文も、ログと状態の欄に出す前に redact でキーを伏せる
     if (!res.ok)
       throw new Error(
         `YouTube Data API の ${path} が ${res.status} を返しました`,
@@ -182,7 +184,7 @@ export function youtubeSource(
         await research(ch, signal);
       } catch (err) {
         if (signal.aborted) throw err;
-        const why = `${ch} を探し直せませんでした: ${String(err)}`;
+        const why = `${ch} を探し直せませんでした: ${redact(String(err))}`;
         log(`[youtube] ${why}`);
         errors.push(why);
       }
@@ -257,7 +259,7 @@ export function youtubeSource(
         } catch (err) {
           if (signal.aborted) break;
           failures++;
-          const why = String(err);
+          const why = redact(String(err));
           log(`[youtube] 確かめられませんでした: ${why}`);
           status.set(checkedAt ? "connected" : "retrying", why);
           delay = Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** (failures - 1));

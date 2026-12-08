@@ -295,6 +295,27 @@ test("探し直しが失敗しても、配信中のカメラは出し続け、�
   expect(logs.join("\n")).toContain("403");
 });
 
+test("fetch が投げたエラーの文に URL があっても、ログと状態の欄ではキーを伏せる", async () => {
+  const f = (async (input: string | URL | Request) => {
+    throw new Error(`fetch failed: ${String(input)}`);
+  }) as typeof fetch;
+  const ac = new AbortController();
+  const logs: string[] = [];
+  const errs: string[] = [];
+  const src = youtubeSource("secret-key", {
+    cams: [cam],
+    fetch: f,
+    log: (m) => logs.push(m),
+    onStatus: (st) => errs.push(st.lastError ?? ""),
+    sleep: async () => ac.abort(),
+  });
+  if (!src) throw new Error("作られない");
+  await src.run(ac.signal);
+  const out = [...logs, ...errs].join("\n");
+  expect(out).toContain("key=***");
+  expect(out).not.toContain("secret-key");
+});
+
 test("地図: 層と出典・凡例・出典の窓", () => {
   const style = baseStyle("https://example.test", undefined) as {
     sources: Record<string, { attribution?: string }>;
