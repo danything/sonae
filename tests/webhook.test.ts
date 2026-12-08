@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
+import type { Eew, SonaeEvent } from "#lib/model.ts";
 import { openDb } from "#lib/server/db.ts";
+import { mergeEew } from "#lib/server/merge.ts";
 import { noticeOf, payloadOf } from "#lib/server/notify.ts";
+import { testPayload } from "#lib/server/request.ts";
 import { publicOrigin, publicUrlBroken } from "#lib/server/site.ts";
+import { parseAxis } from "#lib/server/sources/axis-json.ts";
 import {
   bodyOf,
   discord,
@@ -17,14 +21,14 @@ import {
 } from "#lib/server/webhook.ts";
 import { statusLabel } from "#lib/webhook.ts";
 
-import { NOW, prefs, quake, tsunami } from "./events.ts";
-import { homeAt } from "./helpers.ts";
+import { eew, NOW, prefs, quake, tsunami } from "./events.ts";
+import { fixture, homeAt } from "./helpers.ts";
 
 const DISCORD = "https://discord.com/api/webhooks/123/secret-token";
 const SLACK = "https://hooks.slack.com/services/T000/B000/secret";
 const OTHER = "http://homeassistant.local:8123/api/webhook/secret-id";
 
-function setup(status: (url: string) => number | Error = () => 204) {
+function setup(status: (url: string) => number | Error = () => 204, now = NOW) {
   const db = openDb(":memory:");
   const calls: { url: string; body: Record<string, unknown> }[] = [];
   const fakeFetch = (async (url: string, init?: RequestInit) => {
@@ -35,7 +39,7 @@ function setup(status: (url: string) => number | Error = () => 204) {
   }) as unknown as typeof fetch;
   const hooks = new Webhooks(db, {
     fetch: fakeFetch,
-    now: () => NOW,
+    now: () => now,
     origin: "https://s.example",
   });
   return { db, hooks, calls };
@@ -276,5 +280,99 @@ describe("送り手", () => {
     expect(db.query("SELECT COUNT(*) AS n FROM webhook_log").get()).toEqual({
       n: 0,
     });
+  });
+});
+
+describe("機械が読むイベント (event)", () => {
+  // AXIS の作り物の電文を、受けたときと同じく mergeEew でまとめてイベントにする
+  const AT = "2026-11-30T01:00:30.000Z";
+  const reportOf = (file: string) => {
+    const m = parseAxis(fixture(`axis/${file}`));
+    if (m.type !== "eew") throw new Error(`eew ではない: ${m.type}`);
+    return m.report;
+  };
+  const axisEvents = (): SonaeEvent[] => {
+    let e: Eew | undefined;
+    return ["made-forecast.json", "made-warning.json", "made-cancel.json"].map(
+      (file, i) => {
+        e = mergeEew(e, reportOf(file), AT) ?? e;
+        if (!e) throw new Error("まとめられない");
+        return { seq: i + 1, type: "eew", data: e };
+      },
+    );
+  };
+
+  test("緊急地震速報の予報・警報・取消に、種類と警報か予報かと取消かを付ける", async () => {
+    const { hooks, calls } = setup(() => 204, Date.parse(AT));
+    hooks.add("me", OTHER, prefs());
+    for (const e of axisEvents()) expect(await hooks.handle(e)).toEqual(["ok"]);
+    expect(calls.map((c) => c.body.event)).toEqual([
+      { type: "eew", kind: "forecast", cancelled: false, matched: true },
+      { type: "eew", kind: "warning", cancelled: false, matched: true },
+      // 取消は matches がいつも false
+      { type: "eew", kind: "warning", cancelled: true, matched: false },
+    ]);
+    expect(calls[1]?.body.title).toBe("緊急地震速報 (警報) 強い揺れに警戒");
+  });
+
+  test("Slack にも付け、Discord には付けない", async () => {
+    const { hooks, calls } = setup(() => 204, Date.parse(AT));
+    hooks.add("me", DISCORD, prefs());
+    hooks.add("me", SLACK, prefs());
+    const [forecast] = axisEvents();
+    if (!forecast) throw new Error("イベントが無い");
+    expect(await hooks.handle(forecast)).toEqual(["ok", "ok"]);
+    expect(calls.find((c) => c.url === DISCORD)?.body).not.toHaveProperty(
+      "event",
+    );
+    expect(calls.find((c) => c.url === SLACK)?.body.event).toEqual({
+      type: "eew",
+      kind: "forecast",
+      cancelled: false,
+      matched: true,
+    });
+  });
+
+  test("緊急地震速報のほかは種類と条件に合うかだけ", async () => {
+    const { hooks, calls } = setup();
+    hooks.add("me", OTHER, prefs());
+    expect(await hooks.handle(quake())).toEqual(["ok"]);
+    expect(calls[0]?.body.event).toEqual({ type: "quake", matched: true });
+  });
+
+  test("地域の無い予報のあとに、住んでいる地域の外の警報が来たら、続報として送り matched を false にする", async () => {
+    const { hooks, calls } = setup();
+    hooks.add("me", OTHER, prefs({ eew: "nearby", home: homeAt("1310100") }));
+    expect(await hooks.handle(eew())).toEqual(["ok"]);
+    expect(
+      await hooks.handle(
+        eew({ kind: "warning", serial: 2, warnAreas: ["大阪府北部"] }),
+      ),
+    ).toEqual(["ok"]);
+    expect(calls.map((c) => c.body.event)).toEqual([
+      { type: "eew", kind: "forecast", cancelled: false, matched: true },
+      { type: "eew", kind: "warning", cancelled: false, matched: false },
+    ]);
+  });
+
+  test("「試しに送る」には付けない", async () => {
+    const { hooks, calls } = setup();
+    hooks.add("me", OTHER, prefs());
+    const [hook] = hooks.list("me");
+    if (!hook) throw new Error("Webhook が無い");
+    expect(await hooks.send(hook, testPayload("試し"))).toBe("ok");
+    expect(calls[0]?.body).not.toHaveProperty("event");
+  });
+
+  test("警報の続報で、震度 4 以上が予想される地域だけが増えたときは送らない (changeKey は警報の地域だけ)", async () => {
+    const { hooks } = setup();
+    hooks.add("me", OTHER, prefs());
+    const warning = { kind: "warning" as const, warnAreas: ["茨城県南部"] };
+    expect(await hooks.handle(eew(warning))).toEqual(["ok"]);
+    expect(
+      await hooks.handle(
+        eew({ ...warning, serial: 2, areas: ["茨城県南部", "東京都２３区"] }),
+      ),
+    ).toEqual([]);
   });
 });
