@@ -41,6 +41,7 @@
   import Icon from "#lib/components/Icon.svelte";
   import Intensity from "#lib/components/Intensity.svelte";
   import KmoniDialog from "#lib/components/KmoniDialog.svelte";
+  import KmoniMini from "#lib/components/KmoniMini.svelte";
   import Menu from "#lib/components/Menu.svelte";
   import PushSettings from "#lib/components/PushSettings.svelte";
   import QuakeMap from "#lib/components/QuakeMap.svelte";
@@ -74,6 +75,8 @@
     volcanoKindText,
     weatherTitle,
   } from "#lib/format.ts";
+  import { createKmoniFeed } from "#lib/kmoni-feed.svelte.ts";
+  import { kmoniMiniShown } from "#lib/kmoni.ts";
   import { live } from "#lib/live.svelte.ts";
   import { typhoonsOnMap } from "#lib/map/typhoon.ts";
   import {
@@ -897,6 +900,36 @@
   let pushOpen = $state(false);
   /** 強震モニタの窓 (防災科研のリアルタイム震度。KmoniDialog) */
   let kmoniOpen = $state(false);
+  /**
+   * 地図の左下の小さな強震モニタ (KmoniMini。持ち主の決定、2026-12-08)。既定で出し、隠したかを端末に覚える。
+   * 隠していても、緊急地震速報 (取消を除く) が出ている間は出す。スマホの形は地図のタブだけ
+   */
+  let kmoniMiniPref = $state(true);
+  $effect.pre(() => {
+    kmoniMiniPref = readPref("kmoni.mini") !== "off";
+  });
+  function setKmoniMini(on: boolean): void {
+    kmoniMiniPref = on;
+    if (on) removePref("kmoni.mini");
+    else writePref("kmoni.mini", "off");
+  }
+  const kmoniMiniForced = $derived(pinnedEews.length > 0);
+  /** 画面を描いた後か (小さな枠はブラウザだけで出す。サーバーの HTML と食い違わないよう、描いた後に出す) */
+  let mounted = $state(false);
+  $effect(() => {
+    mounted = true;
+  });
+  const kmoniMini = $derived(
+    mounted &&
+      kmoniMiniShown({
+        hidden: !kmoniMiniPref,
+        eew: kmoniMiniForced,
+        phone: phone.current,
+        mapTab: tab === "map",
+      }),
+  );
+  /** 強震モニタの画像を読む 1 つの仕組み (窓と小さな枠が同じ 1 枚を出す) */
+  const kmoniFeed = createKmoniFeed(() => kmoniOpen || kmoniMini);
   let userMenu = $state(false);
   let moreMenu = $state(false);
   let dockMenu = $state(false);
@@ -1677,6 +1710,16 @@
         relay={snap.relay}
         onstations={(r) => (stationMiss = r)}
       />
+      {#if kmoniMini}
+        <!-- 地図の左下の小さな強震モニタ (KmoniMini)。右下は地図の操作と出典なので、左下に置く -->
+        <div class="kmoni-slot">
+          <KmoniMini
+            feed={kmoniFeed}
+            onopen={() => (kmoniOpen = true)}
+            onhide={kmoniMiniForced ? undefined : () => setKmoniMini(false)}
+          />
+        </div>
+      {/if}
     </div>
   </main>
 
@@ -1829,7 +1872,11 @@
     statuses={snap.statuses}
     relay={snap.relay}
   />
-  <KmoniDialog bind:open={kmoniOpen} />
+  <KmoniDialog
+    bind:open={kmoniOpen}
+    feed={kmoniFeed}
+    bind:mini={() => kmoniMiniPref, setKmoniMini}
+  />
   {#if user}
     <PushSettings bind:open={pushOpen} />
   {/if}
@@ -1842,6 +1889,13 @@
    * スマホの形は、一覧のタブで地図を上に貼り付けて一覧を窓ごと巻き、地図のタブで地図を画面いっぱいにする (下の「スマホの形」)
    */
   .shell {
+    /* 地図の左下の小さな強震モニタの幅と高さ (図は 352 × 400 の比。下に出典の 1 行と、まわりの余白) */
+    --kmoni-mini-w: 9rem;
+    --kmoni-mini-foot: 1.5rem;
+    --kmoni-mini-h: calc(
+      var(--kmoni-mini-w) * 400 / 352 + var(--kmoni-mini-foot) + 2 *
+        var(--so-space-1)
+    );
     position: relative;
     display: flex;
     flex-direction: column;
@@ -2011,6 +2065,19 @@
       var(--so-tabbar) + var(--so-dock-gap) + var(--dock-h) + var(--so-space-2)
     );
   }
+  /* 地図の左下に小さな強震モニタが出ているときは、そのすぐ上に積む */
+  .shell:has(.kmoni-slot) .speech-stop {
+    bottom: calc(
+      2 * var(--so-space-3) + var(--kmoni-mini-h) + var(--so-space-2)
+    );
+  }
+  :global(:where(html[data-phone])) .shell:has(.kmoni-slot) .speech-stop {
+    bottom: calc(
+      var(--so-tabbar) + var(--so-dock-gap) + var(--dock-h) +
+        var(--so-space-1) + var(--so-space-2) + var(--kmoni-mini-h) +
+        var(--so-space-2)
+    );
+  }
   @keyframes speech-stop-enter {
     from {
       opacity: 0;
@@ -2122,9 +2189,27 @@
     --map-radius: var(--so-item-radius);
     grid-row: 1;
     grid-column: 1;
+    position: relative;
     isolation: isolate;
     min-height: 0;
     padding: 0 0 var(--so-space-3) var(--so-space-3);
+  }
+  /*
+   * 地図の左下の小さな強震モニタ。広い形は地図の角から少し内側 (読み上げ中断と同じ所。読み上げ中断はこの上に積む)、
+   * スマホの形は dock のすぐ上の左 (`--map-bottom`)。右下の地図の操作・凡例・知らせは、その幅 (`--map-left`) を空けて並ぶ
+   */
+  .map-pane:has(.kmoni-slot) {
+    --map-left: calc(var(--kmoni-mini-w) + var(--so-space-2));
+  }
+  .kmoni-slot {
+    position: absolute;
+    left: calc(2 * var(--so-space-3));
+    bottom: calc(2 * var(--so-space-3));
+    z-index: 2;
+  }
+  :global(:where(html[data-phone])) .kmoni-slot {
+    left: var(--so-dock-inset);
+    bottom: calc(var(--map-bottom) + var(--so-space-2));
   }
   .foot {
     margin-top: var(--so-space-4);
@@ -2154,6 +2239,7 @@
   :global(:where(html[data-phone])) .shell {
     --so-tabbar: calc(4rem + 0.5rem + env(safe-area-inset-bottom));
     --dock-h: 2.75rem;
+    --kmoni-mini-w: 8.25rem;
     /* 一覧のタブで上に残す地図の高さ (docs/ui.md の「スマホの形」) */
     --phone-map-h: 40cqh;
     overflow: visible;
