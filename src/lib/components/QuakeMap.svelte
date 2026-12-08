@@ -327,6 +327,7 @@
     selected = false,
     relay = [],
     onstations,
+    corner,
     onpick,
   }: {
     /**
@@ -339,6 +340,10 @@
      * 置いていないとき (地震を選んでいない・位置の表をまだ読んでいない) は null
      */
     onstations?: (r: { id: string; missing: string[] } | null) => void;
+    /**
+     * 地図の左下に置いたもの (小さな強震モニタ)。吹き出しと寄せる範囲は、これにかからないよう空ける。置いていないときは undefined
+     */
+    corner?: HTMLElement | undefined;
     /** いまの気象警報・注意報 (市町村等を段の色で塗る。押すと吹き出し) */
     warnings?: WeatherWarning[];
     /** 地図に描く台風 (台風ごとにいちばん新しい報。`#lib/map/typhoon.ts` の `typhoonsOnMap`) */
@@ -2166,6 +2171,7 @@
         ? edgePadding(box, [
             creditEl?.getBoundingClientRect(),
             controlsEl?.getBoundingClientRect(),
+            corner?.getBoundingClientRect(),
           ])
         : undefined,
     };
@@ -2951,19 +2957,27 @@
 
   /**
    * 範囲へ寄せるときの余白 (px)。下は右下のハザードマップの選択と現在地のボタンと隅の出典、
-   * スマホの形の下は浮いている下のタブと dock の分を空ける
+   * スマホの形の下は浮いている下のタブと dock の分を空ける。
+   * 左下に置いたもの (`corner`) があれば、広い形はその幅を左に、スマホの形 (幅が狭い) はその上の端までを下に空ける
    */
   function focusPadding(): Box {
     const phone = document.documentElement.hasAttribute("data-phone");
     const h = container?.clientHeight ?? 0;
+    const box = container?.getBoundingClientRect();
+    const c = corner?.getBoundingClientRect();
     const top = 24;
-    const bottom = phone ? 210 : 90;
+    let bottom = phone ? 210 : 90;
+    let left = 24;
+    if (box && c && c.width > 0) {
+      if (phone) bottom = Math.max(bottom, box.bottom - c.top + 12);
+      else left = Math.max(left, c.right - box.left + 12);
+    }
     // 地図が低すぎて余白が収まらないときは、余白を詰める (cameraForBounds が寄せ先を返さなくなる)
     const k = h > 0 ? Math.min(1, (h * 0.6) / (top + bottom)) : 1;
     return {
       top: top * k,
       bottom: bottom * k,
-      left: 24,
+      left,
       right: 24,
     };
   }
@@ -4395,6 +4409,10 @@
   .map :global(.maplibregl-popup-tip) {
     display: none;
   }
+  /* 吹き出しは、地図の左下に置いたもの (小さな強震モニタ。z-index 2) より上に出す */
+  .map :global(.maplibregl-popup) {
+    z-index: 3;
+  }
   .map :global(.shelter-pop p),
   .map :global(.warning-pop p),
   .map :global(.station-pop p) {
@@ -4586,7 +4604,8 @@
     right: 0;
     bottom: var(--map-bottom, 0px);
     z-index: 1;
-    max-width: 100%;
+    /* 左下に置いたもの (小さな強震モニタ。`--map-left` はその幅) の下に潜らない幅まで (スマホの形は上の角なので全幅) */
+    max-width: calc(100% - var(--map-left, 0px) - 2 * var(--so-space-3));
     padding: 0 0.3rem;
     /* 地図の角の丸みに合わせる */
     border-bottom-right-radius: var(--map-radius, 0);
@@ -4606,6 +4625,7 @@
   :global(html[data-phone]) .map-credit {
     top: var(--map-top, 0px);
     bottom: auto;
+    max-width: 100%;
     border-radius: 0;
   }
   :global(html[data-phone]) .map-credit::after {

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { isRedirect } from "@sveltejs/kit";
 import type { Handle } from "@sveltejs/kit/hooks";
 
-import { COOKIE, create, SESSION_TTL } from "#lib/server/session.ts";
+import { create, SESSION_TTL, sessionCookie } from "#lib/server/session.ts";
 
 import { handle } from "../src/hooks.server.ts";
 
@@ -43,7 +43,12 @@ afterEach(() => {
 /** hooks に渡す要求。resolve まで届いたら "resolved" を返す */
 async function run(
   path: string,
-  o: { method?: string; accept?: string; cookie?: string } = {},
+  o: {
+    method?: string;
+    accept?: string;
+    cookie?: string;
+    answer?: () => Response;
+  } = {},
 ) {
   const url = new URL(path, "https://s.example");
   const headers = new Headers();
@@ -53,7 +58,8 @@ async function run(
     url,
     request: new Request(url, { method: o.method ?? "GET", headers }),
     cookies: {
-      get: (name: string) => (name === COOKIE ? o.cookie : undefined),
+      get: (name: string) =>
+        name === sessionCookie(url) ? o.cookie : undefined,
       set: (name: string, value: string, opts: unknown) =>
         set.push({ name, value, opts }),
     },
@@ -62,7 +68,7 @@ async function run(
   let resolved = false;
   const resolve = (() => {
     resolved = true;
-    return new Response("ok");
+    return o.answer?.() ?? new Response("ok");
   }) as unknown as Parameters<Handle>[0]["resolve"];
   try {
     const res = await handle({ event, resolve });
@@ -157,6 +163,45 @@ describe("ログインしているとき", () => {
     expect(r.set).toEqual([]);
   });
 
+  test("答えはどれも (通したものも断ったものも)、ほかのサイトの枠の中に出させない (X-Frame-Options)", async () => {
+    const s = create("user-1", "テスト 太郎");
+    const r = await run("/", { accept: HTML, cookie: s.id });
+    expect(r.res?.headers.get("x-frame-options")).toBe("DENY");
+    // 控えの無い fetch は 401 で断る。断った答えにも付ける
+    expect((await run("/api/stream")).res?.headers.get("x-frame-options")).toBe(
+      "DENY",
+    );
+    expect((await run("/privacy")).res?.headers.get("x-frame-options")).toBe(
+      "DENY",
+    );
+  });
+
+  test("headers を書き換えられない答えも、写して X-Frame-Options を付ける", async () => {
+    const s = create("user-1", "テスト 太郎");
+    const fixed = new Response("ok", { status: 202 });
+    Object.defineProperty(fixed, "headers", {
+      value: new Proxy(new Headers({ "content-type": "text/plain" }), {
+        get(target, key) {
+          if (key === "set")
+            return () => {
+              throw new TypeError("immutable");
+            };
+          const v = Reflect.get(target, key);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      }),
+    });
+    const r = await run("/", {
+      accept: HTML,
+      cookie: s.id,
+      answer: () => fixed,
+    });
+    expect(r.res?.status).toBe(202);
+    expect(r.res?.headers.get("x-frame-options")).toBe("DENY");
+    expect(r.res?.headers.get("content-type")).toBe("text/plain");
+    expect(await r.res?.text()).toBe("ok");
+  });
+
   test("古くなった控えは延ばし、Cookie を書き直す", async () => {
     const s = create(
       "user-2",
@@ -168,7 +213,7 @@ describe("ログインしているとき", () => {
     expect(r.resolved).toBe(true);
     expect(r.set).toHaveLength(1);
     expect(r.set[0]).toMatchObject({
-      name: COOKIE,
+      name: "__Host-sonae_session",
       value: s.id,
       opts: {
         path: "/",
@@ -190,6 +235,7 @@ describe("OIDC の設定が無いとき", () => {
     const r = await run("/", { accept: HTML });
     expect(r.resolved).toBe(false);
     expect(r.res?.status).toBe(503);
+    expect(r.res?.headers.get("x-frame-options")).toBe("DENY");
   });
 
   test("手元の開発 (AUTH_DISABLED=1) ならログインを飛ばす", async () => {

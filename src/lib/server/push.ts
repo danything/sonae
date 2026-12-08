@@ -31,6 +31,7 @@ import {
   topicOf,
   undoJob,
 } from "./notify.ts";
+import { failure } from "./webhook.ts";
 
 interface Vapid {
   /** 秘密鍵 (JWK) */
@@ -322,7 +323,7 @@ export class Pusher {
       );
       return "error";
     } catch (err) {
-      console.warn(`[push] 送れませんでした (${host}): ${err}`);
+      console.warn(`[push] 送れませんでした (${host}): ${failure(err)}`);
       return "error";
     }
   }

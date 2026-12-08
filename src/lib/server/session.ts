@@ -10,16 +10,22 @@ import type { Database } from "bun:sqlite";
 import { db } from "./db.ts";
 import { randomToken } from "./random.ts";
 
-/** Cookie の名前。`__Host-` は http のときに付けられないので素の名前。 */
-export const COOKIE = "sonae_session";
-/** ログインの途中 (state / nonce / verifier) を預ける先。callback で使って捨てる */
-export const PENDING_COOKIE = "sonae_login";
+/**
+ * Cookie の名前。https では `__Host-` を付ける (同じ親のドメインのほかのサイトが `Domain=` で置いた Cookie を受けない)。
+ * `__Host-` は http では付けられないので、http では素の名前
+ */
+const named = (url: URL, name: string) =>
+  url.protocol === "https:" ? `__Host-${name}` : name;
+/** ログインの控えを置く Cookie の名前 */
+export const sessionCookie = (url: URL) => named(url, "sonae_session");
+/** ログインの途中 (state / nonce / verifier) を預ける Cookie の名前。callback で使って捨てる */
+export const pendingCookie = (url: URL) => named(url, "sonae_login");
 export const PENDING_TTL = 10 * 60;
 /** 控えの寿命 (秒)。180 日 */
 export const SESSION_TTL = 180 * 24 * 60 * 60;
 const EXTEND_AFTER = 24 * 60 * 60 * 1000;
 
-/** `COOKIE` と `PENDING_COOKIE` の属性。https で開いたときだけ Secure を付ける */
+/** `sessionCookie` と `pendingCookie` の属性。https で開いたときだけ Secure を付ける */
 export const cookieOptions = (url: URL, maxAge: number) => ({
   path: "/",
   httpOnly: true,

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import {
   jstStamp,
@@ -11,11 +11,13 @@ import {
   KMONI_TICK_MS,
   KMONI_URL,
   kmoniContinues,
+  kmoniKickOnOpen,
   kmoniMiniShown,
   kmoniShindoUrl,
   kmoniStarts,
   LMONI_URL,
   nextLag,
+  probeKmoni,
   startLag,
 } from "#lib/kmoni.ts";
 import { CREDITS, creditText, KMONI_NOTE } from "#lib/notice.ts";
@@ -153,4 +155,63 @@ test("強震モニタ: 止めている間の 1 枚は、読めなかったとき
   expect(kmoniContinues(false, false, 1)).toBe(true);
   expect(kmoniContinues(false, false, KMONI_FAIL_NOTE_AFTER - 1)).toBe(true);
   expect(kmoniContinues(false, false, KMONI_FAIL_NOTE_AFTER)).toBe(false);
+});
+
+test("強震モニタ: 窓を開いて 1 枚読み直すのは、止まっていて自動で読まない端末だけ (人の ⏸ / ▶ は変えない)", () => {
+  expect(kmoniKickOnOpen(true, false)).toBe(true);
+  // 自動で読まない端末でも、▶ で読ませている間はそのまま
+  expect(kmoniKickOnOpen(true, true)).toBe(false);
+  // ふつうの端末で ⏸ で止めた後に開き直しても、止めたまま
+  expect(kmoniKickOnOpen(false, false)).toBe(false);
+  expect(kmoniKickOnOpen(false, true)).toBe(false);
+});
+
+describe("強震モニタ: 1 枚を読む (probeKmoni)", () => {
+  const img = () => ({
+    src: "",
+    onload: null as (() => void) | null,
+    onerror: null as (() => void) | null,
+  });
+
+  test("読めたら true を 1 回だけ渡す", () => {
+    const i = img();
+    const got: boolean[] = [];
+    probeKmoni(i, "https://x/1.gif", 50, (ok) => got.push(ok));
+    expect(i.src).toBe("https://x/1.gif");
+    i.onload?.();
+    i.onerror?.();
+    expect(got).toEqual([true]);
+  });
+
+  test("読めなければ false を渡し、読み込みを捨てる", () => {
+    const i = img();
+    const got: boolean[] = [];
+    probeKmoni(i, "https://x/1.gif", 50, (ok) => got.push(ok));
+    i.onerror?.();
+    expect(got).toEqual([false]);
+    expect(i.src).toBe("");
+  });
+
+  test("返らないまま上限を過ぎたら false (次の 1 枚へ進む)", async () => {
+    const i = img();
+    const got: boolean[] = [];
+    probeKmoni(i, "https://x/1.gif", 10, (ok) => got.push(ok));
+    await Bun.sleep(30);
+    expect(got).toEqual([false]);
+    expect(i.src).toBe("");
+    // 後から返っても渡さない
+    i.onload?.();
+    expect(got).toEqual([false]);
+  });
+
+  test("途中でやめたら、その後は何も渡さない", async () => {
+    const i = img();
+    const got: boolean[] = [];
+    const cancel = probeKmoni(i, "https://x/1.gif", 10, (ok) => got.push(ok));
+    cancel();
+    expect(i.src).toBe("");
+    await Bun.sleep(30);
+    i.onload?.();
+    expect(got).toEqual([]);
+  });
 });

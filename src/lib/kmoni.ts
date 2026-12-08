@@ -1,5 +1,5 @@
 /**
- * 防災科研の強震モニタの「リアルタイム震度」を、「強震モニタ」の窓にそのまま出すための URL と時刻 (docs/design.md 1 章の「入れない」・docs/ui.md)。
+ * 防災科研の強震モニタの「リアルタイム震度」を、「強震モニタ」の窓と地図の左下の小さな枠にそのまま出すための URL と時刻 (docs/design.md 1 章の「入れない」・docs/ui.md)。
  *
  * 見る人のブラウザが `<img>` で防災科研 (長周期地震動モニタ www.lmoni.bosai.go.jp。強震モニタ本体は HTTP だけで、HTTPS の sonae からは読めない) から
  * 直接読む。sonae のサーバーは画像にも時刻の JSON にも触れない (中継・キャッシュ・取得をしない)。画像の色は読まず、数値にも通知にも使わない。
@@ -25,9 +25,14 @@ export const KMONI_SIZE = { width: 352, height: 400 } as const;
 /** 読む間隔。防災科研は 1 秒ごとに画像を作るので、これより短くしない */
 export const KMONI_TICK_MS = 1000;
 /**
+ * 1 枚を読むのを待つ上限。読み込みが返らないまま止まる (モバイル回線で起きる) と次の 1 枚へ進めず、
+ * 「読めていません」も出ないので、過ぎたら読めなかったことにする
+ */
+export const KMONI_LOAD_TIMEOUT_MS = 5000;
+/**
  * 端末の時計から何秒前の画像を読むか (始めの値と、詰める・遅らせる幅)。防災科研の画像は 1 秒ほど遅れてできる
  * (2026-12-01 に確かめた。いまの秒はまだ空のことがある)。読めなかったら 1 秒遅らせ、続けて読めたら 1 秒詰める。
- * 窓を開くたびと、画面がまた見えたときは始めの値に戻す
+ * 読み始めるたび (出し始め・画面がまた見えたとき・▶・止めている端末で 1 枚読み直すとき) に始めの値に戻す
  */
 export const KMONI_LAG = { start: 2, min: 1, max: 15 } as const;
 /** 何回続けて読めたら 1 秒詰めるか */
@@ -60,7 +65,7 @@ export interface KmoniLag {
   fails: number;
 }
 
-/** 始めの遅れ (窓を開いたときと、画面がまた見えたとき) */
+/** 始めの遅れ (読み始めるたび) */
 export const startLag = (): KmoniLag => ({
   lag: KMONI_LAG.start,
   streak: 0,
@@ -88,7 +93,7 @@ export function nextLag(
   return { lag, streak: streak + 1, fails: 0 };
 }
 
-/** 何回続けて読めなかったら、窓に「読めていません」と出すか */
+/** 何回続けて読めなかったら、窓に「読めていません」と、小さな枠に注意の三角を出すか */
 export const KMONI_FAIL_NOTE_AFTER = 5;
 
 /**
@@ -123,3 +128,41 @@ export const kmoniContinues = (
   ok: boolean,
   fails: number,
 ): boolean => playing || (!ok && fails < KMONI_FAIL_NOTE_AFTER);
+
+/** 窓を開いたときに 1 枚だけ読み直すか。止まっていて自動で読まない端末のときだけ (人が押した ⏸ / ▶ は変えない) */
+export const kmoniKickOnOpen = (still: boolean, playing: boolean): boolean =>
+  still && !playing;
+
+/** 画像を読む先 (`HTMLImageElement` のうち使うところだけ。試験で差し替える) */
+export type KmoniProbe = Pick<HTMLImageElement, "src" | "onload" | "onerror">;
+
+/**
+ * 1 枚を読む。読めたか (`true`)、読めなかったか・`timeoutMs` を過ぎたか (`false`) を 1 回だけ `done` に渡す。
+ * 読めなかったら読み込みを捨てる。返す関数で、途中でやめる (その後は `done` を呼ばない)
+ */
+export function probeKmoni(
+  img: KmoniProbe,
+  url: string,
+  timeoutMs: number,
+  done: (ok: boolean) => void,
+): () => void {
+  let settled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const finish = (ok: boolean) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    if (!ok) img.src = "";
+    done(ok);
+  };
+  img.onload = () => finish(true);
+  img.onerror = () => finish(false);
+  img.src = url;
+  if (!settled) timer = setTimeout(() => finish(false), timeoutMs);
+  return () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    img.src = "";
+  };
+}

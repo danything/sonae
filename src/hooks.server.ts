@@ -5,10 +5,10 @@ import { enabled } from "#lib/server/oidc.ts";
 import { startReceiving, startVoice } from "#lib/server/receiver.ts";
 import { plain } from "#lib/server/request.ts";
 import {
-  COOKIE,
   cookieOptions,
   find,
   SESSION_TTL,
+  sessionCookie,
 } from "#lib/server/session.ts";
 import { publicUrlBroken } from "#lib/server/site.ts";
 import {
@@ -94,7 +94,7 @@ const PUBLIC = new Set([
  * (手元の開発の `AUTH_DISABLED=1` も)。IdP とのやり取りは /auth/login と /auth/callback に
  * 閉じてあり、普段の要求で外へ出ることはない。ロールはログインを通った時点で確かめてある。
  */
-export const handle: Handle = async ({ event, resolve }) => {
+const guard: Handle = async ({ event, resolve }) => {
   const { pathname, search } = event.url;
   if (PUBLIC.has(pathname)) return resolve(event);
 
@@ -134,13 +134,13 @@ export const handle: Handle = async ({ event, resolve }) => {
     return plain(503, "ログインの設定 (OIDC) がまだです");
   }
 
-  const session = find(event.cookies.get(COOKIE));
+  const session = find(event.cookies.get(sessionCookie(event.url)));
   if (session) {
     event.locals.user = { subject: session.subject, name: session.name };
     // 使うたびに延ばす (延ばしたときだけ Cookie を書き直す)
     if (session.extended)
       event.cookies.set(
-        COOKIE,
+        sessionCookie(event.url),
         session.id,
         cookieOptions(event.url, SESSION_TTL),
       );
@@ -154,4 +154,22 @@ export const handle: Handle = async ({ event, resolve }) => {
     return new Response("login required", { status: 401 });
   }
   redirect(302, `/auth/login?to=${encodeURIComponent(pathname + search)}`);
+};
+
+/**
+ * 返す答えはどれも、ほかのサイトの枠 (iframe) の中には出さない (`X-Frame-Options: DENY`。投げて送る 301・302 は本文が無いので付けない)。ログインなしで通す人は
+ * Cookie を使わないので、枠に埋めて押させる (クリックジャッキング) と設定を変えさせられるため
+ */
+export const handle: Handle = async (input) => {
+  const res = await guard(input);
+  try {
+    res.headers.set("x-frame-options", "DENY");
+    return res;
+  } catch (err) {
+    // headers を書き換えられない答え (fetch の答えをそのまま返したものなど) は、写して付ける
+    if (!(err instanceof TypeError)) throw err;
+    const copy = new Response(res.body, res);
+    copy.headers.set("x-frame-options", "DENY");
+    return copy;
+  }
 };
