@@ -1,5 +1,5 @@
 {{- if not .Values.persistence.existingClaim }}
-# 状態ディレクトリ (SONAE_DATA=/data)。SQLite (WAL) の DB。スナップショットから自分で立ち直る
+# 状態ディレクトリ (SONAE_DATA=/data)。SQLite (WAL) の DB
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

@@ -10,7 +10,7 @@ metadata:
     # 参照している Secret が変わったら、Reloader が Pod を入れ替える (入っていなければ何もしない)
     reloader.stakater.com/auto: "true"
 spec:
-  # **レプリカは 1 つ、入れ替えは Recreate** (docs/design.md の 2.1)。2 つ立つと情報源への接続が倍になり
+  # **レプリカは 1 つ、入れ替えは Recreate** (docs/design.md の 2 章)。2 つ立つと情報源への接続が倍になり
   # (Wolfx は 1 クライアント 1 接続)、Push も二重に出る。入れ替えの数秒は受けられないが、戻ったときに
   # 履歴の API で埋める
   replicas: 1
@@ -107,8 +107,8 @@ spec:
               value: {{ . | quote }}
             {{- end }}
             {{- if .Values.secrets.name }}
-            # Web Push の VAPID の秘密鍵 (JWK の JSON)。Secret に鍵が無ければ環境変数が入らず、Web Push を
-            # 切って普通に動く (optional)。作り方と入れ方は docs/push.md
+            # 任意の秘密は optional で読む。Secret に無ければ環境変数が入らず、その機能だけを切って動く
+            # (何が切れるかは values.yaml の secrets.keys)
             - name: VAPID_PRIVATE_JWK
               valueFrom:
                 secretKeyRef:
@@ -122,32 +122,24 @@ spec:
               value: {{ . | quote }}
             {{- end }}
             {{- if .Values.secrets.name }}
-            # 台湾の中央氣象署 (CWA) が出すオープンデータの授権碼。Secret に無ければ環境変数が入らず、CWA の受信だけを
-            # 切って普通に動く (optional)。登録の手順と入れ方は docs/cwa.md
             - name: CWA_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secrets.name }}
                   key: {{ .Values.secrets.keys.cwaApiKey }}
                   optional: true
-            # 海しる (海上保安庁の海洋状況表示システム) の API のキー。Secret に無ければ環境変数が入らず、海しるの点の層だけを
-            # 出さずに普通に動く (optional)。docs/design.md の 2.11
             - name: MSIL_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secrets.name }}
                   key: {{ .Values.secrets.keys.msilApiKey }}
                   optional: true
-            # YouTube Data API のキー。Secret に無ければ環境変数が入らず、YouTube のライブカメラを地図の中で再生せず、
-            # リンクだけを出して普通に動く (optional)。docs/design.md の 2.13
             - name: YOUTUBE_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secrets.name }}
                   key: {{ .Values.secrets.keys.youtubeApiKey }}
                   optional: true
-            # AXIS (合同会社プリオリス) のトークン。家庭ごとに AXIS に登録して取る。Secret に無ければ環境変数が入らず、AXIS の
-            # 受信だけを切って普通に動く (optional)。取り方は docs/install.md の「AXIS のトークン」
             - name: AXIS_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -156,7 +148,7 @@ spec:
                   optional: true
             {{- end }}
             {{- if .Values.voicevox.enabled }}
-            # 読み上げの声を作る VOICEVOX (templates/voicevox.yaml)。止まっていると、画面は端末の読み上げで読む
+            # 読み上げの声を作る VOICEVOX (templates/voicevox.yaml)
             - name: VOICEVOX_URL
               value: http://voicevox:50021
             {{- end }}

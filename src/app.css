@@ -2,10 +2,10 @@
  * 見た目は denpa の決まりに従う (docs/design.md。denpa の docs/design.md と src/app.css を写したもの)。土台は Blades の Pico。
  * 部品は `blades` の層 (@layer) に入るので、層の外のこちらの規則と各部品の <style> は詳細度に関係なく勝つ。
  *
- * - トークンの名前は denpa の `--dp-*` を `--so-*` にしたもの。値は denpa と同じ
+ * - トークンの名前は denpa の `--dp-*` を `--so-*` にしたもの。値は denpa と同じ (`--so-pulse` だけは sonae の値)
  * - 層は地・件の面・操作の層の 3 つ (denpa の design.md 2 章)
  * - テーマの既定は端末に合わせる。暗い・明るいも選べる (app.html と `#lib/prefs.ts` が <html data-theme> を付ける。スクリプトが動かなければ明るい)
- * - スマホの形は `<html data-phone>` (1000px 未満。app.html が描く前に付ける)。上のヘッダーを出さず、下のタブと dock に寄せる
+ * - スマホの形は `<html data-phone>` (1000 px 未満。app.html が描く前に付ける)。上のヘッダーを出さず、下のタブと dock に寄せる
  * - 動きは CSS の透明度と transform だけ。動きを減らす設定では全部止める (ファイルの最後)
  *
  * 限られた所にしか出ない部品 (表・<details>・ダイアログ) は、それを描くコンポーネントが <script> で読む。
@@ -41,7 +41,7 @@
   --so-radius-full: 999px;
   --pico-border-radius: var(--so-radius);
   --so-item-radius: calc(var(--so-radius) + 0.5rem);
-  /* 余白の 6 段 (4・8・12・16・24・32px) */
+  /* 余白の 6 段 (4・8・12・16・24・32 px) */
   --so-space-1: 0.25rem;
   --so-space-2: 0.5rem;
   --so-space-3: 0.75rem;
@@ -51,7 +51,7 @@
   /* 重なりの段 (denpa と同じ並び) */
   --so-z-heading: 3; /* 貼り付く日付の見出し */
   --so-z-dock: 30; /* 下のタブのすぐ上に浮かせる操作の 1 行 */
-  --so-z-header: 40; /* 下のタブ */
+  --so-z-header: 40; /* 下のタブ (名前は denpa のまま) */
   --so-z-skip: 70; /* 一覧へ移動のリンク */
   --so-list-gap: 0.375rem;
   --so-item-h: 4rem;
@@ -97,7 +97,7 @@
   --so-rec: #d93526;
   --so-info: #058686;
 }
-/* 指で押す端末の件は 72px */
+/* 指で押す端末の件は 72 px */
 @media (pointer: coarse) {
   :root {
     --so-item-h: 4.5rem;
@@ -271,7 +271,7 @@ thead th {
 table {
   width: 100%;
 }
-/* 詳しい内容の小さな表 (津波・お知らせ・台風・気象の観測所)。行が多いので左右を詰める。画面ごとの値で上書きできるよう、:where で強さを上げない */
+/* 詳しい内容の小さな表 (津波・お知らせ・台風・気象の観測所)。行が多いので左右を詰める。画面ごとの値で上書きできるよう、:where で詳細度を上げない */
 :where(table.small) {
   margin-top: var(--so-space-2);
 }
@@ -610,9 +610,6 @@ button[data-on] {
 .notice.warning > svg {
   color: var(--so-warn-text);
 }
-.notice.info > svg {
-  color: var(--so-info-text);
-}
 
 /* ---- 空の状態 (一覧の場所の真ん中に、太字の一言と控えた字の案内) ---- */
 .empty-state {
@@ -817,7 +814,7 @@ button[data-on] {
   height: var(--so-space-2);
 }
 
-/* ---- 縦の並び (`.side-label`・`.side-list`・`.side-item`)。カレンダーの見出しと、受信の状態 (`StatusList.svelte`。メニューと「出典と注意」の窓) に使う。地のまま、線を引かない ---- */
+/* ---- 縦の並び。`.side-label` はカレンダーの見出し、`.side-list`・`.side-item` は受信の状態 (`StatusList.svelte`。メニューと「出典と注意」の窓) に使う。地のまま、線を引かない ---- */
 .side-label {
   display: flex;
   align-items: center;
