@@ -33,6 +33,7 @@ import {
   readTyphoonProbability,
 } from "./jma-typhoon.ts";
 import {
+  all,
   at,
   attr,
   child,
@@ -72,7 +73,7 @@ function infoKindOf(code: string): WeatherInfoKind | undefined {
 
 /** 子孫の要素を順にたどる (Bun.XML の compact の形。属性 `@…` と文字 `#text` は飛ばす) */
 function* descendants(v: V): Generator<[string, XML.Value]> {
-  for (const el of Array.isArray(v) ? v : v === undefined ? [] : [v]) {
+  for (const el of all(v)) {
     if (typeof el !== "object" || el === null) continue;
     for (const [name, child] of Object.entries(el)) {
       if (name.startsWith("@") || name === "#text") continue;

@@ -17,11 +17,11 @@
  *   警報の地域は同じ地震を Wolfx・P2P から受けたときに埋まる
  */
 
-import { type Intensity, isIntensity, type PredictedArea } from "#lib/model.ts";
+import type { PredictedArea } from "#lib/model.ts";
 
 import { JMX_CHANNELS, type JmxMessage, parseAxisJmx } from "./axis-jmx.ts";
 import type { EewReport } from "./types.ts";
-import { wolfxShindo } from "./wolfx-json.ts";
+import { predicted } from "./wolfx-json.ts";
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json =>
@@ -64,18 +64,9 @@ export type AxisMessage =
   | { type: "unknown"; why: string };
 
 /**
- * 予測震度の 1 つの値 (「5弱」「5-」「４」)。「不明」や読めない値は undefined。
+ * `Forecast[]` の地域ごとの予測震度。上限 (`To`) が読めない地域は除く (`over` なら下限 `From` を上限にする)。
  * 「〜程度以上」は `To` が `over` か、値に「以上」が付いて来ると見て `over` にする (形が確かめられていないため両方を受ける)
  */
-function predicted(v: unknown): { int: Intensity; over: boolean } | undefined {
-  const s = str(v)?.normalize("NFKC");
-  if (s === undefined) return undefined;
-  const over = s.endsWith("以上");
-  const int = wolfxShindo(over ? s.slice(0, -2) : s);
-  return int !== undefined && isIntensity(int) ? { int, over } : undefined;
-}
-
-/** `Forecast[]` の地域ごとの予測震度。上限 (`To`) が読めない地域は除く (`over` なら下限 `From` を上限にする) */
 function predictedAreas(list: unknown[]): PredictedArea[] {
   const out: PredictedArea[] = [];
   for (const a of list.map(obj)) {

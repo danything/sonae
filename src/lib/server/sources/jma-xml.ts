@@ -463,7 +463,7 @@ export function readAshPolygon(value: string | undefined): [number, number][] {
   return pts;
 }
 
-/** 降灰予報の範囲 (`Body/AshInfos/AshInfo`。docs/design.md の 2 章の「火山」)。範囲が無ければ空 */
+/** 降灰予報の範囲 (`Body/AshInfos/AshInfo`。docs/design.md の 2.2 の「火山」)。範囲が無ければ空 */
 function readAshWindows(body: V): AshWindow[] {
   return children(child(body, "AshInfos"), "AshInfo").flatMap(
     (info): AshWindow[] => {

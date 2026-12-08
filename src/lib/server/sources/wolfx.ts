@@ -173,15 +173,10 @@ export function wolfxSource(
             ws.send("ping");
             return;
           }
-          if (m.type !== "eew") return;
-          if (ctx.seen("wolfx", m.key)) return;
-          status.seen(true);
-          ctx.emit({
-            source: "wolfx",
-            key: m.key,
-            code: "jma_eew",
-            items: [{ type: "eew", report: m.report }],
-          });
+          if (m.type === "eew")
+            emitNew("jma_eew", [
+              { key: m.key, item: { type: "eew", report: m.report } },
+            ]);
         },
       });
     },

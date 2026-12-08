@@ -54,10 +54,12 @@ const names = (v: unknown, keep: (a: Json) => boolean): string[] =>
 const isWarningArea = (a: Json) => a.Type === "警報" || a.Type === "Warning";
 
 /**
- * 予測震度の 1 つの値 (「5弱」「４」)。「不明」や読めない値は undefined。文書には無いが、
- * 「5弱以上」のように「以上」が付いて来たら `over` にする (気象庁の「〜程度以上」)
+ * 予測震度の 1 つの値 (「5弱」「5-」「４」)。「不明」や読めない値は undefined。文書には無いが、
+ * 「5弱以上」のように「以上」が付いて来たら `over` にする (気象庁の「〜程度以上」)。AXIS も同じ読み方 (axis-json.ts)
  */
-function predicted(v: unknown): { int: Intensity; over: boolean } | undefined {
+export function predicted(
+  v: unknown,
+): { int: Intensity; over: boolean } | undefined {
   const s = str(v)?.normalize("NFKC").trim();
   if (s === undefined) return undefined;
   const over = s.endsWith("以上");

@@ -8,13 +8,17 @@
  * - 圧縮は fetch の既定 (`Accept-Encoding: gzip, deflate, br, zstd`) に任せる。警報の全国の一覧は 1.3MB あるが、
  *   運ぶのは圧縮した 48KB ほど (2026-11-28 に確かめた)
  * - 本体は開いた後で `MAX_BODY_BYTES` (8MB) までしか読まない (形が変わって大きくなっても、メモリを食い尽くさない)
+ * - 主の源が取れない間だけ回すループ (`runStandby`) も、2 つの予備で同じものを使う
  */
+
+import type { SourceStatus } from "#lib/model.ts";
 
 import {
   BodyTooLarge,
   MAX_BODY_BYTES,
   readTextCapped,
   retryableStatus,
+  type StatusTracker,
   USER_AGENT,
 } from "./retry.ts";
 
@@ -103,4 +107,113 @@ async function readText(res: Response, url: string): Promise<string> {
     err.message = e.message;
     throw err;
   }
+}
+
+/** 予備の 1 回の間隔。配信元の max-age (60 秒) より短くしない */
+export const BOSAI_INTERVAL_MS = 60_000;
+/** 主のフィードがこれより長く取れなければ、予備を取得する (主は 60 秒ごとなので、続けて 3 回ほど取れないとき) */
+export const STANDBY_GRACE_MS = 3 * 60_000;
+/** 主のフィードが最後に取れた時刻から、これだけ前の報までは予備でも採る (フィードに載るまでの遅れの分) */
+const OVERLAP_MS = 10 * 60_000;
+/** 主のフィードが一度も取れていないときに、予備で採る報の古さの上限 */
+const COLD_START_MS = 24 * 60 * 60_000;
+const MAX_BACKOFF_MS = 15 * 60_000;
+
+/** 主のフィードが取れていないか (予備を取得するか) */
+export function primaryDown(s: SourceStatus, now: number): boolean {
+  if (s.state === "connected" || s.state === "off") return false;
+  const last = Date.parse(s.lastSeenAt ?? s.since);
+  return !Number.isFinite(last) || now - last > STANDBY_GRACE_MS;
+}
+
+/** 予備で採る報の時刻の下限。主のフィードが最後に取れた時刻 (に余裕を持たせる) より前の報は、気象庁 XML で受けている */
+function cutoff(p: SourceStatus, now: number): number {
+  const last = p.lastSeenAt ? Date.parse(p.lastSeenAt) : Number.NaN;
+  return Number.isFinite(last) ? last - OVERLAP_MS : now - COLD_START_MS;
+}
+
+/** 予備の 1 つの一覧を取る処理。読めない報・取れない報の訳を返す (待つ長さは延ばさず、受信の状態に出す) */
+export type StandbyPart = (
+  signal: AbortSignal,
+  since: number,
+) => Promise<string[] | void>;
+
+export interface StandbyLoop {
+  status: StatusTracker;
+  /** 主の源のいまの状態 */
+  primary: () => SourceStatus;
+  /** 一覧ごとの名前と取る処理。1 つの一覧の失敗で、ほかの一覧を待たせない */
+  parts: readonly (readonly [string, StandbyPart])[];
+  now: () => number;
+  wait: (ms: number, signal: AbortSignal) => Promise<void>;
+  log: (m: string) => void;
+  tag: string;
+}
+
+/**
+ * 主の源が取れない間だけ、1 分ごとに一覧を取る。取れている間は `standby` で何も取得しない。
+ * 続けて取れない一覧だけ、倍々 (上限 15 分) に間を空ける (ほかの一覧は 1 分ごとのまま)
+ */
+export async function runStandby(
+  o: StandbyLoop,
+  signal: AbortSignal,
+): Promise<void> {
+  const { status, now } = o;
+  /** 一覧ごとの、続けて取れなかった数と、次に取得する時刻と、最後の訳 */
+  const held = new Map<
+    string,
+    { fail: number; until: number; error: string }
+  >();
+  while (!signal.aborted) {
+    if (!primaryDown(o.primary(), now())) {
+      held.clear();
+      status.set("standby");
+      await o.wait(BOSAI_INTERVAL_MS, signal);
+      continue;
+    }
+    // 主が落ちている間は主の最後に取れた時刻が動かないので、境は落ちてから変わらない。
+    // 一覧が 304 の間に境が動いても、受けた報は ctx.seen で除くので二重にはならない
+    const since = cutoff(o.primary(), now());
+    const errors: string[] = [];
+    /** 一覧は取れたが、読めない報・取れない報があった訳 */
+    const problems: string[] = [];
+    for (const [name, part] of o.parts) {
+      const h = held.get(name);
+      if (h && h.until > now()) {
+        errors.push(h.error);
+        continue;
+      }
+      try {
+        problems.push(...((await part(signal, since)) ?? []));
+        held.delete(name);
+      } catch (err) {
+        if (signal.aborted) break;
+        o.log(`${o.tag} 取れませんでした: ${err}`);
+        const fail = (h?.fail ?? 0) + 1;
+        const backoff = Math.min(
+          MAX_BACKOFF_MS,
+          BOSAI_INTERVAL_MS * 2 ** (fail - 1),
+        );
+        // 1 回目の失敗は次の回 (1 分後) に取り直す。間は回の間隔から少し引いて、時計のずれで 1 回飛ばさない
+        held.set(name, {
+          fail,
+          until: now() + backoff - BOSAI_INTERVAL_MS / 2,
+          error: String(err),
+        });
+        errors.push(String(err));
+      }
+    }
+    if (signal.aborted) break;
+    if (errors.length === 0) {
+      status.seen(false);
+      if (problems.length > 0) status.set("retrying", problems.join(" / "));
+      else {
+        status.set("connected");
+        status.recovered();
+      }
+    } else status.set("retrying", [...errors, ...problems].join(" / "));
+    // 回の間はいつも 1 分 (主が戻れば次の回で待機に戻る)
+    await o.wait(BOSAI_INTERVAL_MS, signal);
+  }
+  status.set("stopped");
 }
