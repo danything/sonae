@@ -162,6 +162,13 @@ const guard: Handle = async ({ event, resolve }) => {
  */
 export const handle: Handle = async (input) => {
   const res = await guard(input);
-  res.headers.set("x-frame-options", "DENY");
-  return res;
+  try {
+    res.headers.set("x-frame-options", "DENY");
+    return res;
+  } catch {
+    // headers を書き換えられない答え (fetch の答えをそのまま返したものなど) は、写して付ける
+    const copy = new Response(res.body, res);
+    copy.headers.set("x-frame-options", "DENY");
+    return copy;
+  }
 };

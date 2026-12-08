@@ -43,7 +43,12 @@ afterEach(() => {
 /** hooks に渡す要求。resolve まで届いたら "resolved" を返す */
 async function run(
   path: string,
-  o: { method?: string; accept?: string; cookie?: string } = {},
+  o: {
+    method?: string;
+    accept?: string;
+    cookie?: string;
+    answer?: () => Response;
+  } = {},
 ) {
   const url = new URL(path, "https://s.example");
   const headers = new Headers();
@@ -63,7 +68,7 @@ async function run(
   let resolved = false;
   const resolve = (() => {
     resolved = true;
-    return new Response("ok");
+    return o.answer?.() ?? new Response("ok");
   }) as unknown as Parameters<Handle>[0]["resolve"];
   try {
     const res = await handle({ event, resolve });
@@ -171,6 +176,32 @@ describe("ログインしているとき", () => {
     );
   });
 
+  test("headers を書き換えられない答えも、写して X-Frame-Options を付ける", async () => {
+    const s = create("user-1", "テスト 太郎");
+    const fixed = new Response("ok", { status: 202 });
+    Object.defineProperty(fixed, "headers", {
+      value: new Proxy(new Headers({ "content-type": "text/plain" }), {
+        get(target, key) {
+          if (key === "set")
+            return () => {
+              throw new TypeError("immutable");
+            };
+          const v = Reflect.get(target, key);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      }),
+    });
+    const r = await run("/", {
+      accept: HTML,
+      cookie: s.id,
+      answer: () => fixed,
+    });
+    expect(r.res?.status).toBe(202);
+    expect(r.res?.headers.get("x-frame-options")).toBe("DENY");
+    expect(r.res?.headers.get("content-type")).toBe("text/plain");
+    expect(await r.res?.text()).toBe("ok");
+  });
+
   test("古くなった控えは延ばし、Cookie を書き直す", async () => {
     const s = create(
       "user-2",
@@ -204,6 +235,7 @@ describe("OIDC の設定が無いとき", () => {
     const r = await run("/", { accept: HTML });
     expect(r.resolved).toBe(false);
     expect(r.res?.status).toBe(503);
+    expect(r.res?.headers.get("x-frame-options")).toBe("DENY");
   });
 
   test("手元の開発 (AUTH_DISABLED=1) ならログインを飛ばす", async () => {
