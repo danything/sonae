@@ -36,12 +36,15 @@
     else if (!open && dialog.open) dialog.close();
   });
 
-  // 開くたびに、自動で読まない端末では止めたまま 1 枚だけ読み直す (小さな枠が前に読んだ古い 1 枚を出し続けない)
+  // 開くたびに、止まっていて自動で読まない端末なら、止めたまま 1 枚だけ読み直す (小さな枠が前に読んだ古い 1 枚を出し続けない)
   $effect(() => {
     if (open) untrack(() => feed.opened());
   });
 
   const shown = $derived(feed.shown);
+  const playLabel = $derived(
+    feed.playing ? "自動の再読み込みを止める" : "1 秒ごとに再読み込み",
+  );
 
   /** 窓の下に置く公式のページ (強震モニタは HTTP だけ。開くだけで、画像は読まない) */
   const OFFICIAL = [
@@ -128,9 +131,8 @@
       <button
         type="button"
         class="ghost small play"
-        aria-label={feed.playing
-          ? "自動の再読み込みを止める"
-          : "1 秒ごとに再読み込み"}
+        aria-label={playLabel}
+        title={playLabel}
         onclick={() => (feed.playing = !feed.playing)}
         data-testid="kmoni-play"
         ><Icon icon={feed.playing ? Pause : Play} /></button

@@ -4,8 +4,8 @@ import { enabled, redirectUri, safeReturn, start } from "#lib/server/oidc.ts";
 import { plain } from "#lib/server/request.ts";
 import {
   cookieOptions,
-  PENDING_COOKIE,
   PENDING_TTL,
+  pendingCookie,
 } from "#lib/server/session.ts";
 import { siteOrigin } from "#lib/server/site.ts";
 
@@ -30,7 +30,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
   }
   const { url: authorize, pending } = started;
   cookies.set(
-    PENDING_COOKIE,
+    pendingCookie(url),
     JSON.stringify(pending),
     cookieOptions(url, PENDING_TTL),
   );

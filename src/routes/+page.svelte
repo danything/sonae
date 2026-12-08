@@ -929,7 +929,31 @@
       }),
   );
   /** 強震モニタの画像を読む 1 つの仕組み (窓と小さな枠が同じ 1 枚を出す) */
-  const kmoniFeed = createKmoniFeed(() => kmoniOpen || kmoniMini);
+  const kmoniFeed = createKmoniFeed(
+    () => kmoniOpen || kmoniMini,
+    // ほかの窓 (出典と注意・通知の設定) が小さな枠を覆っている間は読まない
+    () => !kmoniOpen && (v.about || pushOpen),
+  );
+  /** 小さな枠を置いた所 (地図の吹き出しと寄せる範囲は、ここを避ける) */
+  let kmoniSlot = $state<HTMLDivElement>();
+  /**
+   * 押したものが消えた (小さな枠を隠した・窓で小さな枠を切って閉じた) ときに、フォーカスを地図へ移す
+   * (body に落ちると、キーボードで使う人が位置を見失う)。ほかの所にフォーカスがあれば動かさない
+   */
+  function focusMapIfLost(): void {
+    requestAnimationFrame(() => {
+      const at = document.activeElement;
+      if (at && at !== document.body) return;
+      document
+        .querySelector<HTMLElement>(".maplibregl-canvas")
+        ?.focus({ preventScroll: true });
+    });
+  }
+  let kmoniWasOpen = false;
+  $effect(() => {
+    if (kmoniWasOpen && !kmoniOpen) focusMapIfLost();
+    kmoniWasOpen = kmoniOpen;
+  });
   let userMenu = $state(false);
   let moreMenu = $state(false);
   let dockMenu = $state(false);
@@ -1475,7 +1499,7 @@
 
   {#if alerter.reading}
     <!--
-      読み上げている間だけ、地図の左下 (スマホの形は dock のすぐ上の左) に浮かせる。押すといまの読み上げを止める
+      読み上げている間だけ、地図の左下 (スマホの形は dock のすぐ上の左。小さな強震モニタが出ていればそのすぐ上) に浮かせる。押すといまの読み上げを止める
       (音と読み上げの設定は変えない)。Esc でも止まる
     -->
     <button
@@ -1709,14 +1733,20 @@
         selected={v.selected !== null}
         relay={snap.relay}
         onstations={(r) => (stationMiss = r)}
+        corner={kmoniSlot}
       />
       {#if kmoniMini}
         <!-- 地図の左下の小さな強震モニタ (KmoniMini)。右下は地図の操作と出典なので、左下に置く -->
-        <div class="kmoni-slot">
+        <div class="kmoni-slot" bind:this={kmoniSlot}>
           <KmoniMini
             feed={kmoniFeed}
             onopen={() => (kmoniOpen = true)}
-            onhide={kmoniMiniForced ? undefined : () => setKmoniMini(false)}
+            onhide={kmoniMiniForced
+              ? undefined
+              : () => {
+                  setKmoniMini(false);
+                  focusMapIfLost();
+                }}
           />
         </div>
       {/if}
@@ -1889,12 +1919,15 @@
    * スマホの形は、一覧のタブで地図を上に貼り付けて一覧を窓ごと巻き、地図のタブで地図を画面いっぱいにする (下の「スマホの形」)
    */
   .shell {
-    /* 地図の左下の小さな強震モニタの幅と高さ (図は 352 × 400 の比。下に出典の 1 行と、まわりの余白) */
+    /*
+     * 地図の左下の小さな強震モニタの幅と高さ (図の幅は枠の幅から内側の余白を引いたもので、352 × 400 の比。
+     * 下に出典の 1 行と、まわりの余白)
+     */
     --kmoni-mini-w: 9rem;
     --kmoni-mini-foot: 1.5rem;
     --kmoni-mini-h: calc(
-      var(--kmoni-mini-w) * 400 / 352 + var(--kmoni-mini-foot) + 2 *
-        var(--so-space-1)
+      (var(--kmoni-mini-w) - 2 * var(--so-space-1)) * 400 / 352 +
+        var(--kmoni-mini-foot) + 2 * var(--so-space-1)
     );
     position: relative;
     display: flex;
@@ -2045,7 +2078,7 @@
   }
   /*
    * 読み上げ中断。動く中身 (地図・一覧) の上に重なるので、主のボタンと同じく操作の層に浮かせる。
-   * 広い形は地図の左下 (右下は「重ねる」の選択・現在地・出典)、スマホの形は dock のすぐ上の左。
+   * 広い形は地図の左下 (右下は「重ねる」の選択・現在地・出典)、スマホの形は dock のすぐ上の左。小さな強震モニタが出ていれば、そのすぐ上。
    * 出るときは透明度と transform だけで少し下から出る
    */
   .speech-stop {
@@ -2244,6 +2277,20 @@
     --phone-map-h: 40cqh;
     overflow: visible;
     container-type: size;
+  }
+  /*
+   * 小さな強震モニタは、狭い画面では右下の凡例の幅を残すよう、低い画面 (スマホの横向きなど) では地図と読み上げ中断の
+   * 場所を残すよう縮める
+   */
+  @media (max-width: 359.98px) {
+    .shell {
+      --kmoni-mini-w: 7rem;
+    }
+  }
+  @media (max-height: 500px) {
+    .shell {
+      --kmoni-mini-w: 5.5rem;
+    }
   }
   :global(:where(html[data-phone])) .navbar,
   :global(:where(html[data-phone])) .list-bar {

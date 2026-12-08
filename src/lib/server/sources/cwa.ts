@@ -65,7 +65,7 @@ export function parseCwa(text: string): Incoming[] {
       sourceId: String(no),
       // 画面にリンクとして出すので、CWA の https だけを採る
       url:
-        web && /^https:\/\/[a-z0-9.-]*cwa\.gov\.tw\//.test(web)
+        web && /^https:\/\/(?:[a-z0-9-]+\.)*cwa\.gov\.tw\//.test(web)
           ? web
           : undefined,
       originTime: time,

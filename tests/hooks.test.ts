@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { isRedirect } from "@sveltejs/kit";
 import type { Handle } from "@sveltejs/kit/hooks";
 
-import { COOKIE, create, SESSION_TTL } from "#lib/server/session.ts";
+import { create, SESSION_TTL, sessionCookie } from "#lib/server/session.ts";
 
 import { handle } from "../src/hooks.server.ts";
 
@@ -53,7 +53,8 @@ async function run(
     url,
     request: new Request(url, { method: o.method ?? "GET", headers }),
     cookies: {
-      get: (name: string) => (name === COOKIE ? o.cookie : undefined),
+      get: (name: string) =>
+        name === sessionCookie(url) ? o.cookie : undefined,
       set: (name: string, value: string, opts: unknown) =>
         set.push({ name, value, opts }),
     },
@@ -157,6 +158,12 @@ describe("ログインしているとき", () => {
     expect(r.set).toEqual([]);
   });
 
+  test("通した答えは、ほかのサイトの枠の中に出させない (X-Frame-Options)", async () => {
+    const s = create("user-1", "テスト 太郎");
+    const r = await run("/", { accept: HTML, cookie: s.id });
+    expect(r.res?.headers.get("x-frame-options")).toBe("DENY");
+  });
+
   test("古くなった控えは延ばし、Cookie を書き直す", async () => {
     const s = create(
       "user-2",
@@ -168,7 +175,7 @@ describe("ログインしているとき", () => {
     expect(r.resolved).toBe(true);
     expect(r.set).toHaveLength(1);
     expect(r.set[0]).toMatchObject({
-      name: COOKIE,
+      name: "__Host-sonae_session",
       value: s.id,
       opts: {
         path: "/",

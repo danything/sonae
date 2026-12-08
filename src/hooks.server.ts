@@ -5,10 +5,10 @@ import { enabled } from "#lib/server/oidc.ts";
 import { startReceiving, startVoice } from "#lib/server/receiver.ts";
 import { plain } from "#lib/server/request.ts";
 import {
-  COOKIE,
   cookieOptions,
   find,
   SESSION_TTL,
+  sessionCookie,
 } from "#lib/server/session.ts";
 import { publicUrlBroken } from "#lib/server/site.ts";
 import {
@@ -66,12 +66,17 @@ export const init: ServerInit = () => {
 /**
  * 通した要求を画面へ渡す。前の画面の URL (`/quakes/[id]`・`/map` など) は、1 つの画面の URL へ 301 で送る
  * (`#lib/view.ts` の `legacyRedirect`。共有したリンクとブックマークを生かす)。ログインの後に送るので、
- * ログインへの戻り先には元の URL が残る
+ * ログインへの戻り先には元の URL が残る。
+ *
+ * ほかのサイトの枠 (iframe) の中には出さない (`X-Frame-Options: DENY`)。ログインなしで通す人は Cookie を使わないので、
+ * 枠に埋めて押させる (クリックジャッキング) と設定を変えさせられるため
  */
-const pass: Handle = ({ event, resolve }) => {
+const pass: Handle = async ({ event, resolve }) => {
   const to = legacyRedirect(event.url);
   if (to !== null) redirect(301, to);
-  return resolve(event);
+  const res = await resolve(event);
+  res.headers.set("x-frame-options", "DENY");
+  return res;
 };
 
 /**
@@ -134,13 +139,13 @@ export const handle: Handle = async ({ event, resolve }) => {
     return plain(503, "ログインの設定 (OIDC) がまだです");
   }
 
-  const session = find(event.cookies.get(COOKIE));
+  const session = find(event.cookies.get(sessionCookie(event.url)));
   if (session) {
     event.locals.user = { subject: session.subject, name: session.name };
     // 使うたびに延ばす (延ばしたときだけ Cookie を書き直す)
     if (session.extended)
       event.cookies.set(
-        COOKIE,
+        sessionCookie(event.url),
         session.id,
         cookieOptions(event.url, SESSION_TTL),
       );
