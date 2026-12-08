@@ -17,8 +17,6 @@ export const ashDrawn = (v: Volcano | null | undefined): v is Volcano =>
 
 /** 範囲の見た目 (気象庁ホームページの降灰予報の地図の色・縁・透かし) */
 interface AshStyle {
-  /** 凡例の名前 (気象庁の地図の凡例のまま) */
-  legend: string;
   fill: string;
   line: string;
   opacity: number;
@@ -30,39 +28,34 @@ interface AshStyle {
 
 /**
  * 気象庁ホームページの降灰予報の地図 (`bosai/map.html` の降灰予報。2026-11-28 に読んだ) の色。
- * 降灰 (定時) と少量は灰色、やや多量は黄、多量は赤、小さな噴石の落下範囲は赤の縞
+ * 降灰 (定時。70) と少量 (71) は灰色、やや多量 (72) は黄、多量 (73) は赤、小さな噴石の落下範囲 (75) は赤の縞
  */
 const ASH_STYLES: Record<"70" | "71" | "72" | "73" | "75", AshStyle> = {
   "70": {
-    legend: "降灰の範囲",
     fill: "#b0b0b4",
     line: "#c8c8cb",
     opacity: 0.8,
     order: 70,
   },
   "71": {
-    legend: "少量の降灰",
     fill: "#b0b0b4",
     line: "#c8c8cb",
     opacity: 0.8,
     order: 71,
   },
   "72": {
-    legend: "やや多量の降灰",
     fill: "#faf500",
     line: "#faf500",
     opacity: 0.5,
     order: 72,
   },
   "73": {
-    legend: "多量の降灰",
     fill: "#ff2800",
     line: "#ff2800",
     opacity: 0.5,
     order: 73,
   },
   "75": {
-    legend: "小さな噴石の落下範囲",
     fill: "#ffffff",
     line: "#ff0000",
     opacity: 1,
