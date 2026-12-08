@@ -422,8 +422,11 @@ function Install-Sonae([string]$Ref) {
             if (Test-Path -LiteralPath $old) { Remove-Item -Recurse -Force -LiteralPath $old }
         }
         # 同じドライブの中で動かしたものは、一時フォルダの権限 (管理者だけ) のまま来る (前のバージョンが置いたものも)。
-        # $Prefix のものを継がせ直し、LOCAL SERVICE が読めるようにする
-        foreach ($part in 'server', 'voicevox') {
+        # $Prefix のものを継がせ直し、LOCAL SERVICE が読めるようにする。VOICEVOX はファイルが多いので、
+        # 起こし直すとき (入れ替えたときと、前のバージョンから上げたとき) だけ
+        $reset = @('server')
+        if ($voicevoxRestart) { $reset += 'voicevox' }
+        foreach ($part in $reset) {
             if (-not (Test-Path -LiteralPath "$Prefix\$part")) { continue }
             & icacls.exe "$Prefix\$part" /reset /t /c /q | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "$Prefix\$part の権限を整えられません (icacls /reset)" }
