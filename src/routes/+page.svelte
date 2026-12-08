@@ -1057,6 +1057,15 @@
     });
   });
 
+  /** キーを受けたのが、打つ欄か窓の中か (そこでは画面のショートカットを使わない) */
+  function typingIn(target: EventTarget | null): boolean {
+    return (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.closest("input, textarea, select, dialog") !== null)
+    );
+  }
+
   /** `/` か Ctrl+K で、見えている絞り込みの欄へ */
   function searchShortcut(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.isComposing) return;
@@ -1067,13 +1076,7 @@
       (event.ctrlKey || event.metaKey) &&
       !event.altKey;
     if (!slash && !k) return;
-    const target = event.target;
-    if (
-      target instanceof HTMLElement &&
-      (target.isContentEditable ||
-        target.closest("input, textarea, select, dialog") !== null)
-    )
-      return;
+    if (typingIn(event.target)) return;
     const field = [
       ...document.querySelectorAll<HTMLInputElement>("[data-search-field]"),
     ].find((input) => input.getClientRects().length > 0);
@@ -1096,13 +1099,7 @@
       !alerter.reading
     )
       return;
-    const target = event.target;
-    if (
-      target instanceof HTMLElement &&
-      (target.isContentEditable ||
-        target.closest("input, textarea, select, dialog") !== null)
-    )
-      return;
+    if (typingIn(event.target)) return;
     if (document.querySelector("dialog[open]") !== null) return;
     event.preventDefault();
     alerter.stopReading();
@@ -1178,10 +1175,6 @@
   </svg>
 {/snippet}
 
-<!--
-  メニューの項目。`menu` は、置く先が `role="menu"` のメニュー (広い形の利用者のメニュー) か。
-  ナビのメニュー (スマホの形の「その他」) には menuitem の role を付けない (Menu.svelte)
--->
 {#snippet kmoniItem()}
   <!-- 防災科研のリアルタイム震度の画像をそのまま出す窓 (KmoniDialog。docs/design.md 1 章)。広い形の利用者のメニューだけに置く -->
   <button
@@ -1194,6 +1187,10 @@
   >
 {/snippet}
 
+<!--
+  メニューの項目。`menu` は、置く先が `role="menu"` のメニュー (広い形の利用者のメニュー) か。
+  ナビのメニュー (スマホの形の「その他」) には menuitem の role を付けない (Menu.svelte)
+-->
 {#snippet evacItem(menu: boolean)}
   <!-- 避難情報と避難所は県のポータルで見てもらう (リンクだけ。ページは読まない。#lib/evac.ts) -->
   {#if evacPortal}

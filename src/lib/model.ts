@@ -507,7 +507,7 @@ export interface AshWindow {
 
 /**
  * 降灰予報 (定時・速報・詳細) の範囲 (地図に描く。docs/map.md の「降灰予報の範囲」)。一覧の報 (`Volcano`) には
- * 持たせず、選んだときに `/api/volcano-ash` から読む (定時は 1 通 20 KB ほどになり、一覧が重くなるため)
+ * 持たせず、選んだときに `/api/volcano-ash` から読む (定時は 1 通 15〜35 KB になり、一覧が重くなるため)
  */
 export interface VolcanoAshMap {
   /** 火山の報の id (`Volcano.id`) */

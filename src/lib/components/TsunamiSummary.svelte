@@ -33,6 +33,14 @@
         ? "津波の警報・注意報・予報は解除されました"
         : `${tsunamiGradeLabel(top)}${top === "major" || top === "warning" ? "。ただちに避難してください" : ""}`,
   );
+  /** 気象庁の XML をまだ受けていない間の、範囲の出どころ (`areasSource`。古いデータには無く、P2P地震情報のもの) */
+  const early = $derived(
+    !tsunami.provisional
+      ? ""
+      : tsunami.areasSource === "wolfx"
+        ? "・Wolfx Project の速報 (気象庁の XML はまだ)"
+        : "・P2P地震情報の速報 (気象庁の XML はまだ)",
+  );
 </script>
 
 <svelte:element
@@ -45,9 +53,7 @@
   <div class="body">
     <p class="bold">{title}</p>
     <p class="small muted">
-      {jst(tsunami.issuedAt)} 発表{tsunami.provisional
-        ? "・P2P地震情報の速報 (気象庁の XML はまだ)"
-        : ""}
+      {jst(tsunami.issuedAt)} 発表{early}
     </p>
     {#each groups as g (g.grade)}
       <p class="group small">
