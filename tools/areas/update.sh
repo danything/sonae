@@ -10,7 +10,8 @@
 #   - AreaForecastLocalE か AreaTsunami … build.sh と build-weather.sh (市町村等が入る細分区域・津波予報区も変わるため)
 #   - AreaInformationCity_weather かコード表 … build-weather.sh
 # 作り直したら sources.txt と docs/map.md の日付を書き換える。SUMMARY を渡すと、変わったものをそのファイルに書く (PR の本文)。
-# ページから zip の名前が取れないとき (ページの構成が変わったとき) と、ページか zip を 3 回試しても取れないときは 1 で終わる
+# ページから zip の名前が取れないとき (ページの構成が変わったとき) と、リンクがページと別のホストを指すときと、
+# ページか zip を取れないとき (試し直し方は fetch.ts) は 1 で終わる
 set -eu
 DIR=$(dirname "$0")
 ROOT=$DIR/../..
@@ -22,12 +23,11 @@ SUMMARY=${SUMMARY:-/dev/null}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-# fetch.ts で取る。1 回ごとに上限 (秒) を付けて 3 回まで試し、取れなければ URL と理由を出して止める
-# (xml.kishou.go.jp は Actions のランナーから、ときどき応答が返らない)
-fetch() { bun "$DIR/fetch.ts" "$1" "$2" "$3"; }
+# fetch.ts で取る (<URL> <書く先> <1 回の上限 (秒)> <大きさの上限 (MB)>)
+fetch() { bun "$DIR/fetch.ts" "$1" "$2" "$3" "$4"; }
 
-fetch "$GIS_PAGE" "$WORK/gis.html" 60
-fetch "$CODE_PAGE" "$WORK/code.html" 60
+fetch "$GIS_PAGE" "$WORK/gis.html" 60 10
+fetch "$CODE_PAGE" "$WORK/code.html" 60 10
 
 # ページのリンク (href) から、名前に合う zip を探す。日付の古いものも並んだまま残るので、一番新しい日付のものを取る
 links() { grep -o -E "href=\"[^\"]*$2\"" "$1" | sed -e 's/^href="//' -e 's/"$//' | sort -u; }
@@ -87,7 +87,8 @@ if [ "$quake" = true ]; then
   weather=true
 fi
 
-# 作り直すのに要る zip を取る (1 つ 90〜150 MB)。日付の違う zip が同じ所に並ばないよう、取るのは各 1 つ
+# 作り直すのに要る zip を取る (1 つ 90〜150 MB。コード表は 2 MB ほど)。日付の違う zip が同じ所に並ばないよう、取るのは各 1 つ。
+# リンクが絶対 URL でも、ページと同じホストの https でなければ取らない
 mkdir "$WORK/zips"
 need() {
   if [ "$quake" = true ]; then
@@ -97,9 +98,17 @@ need() {
 }
 for key in $(need | tr ' ' '\n' | sort -u); do
   link=$(latest_link "$(page "$key")" "$(pattern "$key")")
-  url=$(bun -e 'console.log(new URL(process.argv[1], process.argv[2]).href)' "$link" "$(base "$key")")
+  url=$(bun -e '
+    const page = new URL(process.argv[2]);
+    const url = new URL(process.argv[1], page);
+    if (url.protocol !== "https:" || url.host !== page.host) {
+      console.error(`${url.href} はページ (${page.host}) と別のホストか https でないので取らない`);
+      process.exit(1);
+    }
+    console.log(url.href);
+  ' "$link" "$(base "$key")")
   echo "取る: $url"
-  fetch "$url" "$WORK/zips/${link##*/}" 600
+  fetch "$url" "$WORK/zips/${link##*/}" 600 300
 done
 
 if [ "$quake" = true ]; then
@@ -124,7 +133,7 @@ sed -i -E \
   -e "s/コード表 \`jmaxml_\\*_Code\\.zip\` \\([0-9]{4}-[0-9]{2}-[0-9]{2}\\)/コード表 \`jmaxml_*_Code.zip\` ($(date_of Code))/g" \
   "$MAP"
 
-# 更新履歴の新しい 3 行を添える (何が変わったかの説明)。ページの形が変わって読めなければ、そう書く
+# 更新履歴の新しい 3 行を添える (何が変わったかの説明)。ページの構成が変わって読めなければ、そう書く
 history=$(sed -n '/更新履歴/,/<\/table>/p' "$WORK/gis.html" | tr -d '\r' | grep '<tr>' | head -n 3 |
   sed -e 's/<[^>]*>/ /g' -e 's/  */ /g' -e 's/^ */- /' -e 's/ *$//' || true)
 {

@@ -22,15 +22,14 @@ MAPSHAPER="bunx mapshaper@0.7.101"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
+# 取るのは tools/areas/fetch.ts (1 回 60 秒・10 MB まで。試し直し方もそこに書いてある)
+bun "$(dirname "$0")/../areas/fetch.ts" "$URL" "$WORK/boundaries.json" 60 10
 bun -e '
-  const [url, out, want] = process.argv.slice(1);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  const body = new Uint8Array(await res.arrayBuffer());
+  const [file, want] = process.argv.slice(1);
+  const body = await Bun.file(file).bytes();
   const got = new Bun.CryptoHasher("sha256").update(body).digest("hex");
   if (got !== want) throw new Error(`SHA-256 が違います: ${got}`);
-  await Bun.write(out, body);
-' "$URL" "$WORK/boundaries.json" "$SHA256"
+' "$WORK/boundaries.json" "$SHA256"
 
 mkdir -p "$OUT"
 # 境界の線は 1 本ずつの区間 (約 230 本)。2 km 間隔に間引き、座標は 0.01 度 (約 1 km) に丸める

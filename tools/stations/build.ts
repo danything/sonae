@@ -27,6 +27,7 @@
 
 import { readFileSync } from "node:fs";
 
+import { fetchBytes } from "../areas/fetch.ts";
 import { sheetRows } from "../areas/xlsx.ts";
 import { readZip, type ZipEntry } from "../areas/zip.ts";
 
@@ -107,15 +108,12 @@ const affiOf = (p: Pos | undefined) =>
 const positions = (
   stationsPath
     ? JSON.parse(readFileSync(stationsPath, "utf8"))
-    : await (async () => {
-        const res = await fetch(STATIONS_URL, {
-          headers: {
-            "user-agent": "sonae (+https://github.com/danything/sonae)",
-          },
-        });
-        if (!res.ok) throw new Error(`${res.status} ${STATIONS_URL}`);
-        return res.json();
-      })()
+    : // 取るのは tools/areas/fetch.ts (1 回 60 秒・20 MB まで。試し直し方もそこに書いてある)
+      JSON.parse(
+        new TextDecoder().decode(
+          await fetchBytes(STATIONS_URL, { seconds: 60, maxMB: 20 }),
+        ),
+      )
 ) as Pos[];
 const byName = new Map<string, Pos>();
 for (const p of positions) {

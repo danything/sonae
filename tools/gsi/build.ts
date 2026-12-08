@@ -13,6 +13,8 @@
 
 import { TEXT_FONT } from "#lib/map/font.ts";
 
+import { fetchBytes } from "../areas/fetch.ts";
+
 const BASE = "https://gsi-cyberjapan.github.io/optimal_bvmap/";
 const OUT = "static/map/gsi";
 
@@ -24,7 +26,12 @@ type Layer = {
   paint?: Record<string, unknown>;
 };
 
-const style = (await (await fetch(`${BASE}style/std.json`)).json()) as {
+// 取るのは tools/areas/fetch.ts (1 回 60 秒・10 MB まで。試し直し方もそこに書いてある)
+const get = (path: string) =>
+  fetchBytes(`${BASE}${path}`, { seconds: 60, maxMB: 10 });
+const style = JSON.parse(
+  new TextDecoder().decode(await get("style/std.json")),
+) as {
   layers: Layer[];
 };
 const anno = style.layers
@@ -46,8 +53,6 @@ if (anno.length === 0)
 await Bun.write(`${OUT}/anno.json`, `${JSON.stringify(anno)}\n`);
 
 for (const name of ["std.json", "std.png", "std@2x.json", "std@2x.png"]) {
-  const res = await fetch(`${BASE}sprite/${name}`);
-  if (!res.ok) throw new Error(`${name}: ${res.status}`);
-  await Bun.write(`${OUT}/sprite/${name}`, await res.arrayBuffer());
+  await Bun.write(`${OUT}/sprite/${name}`, await get(`sprite/${name}`));
 }
 console.log(`注記の層 ${anno.length} とスプライトを ${OUT} に書きました`);
