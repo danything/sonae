@@ -2,7 +2,12 @@
   import "@sveti/blades/content/table";
 
   import { jst } from "#lib/format.ts";
-  import { isTsunamiActive, type Tsunami, TSUNAMI_ORDER } from "#lib/model.ts";
+  import {
+    isTsunamiActive,
+    type Tsunami,
+    TSUNAMI_ORDER,
+    tsunamiAreasSource,
+  } from "#lib/model.ts";
   import { BOSAI_NOTE } from "#lib/notice.ts";
 
   import Grade from "../Grade.svelte";
@@ -26,7 +31,7 @@
   {:else}
     <p class="small muted">この津波予報は終わりました。</p>
   {/if}
-  {#if (t.areasSource ?? (t.sources.includes("jma") ? "jma" : t.sources.at(-1))) === "jma-bosai-eqvol"}
+  {#if tsunamiAreasSource(t) === "jma-bosai-eqvol"}
     <!--
       いまの予報区の並びを、地震火山 XML が取れない間に気象庁ホームページの JSON (予備) から受けた津波 (docs/design.md の 2.1)。
       前の報を XML で受けていても、いまの状態が予備から来ていれば出す

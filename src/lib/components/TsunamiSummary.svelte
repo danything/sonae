@@ -5,6 +5,7 @@
   import {
     type Tsunami,
     TSUNAMI_ORDER,
+    tsunamiAreasSource,
     type TsunamiGrade,
     tsunamiGradeLabel,
   } from "#lib/model.ts";
@@ -33,11 +34,11 @@
         ? "津波の警報・注意報・予報は解除されました"
         : `${tsunamiGradeLabel(top)}${top === "major" || top === "warning" ? "。ただちに避難してください" : ""}`,
   );
-  /** 気象庁の XML をまだ受けていない間の、範囲の出どころ (`areasSource`。古いデータには無く、P2P地震情報のもの) */
+  /** 気象庁の XML をまだ受けていない間の、範囲の出どころ (詳細と同じ tsunamiAreasSource で読む) */
   const early = $derived(
     !tsunami.provisional
       ? ""
-      : tsunami.areasSource === "wolfx"
+      : tsunamiAreasSource(tsunami) === "wolfx"
         ? "・Wolfx Project の速報 (気象庁の XML はまだ)"
         : "・P2P地震情報の速報 (気象庁の XML はまだ)",
   );

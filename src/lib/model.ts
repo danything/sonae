@@ -1396,6 +1396,15 @@ interface RoadDiscoverStatus {
 }
 
 /**
+ * いまの予報区の並びを受けた源。`areasSource` の無い前のデータでは、気象庁の XML を受けていれば `jma`、
+ * なければ最後に受けた源とみなす (概要と詳細で同じ読み方にする)
+ */
+export const tsunamiAreasSource = (
+  t: Tsunami,
+): Tsunami["sources"][number] | undefined =>
+  t.areasSource ?? (t.sources.includes("jma") ? "jma" : t.sources.at(-1));
+
+/**
  * 津波予報 (若干の海面変動) は、解除の報が出ないまま終わることがある。警報・注意報が無く、
  * 発表から 6 時間たったものは「いま」の扱いから外す (一覧には残る)
  */
