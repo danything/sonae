@@ -176,6 +176,18 @@ export const ROAD_SPEED_MAXZOOM = 13;
  * 火山の周りが見分けられるズームから出す (docs/map.md の「火山の監視カメラ」)
  */
 export const CAMERA_MINZOOM = 7;
+/** 火山の監視カメラと YouTube のライブカメラの印の大きさ (ズーム 7 で 1・10 で 1.25・13 で 1.5) */
+const CAMERA_ICON_SIZE = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  CAMERA_MINZOOM,
+  1,
+  10,
+  1.25,
+  13,
+  1.5,
+];
 
 /**
  * 地理院地図Vector (国土地理院最適化ベクトルタイル) の PMTiles。試験公開で URL が変わりうる (docs/map.md)。
@@ -936,6 +948,53 @@ const RASRF_ATTRIBUTION = `<a href="${RASRF_PAGE}" target="_blank" rel="noopener
 const SLMCS_ATTRIBUTION = `<a href="${NOWC_PAGE}" target="_blank" rel="noopener">気象庁 線状降水帯の雨域</a> を加工`;
 
 /**
+ * 気象庁の図の段ごとの source。タイルは偶数のズームにしか無いので、段ごとに source を分け、その段のズームだけを読む。
+ * 出典は最初の段にだけ付ける
+ */
+function stepSources(
+  zooms: readonly number[],
+  id: (n: number) => string,
+  tiles: string,
+  attribution?: string,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    zooms.map((n, i) => [
+      id(n),
+      {
+        type: "raster",
+        tiles: [tiles],
+        tileSize: 256,
+        minzoom: n,
+        maxzoom: n,
+        ...(i === 0 && attribution ? { attribution } : {}),
+      },
+    ]),
+  );
+}
+
+/**
+ * 気象庁の図の段ごとの層 (source と同じ名前)。色は凡例の色だけなので、間の色を作らないよう引き伸ばしても混ぜない
+ * (nearest)。差し替えで動きを付けない
+ */
+const jmaRaster = (
+  id: string,
+  zoom: { minzoom?: number; maxzoom?: number },
+  opacity: number,
+  visible: boolean,
+) => ({
+  id,
+  type: "raster",
+  source: id,
+  ...zoom,
+  paint: {
+    "raster-opacity": opacity,
+    "raster-resampling": "nearest",
+    "raster-fade-duration": 0,
+  },
+  layout: { visibility: visible ? "visible" : "none" },
+});
+
+/**
  * 雷・竜巻・今後の雨を出すか。雨雲と同じく、地震か降灰予報の範囲を見ている間 (`focus`) は隠す。どれも気象庁の配色 (震度の色と同じ赤・橙・黄・紫) で
  * 塗るので、重ねると震度を読み違えるため (docs/map.md の「地震を選んでいる間」)
  */
@@ -1340,31 +1399,29 @@ export function matchExpr<T extends string | number>(
   return make("code", byCode, make("name", byName, fallback));
 }
 
-/** 震度の色で地域を塗る式 */
-export function intensityFill(areas: AreaIntensity[]): string | Expr {
+/** 地域ごとの色 (`color` が undefined の地域は透明) の式。コードのある地域はコードで、無ければ名前で引く */
+function areaColors<A extends { code?: string; name: string }>(
+  areas: readonly A[],
+  color: (a: A) => string | undefined,
+): string | Expr {
   const byCode = new Map<string, string>();
   const byName = new Map<string, string>();
   for (const a of areas) {
-    const color = INTENSITY_COLORS[a.int]?.bg;
-    if (!color) continue;
-    if (a.code) byCode.set(a.code, color);
-    else byName.set(a.name, color);
+    const c = color(a);
+    if (!c) continue;
+    if (a.code) byCode.set(a.code, c);
+    else byName.set(a.name, c);
   }
   return matchExpr(byCode, byName, TRANSPARENT);
 }
 
+/** 震度の色で地域を塗る式 */
+export const intensityFill = (areas: AreaIntensity[]): string | Expr =>
+  areaColors(areas, (a) => INTENSITY_COLORS[a.int]?.bg);
+
 /** 長周期地震動階級 1 以上の地域の枠の色の式 (階級 0 は透明。取消のときは呼ぶ側が空で渡す) */
-export function longPeriodLine(areas: AreaLongPeriod[]): string | Expr {
-  const byCode = new Map<string, string>();
-  const byName = new Map<string, string>();
-  for (const a of areas) {
-    const color = LG_COLORS[a.lg]?.bg;
-    if (!color) continue;
-    if (a.code) byCode.set(a.code, color);
-    else byName.set(a.name, color);
-  }
-  return matchExpr(byCode, byName, TRANSPARENT);
-}
+export const longPeriodLine = (areas: AreaLongPeriod[]): string | Expr =>
+  areaColors(areas, (a) => LG_COLORS[a.lg]?.bg);
 
 /** 市町村等を、いま出ている気象警報・注意報のいちばん高い段の色で塗る式 */
 export function warningFill(levels: Map<string, WarningLevel>): string | Expr {
@@ -1688,33 +1745,19 @@ export function baseStyle(
           ]),
         ),
       ),
-      // 雨雲。タイルは偶数のズームにしか無いので、段ごとに source を分け、その段のズームだけを読む
-      ...Object.fromEntries(
-        RAIN_TILE_ZOOMS.map((n, i) => [
-          `rain-${n}`,
-          {
-            type: "raster",
-            tiles: [rainUrl],
-            tileSize: 256,
-            minzoom: n,
-            maxzoom: n,
-            ...(i === 0 ? { attribution: RAIN_ATTRIBUTION } : {}),
-          },
-        ]),
+      // 雨雲
+      ...stepSources(
+        RAIN_TILE_ZOOMS,
+        (n) => `rain-${n}`,
+        rainUrl,
+        RAIN_ATTRIBUTION,
       ),
-      // キキクル。雨雲と同じく偶数のズームにしか無いので、段ごとに source を分ける。土砂・大雨・浸水は URL を替えて同じ source を使う
-      ...Object.fromEntries(
-        RISK_TILE_ZOOMS.map((n, i) => [
-          `risk-${n}`,
-          {
-            type: "raster",
-            tiles: [riskUrl],
-            tileSize: 256,
-            minzoom: n,
-            maxzoom: n,
-            ...(i === 0 ? { attribution: RISK_ATTRIBUTION } : {}),
-          },
-        ]),
+      // キキクル。土砂・大雨・浸水は URL を替えて同じ source を使う
+      ...stepSources(
+        RISK_TILE_ZOOMS,
+        (n) => `risk-${n}`,
+        riskUrl,
+        RISK_ATTRIBUTION,
       ),
       // 洪水キキクル (選んだときだけ)。中小河川の危険度はベクトルタイルで、偶数のズームにしか無いので段ごとに source を分ける。
       // URL は時刻の表を読んでから差し替える
@@ -1739,62 +1782,37 @@ export function baseStyle(
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       },
-      // 雷・竜巻 (選んだときだけ)。偶数のズームの 4〜8 にしか無いので、段ごとに source を分ける。URL は時刻の表を読んでから差し替える
-      ...Object.fromEntries(
-        N3_TILE_ZOOMS.map((n, i) => [
-          `nowc-${n}`,
-          {
-            type: "raster",
-            tiles: [PLACEHOLDER_TILE],
-            tileSize: 256,
-            minzoom: n,
-            maxzoom: n,
-            ...(i === 0 ? { attribution: NOWC_ATTRIBUTION } : {}),
-          },
-        ]),
+      // 雷・竜巻 (選んだときだけ。偶数のズームの 4〜8)。URL は時刻の表を読んでから差し替える
+      ...stepSources(
+        N3_TILE_ZOOMS,
+        (n) => `nowc-${n}`,
+        PLACEHOLDER_TILE,
+        NOWC_ATTRIBUTION,
       ),
-      // 今後の雨 (選んだときだけ)。雨雲と同じく偶数のズームの 4〜10
-      ...Object.fromEntries(
-        RASRF_TILE_ZOOMS.map((n, i) => [
-          `rasrf-${n}`,
-          {
-            type: "raster",
-            tiles: [PLACEHOLDER_TILE],
-            tileSize: 256,
-            minzoom: n,
-            maxzoom: n,
-            ...(i === 0 ? { attribution: RASRF_ATTRIBUTION } : {}),
-          },
-        ]),
+      // 今後の雨 (選んだときだけ。雨雲と同じく偶数のズームの 4〜10)
+      ...stepSources(
+        RASRF_TILE_ZOOMS,
+        (n) => `rasrf-${n}`,
+        PLACEHOLDER_TILE,
+        RASRF_ATTRIBUTION,
       ),
-      // 今後の雪 (選んだときだけ)。雨雲と同じく偶数のズームの 4〜10。積雪の深さと降雪量は URL を替えて使う
-      ...Object.fromEntries(
-        SNOW_TILE_ZOOMS.map((n, i) => [
-          `snow-${n}`,
-          {
-            type: "raster",
-            tiles: [PLACEHOLDER_TILE],
-            tileSize: 256,
-            minzoom: n,
-            maxzoom: n,
-            ...(i === 0 ? { attribution: SNOW_ATTRIBUTION } : {}),
-          },
-        ]),
+      // 今後の雪 (選んだときだけ。雨雲と同じく偶数のズームの 4〜10)。積雪の深さと降雪量は URL を替えて使う
+      ...stepSources(
+        SNOW_TILE_ZOOMS,
+        (n) => `snow-${n}`,
+        PLACEHOLDER_TILE,
+        SNOW_ATTRIBUTION,
       ),
       // 雨雲 (いま→予測。選んだときだけ)。枚ごとに source を分け (0 がいまの観測、1〜3 が予測)、段は雨雲と同じ 4〜10。
       // URL は時刻の表を読んでから差し替える
-      ...Object.fromEntries(
-        LOOP_SLOTS.flatMap((s) =>
-          RAIN_TILE_ZOOMS.map((n) => [
-            loopLayerId(s, n),
-            {
-              type: "raster",
-              tiles: [PLACEHOLDER_TILE],
-              tileSize: 256,
-              minzoom: n,
-              maxzoom: n,
-            },
-          ]),
+      ...Object.assign(
+        {},
+        ...LOOP_SLOTS.map((s) =>
+          stepSources(
+            RAIN_TILE_ZOOMS,
+            (n) => loopLayerId(s, n),
+            PLACEHOLDER_TILE,
+          ),
         ),
       ),
       // 線状降水帯の雨域 (出ている間だけ線が入る)。画面が時刻の表と GeoJSON を読んで差し込む (`#lib/map/nowc.ts`)
@@ -1941,74 +1959,48 @@ export function baseStyle(
           },
         })),
       ),
-      // 雨雲 (選んだときだけ。ハザードマップと同じ所に、透かして重ねる)。段ごとに、その段のタイルが合うズームだけ出す。
-      // 色は凡例の 8 色だけなので、間の色を作らないよう引き伸ばしても混ぜない (nearest)。差し替えで動きを付けない
-      ...RAIN_TILE_ZOOMS.map((n) => ({
-        id: `rain-${n}`,
-        type: "raster",
-        source: `rain-${n}`,
-        ...rainLayerZoom(n),
-        paint: {
-          "raster-opacity": jmaOpacity,
-          "raster-resampling": "nearest",
-          "raster-fade-duration": 0,
-        },
-        layout: { visibility: rainOn[`rain-${n}`] ? "visible" : "none" },
-      })),
-      // キキクル (選んだときだけ。雨雲と同じ所・同じ出し方)。色は凡例の 4 色だけなので、引き伸ばしても混ぜない
-      ...RISK_TILE_ZOOMS.map((n) => ({
-        id: `risk-${n}`,
-        type: "raster",
-        source: `risk-${n}`,
-        ...rainLayerZoom(n),
-        paint: {
-          "raster-opacity": jmaOpacity,
-          "raster-resampling": "nearest",
-          "raster-fade-duration": 0,
-        },
-        layout: { visibility: riskOn[`risk-${n}`] ? "visible" : "none" },
-      })),
+      // 雨雲 (選んだときだけ。ハザードマップと同じ所に、透かして重ねる)。段ごとに、その段のタイルが合うズームだけ出す
+      ...RAIN_TILE_ZOOMS.map((n) =>
+        jmaRaster(
+          `rain-${n}`,
+          rainLayerZoom(n),
+          jmaOpacity,
+          rainOn[`rain-${n}`] === true,
+        ),
+      ),
+      // キキクル (選んだときだけ。雨雲と同じ所・同じ出し方)
+      ...RISK_TILE_ZOOMS.map((n) =>
+        jmaRaster(
+          `risk-${n}`,
+          rainLayerZoom(n),
+          jmaOpacity,
+          riskOn[`risk-${n}`] === true,
+        ),
+      ),
       // 洪水キキクル (選んだときだけ。キキクルと同じ所)。気象庁の画面と同じ重ね方で、下から中小河川の危険度・
       // 指定河川の地図・洪水予報の区間・区間の名前。色・縁・太さは気象庁の画面の設定のまま (docs/map.md の「キキクル」)
       ...riverLayers(riskOn),
       // 雷・竜巻と今後の雨 (選んだときだけ。雨雲と同じ所・同じ出し方)。出し入れは画面が時刻の表を読んでから決める
-      ...N3_TILE_ZOOMS.map((n) => ({
-        id: `nowc-${n}`,
-        type: "raster",
-        source: `nowc-${n}`,
-        ...stepLayerZoom(n, N3_TILE_ZOOMS),
-        paint: {
-          "raster-opacity": jmaOpacity,
-          "raster-resampling": "nearest",
-          "raster-fade-duration": 0,
-        },
-        layout: { visibility: "none" },
-      })),
-      ...RASRF_TILE_ZOOMS.map((n) => ({
-        id: `rasrf-${n}`,
-        type: "raster",
-        source: `rasrf-${n}`,
-        ...stepLayerZoom(n, RASRF_TILE_ZOOMS),
-        paint: {
-          "raster-opacity": jmaOpacity,
-          "raster-resampling": "nearest",
-          "raster-fade-duration": 0,
-        },
-        layout: { visibility: "none" },
-      })),
+      ...N3_TILE_ZOOMS.map((n) =>
+        jmaRaster(
+          `nowc-${n}`,
+          stepLayerZoom(n, N3_TILE_ZOOMS),
+          jmaOpacity,
+          false,
+        ),
+      ),
+      ...RASRF_TILE_ZOOMS.map((n) =>
+        jmaRaster(
+          `rasrf-${n}`,
+          stepLayerZoom(n, RASRF_TILE_ZOOMS),
+          jmaOpacity,
+          false,
+        ),
+      ),
       // 今後の雪 (選んだときだけ。雨雲と同じ所・同じ出し方)
-      ...SNOW_TILE_ZOOMS.map((n) => ({
-        id: `snow-${n}`,
-        type: "raster",
-        source: `snow-${n}`,
-        ...snowLayerZoom(n),
-        paint: {
-          "raster-opacity": jmaOpacity,
-          "raster-resampling": "nearest",
-          "raster-fade-duration": 0,
-        },
-        layout: { visibility: "none" },
-      })),
+      ...SNOW_TILE_ZOOMS.map((n) =>
+        jmaRaster(`snow-${n}`, snowLayerZoom(n), jmaOpacity, false),
+      ),
       // 雨雲 (いま→予測。選んだときだけ)。読めた枚は全部出してタイルを持ち、見せる枚だけ透明度を上げる (画面が替える)。
       // 枚を替えるときに透かしの移り変わりを付けない (MapLibre が描き続けないよう、移り変わりの時間を 0 にする)
       ...LOOP_SLOTS.flatMap((s) =>
@@ -2345,17 +2337,7 @@ export function baseStyle(
         layout: {
           "icon-image": "camera",
           "icon-allow-overlap": true,
-          "icon-size": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            7,
-            1,
-            10,
-            1.25,
-            13,
-            1.5,
-          ],
+          "icon-size": CAMERA_ICON_SIZE,
         },
       },
       // YouTube のライブカメラ (火山の監視カメラと同じ地に、白い再生の三角)。いつも出し、押すと吹き出しにプレーヤー。
@@ -2368,17 +2350,7 @@ export function baseStyle(
         layout: {
           "icon-image": "livecam",
           "icon-allow-overlap": true,
-          "icon-size": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            7,
-            1,
-            10,
-            1.25,
-            13,
-            1.5,
-          ],
+          "icon-size": CAMERA_ICON_SIZE,
         },
       },
       // 観測点ごとの震度 (選んだ地震だけ)。気象庁の地図と同じく震度の色の丸で、大きい震度を上に描く。

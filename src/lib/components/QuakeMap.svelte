@@ -645,6 +645,12 @@
     if (src && "setData" in src)
       (src as { setData(d: unknown): void }).setData(data);
   }
+  /** タイルの source の URL を差し替える */
+  function setTiles(m: MapLibreMap, id: string, url: string): void {
+    const src = m.getSource(id);
+    if (src && "setTiles" in src)
+      (src as { setTiles(t: string[]): void }).setTiles([url]);
+  }
   const eewSig = (es: Eew[]) =>
     es.map((e) => [e.eventId, e.serial, e.cancelled, e.warnAreas.length]);
   let paintedSig = "";
@@ -1261,7 +1267,7 @@
   const quakeShown = $derived(quake !== undefined);
   /**
    * 地震か降灰予報の範囲を見ている間。どちらも面の色 (震度・降灰の量) を読むので、警報・注意報の塗りと、色の
-   * ぶつかる重ねる図 (雨雲・雨雲 (いま→予測)・キキクル・雷・竜巻・今後の雨) を隠す (docs/map.md の「地震を選んでいる間」「降灰予報の範囲」)
+   * ぶつかる重ねる図 (雨雲・雨雲 (いま→予測)・キキクル・雷・竜巻・今後の雨・今後の雪) を隠す (docs/map.md の「地震を選んでいる間」「降灰予報の範囲」)
    */
   const focusShown = $derived(quakeShown || ashShown);
   /** 隠していることの一言の「何を選んでいる間か」とわけ */
@@ -1313,10 +1319,50 @@
     relay.some((s) => s.id === "jmatile" && relayInTrouble(s)),
   );
 
+  /**
+   * 気象庁の時刻の表を、出している間だけ取り直す (雨雲・キキクル・雷と竜巻・今後の雨・今後の雪・線状降水帯)。
+   * `use` は読んだ表を使い、次に取るまでのミリ秒を返す。`fail` は読めなかったとき。表は配信の CDN が 60 秒覚え、
+   * サーバーの中継はその残りの間だけ覚えるので、ブラウザのキャッシュは ETag で確かめ直す。返らないまま止まると
+   * 次を取らないので、10 秒で失敗にして `retry` 後に取り直す。止めるときは返した関数を呼ぶ
+   */
+  function pollTimes(
+    url: string,
+    use: (raw: unknown) => number,
+    fail: () => void,
+    retry = NOWC_RETRY_MS,
+  ): () => void {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      let wait = retry;
+      try {
+        const r = await fetch(url, {
+          cache: "no-cache",
+          referrerPolicy: "no-referrer",
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!r.ok) throw new Error(`targetTimes: ${r.status}`);
+        const raw: unknown = await r.json();
+        if (stopped) return;
+        wait = use(raw);
+      } catch (err) {
+        if (stopped) return;
+        console.warn(`気象庁の時刻の表を読めませんでした (${url}): ${err}`);
+        fail();
+      }
+      timer = setTimeout(() => void poll(), wait);
+    };
+    void poll();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }
+
   // ---- 雨雲 (気象庁の高解像度降水ナウキャストのいま。docs/map.md の「雨雲」) ----
   // 時刻の表をサーバーの中継 (`#lib/relay.ts`) から取り、いまの 1 枚のタイルに差し替える。取るのは雨雲を出している間だけで、
-  // 画面が見えていない間 (裏のタブ・閉じた画面) と地震を選んでいる間 (雨雲を隠す) は止める
-  /** 雨雲を出しているか (選んでいて、地震を選んでいない) */
+  // 画面が見えていない間 (裏のタブ・閉じた画面) と、地震か降灰予報の範囲を見ている間 (雨雲を隠す) は止める
+  /** 雨雲を出しているか (選んでいて、地震か降灰予報の範囲を見ていない) */
   const rainOn = $derived(rainShown(hazard, focusShown));
   let rainFrame = $state<RainFrame | null>(null);
   /** 最後に時刻の表を取得した時刻 (雨雲が古いかを決める) と、そのとき読めなかったか */
@@ -1333,65 +1379,45 @@
   const loopOn = $derived(loopShown(hazard, focusShown));
   $effect(() => {
     if (!map || !(rainOn || loopOn) || !pageVisible) return;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     // 選び直したときと画面に戻ったときは、取れるまでの間も前の雨雲が古いかを今の時刻で決める
     // (長く裏にいた後に、前の雨雲を「5 分ごとに更新」と出さない)
     rainChecked = Date.now();
-    const poll = async () => {
-      let wait = RAIN_RETRY_MS;
-      try {
-        // 表は配信の CDN が 60 秒覚え、サーバーの中継はその残りの間だけ覚える。ブラウザのキャッシュは ETag で確かめ直す
-        const r = await fetch(RAIN_TIMES_URL, {
-          cache: "no-cache",
-          referrerPolicy: "no-referrer",
-          // 返らないまま止まると次を取らないので、10 秒で失敗にして 1 分後に取り直す
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!r.ok) throw new Error(`targetTimes: ${r.status}`);
-        const f = latestRain(await r.json());
+    return pollTimes(
+      RAIN_TIMES_URL,
+      (raw) => {
+        const f = latestRain(raw);
+        rainChecked = Date.now();
         if (!f) throw new Error("targetTimes: 観測の時刻がありません");
-        if (stopped) return;
         if (f.validtime !== untrack(() => rainFrame?.validtime)) rainFrame = f;
         rainFailed = false;
-        wait = nextRainPoll(f, Date.now());
-      } catch (err) {
-        if (stopped) return;
-        console.warn(`雨雲の時刻を読めませんでした: ${err}`);
+        return nextRainPoll(f, Date.now());
+      },
+      () => {
+        rainChecked = Date.now();
         rainFailed = true;
-      }
-      rainChecked = Date.now();
-      timer = setTimeout(() => void poll(), wait);
-    };
-    void poll();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
+      },
+      RAIN_RETRY_MS,
+    );
   });
   // いまの 1 枚に差し替える (5 分ごと)。段ごとの source の URL を替える。雨雲 (いま→予測) のいまの枚も同じ
   $effect(() => {
     if (!map || !rainFrame) return;
     const url = rainTiles(rainFrame);
     for (const n of RAIN_TILE_ZOOMS)
-      for (const id of [`rain-${n}`, loopLayerId(0, n)]) {
-        const src = map.getSource(id);
-        if (src && "setTiles" in src)
-          (src as { setTiles(t: string[]): void }).setTiles([url]);
-      }
+      for (const id of [`rain-${n}`, loopLayerId(0, n)]) setTiles(map, id, url);
   });
   /** 雨雲が古いか (15 分より前の観測しか取れていない) */
   const rainOld = $derived(
     rainFrame !== null && rainChecked > 0 && rainStale(rainFrame, rainChecked),
   );
 
-  // ---- キキクル (気象庁の土砂・大雨の危険度。docs/map.md の「キキクル」) ----
+  // ---- キキクル (気象庁の土砂・大雨・浸水・洪水の危険度。docs/map.md の「キキクル」) ----
   // 雨雲と同じく、時刻の表をサーバーの中継 (`#lib/relay.ts`) から取り、いまの 1 枚のタイルに差し替える。取るのはキキクルを出している間だけ
-  /** 選んでいるキキクル (土砂・大雨) */
+  /** 選んでいるキキクル (土砂・大雨・浸水・洪水) */
   const chosenRisk = $derived(riskOf(hazard));
-  /** キキクルを出しているか (選んでいて、地震を選んでいない) */
+  /** キキクルを出しているか (選んでいて、地震か降灰予報の範囲を見ていない) */
   const riskOn = $derived(riskShown(hazard, focusShown));
-  /** いまの 1 枚と、それがどのキキクルのものか (土砂と大雨を選び替えたら、前の 1 枚は使わない) */
+  /** いまの 1 枚と、それがどのキキクルのものか (土砂と大雨などを選び替えたら、前の 1 枚は使わない) */
   let riskFrame = $state<(RiskFrame & { element: RiskKind["element"] }) | null>(
     null,
   );
@@ -1400,25 +1426,17 @@
   $effect(() => {
     const element = chosenRisk?.element;
     if (!map || !element || !riskOn || !pageVisible) return;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     if (untrack(() => riskFrame?.element) !== element) {
       riskFrame = null;
       riskFailed = false;
     }
     riskChecked = Date.now();
-    const poll = async () => {
-      let wait = RISK_RETRY_MS;
-      try {
-        const r = await fetch(RISK_TIMES_URL, {
-          cache: "no-cache",
-          referrerPolicy: "no-referrer",
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!r.ok) throw new Error(`targetTimes: ${r.status}`);
-        const f = latestRisk(await r.json(), element);
+    return pollTimes(
+      RISK_TIMES_URL,
+      (raw) => {
+        const f = latestRisk(raw, element);
+        riskChecked = Date.now();
         if (!f) throw new Error("targetTimes: キキクルの時刻がありません");
-        if (stopped) return;
         const now = untrack(() => riskFrame);
         if (
           now?.element !== element ||
@@ -1427,20 +1445,14 @@
         )
           riskFrame = { ...f, element };
         riskFailed = false;
-        wait = nextRiskPoll(f, Date.now());
-      } catch (err) {
-        if (stopped) return;
-        console.warn(`キキクルの時刻を読めませんでした: ${err}`);
+        return nextRiskPoll(f, Date.now());
+      },
+      () => {
+        riskChecked = Date.now();
         riskFailed = true;
-      }
-      riskChecked = Date.now();
-      timer = setTimeout(() => void poll(), wait);
-    };
-    void poll();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
+      },
+      RISK_RETRY_MS,
+    );
   });
   // いまの 1 枚に差し替える (10 分ごと・土砂と大雨などを選び替えたとき)。洪水は川の線の source を差し替え、
   // 洪水予報の出ている指定河川の区間 (段のあるもの。出ていなければ空) を読む
@@ -1448,13 +1460,9 @@
     if (!map || !riskFrame) return;
     const frame = riskFrame;
     const river = frame.element === "flood";
-    for (const n of RISK_TILE_ZOOMS) {
-      const src = map.getSource(river ? `riskflood-${n}` : `risk-${n}`);
-      if (src && "setTiles" in src)
-        (src as { setTiles(t: string[]): void }).setTiles([
-          river ? floodTiles(frame) : riskTiles(frame, frame.element),
-        ]);
-    }
+    const url = river ? floodTiles(frame) : riskTiles(frame, frame.element);
+    for (const n of RISK_TILE_ZOOMS)
+      setTiles(map, river ? `riskflood-${n}` : `risk-${n}`, url);
     if (!river) return;
     const aborter = new AbortController();
     void (async () => {
@@ -1503,49 +1511,13 @@
   // キキクルと同じく、時刻の表をサーバーの中継 (`#lib/relay.ts`) から取り、いまの 1 枚に差し替える。取るのは出している間だけ
   /** 選んでいる雷か竜巻 */
   const chosenNowc = $derived(nowcOf(hazard));
-  /** 雷・竜巻・今後の雨を出しているか (選んでいて、地震を選んでいない) */
+  /** 雷・竜巻・今後の雨を出しているか (選んでいて、地震か降灰予報の範囲を見ていない) */
   const nowcOn = $derived(nowcShown(hazard, focusShown));
   let nowcFrame = $state<(NowcFrame & { element: NowcKind["element"] }) | null>(
     null,
   );
   let nowcChecked = $state(0);
   let nowcFailed = $state(false);
-  /**
-   * 時刻の表を、出している間だけ取り直す。`use` は読んだ表を使い、次に取るまでのミリ秒を返す。`fail` は読めなかったとき。
-   * 返らないまま止まらないよう 10 秒で失敗にし、1 分後に取り直す。止めるときは返した関数を呼ぶ
-   */
-  function pollTimes(
-    url: string,
-    use: (raw: unknown) => number,
-    fail: () => void,
-  ): () => void {
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const poll = async () => {
-      let wait = NOWC_RETRY_MS;
-      try {
-        const r = await fetch(url, {
-          cache: "no-cache",
-          referrerPolicy: "no-referrer",
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!r.ok) throw new Error(`targetTimes: ${r.status}`);
-        const raw: unknown = await r.json();
-        if (stopped) return;
-        wait = use(raw);
-      } catch (err) {
-        if (stopped) return;
-        console.warn(`気象庁の時刻の表を読めませんでした (${url}): ${err}`);
-        fail();
-      }
-      timer = setTimeout(() => void poll(), wait);
-    };
-    void poll();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }
   $effect(() => {
     const element = chosenNowc?.element;
     if (!map || !element || !nowcOn || !pageVisible) return;
@@ -1575,11 +1547,7 @@
   $effect(() => {
     if (!map || !nowcFrame) return;
     const url = nowcTiles(nowcFrame, nowcFrame.element);
-    for (const n of N3_TILE_ZOOMS) {
-      const src = map.getSource(`nowc-${n}`);
-      if (src && "setTiles" in src)
-        (src as { setTiles(t: string[]): void }).setTiles([url]);
-    }
+    for (const n of N3_TILE_ZOOMS) setTiles(map, `nowc-${n}`, url);
   });
   const nowcOld = $derived(
     nowcFrame !== null && nowcChecked > 0 && nowcStale(nowcFrame, nowcChecked),
@@ -1627,11 +1595,7 @@
   $effect(() => {
     if (!map || !forecastFrame) return;
     const url = rasrfTiles(forecastFrame);
-    for (const n of RASRF_TILE_ZOOMS) {
-      const src = map.getSource(`rasrf-${n}`);
-      if (src && "setTiles" in src)
-        (src as { setTiles(t: string[]): void }).setTiles([url]);
-    }
+    for (const n of RASRF_TILE_ZOOMS) setTiles(map, `rasrf-${n}`, url);
   });
   const forecastOld = $derived(
     forecastFrame !== null &&
@@ -1643,7 +1607,7 @@
   // 時刻の表をサーバーの中継から取り、いちばん新しい解析 (いま) と 6 時間先までの予測を並べる。‹ › で人が動かす
   // (自動では動かさない)。取るのは出している間だけ。冬でない間は表が空で、凡例にそう書く
   const chosenSnow = $derived(snowOf(hazard, snowHours));
-  /** 今後の雪を出しているか (選んでいて、地震を選んでいない) */
+  /** 今後の雪を出しているか (選んでいて、地震か降灰予報の範囲を見ていない) */
   const snowOn = $derived(snowShown(hazard, focusShown));
   let snow = $state<SnowFrame[]>([]);
   /** 並びが、いま選んでいる要素 (積雪の深さか降雪量) のものか */
@@ -1740,11 +1704,7 @@
   $effect(() => {
     if (!map || !snowFrame || !chosenSnow) return;
     const url = snowTiles(snowFrame, chosenSnow.element);
-    for (const n of SNOW_TILE_ZOOMS) {
-      const src = map.getSource(`snow-${n}`);
-      if (src && "setTiles" in src)
-        (src as { setTiles(t: string[]): void }).setTiles([url]);
-    }
+    for (const n of SNOW_TILE_ZOOMS) setTiles(map, `snow-${n}`, url);
   });
   const snowOld = $derived(
     snowFrame !== null && snowChecked > 0 && snowStale(snowFrame, snowChecked),
@@ -1826,11 +1786,7 @@
       const url = rasrfTiles(f);
       if (loopUrls.get(s) === url) continue;
       loopUrls.set(s, url);
-      for (const n of RAIN_TILE_ZOOMS) {
-        const src = map.getSource(loopLayerId(s, n));
-        if (src && "setTiles" in src)
-          (src as { setTiles(t: string[]): void }).setTiles([url]);
-      }
+      for (const n of RAIN_TILE_ZOOMS) setTiles(map, loopLayerId(s, n), url);
     }
   });
   // 見せる枚だけ透明度を上げる (移り変わりの時間は 0。style.ts の層)
@@ -1917,7 +1873,7 @@
     };
   });
 
-  /** 気象警報・注意報の塗りを隠しているか (重ねる図が重なっているか、地震を選んでいるため) */
+  /** 気象警報・注意報の塗りを隠しているか (重ねる図が重なっているか、地震か降灰予報の範囲を見ているため) */
   const warningsHidden = $derived(
     covered || rainOn || loopOn || riskOn || nowcOn || snowOn || focusShown,
   );
@@ -2226,7 +2182,7 @@
    */
   let warningPopup: Popup | undefined;
   function openWarning(code: string, at: LngLat): void {
-    // ハザードマップを重ねている間と地震を選んでいる間は塗りを隠しているので、吹き出しも出さない
+    // 重ねる図が重なっている間と、地震か降灰予報の範囲を見ている間は塗りを隠しているので、吹き出しも出さない
     if (!map || !PopupClass || warningsHidden) return;
     const c = cityWarnings(warnings, code);
     if (!c) return;
@@ -2388,32 +2344,47 @@
   ): { properties: Record<string, unknown>; at: [number, number] } | undefined {
     const m = map;
     if (!m?.getLayer("intensity-stations")) return undefined;
-    const r = byFinger(ev) ? 22 : 10;
-    const hits = m
+    return nearestStation(
+      nearPoints(m, ["intensity-stations"], pt, byFinger(ev) ? 22 : 10).map(
+        ({ f, at, d2 }) => ({
+          properties: f.properties as Record<string, unknown>,
+          at,
+          d2,
+          order: Number(f.properties?.order ?? 0),
+        }),
+      ),
+    );
+  }
+
+  /**
+   * 押した所から `r` px の中にある点の地物と位置。`d2` は押した所から点までの距離 (px) の 2 乗。
+   * 観測点の丸・海しるの点・台風の中心・カメラの印で使う
+   */
+  function nearPoints(
+    m: MapLibreMap,
+    layers: string[],
+    pt: { x: number; y: number },
+    r: number,
+  ): {
+    f: ReturnType<MapLibreMap["queryRenderedFeatures"]>[number];
+    at: [number, number];
+    d2: number;
+  }[] {
+    return m
       .queryRenderedFeatures(
         [
           [pt.x - r, pt.y - r],
           [pt.x + r, pt.y + r],
         ],
-        { layers: ["intensity-stations"] },
+        { layers },
       )
       .flatMap((f) => {
         if (f.geometry.type !== "Point") return [];
         const at = f.geometry.coordinates as [number, number];
         const p = m.project(at);
         const d2 = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-        return d2 <= r * r
-          ? [
-              {
-                properties: f.properties as Record<string, unknown>,
-                at,
-                d2,
-                order: Number(f.properties?.order ?? 0),
-              },
-            ]
-          : [];
+        return d2 <= r * r ? [{ f, at, d2 }] : [];
       });
-    return nearestStation(hits);
   }
 
   /**
@@ -2454,7 +2425,7 @@
       .addTo(map);
   }
 
-  // ---- 海しるの点 (海底地殻変動観測点・海域火山。docs/map.md の「海しるの点」) ----
+  // ---- 海しるの点 (海底地殻変動観測点・海域火山・海上保安部署等・潮汐推算の地点。docs/map.md の「海しるの点」) ----
   /** サーバーが 1 日 1 回取って置いたものを 1 度だけ読む。キーの無いサーバーでは空 (層を出さない) */
   async function loadMarine(m: MapLibreMap): Promise<void> {
     try {
@@ -2476,25 +2447,15 @@
     // 海上保安部署等と潮汐推算の地点は、寄せたときだけ描く別の層 (`marine-office`・`marine-tide`)
     const layers = MARINE_LAYERS.filter((id) => m?.getLayer(id));
     if (!m || layers.length === 0) return undefined;
-    const r = byFinger(ev) ? 22 : 10;
-    const hits = m
-      .queryRenderedFeatures(
-        [
-          [pt.x - r, pt.y - r],
-          [pt.x + r, pt.y + r],
-        ],
-        { layers },
-      )
-      .flatMap((f) => {
-        if (f.geometry.type !== "Point") return [];
-        const at = f.geometry.coordinates as [number, number];
-        const p = m.project(at);
-        const d2 = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-        return d2 <= r * r
-          ? [{ properties: f.properties as MarinePoint, at, d2 }]
-          : [];
-      });
-    return nearestMarine(hits);
+    return nearestMarine(
+      nearPoints(m, layers, pt, byFinger(ev) ? 22 : 10).map(
+        ({ f, at, d2 }) => ({
+          properties: f.properties as MarinePoint,
+          at,
+          d2,
+        }),
+      ),
+    );
   }
 
   /** 押した点の名前・種類・水深か標高など (`marinePopup` が組んだ中身)。文は DOM で組み、HTML として読まない */
@@ -2632,22 +2593,16 @@
   ): { properties: P; at: [number, number] } | undefined {
     const m = map;
     if (!m?.getLayer(layer)) return undefined;
-    const r = byFinger(ev) ? 22 : 12;
     let best: { properties: P; at: [number, number]; d2: number } | undefined;
-    for (const f of m.queryRenderedFeatures(
-      [
-        [pt.x - r, pt.y - r],
-        [pt.x + r, pt.y + r],
-      ],
-      { layers: [layer] },
+    for (const { f, at, d2 } of nearPoints(
+      m,
+      [layer],
+      pt,
+      byFinger(ev) ? 22 : 12,
     )) {
-      if (f.geometry.type !== "Point") continue;
       const properties = pick(f.properties ?? {});
-      if (properties === undefined) continue;
-      const at = f.geometry.coordinates as [number, number];
-      const p = m.project(at);
-      const d2 = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-      if (d2 <= r * r && (!best || d2 < best.d2)) best = { properties, at, d2 };
+      if (properties !== undefined && (!best || d2 < best.d2))
+        best = { properties, at, d2 };
     }
     return best;
   }
@@ -2839,26 +2794,14 @@
   ): { properties: TyphoonPoint; at: [number, number] } | undefined {
     const m = map;
     if (!m?.getLayer("typhoon-center")) return undefined;
-    const r = byFinger(ev) ? 22 : 10;
-    const hits = m
-      .queryRenderedFeatures(
-        [
-          [pt.x - r, pt.y - r],
-          [pt.x + r, pt.y + r],
-        ],
-        { layers: ["typhoon-center"] },
-      )
-      .flatMap((f) => {
-        if (f.geometry.type !== "Point") return [];
-        const at = f.geometry.coordinates as [number, number];
-        const p = m.project(at);
-        const d2 = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-        const props = f.properties as TyphoonPoint;
-        return d2 <= r * r
-          ? [{ properties: props, at, d2, index: Number(props.index) }]
-          : [];
-      });
-    return nearestTyphoonPoint(hits);
+    return nearestTyphoonPoint(
+      nearPoints(m, ["typhoon-center"], pt, byFinger(ev) ? 22 : 10).map(
+        ({ f, at, d2 }) => {
+          const props = f.properties as TyphoonPoint;
+          return { properties: props, at, d2, index: Number(props.index) };
+        },
+      ),
+    );
   }
 
   /** 押した中心の名前・号数・中心気圧・最大風速・予報の時刻 (`typhoonPopup` が組んだ中身)。DOM で組み、HTML として読まない */
@@ -3165,12 +3108,10 @@
         : h?.lat !== undefined && h.lon !== undefined
           ? [h.lon, h.lat]
           : undefined;
-    if (!at) return;
-    const center: [number, number] = at;
-    if (key === focused) return;
+    if (!at || key === focused) return;
     focused = key;
     remember(eew !== undefined);
-    map.jumpTo({ center, zoom: fq ? 4 : Math.max(map.getZoom(), 5.5) });
+    map.jumpTo({ center: at, zoom: fq ? 4 : Math.max(map.getZoom(), 5.5) });
   });
   // 詳しい内容を閉じていて、出ている緊急地震速報 (取消を除く) も無くなったら、寄せる前の位置へ戻す (寄せるときと
   // 同じく飛ばさずに jumpTo)。速報が出ている間に閉じたときは震央を見せたままにし、速報が終わったら戻す
@@ -3186,7 +3127,7 @@
   });
 </script>
 
-<!-- 気象庁の図 (雨雲・キキクル・雷・竜巻・今後の雨・今後の雪) の凡例の下に書く、隠している層と戻し方 -->
+<!-- 気象庁の図 (雨雲・雨雲 (いま→予測)・キキクル・雷・竜巻・今後の雨・今後の雪) の凡例の下に書く、隠している層と戻し方 -->
 {#snippet overlayHides()}
   <p class="tiny muted" data-testid="hazard-hidden">
     色がぶつからないよう、警報・注意報の塗り{roadSpeedDrawn
