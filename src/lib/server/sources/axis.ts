@@ -58,6 +58,8 @@ const HEARTBEAT_MS = 60_000;
 const MAX_FAILED_CONNECTS = 5;
 /** この長さ続いた接続は、うまくつながったとみなす */
 const STABLE_MS = 60_000;
+/** 接続先の一覧と Token Refresh API の答えを待つ長さ (返らないまま、張り直しとトークンの替えが止まらないように) */
+const HTTP_TIMEOUT_MS = 20_000;
 
 /**
  * JWT の有効期限 (`exp`、ミリ秒)。読めなければ undefined。署名は確かめない (AXIS のサーバーが確かめる)。
@@ -187,10 +189,15 @@ export function axisSource(
     authorization: `Bearer ${token}`,
     "user-agent": USER_AGENT,
   });
+  const timed = (signal: AbortSignal) =>
+    AbortSignal.any([signal, AbortSignal.timeout(HTTP_TIMEOUT_MS)]);
 
   async function servers(signal: AbortSignal): Promise<Servers> {
     try {
-      const res = await doFetch(AXIS_SERVER_LIST, { headers: auth(), signal });
+      const res = await doFetch(AXIS_SERVER_LIST, {
+        headers: auth(),
+        signal: timed(signal),
+      });
       if (res.status === 401 || res.status === 403)
         return {
           ok: false,
@@ -230,7 +237,7 @@ export function axisSource(
       store?.markRefresh(t);
       const res = await doFetch(AXIS_TOKEN_REFRESH, {
         headers: auth(),
-        signal,
+        signal: timed(signal),
       });
       if (res.status === 402) {
         log("[axis] AXIS の契約が切れているので、トークンを替えられません");

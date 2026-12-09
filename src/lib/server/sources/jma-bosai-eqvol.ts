@@ -25,8 +25,13 @@
 
 import type { SourceStatus } from "#lib/model.ts";
 
-import { BosaiFetcher, BosaiHttpError, retryable } from "./bosai-fetch.ts";
-import { primaryDown } from "./jma-bosai-weather.ts";
+import {
+  BOSAI_INTERVAL_MS,
+  BosaiFetcher,
+  BosaiHttpError,
+  retryable,
+  runStandby,
+} from "./bosai-fetch.ts";
 import { escapeXml as esc, parseJmaXml } from "./jma-xml.ts";
 import { sleep, StatusTracker } from "./retry.ts";
 import type { Incoming, Normalized, Source, SourceContext } from "./types.ts";
@@ -41,12 +46,6 @@ export const BOSAI_VOLCANO_ERUPTION = `${BASE}/volcano/data/eruption.json`;
 const bosaiVolcanoEruption = (id: string) =>
   `${BASE}/volcano/data/eruption/${id}.json`;
 
-const INTERVAL_MS = 60_000;
-const MAX_BACKOFF_MS = 15 * 60_000;
-/** 主のフィードが最後に取れた時刻から、これだけ前の報までは予備でも採る */
-const OVERLAP_MS = 10 * 60_000;
-/** 主のフィードが一度も取れていないときに、予備で採る報の古さの上限 */
-const COLD_START_MS = 24 * 60 * 60_000;
 /** 本文が 404・410 だったとき、諦めるまでに取得する回数 (1 分ごと。一覧が先に出て本文が遅れることがある) */
 const BODY_MISS_LIMIT = 5;
 /** 捨てた一覧の項目の訳を置く鍵 (報の鍵とぶつからない) */
@@ -275,7 +274,7 @@ export function bosaiEqvolSource(
   const id = "jma-bosai-eqvol" as const;
   const status = new StatusTracker(id, ctx.onStatus, {
     kind: "poll",
-    everyMs: INTERVAL_MS,
+    everyMs: BOSAI_INTERVAL_MS,
   });
   const http = new BosaiFetcher(opts.fetch ?? fetch);
   const wait = opts.sleep ?? sleep;
@@ -288,12 +287,6 @@ export function bosaiEqvolSource(
   const missTries = new Map<string, Map<string, number>>();
   /** 読めなかった報と、諦めた報の訳 (一覧に載っている間は、受信の状態に出し続ける) */
   const trouble = new Map<string, Map<string, string>>();
-
-  function cutoff(): number {
-    const p = opts.primary();
-    const last = p.lastSeenAt ? Date.parse(p.lastSeenAt) : Number.NaN;
-    return Number.isFinite(last) ? last - OVERLAP_MS : now() - COLD_START_MS;
-  }
 
   /**
    * 一覧を条件付きで取り、まだ受けていない報の本文を 1 回ずつ取って渡す。取り残しがあれば控えを覚えず、
@@ -460,68 +453,23 @@ export function bosaiEqvolSource(
       const s = status.get();
       return s.state === "standby" ? { ...s, reason: STANDBY_REASON } : s;
     },
-    async run(signal) {
-      /** 一覧ごとの、続けて取れなかった数と、次に取得する時刻と、最後の訳 (1 つの一覧の失敗で、ほかの一覧を待たせない) */
-      const held = new Map<
-        string,
-        { fail: number; until: number; error: string }
-      >();
-      const parts = [
-        ["tsunami", tsunami],
-        ["VFVO56", volcano("VFVO56")],
-        ["VFVO50", volcano("VFVO50")],
-      ] as const;
-      while (!signal.aborted) {
-        if (!primaryDown(opts.primary(), now())) {
-          held.clear();
-          status.set("standby");
-          await wait(INTERVAL_MS, signal);
-          continue;
-        }
-        const since = cutoff();
-        // 津波・噴火警報・噴火速報は別の一覧なので、どれかが取れなくてもほかは取る。続けて取れない一覧だけ、
-        // 倍々 (上限 15 分) に間を空ける
-        const errors: string[] = [];
-        /** 一覧は取れたが、読めない報・取れない報があった訳 (待つ長さは延ばさず、受信の状態に出す) */
-        const problems: string[] = [];
-        for (const [name, part] of parts) {
-          const h = held.get(name);
-          if (h && h.until > now()) {
-            errors.push(h.error);
-            continue;
-          }
-          try {
-            problems.push(...(await part(signal, since)));
-            held.delete(name);
-          } catch (err) {
-            if (signal.aborted) break;
-            log(`${tag} 取れませんでした: ${err}`);
-            const fail = (h?.fail ?? 0) + 1;
-            const backoff = Math.min(
-              MAX_BACKOFF_MS,
-              INTERVAL_MS * 2 ** (fail - 1),
-            );
-            // 1 回目の失敗は次の回 (1 分後) に取り直す。間は回の間隔から少し引いて、時計のずれで 1 回飛ばさない
-            held.set(name, {
-              fail,
-              until: now() + backoff - INTERVAL_MS / 2,
-              error: String(err),
-            });
-            errors.push(String(err));
-          }
-        }
-        if (signal.aborted) break;
-        if (errors.length === 0) {
-          status.seen(false);
-          if (problems.length > 0) status.set("retrying", problems.join(" / "));
-          else {
-            status.set("connected");
-            status.recovered();
-          }
-        } else status.set("retrying", [...errors, ...problems].join(" / "));
-        await wait(INTERVAL_MS, signal);
-      }
-      status.set("stopped");
-    },
+    run: (signal) =>
+      runStandby(
+        {
+          status,
+          primary: opts.primary,
+          // 津波・噴火警報・噴火速報は別の一覧なので、どれかが取れなくてもほかは取る
+          parts: [
+            ["tsunami", tsunami],
+            ["VFVO56", volcano("VFVO56")],
+            ["VFVO50", volcano("VFVO50")],
+          ],
+          now,
+          wait,
+          log,
+          tag,
+        },
+        signal,
+      ),
   };
 }

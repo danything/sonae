@@ -145,7 +145,7 @@ test("採るのは、ライブ中・公開・埋め込み可・子ども向け�
 /** YouTube Data API の代わり。呼ばれたパスと query を残す */
 function fakeApi(o: { videos: Record<string, YtVideo>; search?: string[] }) {
   const calls: { path: string; q: URLSearchParams }[] = [];
-  const f = (async (input: string | URL | Request) => {
+  const f = (async (input: string | URL | Request): Promise<Response> => {
     const u = new URL(String(input));
     const path = u.pathname.split("/").pop() ?? "";
     calls.push({ path, q: u.searchParams });
@@ -293,6 +293,27 @@ test("探し直しが失敗しても、配信中のカメラは出し続け、�
   // 状態の欄に理由を出す (次の回は 3 時間の間を空けるので探し直さない)
   expect(errs.some((e) => e.includes("探し直せませんでした"))).toBe(true);
   expect(logs.join("\n")).toContain("403");
+});
+
+test("fetch が投げたエラーの文に URL があっても、ログと状態の欄ではキーを伏せる", async () => {
+  const f = (async (input: string | URL | Request): Promise<Response> => {
+    throw new Error(`fetch failed: ${String(input)}`);
+  }) as typeof fetch;
+  const ac = new AbortController();
+  const logs: string[] = [];
+  const errs: string[] = [];
+  const src = youtubeSource("secret-key", {
+    cams: [cam],
+    fetch: f,
+    log: (m) => logs.push(m),
+    onStatus: (st) => errs.push(st.lastError ?? ""),
+    sleep: async () => ac.abort(),
+  });
+  if (!src) throw new Error("作られない");
+  await src.run(ac.signal);
+  const out = [...logs, ...errs].join("\n");
+  expect(out).toContain("key=***");
+  expect(out).not.toContain("secret-key");
 });
 
 test("地図: 層と出典・凡例・出典の窓", () => {

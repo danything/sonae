@@ -9,6 +9,10 @@ import {
 } from "#lib/model.ts";
 import { contentOf } from "#lib/notify.ts";
 import {
+  primaryDown,
+  STANDBY_GRACE_MS,
+} from "#lib/server/sources/bosai-fetch.ts";
+import {
   BOSAI_AREA,
   BOSAI_INFORMATION,
   BOSAI_WARNING_MAP,
@@ -19,8 +23,6 @@ import {
   parseBosaiDenbun,
   parseBosaiInformation,
   parseBosaiWarnings,
-  primaryDown,
-  STANDBY_GRACE_MS,
   WARNING_KIND_NAMES,
 } from "#lib/server/sources/jma-bosai-weather.ts";
 import { jmaWeatherSource } from "#lib/server/sources/jma.ts";

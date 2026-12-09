@@ -31,7 +31,13 @@ import {
   type WeatherWarning,
 } from "#lib/model.ts";
 
-import { BosaiFetcher, BosaiHttpError } from "./bosai-fetch.ts";
+import {
+  BOSAI_INTERVAL_MS,
+  BosaiFetcher,
+  BosaiHttpError,
+  runStandby,
+} from "./bosai-fetch.ts";
+import { infoTypeOf } from "./jma-xml.ts";
 import { sleep, StatusTracker } from "./retry.ts";
 import type { Incoming, Source, SourceContext } from "./types.ts";
 
@@ -42,19 +48,11 @@ export const BOSAI_INFORMATION = `${BASE}/information/data/r8/information.json`;
 export const bosaiDenbun = (name: string) =>
   `${BASE}/information/data/r8/denbun/${name}.json`;
 
-/** 主のフィードがこれより長く取れなければ、予備を取得する (主は 60 秒ごとなので、続けて 3 回ほど取れないとき) */
-export const STANDBY_GRACE_MS = 3 * 60_000;
-/** 主のフィードが最後に取れた時刻から、これだけ前の報までは予備でも採る (フィードに載るまでの遅れの分) */
-const OVERLAP_MS = 10 * 60_000;
-/** 主のフィードが一度も取れていないときに、予備で採る報の古さの上限 */
-const COLD_START_MS = 24 * 60 * 60_000;
-const INTERVAL_MS = 60_000;
 /**
  * 全国の警報・注意報の一覧 (`map.json`) を取得する最短の間隔。配信元の max-age (60 秒) と同じ。取得しても、
  * 変わっていなければ 304 で本体を運ばない
  */
 export const MAP_MIN_INTERVAL_MS = 60_000;
-const MAX_BACKOFF_MS = 15 * 60_000;
 /** 一回に取る気象防災速報の本文の数の上限 */
 const MAX_DENBUN = 10;
 /** 地域の表を取り直す間隔 (表に無いコードが来たとき) */
@@ -101,13 +99,6 @@ export const WARNING_KIND_NAMES: Readonly<Record<string, string>> = {
   "25": "着氷注意報",
   "26": "着雪注意報",
 };
-
-/** 主のフィードが取れていないか (予備を取得するか) */
-export function primaryDown(s: SourceStatus, now: number): boolean {
-  if (s.state === "connected" || s.state === "off") return false;
-  const last = Date.parse(s.lastSeenAt ?? s.since);
-  return !Number.isFinite(last) || now - last > STANDBY_GRACE_MS;
-}
 
 /** 地域の表のうち使うところ */
 export interface BosaiAreas {
@@ -297,8 +288,7 @@ export function parseBosaiDenbun(
   if (!reportedAt || !Number.isFinite(Date.parse(reportedAt)))
     throw new Error("発表の時刻がありません");
   const code = "VPBS50";
-  const infoType =
-    d.infoType === "取消" ? "取消" : d.infoType === "訂正" ? "訂正" : "発表";
+  const infoType = infoTypeOf(str(d.infoType));
   const tags: string[] = [];
   const areas = new Map<string, string>();
   for (const info of list(d.headlineInfo)) {
@@ -355,7 +345,7 @@ export function bosaiWeatherSource(
   const id = "jma-bosai-weather" as const;
   const status = new StatusTracker(id, ctx.onStatus, {
     kind: "poll",
-    everyMs: INTERVAL_MS,
+    everyMs: BOSAI_INTERVAL_MS,
   });
   const http = new BosaiFetcher(opts.fetch ?? fetch);
   const wait = opts.sleep ?? sleep;
@@ -376,13 +366,6 @@ export function bosaiWeatherSource(
     if (!r) throw new Error("地域の表が取れませんでした");
     areas = { table: parseBosaiAreas(r.text), at: now() };
     return areas.table;
-  }
-
-  /** 主のフィードが最後に取れた時刻 (余裕を持たせる)。これより前の報は気象庁 XML で受けている */
-  function cutoff(): number {
-    const p = opts.primary();
-    const last = p.lastSeenAt ? Date.parse(p.lastSeenAt) : Number.NaN;
-    return Number.isFinite(last) ? last - OVERLAP_MS : now() - COLD_START_MS;
   }
 
   async function warnings(signal: AbortSignal, since: number): Promise<void> {
@@ -501,66 +484,22 @@ export function bosaiWeatherSource(
       const s = status.get();
       return s.state === "standby" ? { ...s, reason: STANDBY_REASON } : s;
     },
-    async run(signal) {
-      /**
-       * 一覧ごとの、続けて取れなかった数と、次に取得する時刻と、最後の訳。1 つの一覧の失敗で、もう片方を待たせない
-       * (警報の一覧が取れなくても、線状降水帯の気象防災速報は 1 分ごとに取る。津波と火山の予備と同じ形)
-       */
-      const held = new Map<
-        string,
-        { fail: number; until: number; error: string }
-      >();
-      const parts = [
-        ["warnings", warnings],
-        ["information", information],
-      ] as const;
-      while (!signal.aborted) {
-        if (!primaryDown(opts.primary(), now())) {
-          held.clear();
-          status.set("standby");
-          await wait(INTERVAL_MS, signal);
-          continue;
-        }
-        // 主が落ちている間は主の最後に取れた時刻が動かないので、境は落ちてから変わらない。
-        // 一覧が 304 の間に境が動いても、受けた報は ctx.seen で除くので二重にはならない
-        const since = cutoff();
-        const errors: string[] = [];
-        for (const [name, part] of parts) {
-          const h = held.get(name);
-          if (h && h.until > now()) {
-            errors.push(h.error);
-            continue;
-          }
-          try {
-            await part(signal, since);
-            held.delete(name);
-          } catch (err) {
-            if (signal.aborted) break;
-            log(`${tag} 取れませんでした: ${err}`);
-            const fail = (h?.fail ?? 0) + 1;
-            const backoff = Math.min(
-              MAX_BACKOFF_MS,
-              INTERVAL_MS * 2 ** (fail - 1),
-            );
-            // 1 回目の失敗は次の回 (1 分後) に取り直す。間は回の間隔から少し引いて、時計のずれで 1 回飛ばさない
-            held.set(name, {
-              fail,
-              until: now() + backoff - INTERVAL_MS / 2,
-              error: String(err),
-            });
-            errors.push(String(err));
-          }
-        }
-        if (signal.aborted) break;
-        if (errors.length === 0) {
-          status.seen(false);
-          status.set("connected");
-          status.recovered();
-        } else status.set("retrying", errors.join(" / "));
-        // 回の間はいつも 1 分 (主が戻れば次の回で待機に戻る)
-        await wait(INTERVAL_MS, signal);
-      }
-      status.set("stopped");
-    },
+    run: (signal) =>
+      runStandby(
+        {
+          status,
+          primary: opts.primary,
+          // 警報の一覧が取れなくても、線状降水帯の気象防災速報は 1 分ごとに取る
+          parts: [
+            ["warnings", warnings],
+            ["information", information],
+          ],
+          now,
+          wait,
+          log,
+          tag,
+        },
+        signal,
+      ),
   };
 }
