@@ -507,7 +507,7 @@ export interface AshWindow {
 
 /**
  * 降灰予報 (定時・速報・詳細) の範囲 (地図に描く。docs/map.md の「降灰予報の範囲」)。一覧の報 (`Volcano`) には
- * 持たせず、選んだときに `/api/volcano-ash` から読む (定時は 1 通 20 KB ほどになり、一覧が重くなるため)
+ * 持たせず、選んだときに `/api/volcano-ash` から読む (定時は 1 通 15〜35 KB になり、一覧が重くなるため)
  */
 export interface VolcanoAshMap {
   /** 火山の報の id (`Volcano.id`) */
@@ -1394,6 +1394,15 @@ interface RoadDiscoverStatus {
   /** 一覧や地図のページが読めないときの一言 (「一覧が読めません」) */
   problem?: string;
 }
+
+/**
+ * いまの予報区の並びを受けた源。`areasSource` の無い前のデータでは、気象庁の XML を受けていれば `jma`、
+ * なければ最後に受けた源とみなす (概要と詳細で同じ読み方にする)
+ */
+export const tsunamiAreasSource = (
+  t: Tsunami,
+): Tsunami["sources"][number] | undefined =>
+  t.areasSource ?? (t.sources.includes("jma") ? "jma" : t.sources.at(-1));
 
 /**
  * 津波予報 (若干の海面変動) は、解除の報が出ないまま終わることがある。警報・注意報が無く、

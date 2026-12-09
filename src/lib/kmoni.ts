@@ -134,7 +134,7 @@ export const kmoniKickOnOpen = (still: boolean, playing: boolean): boolean =>
   still && !playing;
 
 /** 画像を読む先 (`HTMLImageElement` のうち使うところだけ。試験で差し替える) */
-export type KmoniProbe = Pick<HTMLImageElement, "src" | "onload" | "onerror">;
+type KmoniProbe = Pick<HTMLImageElement, "src" | "onload" | "onerror">;
 
 /**
  * 1 枚を読む。読めたか (`true`)、読めなかったか・`timeoutMs` を過ぎたか (`false`) を 1 回だけ `done` に渡す。
