@@ -24,20 +24,27 @@ spec:
     spec:
       # エンジンはサービスのアカウントのトークンを使わない
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: voicevox
           image: "{{ .Values.voicevox.image.repository }}:{{ .Values.voicevox.image.tag }}"
           imagePullPolicy: {{ .Values.voicevox.image.pullPolicy }}
           # 公式のイメージは root で起き、入口 (/entrypoint.sh) が gosu で user (uid 1001) に替わってからエンジンを動かす。
           # そのため runAsNonRoot は付けず、替わるのに要る SETUID・SETGID だけを残す (替わったあとは何も持たない)。
-          # readOnlyRootFilesystem は、エンジンが書く所を確かめていないので付けない
+          # エンジンが書くのは ~/.local/share/voicevox-engine (辞書・プリセット) だけ (0.26.2 で確かめた)。そこと /tmp を emptyDir にする
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
               add: [SETUID, SETGID]
-            seccompProfile:
-              type: RuntimeDefault
+          volumeMounts:
+            - name: share
+              mountPath: /home/user/.local/share
+            - name: tmp
+              mountPath: /tmp
           ports:
             - containerPort: 50021
           env:
@@ -76,6 +83,11 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 4
+      volumes:
+        - name: share
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
       {{- with .Values.voicevox.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
