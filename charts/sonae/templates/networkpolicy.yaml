@@ -86,9 +86,9 @@ spec:
               - fc00::/7
               - fe80::/10
               - ::1/128
-              # NAT64 と IPv4 射影のアドレス (中に上のプライベートの IPv4 を包める)
+              # NAT64 のアドレス (中に上のプライベートの IPv4 を包める)。IPv4 射影 (::ffff:0:0/96) は Kubernetes 1.37 から
+              # ipBlock に書けない (NetworkPolicy ごと弾かれる)。射影のアドレスへの接続は IPv4 で出るので、上の IPv4 の除外で止まる
               - 64:ff9b::/96
-              - ::ffff:0:0/96
     {{- with .Values.networkPolicy.egress.extraTo }}
     # values で足した宛先 (家の LAN の Webhook の送り先など)。ポートは絞らない
     - to:
