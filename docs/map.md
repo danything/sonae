@@ -79,7 +79,7 @@ sonae の画面には気象庁の GIS データの出典を出す。
 コンテナの bun の slim には unzip が無いので、zip は `tools/areas/zip.ts` で開く。
 
 - 元: GIS データの `20261202_AreaInformationCity_weather_GIS.zip` (日付の違う zip は同じ所に置かない)・
-  `20240520_AreaForecastLocalE_GIS.zip`・技術資料のコード表 `jmaxml_*_Code.zip` (2026-11-18)
+  `20240520_AreaForecastLocalE_GIS.zip`・技術資料のコード表 `jmaxml_*_Code.zip` (2026-12-10)
 - 名前と、属する一次細分区域・府県予報区はコード表の AreaInformationCity と関係表から取る (気象警報・注意報で使う行だけ。1,805 件)
 - 地震情報／細分区域はコード表に対応が無いので、市町村等の面の中にある 1 点がどの細分区域の面に入るかで決める
 - GIS データのコードの無い面 (北方領土と、境界の決まっていない土地の 16 件) は除く
