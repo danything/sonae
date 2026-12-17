@@ -31,7 +31,7 @@
     "svelte-check": "^4.8.0",
     "typescript": "~6.0.3",
     "unplugin-icons": "^24.0.1",
-    "vite": "^8.4.2"
+    "vite": "^8.4.3"
   },
   "imports": {
     "#lib/*": "./src/lib/*"
