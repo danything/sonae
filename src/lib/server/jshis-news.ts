@@ -109,14 +109,17 @@ export class JshisNews {
     if (!body) throw new Error("too large");
     const items = parseFeed(new TextDecoder().decode(body));
     if (items.length === 0) throw new Error("no items");
+    const newest = Math.max(...items.map((i) => i.at));
+    const before = this.newest;
+    const fresh =
+      before === undefined
+        ? []
+        : items.filter((i) => i.at > before && !IGNORE.test(i.title));
+    // 捨てられなかったら、見たことにしない (次に見たときに同じお知らせで捨て直す)
+    if (fresh.length > 0) await this.o.onNews(fresh);
+    this.newest = Math.max(newest, before ?? newest);
     this.etag = res.headers.get("etag") ?? undefined;
     this.lastModified = res.headers.get("last-modified") ?? undefined;
     this.nextAt = this.now() + CHECK_EVERY_MS;
-    const newest = Math.max(...items.map((i) => i.at));
-    const before = this.newest;
-    this.newest = Math.max(newest, before ?? newest);
-    if (before === undefined) return;
-    const fresh = items.filter((i) => i.at > before && !IGNORE.test(i.title));
-    if (fresh.length > 0) await this.o.onNews(fresh);
   }
 }

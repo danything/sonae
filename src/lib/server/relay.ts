@@ -274,6 +274,8 @@ export class Relay {
   private readonly rollbacks = new Map<string, { etag: string; n: number }>();
   /** 失敗した鍵と、取り直してよくなる時刻 (落ちている間に、要求のたびに配信元へ行かない) */
   private readonly failedUntil = new Map<string, number>();
+  /** 源ごとの、覚えたものを捨てた (`purge`) 回数 */
+  private readonly purges = new Map<string, number>();
 
   constructor(o: RelayOptions) {
     this.sources = o.sources;
@@ -523,6 +525,7 @@ export class Relay {
           throw new Cancelled();
         }
         f.started = true;
+        f.purges = this.purges.get(sourceId) ?? 0;
         // 枠を待っている間に断られた (Retry-After) か回路が開いたなら、取得しない
         // (地図は 20〜40 枚を一度に読むので、待っていた分を控えの間に配信元へ流さない)
         const t = this.now();
@@ -575,7 +578,11 @@ export class Relay {
       signal?.removeEventListener("abort", onAbort);
     }
     this.failedUntil.delete(key);
-    const kept = store ? await this.put(key, entry, url, source, path) : false;
+    // 取得の間に捨てた (purge) なら、差し替え前のものかもしれないので覚えない
+    const kept =
+      store && fl.purges === (this.purges.get(sourceId) ?? 0)
+        ? await this.put(key, entry, url, source, path)
+        : false;
     return this.respond(entry, reqHeaders, "miss", kept);
   }
 
@@ -728,7 +735,9 @@ export class Relay {
     const source = Object.hasOwn(this.sources, sourceId)
       ? this.sources[sourceId]
       : undefined;
-    if (source) await this.store.deletePrefix(source.upstream);
+    if (!source) return;
+    this.purges.set(sourceId, (this.purges.get(sourceId) ?? 0) + 1);
+    await this.store.deletePrefix(source.upstream);
   }
 
   private async put(
@@ -852,6 +861,8 @@ interface Flight {
   promise: Promise<RelayEntry>;
   waiters: number;
   started: boolean;
+  /** 取得を始めたときの、源の捨てた回数 (`purge`)。取得の間に捨てたら、取れたものは覚えない */
+  purges?: number;
   cancelled: boolean;
 }
 

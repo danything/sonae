@@ -17,12 +17,13 @@ const C = item(
   "Fri, 25 Dec 2026 01:00:00 +0000",
 );
 
-function setup(bodies: (string | number)[]) {
+function setup(bodies: (string | number)[], fail: () => boolean = () => false) {
   const calls: Record<string, string>[] = [];
   let t = 1_000_000;
   const news: FeedItem[][] = [];
   const n = new JshisNews({
     onNews: (items) => {
+      if (fail()) throw new Error("x");
       news.push(items);
     },
     now: () => t,
@@ -83,4 +84,16 @@ test("見るのは 1 日に 1 回まで。取れなければ 1 時間後に見�
   s.n.poke();
   await settle();
   expect(s.calls.length).toBe(3);
+});
+
+test("捨てられなかったら、次に見たときに同じお知らせで捨て直す", async () => {
+  let fail = true;
+  const s = setup([feed(A), feed(C, A), feed(C, A)], () => fail);
+  await s.n.check();
+  await expect(s.n.check()).rejects.toThrow("x");
+  fail = false;
+  await s.n.check();
+  expect(s.news.map((x) => x.map((i) => i.title))).toEqual([
+    ["地図画像の差し替えについて"],
+  ]);
 });

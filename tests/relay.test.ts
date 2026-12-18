@@ -1287,3 +1287,22 @@ describe("J-SHIS の WMS", () => {
     expect(up.calls.length).toBe(2);
   });
 });
+
+test("取得の間に purge したら、取れたものは覚えない (差し替え前のものかもしれない)", async () => {
+  let release: () => void = () => {};
+  const up = upstream(
+    () =>
+      new Promise<Response>((r) => {
+        release = () => r(png());
+      }),
+  );
+  const r = new Relay({ sources: SRC, fetch: up.fetch });
+  const p = r.handle("t", "a/9.png", none, h());
+  await new Promise((x) => setTimeout(x, 0));
+  await r.purge("t");
+  release();
+  const res = await p;
+  expect(res.status).toBe(200);
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  expect((await r.stats()).entries).toBe(0);
+});
