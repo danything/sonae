@@ -5,7 +5,7 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "types": ["bun", "$app/types"],
-    // #lib は package.json の imports で解決される。同じものを paths にも書くのは svelte-check --tsgo のため:
+    // #lib は package.json の imports で解決される。同じものを paths にも書くのは svelte-check (TypeScript 7) のため:
     // imports 経由だと .svelte の型(svelte2tsx の出力)に届かず、props も型も検査されなくなる
     "paths": { "#lib/*": ["./src/lib/*"] }
   },

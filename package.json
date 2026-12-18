@@ -12,7 +12,7 @@
     "test": "bun test tests",
     "lint": "oxlint && bun fmt --check",
     "format": "oxlint --fix && bun fmt",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo --fail-on-warnings && svelte-check --workspace ./src/service-worker --tsconfig ./tsconfig.json --tsgo --fail-on-warnings"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && svelte-check --workspace ./src/service-worker --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "devDependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",
@@ -23,13 +23,12 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@sveti/blades": "^3.1.4",
     "@types/bun": "^1.4.5",
-    "@typescript/native": "npm:typescript@7",
     "maplibre-gl": "^6.22.0",
     "oxlint": "^1.98.0",
     "pmtiles": "^4.5.0",
     "svelte": "^5.61.0",
     "svelte-check": "^4.8.0",
-    "typescript": "~6.0.3",
+    "typescript": "~7.1.2",
     "unplugin-icons": "^24.0.1",
     "vite": "^8.4.3"
   },
