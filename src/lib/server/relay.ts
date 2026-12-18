@@ -65,6 +65,10 @@ export interface RelaySource {
   range?: boolean | "required";
   /** 同時に配信元から取得する数 (既定 6) */
   concurrency?: number;
+  /** 期限の上限 (秒)。全体の上限 (`SONAE_RELAY_MAX_TTL`) の代わりに使う。ブラウザに覚えさせるのは全体の上限まで */
+  maxTtl?: number;
+  /** 200 で受ける Content-Type。合わなければ (保守中のページなど) 落ちたのと同じに数え、覚えない */
+  types?: RegExp;
 }
 
 /** 返すヘッダーに写すもの */
@@ -674,6 +678,14 @@ export class Relay {
       console.warn(`[relay] ${sourceId}: 配信元の応答が大きすぎます`);
       throw new Error("too large");
     }
+    const type = res.headers.get("content-type") ?? "";
+    if (source.types && res.status === 200 && !source.types.test(type)) {
+      console.warn(
+        `[relay] ${sourceId}: 配信元が思わない型 (${type}) を返しました`,
+      );
+      this.markDown(sourceId);
+      throw new Error("unexpected type");
+    }
     this.markOk(sourceId);
     const out: Record<string, string> = {};
     for (const h of PASS_HEADERS) {
@@ -705,7 +717,18 @@ export class Relay {
         ? source.ttl
         : ma - (Number.isFinite(age) && age > 0 ? age : 0);
     const t = Math.max(left, source.minTtl ?? 0);
-    return Math.min(t, this.maxTtl);
+    return Math.min(t, source.maxTtl ?? this.maxTtl);
+  }
+
+  /**
+   * 源の覚えたものを全部捨てる (J-SHIS が版を変えずに画像を差し替えたとき)。鍵は配信元の URL で始まるので、
+   * 配信元の URL の先頭が同じ源 (地理院タイルと地理院地図Vector) は一緒に捨てる
+   */
+  async purge(sourceId: string): Promise<void> {
+    const source = Object.hasOwn(this.sources, sourceId)
+      ? this.sources[sourceId]
+      : undefined;
+    if (source) await this.store.deletePrefix(source.upstream);
   }
 
   private async put(
@@ -769,7 +792,8 @@ export class Relay {
     headers.set("x-content-type-options", "nosniff");
     headers.set("content-security-policy", RELAY_CSP);
     // ブラウザには、サーバーが覚えている残りの間だけ覚えさせる。古いものを返したときと、覚えない源では覚えさせない
-    const left = Math.floor((e.freshUntil - now) / 1000);
+    // 全体より長く覚える源 (J-SHIS) も、ブラウザには全体の上限まで (サーバーで捨てたら、遅くともそれまでに読み直す)
+    const left = Math.min(Math.floor((e.freshUntil - now) / 1000), this.maxTtl);
     headers.set(
       "cache-control",
       store && how !== "stale" && left > 0
@@ -929,6 +953,20 @@ export const RELAY_SOURCES = {
     priority: 0,
     concurrency: 2,
   },
+  // 防災科研 J-SHIS の WMS の地図画像と凡例 (docs/map.md の「J-SHIS」)。各家庭のサーバーが取って覚えてよく、期間の
+  // 制限も無いと J-SHIS から答えをもらった (2026-12-18)。WMS は max-age も ETag も返さないので長く覚え、版を変えない
+  // 差し替えはお知らせを見て捨てる (`#lib/server/jshis-news.ts`)。連続した大量のリクエストを避けるよう頼まれているので、同時に 2 まで
+  jshis: {
+    upstream: "https://www.j-shis.bosai.go.jp/map/wms/",
+    path: /^(?:pshm\/Y\d{4}|sstrct\/V\d{1,2})$/,
+    query: (q) => jshisQuery(q),
+    ttl: 30 * 86_400,
+    maxTtl: 30 * 86_400,
+    staleFor: 30 * 86_400,
+    priority: 0,
+    types: /^image\/png\b/,
+    concurrency: 2,
+  },
   // NASA GIBS の Blue Marble (陰影つき。max-age 3 日)。引いたときの下地
   gibs: {
     upstream:
@@ -940,6 +978,50 @@ export const RELAY_SOURCES = {
     priority: 0,
   },
 } satisfies Record<string, RelaySource>;
+
+const WMS_NUMBER = /^-?\d{1,12}(?:\.\d{1,20})?$/;
+const WMS_LAYER = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * J-SHIS の WMS の問い合わせ。画面が組む GetMap (512px の透かした PNG。`#lib/map/style.ts` の `wmsTiles`) と
+ * GetLegendGraphic だけを通し、決まった順に並べ直す (同じ図は同じ鍵になる)
+ */
+export function jshisQuery(q: URLSearchParams): string | null {
+  const v = (k: string) => q.get(k) ?? "";
+  const n = [...q.keys()].length;
+  if (v("SERVICE") !== "WMS" || v("VERSION") !== "1.3.0") return null;
+  if (v("REQUEST") === "GetMap") {
+    const bbox = v("BBOX").split(",");
+    const layer = v("LAYERS");
+    const ok =
+      n === 11 &&
+      bbox.length === 4 &&
+      bbox.every((x) => WMS_NUMBER.test(x)) &&
+      v("CRS") === "EPSG:3857" &&
+      v("WIDTH") === "512" &&
+      v("HEIGHT") === "512" &&
+      WMS_LAYER.test(layer) &&
+      v("STYLES") === "" &&
+      v("FORMAT") === "image/png" &&
+      v("TRANSPARENT") === "TRUE";
+    return ok
+      ? `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX=${bbox.join(",")}&CRS=EPSG:3857&WIDTH=512&HEIGHT=512&LAYERS=${layer}&STYLES=&FORMAT=image/png&TRANSPARENT=TRUE`
+      : null;
+  }
+  if (v("REQUEST") === "GetLegendGraphic") {
+    const layer = v("LAYER");
+    const ok =
+      n === 7 &&
+      v("SLD_VERSION") === "1.1.0" &&
+      WMS_LAYER.test(layer) &&
+      v("FORMAT") === "image/png" &&
+      v("STYLE") === "default";
+    return ok
+      ? `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&SLD_VERSION=1.1.0&LAYER=${layer}&FORMAT=image/png&STYLE=default`
+      : null;
+  }
+  return null;
+}
 
 let shared: Relay | undefined;
 

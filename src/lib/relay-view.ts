@@ -18,6 +18,7 @@ export const RELAY_LABEL: Record<RelaySourceId, string> = {
   disaportal: "ハザードマップポータルサイト",
   "disaportal-legend": "ハザードマップポータルサイト (凡例)",
   gibs: "NASA GIBS (引いたときの下地)",
+  jshis: "防災科研 J-SHIS (地震の備えの図)",
 };
 
 /** 地図の注の配信元と、何が新しくならないか */
@@ -33,6 +34,7 @@ const NOTE: Record<RelaySourceId, { from: string; what: string }> = {
     what: "ハザードマップの凡例",
   },
   gibs: { from: "NASA GIBS ", what: "下地 (引いたとき)" },
+  jshis: { from: "J-SHIS ", what: "地震の備えの図" },
 };
 
 /** 受信の状態の行の、中継のつなぎ方の一言 */
