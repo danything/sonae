@@ -235,18 +235,19 @@ const HAZARD_ATTRIBUTION = `<a href="${DISAPORTAL_OPENDATA}" target="_blank" rel
 const GSI_AFM_ABOUT = "https://www.gsi.go.jp/bousaichiri/active_fault.html";
 
 /**
- * 防災科研の J-SHIS (地震ハザードステーション) の WMS。地図の画像をブラウザから直接読む (docs/map.md の「J-SHIS」)。
+ * 防災科研の J-SHIS (地震ハザードステーション) の WMS。地図の画像は中継 (`/relay/jshis`) で読む (docs/map.md の「J-SHIS」)。
  * 確率論的地震動予測地図は 2024 年版 (`Y2024`。2026-11-21 に GetCapabilities で確かめた、いちばん新しいもの)、
  * 表層地盤は V4
  */
 const JSHIS = "https://www.j-shis.bosai.go.jp";
+const JSHIS_WMS = relayBase("jshis");
 const JSHIS_PSHM_VERSION = "Y2024";
 /** 今後 30 年に震度 6 弱以上の揺れに見舞われる確率 (平均ケース・全ての地震・5 段の色) */
 export const JSHIS_PSHM_LAYER = `P-${JSHIS_PSHM_VERSION}-MAP-AVR-TTL_MTTL-T30_I55_PD`;
 /** 表層地盤の増幅率 (工学的基盤 Vs=400m/s から地表まで) */
 export const JSHIS_AMP_LAYER = "Z-V4-JAPAN-AMP-VS400_M250-IDARV2";
-const JSHIS_PSHM_WMS = `${JSHIS}/map/wms/pshm/${JSHIS_PSHM_VERSION}`;
-const JSHIS_SSTRCT_WMS = `${JSHIS}/map/wms/sstrct/V4`;
+const JSHIS_PSHM_WMS = `${JSHIS_WMS}/pshm/${JSHIS_PSHM_VERSION}`;
+const JSHIS_SSTRCT_WMS = `${JSHIS_WMS}/sstrct/V4`;
 /**
  * J-SHIS の WMS の 1 枚の大きさ (px)。256px の 4 枚分を 1 枚で読み、リクエストを減らす。
  * J-SHIS から「連続した大量のリクエストは避けてほしい」と返事をもらった (2026-11-25。docs/map.md の「J-SHIS」)

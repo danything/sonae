@@ -76,13 +76,24 @@ test("画面が組む中継の URL は、どれもサーバーの許可の表に
   expect(urls.length).toBeGreaterThan(30);
   const relay = new Relay({
     sources: RELAY_SOURCES,
-    fetch: (async () => new Response("x")) as unknown as typeof fetch,
+    // J-SHIS は PNG のほかを断るので、型は PNG にする
+    fetch: (async () =>
+      new Response("x", {
+        headers: { "content-type": "image/png" },
+      })) as unknown as typeof fetch,
   });
   const refused: string[] = [];
   for (const raw of urls) {
     // MapLibre が埋める {z}/{x}/{y} に例の数を入れる
     const u = new URL(
-      raw.replace("{z}", "8").replace("{x}", "227").replace("{y}", "100"),
+      raw
+        .replace("{z}", "8")
+        .replace("{x}", "227")
+        .replace("{y}", "100")
+        .replace(
+          "{bbox-epsg-3857}",
+          "15028131.257091936,4383204.9499851465,15654303.392804097,5009377.085697311",
+        ),
       "https://s.example",
     );
     const [, , source = "", ...rest] = u.pathname.split("/");

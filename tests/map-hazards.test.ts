@@ -117,20 +117,19 @@ test("J-SHIS: 確率論的地震動予測地図と表層地盤を WMS の bbox �
   expect(JSHIS_AMP_LAYER).toBe("Z-V4-JAPAN-AMP-VS400_M250-IDARV2");
   const prob = hazard("quake-prob");
   const tiles = prob.layers[0]?.tiles ?? "";
-  expect(tiles).toStartWith(
-    "https://www.j-shis.bosai.go.jp/map/wms/pshm/Y2024?",
-  );
-  const q = new URL(tiles.replace("{bbox-epsg-3857}", "0,0,1,1")).searchParams;
+  // 中継 (`/relay/jshis`) で読む
+  expect(tiles).toStartWith("/relay/jshis/pshm/Y2024?");
+  const q = new URL(
+    tiles.replace("{bbox-epsg-3857}", "0,0,1,1"),
+    "https://s.example",
+  ).searchParams;
   expect(q.get("REQUEST")).toBe("GetMap");
   expect(q.get("CRS")).toBe("EPSG:3857");
   expect(q.get("LAYERS")).toBe(JSHIS_PSHM_LAYER);
   expect(q.get("TRANSPARENT")).toBe("TRUE");
   expect(tiles).toContain("BBOX={bbox-epsg-3857}");
   expect(hazard("ground-amp").layers[0]?.tiles).toBe(
-    wmsTiles(
-      "https://www.j-shis.bosai.go.jp/map/wms/sstrct/V4",
-      JSHIS_AMP_LAYER,
-    ),
+    wmsTiles("/relay/jshis/sstrct/V4", JSHIS_AMP_LAYER),
   );
   // 凡例は J-SHIS の GetLegendGraphic
   expect(prob.legends[0]?.src).toContain("REQUEST=GetLegendGraphic");

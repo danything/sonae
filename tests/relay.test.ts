@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { relayStale } from "#lib/relay.ts";
 import type { RelayEntry, RelayStore } from "#lib/server/relay-store.ts";
 import {
+  jshisQuery,
   maxAgeOf,
   readCapped,
   Relay,
@@ -1203,4 +1204,105 @@ test("置き換えられた ETag が続けて 3 回来たら、配信元が前�
   expect((await r.stats()).entries).toBe(1);
   await get("bytes=50-59");
   expect((await r.stats()).entries).toBe(2);
+});
+
+describe("J-SHIS の WMS", () => {
+  const BBOX =
+    "15028131.257091936,4383204.9499851465,15654303.392804097,5009377.085697311";
+  const getMap = `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&BBOX=${BBOX}&CRS=EPSG:3857&WIDTH=512&HEIGHT=512&LAYERS=P-Y2024-MAP-AVR-TTL_MTTL-T30_I55_PD&STYLES=&FORMAT=image/png&TRANSPARENT=TRUE`;
+  const legend =
+    "SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&SLD_VERSION=1.1.0&LAYER=Z-V4-JAPAN-AMP-VS400_M250-IDARV2&FORMAT=image/png&STYLE=default";
+
+  test("画面が組む GetMap と凡例だけを、決まった順で通す", () => {
+    expect(jshisQuery(new URLSearchParams(getMap))).toBe(getMap);
+    expect(jshisQuery(new URLSearchParams(legend))).toBe(legend);
+    // 並びが違っても同じ鍵にする
+    const shuffled = new URLSearchParams(getMap);
+    shuffled.sort();
+    expect(jshisQuery(shuffled)).toBe(getMap);
+    const bad = (k: string, v: string) => {
+      const q = new URLSearchParams(getMap);
+      q.set(k, v);
+      return jshisQuery(q);
+    };
+    expect(bad("WIDTH", "4096")).toBeNull();
+    expect(bad("REQUEST", "GetCapabilities")).toBeNull();
+    expect(bad("BBOX", "1,2,3")).toBeNull();
+    expect(bad("LAYERS", "a&b=c")).toBeNull();
+    expect(jshisQuery(new URLSearchParams(`${getMap}&EXTRA=1`))).toBeNull();
+    expect(RELAY_SOURCES.jshis.path.test("pshm/Y2024")).toBe(true);
+    expect(RELAY_SOURCES.jshis.path.test("sstrct/V4")).toBe(true);
+    expect(RELAY_SOURCES.jshis.path.test("pshm/Y2024/x")).toBe(false);
+  });
+
+  test("全体の上限より長く覚え、ブラウザには全体の上限まで覚えさせる", async () => {
+    const up = upstream(() => png());
+    const c = clock();
+    const r = new Relay({
+      sources: RELAY_SOURCES,
+      fetch: up.fetch,
+      now: c.now,
+      maxTtl: 86_400,
+    });
+    const get = () =>
+      r.handle("jshis", "pshm/Y2024", new URLSearchParams(getMap), h());
+    const a = await get();
+    expect(a.headers.get("cache-control")).toBe("private, max-age=86400");
+    expect(up.calls[0]?.url).toBe(
+      `https://www.j-shis.bosai.go.jp/map/wms/pshm/Y2024?${getMap}`,
+    );
+    c.add(10 * 86_400_000);
+    expect((await get()).headers.get("x-relay")).toBe("hit");
+    expect(up.calls.length).toBe(1);
+  });
+
+  test("画像でないもの (保守中のページ) は覚えず、落ちたのと同じに数える", async () => {
+    const up = upstream(
+      () =>
+        new Response("<html>", {
+          headers: { "content-type": "text/html; charset=UTF-8" },
+        }),
+    );
+    const r = new Relay({ sources: RELAY_SOURCES, fetch: up.fetch });
+    const res = await r.handle(
+      "jshis",
+      "pshm/Y2024",
+      new URLSearchParams(getMap),
+      h(),
+    );
+    expect(res.status).toBe(502);
+    expect((await r.stats()).entries).toBe(0);
+    expect(r.statuses().find((s) => s.id === "jshis")?.state).toBe("failing");
+  });
+
+  test("purge で覚えた画像を捨て、次は取り直す", async () => {
+    const up = upstream(() => png());
+    const r = new Relay({ sources: RELAY_SOURCES, fetch: up.fetch });
+    const get = () =>
+      r.handle("jshis", "pshm/Y2024", new URLSearchParams(getMap), h());
+    await get();
+    await r.purge("jshis");
+    expect((await r.stats()).entries).toBe(0);
+    await get();
+    expect(up.calls.length).toBe(2);
+  });
+});
+
+test("取得の間に purge したら、取れたものは覚えない (差し替え前のものかもしれない)", async () => {
+  let release: () => void = () => {};
+  const up = upstream(
+    () =>
+      new Promise<Response>((r) => {
+        release = () => r(png());
+      }),
+  );
+  const r = new Relay({ sources: SRC, fetch: up.fetch });
+  const p = r.handle("t", "a/9.png", none, h());
+  await new Promise((x) => setTimeout(x, 0));
+  await r.purge("t");
+  release();
+  const res = await p;
+  expect(res.status).toBe(200);
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  expect((await r.stats()).entries).toBe(0);
 });

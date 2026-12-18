@@ -87,7 +87,8 @@ test("層のタイルの URL から中継の源を引く", () => {
       "pmtiles://https://s.example/relay/gsi-vector/optimal_bvmap-v1/optimal_bvmap-v1.pmtiles",
     ),
   ).toBe("gsi-vector");
-  expect(relayIdOf("https://www.j-shis.bosai.go.jp/map/wms")).toBeUndefined();
+  expect(relayIdOf("/relay/jshis/pshm/Y2024?SERVICE=WMS")).toBe("jshis");
+  expect(relayIdOf("https://www.youtube.com/embed/x")).toBeUndefined();
   expect(relayIdOf("/relay/unknown/a.png")).toBeUndefined();
 });
 

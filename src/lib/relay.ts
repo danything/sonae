@@ -15,6 +15,7 @@ export type RelaySourceId =
   | "disaportal"
   | "disaportal-legend"
   | "gibs"
+  | "jshis"
   | "volcam"
   | "gsi-search";
 
