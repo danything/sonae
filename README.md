@@ -130,7 +130,7 @@ chart はリリースのたびに `oci://ghcr.io/danything/charts/sonae` に出�
 ```sh
 docker compose up            # https://sonae.localhost (genkan 経由)。VOICEVOX のエンジンも一緒に起きる
 docker compose run --rm sonae bun run lint    # oxlint・整形の確認 (bun fmt --check)
-docker compose run --rm sonae bun run check   # 型 (svelte-check --tsgo)
+docker compose run --rm sonae bun run check   # 型 (tsc 7)
 docker compose run --rm sonae bun test tests
 docker compose run --rm sonae bun run build
 ```

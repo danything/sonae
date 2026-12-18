@@ -21,7 +21,14 @@ function strictLogger() {
 export default defineConfig(({ command }) => ({
   customLogger: command === "build" ? strictLogger() : undefined,
   plugins: [
-    sveltekit({ adapter: adapter() }),
+    sveltekit({
+      adapter: adapter(),
+      // Svelte の警告 (a11y など) は Vite の logger を通らず console.warn に出るので、ここでも落とす
+      onwarn(warning, handler) {
+        handler(warning);
+        if (command === "build") process.exitCode = 1;
+      },
+    }),
     // アイコンは組むときに SVG ごと埋め込む (`~icons/lucide/map` が Svelte の部品になる。denpa と同じ)。
     // 形は @iconify-json/lucide (開発時だけの依存) から読み、束に入るのは使ったアイコンだけ
     Icons({ compiler: "svelte" }),

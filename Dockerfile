@@ -1,6 +1,12 @@
 FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS base
 WORKDIR /usr/src/app
 
+# 手元の開発 (compose.yml)。型の検査 (tools/typecheck.ts) は .svelte の変換に本物の node が要る
+# (oven/bun の node は bun の別名)。配信用のイメージには入らない
+FROM base AS dev
+COPY --from=node:26.15.1-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b /usr/local/bin/node /usr/local/bin/node
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
+
 FROM base AS builder
 ENV NODE_ENV=production
 COPY package.json bun.lock ./
