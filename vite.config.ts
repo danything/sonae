@@ -22,7 +22,13 @@ export default defineConfig(({ command }) => ({
   customLogger: command === "build" ? strictLogger() : undefined,
   plugins: [
     sveltekit({
-      adapter: adapter(),
+      // COMPILE=1 (Dockerfile) なら、画面のファイルも埋め込んだ 1 つの実行ファイル (build/server) にし、
+      // 使わない Bun・Node の API を外す (trim)。インストーラは今までどおり bun と build/index.js
+      adapter: adapter(
+        process.env.COMPILE === "1"
+          ? { buildOptions: { compile: { trim: true } } }
+          : {},
+      ),
       // Svelte の警告 (a11y など) は logger を通らないので、ここでも落とす
       onwarn(warning, handler) {
         handler(warning);

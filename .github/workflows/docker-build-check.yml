@@ -30,7 +30,7 @@ jobs:
       - name: Smoke test
         run: |
           # 情報源にはつながない (CI から気象庁・P2P・Wolfx に余計な接続を増やさない)
-          docker run -d --name sonae -p 3000:3000 -e SONAE_RECEIVE=off -e BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 \
+          docker run -d --name sonae -p 3000:3000 -e SONAE_RECEIVE=off \
             --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges sonae:check
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:3000/health; then exit 0; fi
@@ -38,3 +38,7 @@ jobs:
           done
           docker logs sonae
           exit 1
+
+      # install.sh が Docker で入れるときに VAPID の鍵を作る経路 (docs/install.md)
+      - name: VAPID key
+        run: docker run --rm --read-only sonae:check --vapid-key | grep -q '"crv":"P-256"'

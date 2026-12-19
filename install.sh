@@ -141,6 +141,16 @@ env_template() {
 # VAPID の鍵 (P-256 の ECDSA の秘密鍵の JWK。docs/push.md) を作る JS。ensure_vapid に渡す bun が走らせる
 VAPID_JS='const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))'
 
+# sonae のイメージ ($1) で VAPID の鍵を作る。実行ファイル 1 つのイメージは --vapid-key で、
+# それより前のリリースのイメージ (ENTRYPOINT が bun) は bun -e で作る
+vapid_in_image() {
+  out=$(docker run --rm "$1" --vapid-key 2>/dev/null | tail -n 1)
+  case $out in
+    *'"crv":"P-256"'*) echo "$out" ;;
+    *) docker run --rm --entrypoint /usr/local/bin/bun "$1" -e "$VAPID_JS" ;;
+  esac
+}
+
 # sonae.env ($1) に VAPID の鍵と連絡先が無ければ足す。鍵は $2 以降のコマンド (bun) で作る。
 # **一度作ったら替えない** (替えると購読が全部送れなくなる。docs/push.md の「鍵を替えるとき」)
 ensure_vapid() {
@@ -416,9 +426,9 @@ linux_main() {
     [ -z "$gw" ] || trusted="$trusted,$gw"
   fi
   env_template "$envfile" "$trusted"
-  # 鍵は sonae のイメージの bun で作る (ホストに何も入れない。イメージは上で引いてある)
+  # 鍵は sonae のイメージで作る (ホストに何も入れない。イメージは上で引いてある)
   image=${SONAE_IMAGE:-$(sed -n 's/^ *image: \(ghcr.io\/danything\/sonae:.*\)$/\1/p' "$SONAE_DIR/compose.yml" | head -1)}
-  ensure_vapid "$envfile" docker run --rm --entrypoint /usr/local/bin/bun "$image" -e "$VAPID_JS"
+  ensure_vapid "$envfile" vapid_in_image "$image"
   compose up -d --remove-orphans
   wait_and_open "${ip:-$(hostname)}" "$genkan"
   say_login "$envfile"

@@ -803,7 +803,7 @@ VOICEVOX が止まっている・つながらないときは、画面が端末�
   Kokoro・MeloTTS・Piper・GPT-SoVITS・Fish Speech・CosyVoice・Chatterbox・F5 は、日本語が弱い・GPU が要る・読み始めるまでが長すぎる・ライセンスが合わない、のどれかで外した。
 - **sonae のイメージに入れず、別のコンテナにする理由** (公式の文書で確かめた):
   - ライセンス: VOICEVOX ENGINE は LGPL-3.0 (と別の許諾の二重)、VOICEVOX CORE は MIT だが、エンジンが読む VOICEVOX の ONNX Runtime と音声モデル (VVM) は独自の利用規約で、逆コンパイル・リバースエンジニアリングを禁じている ([VOICEVOX ONNX Runtime 利用規約](https://github.com/VOICEVOX/voicevox_resource/blob/main/onnxruntime/README.md)・[音声モデル利用規約](https://github.com/VOICEVOX/voicevox_vvm/blob/main/TERMS.txt))。AGPL-3.0 の sonae と 1 つのイメージにまとめて配ると、自由なソフトウェアの条件の無いものを sonae として一緒に配ることになる。公式のイメージを別に動かし HTTP で話せば、sonae のイメージは AGPL のままで、VOICEVOX の部分は VOICEVOX の配布物をそのまま使う形になる。
-  - 大きさ: 公式の CPU のイメージは 2.4 GB (0.26.1 のとき、手元の `wslc image list`)。sonae のイメージ (distroless、約 120 MB) が 20 倍になり、sonae を直すたびの公開と入れ替えが重くなる。エンジンの更新は sonae と別の周期 (Renovate) でする。
+  - 大きさ: 公式の CPU のイメージは 2.4 GB (0.26.1 のとき、手元の `wslc image list`)。sonae のイメージ (distroless、約 110 MB) が 20 倍になり、sonae を直すたびの公開と入れ替えが重くなる。エンジンの更新は sonae と別の周期 (Renovate) でする。
   - 分離: 合成は CPU を数秒使い切り、モデルを読んだ声ごとにメモリを使う (手元で 3 人を読んで 1.9 GiB)。別のコンテナなら CPU とメモリの上限を別に掛けられ、エンジンが落ちたりメモリの上限で止められたりしても、受信・SSE・Web Push は止まらない。
 - **流れ:** サーバーは事象を受けたら (Broker の配信と同時に)、読み上げの原稿 (`src/lib/readout.ts` の `readoutOf`) を作り、変わる文を**選んである声 1 つで**合成してメモリに持つ (`src/lib/server/voicevox.ts`)。
   画面も同じ原稿を自分で作り、文ごとに `POST /api/speech` (`{ text }`、ログインが要る。声は送らず、サーバーが選んである声で返す) で WAV を取って順に鳴らす。取れない文は端末の読み上げで読む。
@@ -1456,7 +1456,7 @@ Leaflet の 1.9 は 3 年以上出ておらず、2.0 はまだ beta。
 - 外向きの NetworkPolicy は ashi と同じ形 (kube-dns と、プライベートでないアドレス全部)。クラスタに既定で閉じるポリシーは無いので、これが無くても外へは出られる。家の LAN とクラスタの中を閉じるために置く。DNS の Pod のラベルはクラスタで違うので、chart の既定では出さない。
 - イメージ: main にマージすると `docker-publish.yml` が `ghcr.io/danything/sonae:<sha>` と `latest` を作り、`deploy/application.yaml` の `image.tag` を差し替えるコミットを、`check`・`build` の status を付けて main に push する (PR は作らない。GITHUB_TOKEN で作った PR はすぐにマージすると pull_request の run が「workflow file issue」で落ちるため)。**イメージの中身に関わらないものだけを変えたマージでは組まず、差し替えもしない** (`paths-ignore` の `docs/`・`tests/`・`tools/`・`charts/`・`deploy/`・`.github/`・直下の `*.md` など)。入れ替えは Recreate で、そのたびに数秒〜十数秒つながらないため。並べるのはビルドが読まないと言い切れるものだけで、分からないものは組む側に倒す。タグのコミットにイメージが無ければ、`release.yml` は中身を変えた最後のコミットのものを使う (同じ除外の一覧を持つ)。
 - chart: PR と main で `chart.yml` が `helm lint` と `helm template` (chart の既定値・外向きの宛先を足した値・家の値・Ingress あり VOICEVOX 無し) を回す。リリースを作ると `release.yml` が chart を `oci://ghcr.io/danything/charts/sonae` に出す。
-- 実行のイメージは `oven/bun:<ver>-distroless` (シェル無し・uid 1000)。
+- 実行のイメージは `bun build --compile --trim` の実行ファイル 1 つ (画面のファイルも埋め込む。`COMPILE=1` のときだけ adapter-bun がそう組む) と glibc だけの distroless (`base-nossl`。シェル無し・uid 1000)。
 - **リリースの前に、この順で済ませる** (denpa の docs/development.md の「リリース」と同じ。持ち主の決定、2026-11-16)。
   1. **矛盾と圧縮を点検して直す。** 前のリリースからの差分だけでなく、**毎回あらためて全体を**読む。docs・CSS とそのコメント・コード・chart を通して、今のコードやこの文書と食い違う説明を直し、使っていないもの・同じことを何か所にも書いたもの・回りくどい書き方を縮める。範囲ごとに PR に分けて出す。
   2. **画面を変えたなら、README と docs の画像を撮り直す** (試験用のデータを入れ、明るいテーマで撮る。撮り方は #542 の PR を見る)。
