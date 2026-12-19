@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # .NET (Native AOT) 版のサーバー。移す間は dotnet/ に置き、本番は今の Bun 版 (リポジトリの直下の Dockerfile) のまま。
 # 移し終えたら直下の Dockerfile と差し替える。
 #
