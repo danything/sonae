@@ -12,29 +12,21 @@ ENV NODE_ENV=production
 COPY package.json bun.lock ./
 RUN bun i --frozen-lockfile
 COPY . .
-RUN bun run build
+RUN COMPILE=1 bun run build
 
 # 配信用の distroless にはシェルが無いので、ボリューム (PVC) を重ねる /data はここで作り、持ち主ごと写す
 FROM base AS rootfs
 RUN mkdir -p /rootfs/data && chown 1000:1000 /rootfs/data
 
-# 実行時の依存は無い。dependencies を空にしてあり、画面もサーバーも Vite が build/ に束ねる。
-# node_modules をイメージに載せない (新しく足す依存も devDependencies に。dependencies に入れると
-# 束ねられず、本番で見つからない)。
-#
-# 配信用は Bun の distroless (シェルもパッケージマネージャも無い)。uid 1000 で動かす。
-# アプリ (package.json・build/) は root の持ち物のまま写し、動かすユーザーには書かせない。書けるのは /data だけ
-FROM oven/bun:1.5.0-distroless@sha256:68cb4fac8a13b70a8f4921ef471fef7978959debf5b7381210665a873b354df2
-WORKDIR /usr/src/app
+# 配信用は 1 つの実行ファイル (`bun build --compile --trim`。画面のファイルも中に埋め込む) と
+# glibc だけの distroless。Bun の実行環境も node_modules も載せない。新しく足す依存も devDependencies に。
+# uid 1000 で動かし、書けるのは /data だけ
+FROM gcr.io/distroless/base-nossl-debian13:latest@sha256:aab9cf53da97798026be648b5437aedac7ea65ef03cdc43b2a5f362e07f4f603
 ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo
 COPY --from=rootfs /rootfs/ /
-COPY --from=builder /usr/src/app/package.json ./package.json
-COPY --from=builder /usr/src/app/build ./build
+COPY --from=builder /usr/src/app/build/server /usr/local/bin/sonae
 USER 1000:1000
 VOLUME /data
 EXPOSE 3000
 # HEALTHCHECK は書かない (シェルも curl も無い)。死活の確認は k8s のプローブ (/health) でする。
-# ENTRYPOINT は bun そのもの (ベースのイメージと同じ)。CMD は引数だけにする
-# (`CMD ["bun", "./build"]` だと `bun bun ./build` = `bun build` になって起動しない)
-ENTRYPOINT ["/usr/local/bin/bun"]
-CMD ["./build"]
+ENTRYPOINT ["/usr/local/bin/sonae"]
