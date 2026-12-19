@@ -1,0 +1,1084 @@
+{
+ "roads/dourokisei": {
+  "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"name\":\"整理ID20260728170901\",\"道路種別\":\"高速道路\",\"路線名\":\"南九州自動車道\",\"始点\":\"八代JCT\",\"終点\":\"日奈久IC\",\"規制種別\":\"災害\",\"規制理由\":\"地震\",\"規制内容\":\"全面通行止め\",\"_color\":\"#ff0000\",\"_opacity\":1,\"_weight\":10,\"_dashArray\":\"\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.646424,32.50549],[130.646433,32.505342],[130.646442,32.505133],[130.646488,32.504821]]}},{\"type\":\"Feature\",\"properties\":{\"name\":\"整理ID20260729214906\",\"道路種別\":\"高速道路\",\"路線名\":\"九州自動車道\",\"始点\":\"益城熊本空港IC\",\"終点\":\"松橋IC\",\"規制種別\":\"災害\",\"規制理由\":\"地震\",\"規制内容\":\"通行止め解除\",\"_color\":\"#999999\",\"_opacity\":0.9,\"_weight\":10,\"_dashArray\":\"\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.790163,32.790449],[130.790163,32.790342],[130.790371,32.789483],[130.790446,32.789212]]}},{\"type\":\"Feature\",\"properties\":{\"県名\":\"宮崎県\",\"市町村名\":\"日之影町\",\"道路種別\":\"都道府県道\",\"路線名\":\"県道205号向山日之影線\",\"始点住所\":\"高千穂町大字向山秋元\",\"終点住所\":\"日之影町大字岩井川松鶴橋\",\"規制種別\":\"災害\",\"規制理由\":\"落石\",\"規制開始_日時\":\"2026/7/28 17:40\",\"規制開始_内容\":\"全面通行止\",\"延長_Km\":\"2.8\",\"始点緯度経度\":\"32.6685711,131.3217685\",\"終点緯度経度\":\"32.6803104,131.3280007\",\"_color\":\"#FF0000\",\"_opacity\":0.7,\"_weight\":10},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[131.321729,32.668603],[131.321733,32.668608],[131.321867,32.668738],[131.321921,32.6688]]}},{\"type\":\"Feature\",\"properties\":{\"県名\":\"熊本県\",\"市町村名\":\"球磨村\",\"道路種別\":\"都道府県道\",\"路線名\":\"県道263号高沢一勝地線\",\"始点住所\":\"熊本県球磨郡球磨村一勝地甲７７-３\",\"終点住所\":\"熊本県球磨郡球磨村神瀬８３１-２\",\"規制種別\":\"災害\",\"規制理由\":\"落石\",\"規制開始_日時\":\"2026/7/28 17:00\",\"規制開始_内容\":\"全面通行止\",\"延長_Km\":\"5.15\",\"始点緯度経度\":\"32.250836451153745,130.654456615448\",\"終点緯度経度\":\"32.295721480672725,130.6404983997345\",\"_color\":\"#999999\",\"_opacity\":0.9,\"_weight\":10},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.654397,32.250897],[130.654421,32.250921],[130.65445,32.251146],[130.654463,32.251196]]}},{\"type\":\"Feature\",\"properties\":{\"name\":\"整理ID20260729141814\",\"_color\":\"#9900ff\",\"_opacity\":0.5,\"_weight\":5,\"_dashArray\":\"\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.610768,33.188115],[130.610771,33.188083],[130.610796,33.187775],[130.610838,33.187287]]}},{\"type\":\"Feature\",\"properties\":{\"name\":\"整理ID26073111471240\",\"県名\":\"熊本県\",\"市町村名\":\"八代市\",\"道路種別\":\"国道445号\",\"始点住所\":\"熊本県八代市泉町葉木\",\"終点住所\":\"熊本県八代市泉町葉木\",\"規制種別\":\"災害\",\"_color\":\"#999999\",\"_opacity\":0.6,\"_weight\":10},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.944237,32.522685],[130.944581,32.522576]]}},{\"type\":\"Feature\",\"properties\":{\"県名\":\"熊本県\",\"市町村名\":\"八代市\",\"道路種別\":\"補助国道\",\"路線名\":\"国道219号\",\"始点住所\":\"熊本県八代市豊原上町３００９-１\",\"終点住所\":\"熊本県八代市坂本町西部ろ１９９０-１\",\"規制種別\":\"災害\",\"規制理由\":\"法面崩落\",\"規制開始_日時\":\"2026/8/12 8:30\",\"規制開始_内容\":\"緊急車両のみ通行可\",\"延長_Km\":\"0.5\",\"始点緯度経度\":\"32.4781851,130.6294207\",\"終点緯度経度\":\"32.4740529,130.6316573\",\"_color\":\"#999999\",\"_opacity\":0.9,\"_weight\":10},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.629409,32.478178],[130.629567,32.477913],[130.629596,32.477846],[130.629675,32.477658]]}}]}",
+  "output": [
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "route": "南九州自動車道",
+     "section": "八代JCT〜日奈久IC",
+     "rule": "全面通行止め",
+     "reason": "地震",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       130.64642,
+       32.50549
+      ],
+      [
+       130.64643,
+       32.50534
+      ],
+      [
+       130.64644,
+       32.50513
+      ],
+      [
+       130.64649,
+       32.50482
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "route": "県道205号向山日之影線",
+     "section": "高千穂町大字向山秋元〜日之影町大字岩井川松鶴橋",
+     "rule": "全面通行止め",
+     "reason": "落石",
+     "since": "2026/7/28 17:40",
+     "lengthKm": 2.8,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       131.32173,
+       32.6686
+      ],
+      [
+       131.32173,
+       32.66861
+      ],
+      [
+       131.32187,
+       32.66874
+      ],
+      [
+       131.32192,
+       32.6688
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "roads/etc": {
+  "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.99782050783054,32.73076505878517],[130.99805798709255,32.73074839849649]]},\"properties\":{\"_color\":\"#0000ff\",\"_weight\":4}},{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[131.0021943511291,32.724759035584526],[131.00185944439713,32.724474866378415],[131.00219432820816,32.72473565422861],[131.00231718704453,32.72481474286852],[131.00274099024702,32.72563757632227],[131.00274228881534,32.72550816449147],[131.0027586312082,32.725616028074285],[131.00264321506663,32.72504900872447]]},\"properties\":{\"_color\":\"#0000ff\",\"_weight\":4}},{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[131.0021943511291,32.724759035584526],[131.00185944439713,32.724474866378415],[131.00219432820816,32.72473565422861],[131.00231718704453,32.72481474286852],[131.00274099024702,32.72563757632227],[131.00274228881534,32.72550816449147],[131.0027586312082,32.725616028074285],[131.00264321506663,32.72504900872447]]},\"properties\":{\"_color\":\"#0000ff\",\"_weight\":4}},{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.99057387054836,32.69213849598461],[130.99160953797295,32.692347250843255],[130.99216490357966,32.69244482840995]]},\"properties\":{\"_color\":\"#ff9900\",\"_weight\":4}},{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[130.99057387054836,32.69213849598461],[130.99160953797295,32.692347250843255],[130.99216490357966,32.69244482840995]]},\"properties\":{\"_color\":\"#ff9900\",\"_weight\":4}}]}",
+  "output": [
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "speed",
+     "slow": false,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       130.99782,
+       32.73077
+      ],
+      [
+       130.99806,
+       32.73075
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "speed",
+     "slow": false,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       131.00219,
+       32.72476
+      ],
+      [
+       131.00186,
+       32.72447
+      ],
+      [
+       131.00219,
+       32.72474
+      ],
+      [
+       131.00232,
+       32.72481
+      ],
+      [
+       131.00274,
+       32.72564
+      ],
+      [
+       131.00274,
+       32.72551
+      ],
+      [
+       131.00276,
+       32.72562
+      ],
+      [
+       131.00264,
+       32.72505
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "speed",
+     "slow": false,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       131.00219,
+       32.72476
+      ],
+      [
+       131.00186,
+       32.72447
+      ],
+      [
+       131.00219,
+       32.72474
+      ],
+      [
+       131.00232,
+       32.72481
+      ],
+      [
+       131.00274,
+       32.72564
+      ],
+      [
+       131.00274,
+       32.72551
+      ],
+      [
+       131.00276,
+       32.72562
+      ],
+      [
+       131.00264,
+       32.72505
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "speed",
+     "slow": true,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       130.99057,
+       32.69214
+      ],
+      [
+       130.99161,
+       32.69235
+      ],
+      [
+       130.99216,
+       32.69244
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "speed",
+     "slow": true,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       130.99057,
+       32.69214
+      ],
+      [
+       130.99161,
+       32.69235
+      ],
+      [
+       130.99216,
+       32.69244
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "roads/bom-multi": {
+  "input": "﻿{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"路線名\":\"国道1号\",\"規制内容\":\"全面通行止め\",\"_color\":\"#ff0000\"},\"geometry\":{\"type\":\"MultiLineString\",\"coordinates\":[[[139.123456789,35.1],[139.2,35.2]],[[139.3,35.3]],\"x\",[[139.4,35.4,12],[139.5,35.5],[139,\"a\"]]]}}]}",
+  "output": [
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "route": "国道1号",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "MultiLineString",
+     "coordinates": [
+      [
+       [
+        139.12346,
+        35.1
+       ],
+       [
+        139.2,
+        35.2
+       ]
+      ],
+      [
+       [
+        139.4,
+        35.4
+       ],
+       [
+        139.5,
+        35.5
+       ]
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "roads/empty-object": {
+  "input": "{}",
+  "output": {
+   "error": true
+  }
+ },
+ "roads/properties-string": {
+  "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":\"文字\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}}]}",
+  "output": {
+   "error": true
+  }
+ },
+ "roads/properties-number": {
+  "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":5,\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}}]}",
+  "output": {
+   "error": true
+  }
+ },
+ "roads/properties-array": {
+  "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":[1],\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"0\":1},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}}]}",
+  "output": []
+ },
+ "roads/properties-bool": {
+  "input": "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":true,\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}}]}",
+  "output": {
+   "error": true
+  }
+ },
+ "roads/not-json": {
+  "input": "<html>",
+  "output": {
+   "error": true
+  }
+ },
+ "roads/null": {
+  "input": "null",
+  "output": {
+   "error": true
+  }
+ },
+ "roads/features-object": {
+  "input": "{\"features\":{}}",
+  "output": {
+   "error": true
+  }
+ },
+ "roads/edge": {
+  "input": "{\"type\":\"FeatureCollection\",\"features\":[null,1,[],{\"type\":\"Feature\"},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139,35]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139,35],[null,1],[-0.000001,-0.000004],[0.000001,0.000025]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\"},\"geometry\":{\"type\":\"MultiLineString\",\"coordinates\":[[[1,2]]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\"},\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]}},{\"type\":\"Feature\",\"properties\":{\"道路種別\":\" 国道 \",\"規制開始_内容\":\"　全面通行止　\",\"始点\":\"A\",\"終点\":\"A\",\"規制延長_Km\":\" 1.50 \",\"延長_Km\":3,\"規制理由\":\"  \",\"規制開始_日時\":20260728},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"始点住所\":\"八代市宮地町\",\"終点\":\"B\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"終点住所\":\"八代市泉町\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"県名\":\"熊本県\",\"市町村名\":12},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"市町村名\":\"八代市\",\"延長_Km\":\"abc\",\"規制延長_Km\":\"\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"延長_Km\":\"0x10\",\"路線名\":null},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"延長_Km\":\"1e3\",\"路線名\":1.5},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"片側交互通行\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め解除\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"規制解除_日時\":\"2026/7/30\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"_color\":\"#a0a0a0\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"_color\":\"#8f8f8f\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"_color\":\"a0a0b5\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制内容\":\"全面通行止め\",\"_color\":\"#a0a0b0\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"規制種別\":\"災害\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"路線名\":null},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"_color\":\"#0000FF\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"_color\":\"#ff9900\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"_color\":\"#5f00a1\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"_color\":\"#c1d05f\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"_color\":\"#c161cf\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"_color\":\"#808080\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"_color\":\"#ff99\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{\"_color\":255},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":{},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}},{\"type\":\"Feature\",\"properties\":null,\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[139.1,35.1],[139.2,35.2]]}}]}",
+  "output": [
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139,
+       35
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0.00003
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "route": "国道",
+     "section": "A",
+     "rule": "全面通行止め",
+     "since": "20260728",
+     "lengthKm": 1.5,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "section": "B",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "section": "八代市泉町",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "section": "熊本県12",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "section": "八代市",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "rule": "全面通行止め",
+     "lengthKm": 16,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "route": "1.5",
+     "rule": "全面通行止め",
+     "lengthKm": 1000,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "closed",
+     "rule": "全面通行止め",
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "speed",
+     "slow": false,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "speed",
+     "slow": true,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "kind": "speed",
+     "slow": false,
+     "updated": "2026-07-31T07:00:00.000Z"
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       139.1,
+       35.1
+      ],
+      [
+       139.2,
+       35.2
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "slugs/index": {
+  "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xml:lang=\"ja\" lang=\"ja\" dir=\"ltr\">\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\n<meta http-equiv=\"Content-Script-Type\" content=\"text/javascript\" />\n<meta http-equiv=\"Content-Style-Type\" content=\"text/css\" />\n<title>道路 - 国土交通省</title>\n<meta name=\"keywords\" content=\"国土交通省,Ministry of Land, Infrastructure, Transport and Toursim\" />\n</head>\n<body>\n<div class=\"section\">\n  <div class=\"topicsList01\">\n    <div class=\"inner\">\n      <div class=\"text\">\n        <ul class=\"slider\">\n                <li><a href=\"https://www.mlit.go.jp/road/bosai/bosai_gensai05.html\"><img src=\"/road/content/002046150.jpg\" alt=\"\" /></a></li>\n                <li><a href=\"https://www.mlit.go.jp/road/road/traffic/chicyuka/index.html\"><img src=\"/road/content/TOP.jpg\" alt=\"\" /></a></li>\n                <li><a href=\"https://www.mlit.go.jp/road/road_fr4_000210.html\"><img src=\"/road/content/002025007.png\" alt=\"\" /></a></li>\n                <li><a href=\"https://www.mlit.go.jp/road/road_fr4_000208.html\"><img src=\"/road/content/002021209.png\" alt=\"\" /></a></li>\n                <li><a href=\"https://www.mlit.go.jp/road/road_fr4_000201.html\"><img src=\"/road/content/002014499.jpg\" alt=\"\" /></a></li>\n                <li><a href=\"https://www.mlit.go.jp/road/road_fr4_000204.html\"><img src=\"/road/content/002017002.png\" alt=\"\" /></a></li>\n                <li><a href=\"https://www.mlit.go.jp/road/r6noto/index.html\"><img src=\"/road/content/001969123.jpg\" alt=\"\" /></a></li>\n                <li><a href=\"https://lin.ee/TIeEUPu\" target=\"_blank\" title=\"別ウィンドウで開く\"><img src=\"/road/content/001869678.jpg\" alt=\"\" /></a></li>\n<div class=\"banner\">\n<a href=\"https://www.mlit.go.jp/road/road_fr4_000201.html\"><img alt=\"\" src=\"/road/content/002014502.jpg\" style=\"width: 250px;\"></a><a href=\"https://www.mlit.go.jp/road/saigai/r8kumamoto/index.html\"><img alt=\"\" src=\"/road/content/001717810.png\" style=\"width: 250px;\"></a><a href=\"https://www.mlit.go.jp/road/road_fr4_000204.html\"><img alt=\"\" src=\"/road/content/002017004.png\"></a><span style=\"text-align: center;\">&nbsp;</span><a href=\"https://www.mlit.go.jp/road/wisenet_policies/\" style=\"text-align: center;\"><img alt=\"\" src=\"/road/content/001754928.jpg\" style=\"width: 250px;\"></a><span style=\"text-align: center;\">&nbsp;<a href=\"https://www.mlit.go.jp/road/sisaku/utilization/datutannsoka/cn.html\"><img alt=\"\" src=\"/road/content/002008163.png\" style=\"width: 250px;\"></a></span><span style=\"text-align: center;\"><a href=\"https://road-np.mlit.go.jp/\"><img alt=\"\" src=\"/road/content/001975930.jpg\" style=\"width: 250px;\"></a>&nbsp;<a href=\"https://g-route.mlit.go.jp/index.html\"><img alt=\"\" src=\"/road/content/001970817.jpg\" style=\"width: 250px;\"></a>&nbsp;</span><a href=\"https://www.mlit.go.jp/road/hokomichi/index.html\" style=\"text-align: center;\"><img alt=\"\" src=\"/road/content/001374291.jpg\" style=\"width: 250px;\"></a><span style=\"text-align: center;\">&nbsp;</span><a href=\"https://www.mlit.go.jp/road/busterminal/\" style=\"text-align: center;\"><img alt=\"\" src=\"/road/content/001371228.jpg\" style=\"width: 250px;\"></a><span style=\"text-align: center;\">&nbsp;</span><a href=\"https://www.mlit.go.jp/road/vision/index.html\" style=\"text-align: center;\"><img alt=\"\" src=\"/road/content/001349403.jpg\" style=\"width: 250px;\"></a><span style=\"text-align: center;\">&nbsp;</span><a href=\"https://www.mlit.go.jp/road/double_renketsu_truck/\" style=\"text-align: center;\"><img alt=\"\" src=\"/common/001316857.jpg\" style=\"width: 250px;\"></a>&nbsp;<a href=\"https://www.mlit.go.jp/road/road_fr4_000046.html\" style=\"text-align: center;\"><img alt=\"\" src=\"/common/001290921.jpg\" style=\"width: 250px;\"></a><span style=\"text-align: center;\">&nbsp;</span><a href=\"https://www.mlit.go.jp/road/bicycleuse/\" style=\"text-align: center;\"><img alt=\"\" src=\"/common/001295348.png\" style=\"width: 250px;\"></a><span style=\"text-align: center;\">&nbsp;</span><a href=\"https://www.mlit.go.jp/road/road/traffic/sesaku/anzen.html\" style=\"text-align: center;\"><img alt=\"\" src=\"/road/content/001477602.jpg\" style=\"width: 250px;\"></a><span style=\"text-align: center;\">&nbsp;</span><a href=\"https://www.mlit.go.jp/road/autoflow_road/\"><img alt=\"\" src=\"/road/content/001882019.jpg\" style=\"width: 250px;\"></a>&nbsp;<a href=\"https://www.xroad.mlit.go.jp/\"><img alt=\"\" src=\"/road/content/002019354.png\" style=\"width: 250px;\"></a>\n</div>\n\t\t<li><img src=\"/common/001318005.png\" width=\"45\"><a href=\"http://www.mlit.go.jp/road/bosai/bosai.html\">災害対策・復興事業</a></li>\n</body>\n</html>\n",
+  "output": [
+   "r8kumamoto"
+  ]
+ },
+ "slugs/links": {
+  "input": "<title>道路 - 国土交通省</title>\n      <a href=\"http://www.mlit.go.jp/road/saigai/r9a/\">a</a>\n      <a href=\"/road/saigai/r9b/index.html?x=1#y\">b</a>\n      <a href=\"https://www.mlit.go.jp/road/saigai/test/index.html\">試し</a>\n      <a href=\"https://www.qsr.mlit.go.jp/road/saigai/r9c/\">地方整備局</a>\n      <a href=\"https://www.mlit.go.jp/road/saigai/R9D/\">大文字</a>\n      <a href=\"https://www.mlit.go.jp/road/saigai/r9a/map/map.html\">地図</a>\n      <a href=\"https://www.mlit.go.jp/road/saigai/r9a/\">重なり</a>",
+  "output": [
+   "r9a",
+   "r9b"
+  ]
+ },
+ "slugs/edge": {
+  "input": "<TITLE>x</TITLE><title>国土交通省 道路局</title><title>道路局 - 国土交通省</title>\n      <a HREF = ' road/saigai/r9e/ '>相対</a>\n      <a href=\"saigai/r9f/\">相対 2</a>\n      <a href=\"//www.mlit.go.jp/road/saigai/r9g/index.html\">プロトコル相対</a>\n      <a href=\"ftp://www.mlit.go.jp/road/saigai/r9h/\">ftp</a>\n      <a href=\"javascript:void(0)\">js</a>\n      <a href=\"https://WWW.MLIT.GO.JP/road/saigai/r9i/\">大文字のホスト</a>\n      <a href=\"https://www.mlit.go.jp:443/road/saigai/r9j/\">ポート</a>\n      <a href=\"https://www.mlit.go.jp/road/saigai/r9k/index.htm\">htm</a>\n      <a href=\"https://www.mlit.go.jp/road/saigai/r9_l-1/\">記号</a>\n      <a href=\"https://www.mlit.go.jp/road/saigai/r9m\">末尾なし</a>\n      <a href=\"https://www.mlit.go.jp/road/saigai/%72%39n/\">逃がし</a>\n      <a href=\"https://www.mlit.go.jp/road/./saigai/r9o/\">点</a>\n      <a href=\"https://u:p@www.mlit.go.jp/road/saigai/r9p/\">利用者</a>\n      <a href=\"https://[::1]/road/saigai/r9q/\">壊れた</a>\n      <a href=https://www.mlit.go.jp/road/saigai/r9r/>引用符なし</a>",
+  "output": [
+   "r9f",
+   "r9g",
+   "r9i",
+   "r9j",
+   "r9_l-1",
+   "r9o",
+   "r9p"
+  ]
+ },
+ "slugs/many": {
+  "input": "<title>道路 - 国土交通省</title><a href=\"/road/saigai/s0/\">0</a><a href=\"/road/saigai/s1/\">1</a><a href=\"/road/saigai/s2/\">2</a><a href=\"/road/saigai/s3/\">3</a><a href=\"/road/saigai/s4/\">4</a><a href=\"/road/saigai/s5/\">5</a><a href=\"/road/saigai/s6/\">6</a><a href=\"/road/saigai/s7/\">7</a><a href=\"/road/saigai/s8/\">8</a><a href=\"/road/saigai/s9/\">9</a><a href=\"/road/saigai/s10/\">10</a><a href=\"/road/saigai/s11/\">11</a>",
+  "output": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8",
+   "s9"
+  ]
+ },
+ "slugs/none": {
+  "input": "<title>道路 - 国土交通省</title><a href=\"/road/index.html\">x</a>",
+  "output": []
+ },
+ "slugs/no-title": {
+  "input": "<html>メンテナンス中</html>",
+  "output": {
+   "error": true
+  }
+ },
+ "map/kumamoto": {
+  "input": {
+   "html": "<!doctype html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\" />\n<title>道路：令和８年熊本地震　通れるマップ - 国土交通省</title>\n</head>\n<body>\n<div id=\"mapdiv\">\n<script>\nvar targetLayers = {\n  '道路規制情報': {\n    'geojson': './json/dourokisei.geojson',\n    'zindex': 8000,\n    'checked': true\n },\n  '【熊本】ETC2.0速度データ（平均速度）': {\n    'geojson': './json/ETC2.0_speed_data.geojson',\n    'zindex': 0,\n    'checked': true\n }\n};\n</script>\n</div>\n</body>\n</html>\n",
+   "slug": "r8kumamoto"
+  },
+  "output": {
+   "name": "令和8年熊本地震",
+   "urls": [
+    "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/dourokisei.geojson",
+    "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/ETC2.0_speed_data.geojson"
+   ]
+  }
+ },
+ "map/shapes": {
+  "input": {
+   "html": "<title>道路：令和９年テスト豪雨　通れるマップ - 国土交通省</title><script>\n      var a = './json/dourokisei.geojson';\n      var b = './json/tukoujisseki.geojson';\n      var c = './json/gsimap1.geojson';\n      var d = 'https://example.com/road/saigai/x/map/json/dourokisei.geojson';\n      var e = '../../r9z/map/json/dourokisei.geojson';\n      var f = 'http://www.mlit.go.jp/road/saigai/r9x/map/json/dourokisei.geojson';\n      var g = './json/ETC2.0_speed_data_2.geojson';\n      var h = \"./json/dourokisei.geojson\";\n      var i = './json/sub/dourokisei.geojson';\n      var j = 'json/dourokiseiA-1.geojson';\n      var k = '/road/saigai/r9x/map/json/ETC2.0_speed_data.geojson';\n      var l = './json/dourokisei .geojson';\n      var m = './json/dourokise%69.geojson';\n      var n = './js%6Fn/ETC2.0_speed_data.geojson?v=%41';\n    </script>",
+   "slug": "r9x"
+  },
+  "output": {
+   "name": "令和9年テスト豪雨",
+   "urls": [
+    "https://www.mlit.go.jp/road/saigai/r9x/map/json/dourokisei.geojson",
+    "https://www.mlit.go.jp/road/saigai/r9x/map/json/ETC2.0_speed_data_2.geojson",
+    "https://www.mlit.go.jp/road/saigai/r9x/map/json/dourokiseiA-1.geojson",
+    "https://www.mlit.go.jp/road/saigai/r9x/map/json/ETC2.0_speed_data.geojson"
+   ]
+  }
+ },
+ "map/empty": {
+  "input": {
+   "html": "<title></title>",
+   "slug": "r9y"
+  },
+  "output": {
+   "name": "r9y",
+   "urls": []
+  }
+ },
+ "map/no-title": {
+  "input": {
+   "html": "<p>x</p>",
+   "slug": "r9y"
+  },
+  "output": {
+   "name": "r9y",
+   "urls": []
+  }
+ },
+ "map/titles": {
+  "input": {
+   "html": "<title> 道路 ： 災害 マップ  -  国土交通省 </title><title>2</title>",
+   "slug": "r9w"
+  },
+  "output": {
+   "name": "災害",
+   "urls": []
+  }
+ },
+ "map/only-map": {
+  "input": {
+   "html": "<title>道路：通れるマップ - 国土交通省</title>",
+   "slug": "r9v"
+  },
+  "output": {
+   "name": "r9v",
+   "urls": []
+  }
+ },
+ "map/no-suffix": {
+  "input": {
+   "html": "<title>令和9年大雨</title>",
+   "slug": "r9u"
+  },
+  "output": {
+   "name": "令和9年大雨",
+   "urls": []
+  }
+ },
+ "problem": {
+  "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/dourokisei.geojson": null,
+  "https://www.qsr.mlit.go.jp/x.geojson": null,
+  "https://GO.JP/x": null,
+  "https://www.MLIT.go.jp/x": null,
+  "https://ago.jp/x": "国の機関 (go.jp) の URL ではありません",
+  "https://go.jp.example.com/x": "国の機関 (go.jp) の URL ではありません",
+  "http://www.mlit.go.jp/x": "https ではありません",
+  "https://example.com/x": "国の機関 (go.jp) の URL ではありません",
+  "https://mlit.go.jp.example.com/x": "国の機関 (go.jp) の URL ではありません",
+  "https://u:p@www.mlit.go.jp/x": "ユーザー名やパスワードは書けません",
+  "https://u@www.mlit.go.jp/x": "ユーザー名やパスワードは書けません",
+  "https://www.mlit.go.jp:8443/x": null,
+  "HTTPS://www.mlit.go.jp/x": null,
+  "x": "URL として読めません",
+  "": "URL として読めません",
+  "/road/index.html": "URL として読めません",
+  "https://": "URL として読めません",
+  "ftp://www.mlit.go.jp/x": "https ではありません"
+ },
+ "urls": {
+  "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/dourokisei.geojson, https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/ETC2.0_speed_data.geojson\nhttps://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/dourokisei.geojson http://x.go.jp/a": {
+   "urls": [
+    "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/dourokisei.geojson",
+    "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/ETC2.0_speed_data.geojson"
+   ],
+   "rejected": [
+    {
+     "url": "http://x.go.jp/a",
+     "why": "https ではありません"
+    }
+   ]
+  },
+  "": {
+   "urls": [],
+   "rejected": []
+  },
+  " , ,\t": {
+   "urls": [],
+   "rejected": []
+  },
+  "https://a0.go.jp/x,https://a1.go.jp/x,https://a2.go.jp/x,https://a3.go.jp/x,https://a4.go.jp/x,https://a5.go.jp/x,https://a6.go.jp/x,https://a7.go.jp/x,https://a8.go.jp/x,https://a9.go.jp/x,https://a10.go.jp/x,https://a11.go.jp/x": {
+   "urls": [
+    "https://a0.go.jp/x",
+    "https://a1.go.jp/x",
+    "https://a2.go.jp/x",
+    "https://a3.go.jp/x",
+    "https://a4.go.jp/x",
+    "https://a5.go.jp/x",
+    "https://a6.go.jp/x",
+    "https://a7.go.jp/x",
+    "https://a8.go.jp/x",
+    "https://a9.go.jp/x"
+   ],
+   "rejected": [
+    {
+     "url": "https://a10.go.jp/x",
+     "why": "10 より多くは登録できません"
+    },
+    {
+     "url": "https://a11.go.jp/x",
+     "why": "10 より多くは登録できません"
+    }
+   ]
+  },
+  "https://a.go.jp/x,https://a.go.jp/x　https://b.go.jp/y": {
+   "urls": [
+    "https://a.go.jp/x",
+    "https://b.go.jp/y"
+   ],
+   "rejected": []
+  }
+ },
+ "discoverOn": {
+  "0": true,
+  "": true,
+  " OFF ": false,
+  "off": false,
+  "Off\n": false,
+  "no": true,
+  "false": true
+ },
+ "geojson": {
+  "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/dourokisei.geojson": true,
+  "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/ETC2.0_speed_data.geojson": true,
+  "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/x/dourokisei.geojson": false,
+  "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/tukoujisseki.geojson": false,
+  "https://www.mlit.go.jp/road/saigai/R8/map/json/dourokisei.geojson": false,
+  "https://www.mlit.go.jp/road/saigai/r8/map/json/dourokisei.geojson\n": false,
+  "http://www.mlit.go.jp/road/saigai/r8/map/json/dourokisei.geojson": false
+ },
+ "usable": {
+  "live": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": true
+  },
+  "ended": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "none"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": false
+  },
+  "other": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCxxxxxxxxxxxxxxxxxxxxxx",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": false
+  },
+  "title": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "三池港（三宅島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": false
+  },
+  "no-title": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": false
+  },
+  "unlisted": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "unlisted",
+     "embeddable": true
+    }
+   },
+   "output": false
+  },
+  "no-embed": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": false
+    }
+   },
+   "output": false
+  },
+  "embed-text": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": "true"
+    }
+   },
+   "output": false
+  },
+  "kids": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": true
+    }
+   },
+   "output": false
+  },
+  "kids-unknown": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true
+    }
+   },
+   "output": true
+  },
+  "no-status": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    }
+   },
+   "output": false
+  },
+  "no-snippet": {
+   "input": {
+    "id": "wOvC84yodk4",
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": false
+  },
+  "bad": {
+   "input": {
+    "id": "bad",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": false
+  },
+  "id-number": {
+   "input": {
+    "id": 12345678901,
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": false
+  },
+  "id-12": {
+   "input": {
+    "id": "wOvC84yodk4x",
+    "snippet": {
+     "channelId": "UCqdejTsUrCvZ55Y8u9v5h9w",
+     "title": "元町港（大島）",
+     "liveBroadcastContent": "live"
+    },
+    "status": {
+     "privacyStatus": "public",
+     "embeddable": true,
+     "madeForKids": false
+    }
+   },
+   "output": false
+  }
+ }
+}
