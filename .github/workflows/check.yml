@@ -13,7 +13,7 @@ concurrency:
 permissions:
   contents: read
 
-# 警告もエラーも落とす: oxlint は correctness を error に、型の検査は tsc、
+# 警告もエラーも落とす: bun lint は correctness を error に、型の検査は bun check、
 # ビルドは vite.config.ts で警告 (Svelte の警告も) を失敗に
 jobs:
   check:

@@ -1,7 +1,7 @@
 #!/bin/sh
 # 気象庁の火山の監視カメラの表 (static/cameras/volcano-cameras.json) を作る。地図のカメラの印を置くのに使う
 # (docs/map.md の「火山の監視カメラ」)。依存はホストに入れず、コンテナの中で動かす:
-#   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.4.5-slim sh tools/cameras/build.sh
+#   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.5.0-slim sh tools/cameras/build.sh
 #
 # 元: 気象庁ホームページの「監視カメラ画像」の地図 (volmap.html) が読む GeoJSON
 # (https://www.data.jma.go.jp/vois/data/obs/volcam/param/geojson/camicon.geojson)。気象庁のホームページの表示に

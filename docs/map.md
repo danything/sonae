@@ -208,7 +208,7 @@ GitHub Actions (`.github/workflows/jma-gis.yml`) が毎週月曜の 6:41 (日本
 コード表は観測点を移すたびに更新される (技術資料のページの更新履歴)。更新されたら、次の順で作り直す。
 
 1. 技術資料のページからコード表の zip (`jmaxml_<日付>_Code.zip`) をダウンロードし、作業用の所に置く
-2. `docker run --rm -v "$PWD:/w" -w /w oven/bun:1.4.5-slim bun tools/stations/build.ts <zip>` (位置の表は気象庁ホームページから取る。手元の写しを 2 つ目の引数で渡してもよい)
+2. `docker run --rm -v "$PWD:/w" -w /w oven/bun:1.5.0-slim bun tools/stations/build.ts <zip>` (位置の表は気象庁ホームページから取る。手元の写しを 2 つ目の引数で渡してもよい)
 3. 出てくる「位置の無い観測点」と「使わなかった位置」を見る
    - 使わなかった位置があれば、改名か、コード表から外れた前の観測点。bosai の地震 JSON か電文でコードを確かめて、`extra.tsv` に出どころと一緒に足す
    - 「もう名前で結び付きます」と出た `extra.tsv` の行は消す
