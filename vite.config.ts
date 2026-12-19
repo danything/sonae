@@ -25,7 +25,7 @@ export default defineConfig(({ command }) => ({
       // COMPILE=1 (Dockerfile) なら、画面のファイルも埋め込んだ 1 つの実行ファイル (build/server) にし、
       // 使わない Bun・Node の API を外す (trim)。インストーラは今までどおり bun と build/index.js
       adapter: adapter(
-        process.env.COMPILE
+        process.env.COMPILE === "1"
           ? { buildOptions: { compile: { trim: true } } }
           : {},
       ),
