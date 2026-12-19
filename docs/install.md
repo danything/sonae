@@ -164,7 +164,7 @@ Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると�
 ## Web Push の鍵
 
 **VAPID の鍵 (`VAPID_PRIVATE_JWK`) は、無ければインストーラが作ります** ([push.md](push.md) と同じ作り方。P-256 の ECDSA の秘密鍵を JWK に)。
-Linux は sonae のイメージの bun で、Mac と Windows は配布物の bun で作るので、ほかに何も入れません。
+Linux は sonae のイメージ (`--vapid-key`) で、Mac と Windows は配布物の bun で作るので、ほかに何も入れません。
 **一度作ったら替えません** (替えると、どのブラウザの購読にも送れなくなる)。
 
 連絡先 (`VAPID_SUBJECT`) は、既定ではこのリポジトリの URL を書きます。sonae は `VAPID_SUBJECT` が無ければ `PUBLIC_URL` を使いますが、`http://localhost` では配信サービスが受けないためです。
