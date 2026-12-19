@@ -264,7 +264,8 @@ public static class App
         TrustResult? outside = null;
         if (trust.Enabled)
         {
-            var peer = http.Connection.RemoteIpAddress?.ToString() ?? "";
+            // スコープ付きのリンクローカル (fe80::1%eth0) も TRUSTED_NETWORKS と比べられるよう、%スコープは外す
+            var peer = http.Connection.RemoteIpAddress?.ToString().Split('%')[0] ?? "";
             var r = Trust.Check(peer, header, trust);
             if (r.Ok)
             {
