@@ -23,6 +23,20 @@ import {
 } from "#lib/server/trust.ts";
 import { legacyRedirect } from "#lib/view.ts";
 
+// `sonae --vapid-key`: Web Push の鍵 (VAPID) を作って出し、終わる (docs/push.md)。
+// Docker で入れる install.sh が使う (イメージに bun が無いため)
+if (process.argv.includes("--vapid-key")) {
+  const k = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign"],
+  );
+  console.log(
+    JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)),
+  );
+  process.exit(0);
+}
+
 /** 手元の開発でだけ、ログインを飛ばせる (本番の NODE_ENV=production では効かない) */
 const authSkipped = () =>
   process.env.AUTH_DISABLED === "1" && process.env.NODE_ENV !== "production";

@@ -416,9 +416,9 @@ linux_main() {
     [ -z "$gw" ] || trusted="$trusted,$gw"
   fi
   env_template "$envfile" "$trusted"
-  # 鍵は sonae のイメージの bun で作る (ホストに何も入れない。イメージは上で引いてある)
+  # 鍵は sonae のイメージで作る (ホストに何も入れない。イメージは上で引いてある)
   image=${SONAE_IMAGE:-$(sed -n 's/^ *image: \(ghcr.io\/danything\/sonae:.*\)$/\1/p' "$SONAE_DIR/compose.yml" | head -1)}
-  ensure_vapid "$envfile" docker run --rm --entrypoint /usr/local/bin/bun "$image" -e "$VAPID_JS"
+  ensure_vapid "$envfile" docker run --rm "$image" --vapid-key
   compose up -d --remove-orphans
   wait_and_open "${ip:-$(hostname)}" "$genkan"
   say_login "$envfile"
