@@ -38,3 +38,7 @@ jobs:
           done
           docker logs sonae
           exit 1
+
+      # install.sh が Docker で入れるときに VAPID の鍵を作る経路 (docs/install.md)
+      - name: VAPID key
+        run: docker run --rm --read-only sonae:check --vapid-key | grep -q '"crv":"P-256"'
