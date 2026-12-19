@@ -1,14 +1,11 @@
 {
   "extends": "$app/tsconfig",
-  // .svelte を TS に変換して bun check に見せる (--runExternalCode が要る。package.json の check)
+  // .svelte を bun check に見せる (--runExternalCode が要る)
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
-    "sourceMap": true,
-    "strict": true,
     "noUncheckedIndexedAccess": true,
     "types": ["bun", "$app/types"]
   },
   "include": ["src", "tests", "tools", "vite.config.ts"],
-  // Service Worker は WebWorker の型で、src/service-worker/tsconfig.json が見る
   "exclude": ["src/service-worker"]
 }

@@ -61,6 +61,7 @@ export function sseStream(o: SseOptions): Response {
     start(controller) {
       let last = 0;
       let closed = false;
+      // eslint-disable-next-line prefer-const -- 下の cleanup が先に読むので、宣言は先に置く
       let timer: ReturnType<typeof setInterval> | undefined;
       let unsubscribe = () => {};
       let unnotice = () => {};

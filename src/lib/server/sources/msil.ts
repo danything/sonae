@@ -293,7 +293,7 @@ export function msilSource(
     async run(signal) {
       let failures = 0;
       while (!signal.aborted) {
-        let delay = 0;
+        let delay: number;
         try {
           for (const l of MSIL_LAYERS) {
             const c = cache.get(cacheId(l.kind));

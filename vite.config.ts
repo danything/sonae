@@ -3,7 +3,7 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import Icons from "unplugin-icons/vite";
 import { createLogger, defineConfig } from "vite";
 
-/** ビルドの警告は放置しない: 出たら表示したうえで、ビルドの終了コードを失敗にする(開発サーバーでは何もしない) */
+/** ビルドでは警告を出したうえで終了コードを失敗にする */
 function strictLogger() {
   const logger = createLogger();
   const { warn, warnOnce } = logger;
@@ -23,28 +23,21 @@ export default defineConfig(({ command }) => ({
   plugins: [
     sveltekit({
       adapter: adapter(),
-      // Svelte の警告 (a11y など) は Vite の logger を通らず console.warn に出るので、ここでも落とす
+      // Svelte の警告 (a11y など) は logger を通らないので、ここでも落とす
       onwarn(warning, handler) {
         handler(warning);
         if (command === "build") process.exitCode = 1;
       },
     }),
-    // アイコンは組むときに SVG ごと埋め込む (`~icons/lucide/map` が Svelte の部品になる。denpa と同じ)。
-    // 形は @iconify-json/lucide (開発時だけの依存) から読み、束に入るのは使ったアイコンだけ
+    // `~icons/lucide/map` を Svelte の部品として埋め込む
     Icons({ compiler: "svelte" }),
   ],
   build: {
-    // MapLibre GL JS がひとかたまりで約 1.1MB (gzip で約 300KB)。画面を描いた後に読む
-    // (QuakeMap.svelte の動的 import) ので、最初の表示と一覧は待たせない。それより大きいものは警告にする
+    // MapLibre GL JS (約 1.1MB) は地図を開いてから読む
     chunkSizeWarningLimit: 1200,
-    rolldownOptions: {
-      // プラグインにかかった時間の表示。警告ではなく目安なので出さない
-      checks: { pluginTimings: false },
-    },
+    rolldownOptions: { checks: { pluginTimings: false } },
   },
-  // MapLibre の worker は ES モジュールとして作られる (new Worker(url, { type: "module" }))
+  // MapLibre の worker は ES モジュール
   worker: { format: "es" },
-  server: {
-    host: true,
-  },
+  server: { host: true },
 }));
