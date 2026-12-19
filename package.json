@@ -1,15 +1,11 @@
 {
   "name": "sonae",
-  "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "地震・津波・火山・気象の情報を家で受けて、見て、知らせる。",
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "bunx --bun vite dev",
     "build": "bunx --bun vite build",
-    "start": "bun ./build",
-    "test": "bun test tests",
     "lint": "bun lint && bun fmt --check",
     "format": "bun lint --fix && bun fmt",
     "check": "svelte-kit sync && bun check --runExternalCode && bun check --runExternalCode -p src/service-worker/tsconfig.json"

@@ -1,10 +1,5 @@
 {
-  // Service Worker は DOM ではなく WebWorker の型で見る (SvelteKit 3 の作法)。
-  // ルートの tsconfig.json からは外してあり、`bun run check` が `bun check -p` で別に見る
   "extends": "$app/tsconfig/service-worker",
-  "compilerOptions": {
-    "strict": true,
-    "noUncheckedIndexedAccess": true
-  },
+  "compilerOptions": { "noUncheckedIndexedAccess": true },
   "include": ["."]
 }
