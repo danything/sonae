@@ -700,7 +700,7 @@
  },
  "map/shapes": {
   "input": {
-   "html": "<title>道路：令和９年テスト豪雨　通れるマップ - 国土交通省</title><script>\n      var a = './json/dourokisei.geojson';\n      var b = './json/tukoujisseki.geojson';\n      var c = './json/gsimap1.geojson';\n      var d = 'https://example.com/road/saigai/x/map/json/dourokisei.geojson';\n      var e = '../../r9z/map/json/dourokisei.geojson';\n      var f = 'http://www.mlit.go.jp/road/saigai/r9x/map/json/dourokisei.geojson';\n      var g = './json/ETC2.0_speed_data_2.geojson';\n      var h = \"./json/dourokisei.geojson\";\n      var i = './json/sub/dourokisei.geojson';\n      var j = 'json/dourokiseiA-1.geojson';\n      var k = '/road/saigai/r9x/map/json/ETC2.0_speed_data.geojson';\n      var l = './json/dourokisei .geojson';\n    </script>",
+   "html": "<title>道路：令和９年テスト豪雨　通れるマップ - 国土交通省</title><script>\n      var a = './json/dourokisei.geojson';\n      var b = './json/tukoujisseki.geojson';\n      var c = './json/gsimap1.geojson';\n      var d = 'https://example.com/road/saigai/x/map/json/dourokisei.geojson';\n      var e = '../../r9z/map/json/dourokisei.geojson';\n      var f = 'http://www.mlit.go.jp/road/saigai/r9x/map/json/dourokisei.geojson';\n      var g = './json/ETC2.0_speed_data_2.geojson';\n      var h = \"./json/dourokisei.geojson\";\n      var i = './json/sub/dourokisei.geojson';\n      var j = 'json/dourokiseiA-1.geojson';\n      var k = '/road/saigai/r9x/map/json/ETC2.0_speed_data.geojson';\n      var l = './json/dourokisei .geojson';\n      var m = './json/dourokise%69.geojson';\n      var n = './js%6Fn/ETC2.0_speed_data.geojson?v=%41';\n    </script>",
    "slug": "r9x"
   },
   "output": {

@@ -62,8 +62,12 @@ public static partial class RoadDiscover
 
     public static string DisasterMapUrl(string slug) => $"https://www.mlit.go.jp/road/saigai/{slug}/map/map.html";
 
-    /// <summary>JS の <c>new URL(rel, base)</c>。読めなければ null</summary>
-    static Uri? Resolve(string rel, string @base) => Uri.TryCreate(new Uri(@base), rel, out var u) ? u : null;
+    /// <summary>
+    /// JS の <c>new URL(rel, base)</c>。読めなければ null。.NET の Uri はパスの <c>%72</c> などを戻すが、JS は戻さず、戻さないパスは
+    /// 決まった形 (<c>%</c> を含まない) に合わないので、パスに <c>%</c> があれば読まない
+    /// </summary>
+    static Uri? Resolve(string rel, string @base) =>
+        rel.Split('?', '#')[0].Contains('%', StringComparison.Ordinal) ? null : Uri.TryCreate(new Uri(@base), rel, out var u) ? u : null;
 
     /// <summary>
     /// 道路局のトップページから、災害のページの名前 (<c>r8kumamoto</c>) を並べる。

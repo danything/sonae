@@ -186,6 +186,8 @@ map(
       var j = 'json/dourokiseiA-1.geojson';
       var k = '/road/saigai/r9x/map/json/ETC2.0_speed_data.geojson';
       var l = './json/dourokisei .geojson';
+      var m = './json/dourokise%69.geojson';
+      var n = './js%6Fn/ETC2.0_speed_data.geojson?v=%41';
     </script>`,
   "r9x",
 );
