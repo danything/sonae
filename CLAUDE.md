@@ -32,7 +32,7 @@ Zero Quake のコードは読みません (README は可)。sonae は一から�
 # 新しく足したファイルは、先に git add <ファイル> しておく (.claude は無視していないので、git add -A は作業ツリーまで足す)
 export MSYS_NO_PATHCONV=1
 git diff -z --name-only --diff-filter=d origin/main -- '*.ts' '*.svelte' '*.md' '*.json' '*.css' '*.yaml' |
-  xargs -0 -r wslc run --rm -v "$(pwd -W):/w" -w /w oven/bun:1.4.5 bun fmt
+  xargs -0 -r wslc run --rm -v "$(pwd -W):/w" -w /w oven/bun:1.5.0 bun fmt
 ```
 
 コンテナの中で `sh -c` を使うときは、スクリプトを単引用符で囲み、ファイル名は `"$@"` で受けます。`sh -c` の次の `sh` は `$0` になる名前で、ファイル名は `$1` から入ります。
@@ -40,5 +40,5 @@ git diff -z --name-only --diff-filter=d origin/main -- '*.ts' '*.svelte' '*.md' 
 ```sh
 export MSYS_NO_PATHCONV=1
 git diff -z --name-only --diff-filter=d origin/main -- '*.ts' '*.svelte' '*.md' '*.json' '*.css' '*.yaml' |
-  xargs -0 -r wslc run --rm -v "$(pwd -W):/w" -w /w oven/bun:1.4.5 sh -c 'bun fmt "$@"' sh
+  xargs -0 -r wslc run --rm -v "$(pwd -W):/w" -w /w oven/bun:1.5.0 sh -c 'bun fmt "$@"' sh
 ```

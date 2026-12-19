@@ -1,7 +1,7 @@
 #!/bin/sh
 # 気象庁の予報区等 GIS データとコード表に新しいものが出ていたら、取ってきて static/areas/ を作り直す。
 # 週 1 回 GitHub Actions (.github/workflows/jma-gis.yml) が流す。手元ではホストに何も入れず、コンテナの中で動かす:
-#   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.4.5-slim sh tools/areas/update.sh
+#   wslc run --rm -v "$PWD:/w" -w /w oven/bun:1.5.0-slim sh tools/areas/update.sh
 #
 # いま使っているものは tools/areas/sources.txt。次の 2 つのページの一番新しいファイル名と比べる:
 #   - https://www.data.jma.go.jp/developer/gis.html … AreaForecastLocalE・AreaTsunami・AreaInformationCity_weather の zip

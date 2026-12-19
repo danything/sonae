@@ -1,7 +1,7 @@
 FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS base
 WORKDIR /usr/src/app
 
-# 手元の開発 (compose.yml)。型の検査 (tools/typecheck.ts) は .svelte の変換に本物の node が要る
+# 手元の開発 (compose.yml)。型の検査 (bun check) は .svelte の変換に本物の node が要る
 # (oven/bun の node は bun の別名)。配信用のイメージには入らない
 FROM base AS dev
 COPY --from=node:26.15.1-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b /usr/local/bin/node /usr/local/bin/node
