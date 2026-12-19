@@ -10,3 +10,4 @@
 /.github
 /README.md
 compose*.yml
+/dotnet

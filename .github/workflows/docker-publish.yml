@@ -23,6 +23,8 @@ on:
       - "*.md"
       - "LICENSE"
       - ".github/**"
+      # .NET 版 (移す間は本番に出さない。dotnet/Dockerfile で別に組む)
+      - "dotnet/**"
       - "install.sh"
       - "install.ps1"
       - "compose*.yml"
