@@ -57,6 +57,7 @@ public static class Json
 [JsonSerializable(typeof(TyphoonProbability))]
 [JsonSerializable(typeof(List<AshWindow>))]
 [JsonSerializable(typeof(List<SourceStatus>))]
+[JsonSerializable(typeof(List<RelayStatus>))]
 [JsonSerializable(typeof(EewReport))]
 [JsonSerializable(typeof(TsunamiReport))]
 [JsonSerializable(typeof(LongPeriodReport))]

@@ -32,6 +32,8 @@ public sealed class Settings
     public bool ReceiveOff { get; init; }
     /// <summary>起動時に出す注意 (読めない値など)</summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
+    /// <summary>情報源が読む環境変数 (鍵や off の切り替え。情報源ごとに読む名前が違うので、そのまま渡す)</summary>
+    public Func<string, string?> Env { get; init; } = _ => null;
 
     public bool OidcEnabled => OidcIssuer.Length > 0 && OidcClientId.Length > 0 && OidcClientSecret.Length > 0;
 
@@ -72,6 +74,7 @@ public sealed class Settings
             RelayMaxTtl = Positive("SONAE_RELAY_MAX_TTL", 86_400),
             ReceiveOff = Get("SONAE_RECEIVE") == "off",
             Warnings = warnings,
+            Env = env,
         };
     }
 
