@@ -41,6 +41,9 @@ public sealed class AxisSourceTests
 
         public void Fire(string text) => inbox.Writer.TryWrite(text);
 
+        /// <summary>まだ読まれていない数</summary>
+        public int Pending => inbox.Reader.Count;
+
         public Task CloseAsync()
         {
             Closed = true;
