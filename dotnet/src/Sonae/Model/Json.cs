@@ -62,4 +62,5 @@ public static class Json
 [JsonSerializable(typeof(LongPeriodReport))]
 [JsonSerializable(typeof(QuakeReport))]
 [JsonSerializable(typeof(ForeignReport))]
+[JsonSerializable(typeof(List<PredictedArea>))]
 public sealed partial class ModelJson : JsonSerializerContext;
