@@ -114,7 +114,7 @@ public static partial class AxisJmx
     /// JS の Object.entries と同じ並び (同じ名前が 2 回あれば、値は後のもので位置は前のもの)。
     /// 数の名前を先に並べる JS の決まりは、要素の名前に数が無いので見ない
     /// </summary>
-    static List<KeyValuePair<string, JsonElement>> Entries(JsonElement o)
+    internal static List<KeyValuePair<string, JsonElement>> Entries(JsonElement o)
     {
         var list = new List<KeyValuePair<string, JsonElement>>();
         var at = new Dictionary<string, int>();
