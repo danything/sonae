@@ -171,7 +171,7 @@ public sealed class AxisSourceTests
     public void 替えに行くのは有効期限まで7日を切ってから_期限が読めなければ日本時間の月末で決める()
     {
         var now = Ms("2026-11-20T00:00:00Z");
-        Assert.AreEqual(1_800_000_000_000, Axis.TokenExpiry(Jwt(1_800_000_000)));
+        Assert.AreEqual(1_800_000_000_000d, Axis.TokenExpiry(Jwt(1_800_000_000)));
         Assert.IsNull(Axis.TokenExpiry("abc"));
         Assert.IsNull(Axis.TokenExpiry("a.!!!.c"));
         Assert.IsFalse(Axis.RefreshDue(Jwt((now + 10 * 86_400_000) / 1000), now));
@@ -472,7 +472,7 @@ public sealed class AxisSourceTests
             s.SaveToken("a\"b");
             s.MarkRefresh(1_800_000_000_000);
             Assert.AreEqual("a\"b", s.Token());
-            Assert.AreEqual(1_800_000_000_000, s.RefreshedAt());
+            Assert.AreEqual(1_800_000_000_000d, s.RefreshedAt());
             Assert.AreEqual("axis", db.Use(c => Sql.Text(c, "SELECT updated_by FROM settings WHERE key = 'axis-token'")));
         }
         finally
