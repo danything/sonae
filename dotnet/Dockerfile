@@ -3,15 +3,11 @@
 # 移し終えたら直下の Dockerfile と差し替える。
 #
 #   docker build -t sonae-dotnet dotnet
-#   docker build --target test dotnet   # 単体テストだけ
+#
+# 試験は tests/fixtures (リポジトリの直下) を読むので、イメージの外で動かす (CI の dotnet の job)
 
 ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:dcff5b9a2df3503e29e1c906b9ae75644083efc2d4ee723070320a59c7d153f9
 ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute-chiseled@sha256:35afbb04b2c3bef1648e794eec329de7124c1bc492fcfd3e600dbd704e5e8f90
-
-FROM ${SDK_IMAGE} AS test
-WORKDIR /src
-COPY . ./
-RUN dotnet run --project tests/Sonae.Tests
 
 # AOT は動かす CPU と同じ CPU で組む
 FROM ${SDK_IMAGE} AS build
