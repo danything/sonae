@@ -7,8 +7,13 @@ namespace Sonae;
 /// 受信 (docs/design.md の 2 章)。1 つのプロセスで受信も配信もする (Wolfx の「不要な重複接続を避ける」と
 /// P2P の「IP ごとに 2 接続まで」を守るため、レプリカは 1 つ)
 /// </summary>
-public sealed class Receiver(Store store, Broker broker, Settings settings, IHttpClientFactory http) : ISourceContext
+public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http) : ISourceContext
 {
+    /// <summary>台湾の観測点のいまの揺れ (TREM-RTS)。メモリだけに持ち、開いている画面に配る (DB にも Broker にも入れない。docs/design.md の 2.9)</summary>
+    public RtsBoard Rts { get; } = new();
+    /// <summary>SeisJS の観測点のいまの揺れ。観測点ごとに約 1 秒ごとに来るので、見た目が変わらなければ 5 秒に 1 回だけ配る (2.10)</summary>
+    public RtsBoard Seis { get; } = new(null, new RtsEvents("seis-stations", "seis"), 5_000);
+
     public static readonly IReadOnlyDictionary<string, string> SourceLabel = new Dictionary<string, string>
     {
         ["jma"] = "気象庁 防災情報 XML",
@@ -72,13 +77,19 @@ public sealed class Receiver(Store store, Broker broker, Settings settings, IHtt
         if (running is not null) return;
         running = new CancellationTokenSource();
         var client = http.CreateClient("source");
+        // 転送を追わない (海しる・国土交通省は TS も redirect を自分で扱う)
+        var manual = http.CreateClient("feed");
         var jma = Jma.JmaSource(this, new JmaOptions { Http = client });
         var weather = Jma.JmaWeatherSource(this, new JmaOptions { Http = client });
         lock (sources)
         {
             sources.AddRange([
                 jma,
+                // 地震火山の XML が取れない間だけ、気象庁ホームページの津波と火山の JSON を取る予備 (docs/design.md の 2.1)
+                BosaiEqvol.Source(this, new BosaiOptions { Primary = jma.Status, Http = client }),
                 weather,
+                // 気象 XML が取れない間だけ、気象庁ホームページの JSON を取る予備 (docs/design.md の 2.8)
+                BosaiWeather.Source(this, new BosaiOptions { Primary = weather.Status, Http = client }),
                 new P2pSource(this, new P2pOptions { Http = client }),
                 new WolfxSource(this),
                 Usgs.Source(this, client),
@@ -87,11 +98,65 @@ public sealed class Receiver(Store store, Broker broker, Settings settings, IHtt
                 BosaiTsunami.Source(this, client),
                 Geonet.Source(this, client),
             ]);
+            // 台湾の観測点の揺れ。受けたものは Rts に入れるだけ (通知には届かない)。非商用の条件のデータなので、
+            // 同意の無いまま商用や公開のインスタンスで立てるときに SONAE_TREM=off で切れるようにしておく (docs/design.md の 2.9)
+            Add(IsOff("SONAE_TREM") ? null : new TremSource(Rts, new TremOptions { Http = client, OnStatus = OnStatus }),
+                "trem", "SONAE_TREM=off で切ってあります", "SONAE_TREM=off なので、TREM の受信は切ってあります");
+            // 有志の観測点の揺れ (Wolfx SeisJS)。帯域を多く使う (観測点 1 か所あたり 1 日 110 MB ほど) ので切れるようにしておく
+            Add(IsOff("SONAE_SEISJS") ? null : new SeisSource(Seis, new SeisOptions { Http = client, OnStatus = OnStatus }),
+                "seisjs", "SONAE_SEISJS=off で切ってあります", "SONAE_SEISJS=off なので、SeisJS の受信は切ってあります");
             // 台湾の中央氣象署は授権碼が要る。無ければ作らない (docs/cwa.md)
             Add(Cwa.Source(this, client, settings.Env("CWA_API_KEY")), "cwa", "授権碼がありません",
                 "授権碼 (CWA_API_KEY) が無いので、中央氣象署の受信は切ってあります");
+            // AXIS は家庭ごとに登録したトークンが要る。月末に替わるトークンは DB の設定に覚える (docs/design.md の 2.1)
+            Add(Axis.Source(this, settings.Env("AXIS_TOKEN")?.Trim(), new DbAxisTokenStore(db), new AxisOptions { Http = client }),
+                "axis", "トークンがありません", "AXIS のトークン (AXIS_TOKEN) が無いので、AXIS の受信は切ってあります");
+            // 海しるの点の層。キーが無ければ層を出さないだけ。取ったものは layer_cache に置くだけ (docs/design.md の 2.11)
+            Add(Msil.Source(db, Msil.Key(settings.Env), new MsilOptions { Http = manual, OnStatus = OnStatus }),
+                "msil", "API のキーがありません", "海しるの API のキー (MSIL_API_KEY) が無いので、海しるの層は出しません");
+            // YouTube のライブカメラのいまの配信を確かめる。キーが無ければ地図の中で再生しないだけ (docs/design.md の 2.13)
+            Add(YoutubeSource.Create(settings.Env("YOUTUBE_API_KEY")?.Trim() is { Length: > 0 } yk ? yk : null, new YoutubeOptions { Http = client, OnStatus = OnStatus }),
+                "youtube", "API のキーがありません",
+                "YouTube Data API のキー (YOUTUBE_API_KEY) が無いので、ライブカメラは地図の中で再生せず、リンクだけを出します");
+            // 災害時の通行止め。URL は道路局のページから自動で見つけ、SONAE_ROAD_GEOJSON に登録したものと合わせる (docs/design.md の 2.12)
+            var road = Roads.Urls(settings.Env("SONAE_ROAD_GEOJSON"));
+            foreach (var r in road.Rejected) Console.WriteLine($"[roads] {r.Url} は使いません ({r.Why})");
+            var discover = RoadDiscover.On(settings.Env("SONAE_ROAD_DISCOVER"));
+            if (!discover) Console.WriteLine("[roads] SONAE_ROAD_DISCOVER=off なので、災害を自動では見つけません");
+            if (RoadSource.Create(db, road.Urls, new RoadOptions { Http = manual, OnStatus = OnStatus, Discover = discover }) is { } roads)
+                sources.Add(roads);
+            else
+                off.Add(new SourceStatus
+                {
+                    Id = "roads",
+                    State = "off",
+                    Reason = "SONAE_ROAD_DISCOVER=off で切ってあり、URL も登録されていません",
+                    Since = Time.NowIso(),
+                });
         }
         var stop = running.Token;
+        // 潮位観測情報の遅れを、津波・大きな地震・波浪警報の間だけ測る。情報源ではないので受信の状態には並べない
+        if (IsOff("SONAE_TIDE_PROBE"))
+            Console.WriteLine("[tide-probe] SONAE_TIDE_PROBE=off なので、潮位観測情報の遅れは測りません");
+        else
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await new TideProbe(db, new TideProbeOptions
+                    {
+                        Http = client,
+                        State = () => new ProbeState(
+                            store.Tsunamis(20),
+                            store.QuakesSince(Time.Iso(Time.NowMs() - (long)TideProbe.QuakeWindowMs)),
+                            store.CurrentWarnings()),
+                    }).RunAsync(stop);
+                }
+                catch (Exception err) when (!stop.IsCancellationRequested)
+                {
+                    Console.Error.WriteLine($"[tide-probe] 測るのが止まりました: {err.Message}");
+                }
+            }, CancellationToken.None);
         foreach (var s in sources)
         {
             _ = Task.Run(async () =>

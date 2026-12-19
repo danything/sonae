@@ -376,7 +376,18 @@ public static class App
             Subscribe = broker.Subscribe,
             Status = () => Sse.Frame(Sonae.Model.Json.Write(receiver.Statuses()), "status") + RelayFrame(),
             // 中継の源の様子は、変わったらすぐ送る (30 秒ごとの状況にも入れる)
-            Notices = send => relay.OnChange(() => send(RelayFrame())),
+            Notices = send =>
+            {
+                var stops = new List<Action> { relay.OnChange(() => send(RelayFrame())) };
+                // 観測点の表といまの揺れは、つないだときと替わったときに送る (2.9・2.10)
+                foreach (var board in new[] { receiver.Rts, receiver.Seis })
+                {
+                    if (board.Stations() is { Stations.Count: > 0 } s) send(Sse.Frame(RtsBoard.StationsJson(s), board.Events.Stations));
+                    if (board.Current() is { } now) send(Sse.Frame(RtsBoard.FrameJson(now), board.Events.Frame));
+                    stops.Add(board.Subscribe((name, json) => send(Sse.Frame(json, name))));
+                }
+                return () => stops.ForEach(stop => stop());
+            },
         }, logs.CreateLogger("sse"));
     }
 

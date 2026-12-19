@@ -94,6 +94,9 @@ public sealed class RtsBoard(Func<long>? clock = null, RtsEvents? events = null,
         }
     }
 
+    public static string StationsJson(RtsStations s) => JsonSerializer.Serialize(s, RtsJson.Default.RtsStations);
+    public static string FrameJson(RtsFrame f) => JsonSerializer.Serialize(f, RtsJson.Default.RtsFrame);
+
     /// <summary>変わったら呼ぶ (event の名前と、data に載せる JSON)。やめる関数を返す</summary>
     public Action Subscribe(Action<string, string> fn)
     {
