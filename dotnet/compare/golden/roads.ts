@@ -12,7 +12,10 @@ import {
   roadUrlProblem,
   roadUrls,
 } from "../../../src/lib/server/sources/roads.ts";
-import { usable, type YtVideo } from "../../../src/lib/server/sources/youtube.ts";
+import {
+  usable,
+  type YtVideo,
+} from "../../../src/lib/server/sources/youtube.ts";
 
 import { fixture, writeGolden } from "./write.ts";
 
@@ -37,7 +40,13 @@ const roads = (name: string, text: string) => {
 };
 const fc = (features: unknown[]) =>
   JSON.stringify({ type: "FeatureCollection", features });
-const line = (properties: unknown, coordinates: unknown = [[139.1, 35.1], [139.2, 35.2]]) => ({
+const line = (
+  properties: unknown,
+  coordinates: unknown = [
+    [139.1, 35.1],
+    [139.2, 35.2],
+  ],
+) => ({
   type: "Feature",
   properties,
   geometry: { type: "LineString", coordinates },
@@ -49,14 +58,25 @@ roads(
   `﻿${fc([
     {
       type: "Feature",
-      properties: { 路線名: "国道1号", 規制内容: "全面通行止め", _color: "#ff0000" },
+      properties: {
+        路線名: "国道1号",
+        規制内容: "全面通行止め",
+        _color: "#ff0000",
+      },
       geometry: {
         type: "MultiLineString",
         coordinates: [
-          [[139.123456789, 35.1], [139.2, 35.2]],
+          [
+            [139.123456789, 35.1],
+            [139.2, 35.2],
+          ],
           [[139.3, 35.3]],
           "x",
-          [[139.4, 35.4, 12], [139.5, 35.5], [139, "a"]],
+          [
+            [139.4, 35.4, 12],
+            [139.5, 35.5],
+            [139, "a"],
+          ],
         ],
       },
     },
@@ -79,9 +99,22 @@ roads(
     [],
     { type: "Feature" },
     line({ 規制内容: "全面通行止め" }, [[139, 35]]),
-    line({ 規制内容: "全面通行止め" }, [[139, 35], [Number.NaN, 1], [-0.000001, -0.000004], [1e-6, 2.5e-5]]),
-    { type: "Feature", properties: { 規制内容: "全面通行止め" }, geometry: { type: "MultiLineString", coordinates: [[[1, 2]]] } },
-    { type: "Feature", properties: { 規制内容: "全面通行止め" }, geometry: { type: "Point", coordinates: [1, 2] } },
+    line({ 規制内容: "全面通行止め" }, [
+      [139, 35],
+      [Number.NaN, 1],
+      [-0.000001, -0.000004],
+      [1e-6, 2.5e-5],
+    ]),
+    {
+      type: "Feature",
+      properties: { 規制内容: "全面通行止め" },
+      geometry: { type: "MultiLineString", coordinates: [[[1, 2]]] },
+    },
+    {
+      type: "Feature",
+      properties: { 規制内容: "全面通行止め" },
+      geometry: { type: "Point", coordinates: [1, 2] },
+    },
     // 区間・路線・延長の書き方
     line({
       道路種別: " 国道 ",
@@ -96,8 +129,17 @@ roads(
     line({ 規制内容: "全面通行止め", 始点住所: "八代市宮地町", 終点: "B" }),
     line({ 規制内容: "全面通行止め", 終点住所: "八代市泉町" }),
     line({ 規制内容: "全面通行止め", 県名: "熊本県", 市町村名: 12 }),
-    line({ 規制内容: "全面通行止め", 市町村名: "八代市", 延長_Km: "abc", 規制延長_Km: "" }),
-    line({ 規制内容: "全面通行止め", 延長_Km: "0x10", 路線名: Number.POSITIVE_INFINITY }),
+    line({
+      規制内容: "全面通行止め",
+      市町村名: "八代市",
+      延長_Km: "abc",
+      規制延長_Km: "",
+    }),
+    line({
+      規制内容: "全面通行止め",
+      延長_Km: "0x10",
+      路線名: Number.POSITIVE_INFINITY,
+    }),
     line({ 規制内容: "全面通行止め", 延長_Km: "1e3", 路線名: 1.5 }),
     // 採らない規制
     line({ 規制内容: "片側交互通行" }),
@@ -126,7 +168,10 @@ roads(
 
 // 道路局のトップページ
 const slugs = (name: string, html: string) => {
-  cases[`slugs/${name}`] = { input: html, output: tryRun(() => disasterSlugs(html)) };
+  cases[`slugs/${name}`] = {
+    input: html,
+    output: tryRun(() => disasterSlugs(html)),
+  };
 };
 slugs("index", fixture("roads/road-index.html"));
 slugs(
@@ -163,12 +208,18 @@ slugs(
   "many",
   `<title>道路 - 国土交通省</title>${Array.from({ length: 12 }, (_, i) => `<a href="/road/saigai/s${i}/">${i}</a>`).join("")}`,
 );
-slugs("none", `<title>道路 - 国土交通省</title><a href="/road/index.html">x</a>`);
+slugs(
+  "none",
+  `<title>道路 - 国土交通省</title><a href="/road/index.html">x</a>`,
+);
 slugs("no-title", "<html>メンテナンス中</html>");
 
 // 地図のページ
 const map = (name: string, html: string, slug: string) => {
-  cases[`map/${name}`] = { input: { html, slug }, output: tryRun(() => readDisasterMap(html, slug)) };
+  cases[`map/${name}`] = {
+    input: { html, slug },
+    output: tryRun(() => readDisasterMap(html, slug)),
+  };
 };
 map("kumamoto", fixture("roads/kumamoto-map.html"), "r8kumamoto");
 map(
@@ -193,7 +244,11 @@ map(
 );
 map("empty", "<title></title>", "r9y");
 map("no-title", "<p>x</p>", "r9y");
-map("titles", "<title> 道路 ： 災害 マップ  -  国土交通省 </title><title>2</title>", "r9w");
+map(
+  "titles",
+  "<title> 道路 ： 災害 マップ  -  国土交通省 </title><title>2</title>",
+  "r9w",
+);
 map("only-map", "<title>道路：通れるマップ - 国土交通省</title>", "r9v");
 map("no-suffix", "<title>令和9年大雨</title>", "r9u");
 
@@ -221,8 +276,10 @@ for (const u of [
 ])
   problem[u] = roadUrlProblem(u) ?? null;
 
-const kumamoto = "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/dourokisei.geojson";
-const etc = "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/ETC2.0_speed_data.geojson";
+const kumamoto =
+  "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/dourokisei.geojson";
+const etc =
+  "https://www.mlit.go.jp/road/saigai/r8kumamoto/map/json/ETC2.0_speed_data.geojson";
 const urls: Record<string, unknown> = {};
 for (const env of [
   `${kumamoto}, ${etc}\n${kumamoto} http://x.go.jp/a`,
@@ -234,7 +291,8 @@ for (const env of [
   urls[env] = roadUrls(env);
 
 const discoverOn: Record<string, boolean> = {};
-for (const env of ["", " OFF ", "off", "Off\n", "no", "0", "false"]) discoverOn[env] = roadDiscoverOn(env);
+for (const env of ["", " OFF ", "off", "Off\n", "no", "0", "false"])
+  discoverOn[env] = roadDiscoverOn(env);
 
 const geojson: Record<string, boolean> = {};
 for (const u of [
@@ -253,22 +311,38 @@ const cam = LIVECAMS.find((c) => c.id === "oshima-motomachi");
 if (!cam) throw new Error("表に元町港がありません");
 const live = (id: unknown, over: Record<string, unknown> = {}) => ({
   id,
-  snippet: { channelId: cam.channel, title: "元町港（大島）", liveBroadcastContent: "live" },
+  snippet: {
+    channelId: cam.channel,
+    title: "元町港（大島）",
+    liveBroadcastContent: "live",
+  },
   status: { privacyStatus: "public", embeddable: true, madeForKids: false },
   ...over,
 });
-const snip = (o: Record<string, unknown>) => ({ snippet: { ...live("x").snippet, ...o } });
+const snip = (o: Record<string, unknown>) => ({
+  snippet: { ...live("x").snippet, ...o },
+});
 const videos: Record<string, unknown> = {
   live: live("wOvC84yodk4"),
   ended: live("wOvC84yodk4", snip({ liveBroadcastContent: "none" })),
   other: live("wOvC84yodk4", snip({ channelId: "UCxxxxxxxxxxxxxxxxxxxxxx" })),
   title: live("wOvC84yodk4", snip({ title: "三池港（三宅島）" })),
   "no-title": live("wOvC84yodk4", snip({ title: undefined })),
-  unlisted: live("wOvC84yodk4", { status: { privacyStatus: "unlisted", embeddable: true } }),
-  "no-embed": live("wOvC84yodk4", { status: { privacyStatus: "public", embeddable: false } }),
-  "embed-text": live("wOvC84yodk4", { status: { privacyStatus: "public", embeddable: "true" } }),
-  kids: live("wOvC84yodk4", { status: { privacyStatus: "public", embeddable: true, madeForKids: true } }),
-  "kids-unknown": live("wOvC84yodk4", { status: { privacyStatus: "public", embeddable: true } }),
+  unlisted: live("wOvC84yodk4", {
+    status: { privacyStatus: "unlisted", embeddable: true },
+  }),
+  "no-embed": live("wOvC84yodk4", {
+    status: { privacyStatus: "public", embeddable: false },
+  }),
+  "embed-text": live("wOvC84yodk4", {
+    status: { privacyStatus: "public", embeddable: "true" },
+  }),
+  kids: live("wOvC84yodk4", {
+    status: { privacyStatus: "public", embeddable: true, madeForKids: true },
+  }),
+  "kids-unknown": live("wOvC84yodk4", {
+    status: { privacyStatus: "public", embeddable: true },
+  }),
   "no-status": live("wOvC84yodk4", { status: undefined }),
   "no-snippet": live("wOvC84yodk4", { snippet: undefined }),
   bad: live("bad"),
@@ -279,4 +353,11 @@ const usableCases: Record<string, unknown> = {};
 for (const [name, v] of Object.entries(videos))
   usableCases[name] = { input: v, output: usable(v as YtVideo, cam) };
 
-writeGolden("roads", { ...cases, problem, urls, discoverOn, geojson, usable: usableCases });
+writeGolden("roads", {
+  ...cases,
+  problem,
+  urls,
+  discoverOn,
+  geojson,
+  usable: usableCases,
+});
