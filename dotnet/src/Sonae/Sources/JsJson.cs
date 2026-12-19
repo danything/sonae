@@ -188,6 +188,26 @@ internal static class JsJson
         }
     }
 
+    /// <summary>
+    /// JS の <c>Object.entries</c> (配列の添字の形の鍵を先に小さい順、ほかは入った順。同じ鍵は後の値で、置き場は最初の所)。
+    /// 並びなら添字を鍵にする。オブジェクトでも並びでもなければ空
+    /// </summary>
+    public static List<KeyValuePair<string, JsonElement>> Entries(JsonElement v)
+    {
+        if (v.ValueKind == JsonValueKind.Array)
+            return [.. v.EnumerateArray().Select((x, i) => new KeyValuePair<string, JsonElement>(i.ToString(CultureInfo.InvariantCulture), x))];
+        if (v.ValueKind != JsonValueKind.Object) return [];
+        var keys = new List<string>();
+        var values = new Dictionary<string, JsonElement>();
+        foreach (var p in v.EnumerateObject())
+        {
+            if (!values.ContainsKey(p.Name)) keys.Add(p.Name);
+            values[p.Name] = p.Value;
+        }
+        return [.. keys.Where(IsIndex).OrderBy(k => uint.Parse(k, CultureInfo.InvariantCulture)).Concat(keys.Where(k => !IsIndex(k)))
+            .Select(k => new KeyValuePair<string, JsonElement>(k, values[k]))];
+    }
+
     /// <summary>配列の添字の形の鍵 (0〜2^32-2 の 10 進、先頭の 0 なし)</summary>
     static bool IsIndex(string k) =>
         k.Length is > 0 and <= 10 && k.All(char.IsAsciiDigit) && (k == "0" || k[0] != '0') && ulong.Parse(k, CultureInfo.InvariantCulture) < uint.MaxValue;
