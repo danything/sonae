@@ -1,23 +1,24 @@
 @inherits RazorSlice<PageModel>
 @*
-  スマホの形の下のタブのすぐ上の操作の 1 行 (Page の data-slot="dock" の中身。+page.svelte の dock の、開いたときの形)。
-  一覧のタブ (選んだもので開いたとき) は種類で絞るチップ、地図のタブは命に関わるいま出ているもの (View.DockPin。いま出ている
-  緊急地震速報は Bun 版の SSR と同じく view=1 のときだけ)、無ければ選び方の案内。
-  受信の注意の印はブラウザがつながってから TS が出す。タブを替えたときの形も TS (src/web/page/phone.ts)
+  スマホの形の下のタブのすぐ上の操作の 1 行 (Page の data-slot="dock" の中身。+page.svelte の dock)。
+  一覧のタブは種類で絞るチップ (dockChips)。地図のタブは、選んでいれば地震 (dockQuake) かほかのもの (dockSelected)、選んでいなければ
+  命に関わるいま出ているもの (dockPin。いま出ている緊急地震速報は Bun 版の SSR と同じく view=1 のときだけ)、無ければ選び方の案内 (dockHint)。
+  サーバーは開いたときの形を描き、タブを替えたときの形は TS が値 (dock*) を替えて bind で出す。受信の注意の印はブラウザがつながってから。
+  押すと一覧のタブへ移るものは data-action="tab:list"
 *@
 @{
     var v = Model.View;
+    var chips = v?.Tab == "list";
+    var pin = chips ? null : v?.DockPin;
+    var hint = v is not null && !chips && pin is null;
+    void Pin(DockPin? p)
+    {
+        <a class="@(p is null ? null : $"dock-quake dock-selected {(p.Red == true ? "eew-warning" : "eew-forecast")}")" href="@p?.Href" data-testid="dock-pin" data-set="class:dockPinClass href:dockPinHref" data-action="tab:list">@Icons.Svg("triangle-alert", 1)<span class="truncate" data-text="dockPinLabel">@p?.Label</span></a>
+    }
+    void Hint()
+    {
+        <span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span>
+    }
 }
 @if (v is null) { return; }
-@if (v.Tab == "list")
-{
-@await RenderPartialAsync(Chips.Create(new ChipsSlot("scroll", v.Chips)))
-}
-else if (v.DockPin is { } pin)
-{
-<a class="dock-quake dock-selected @(pin.Red == true ? "eew-warning" : "eew-forecast")" href="@pin.Href" data-testid="dock-pin">@Icons.Svg("triangle-alert", 1)<span class="truncate">@pin.Label</span></a>
-}
-else
-{
-<span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span>
-}
+<template data-if="dockChips"@Markup.On(chips)>@await RenderPartialAsync(Chips.Create(new ChipsSlot("scroll", [])))</template>@if (chips) { await RenderPartialAsync(Chips.Create(new ChipsSlot("scroll", v.Chips))); }<template data-if="dockSelected"><button type="button" data-testid="dock-selected" data-set="class:dockSelectedClass" data-action="tab:list"><template data-if="dockSelectedEew">@Icons.Svg("triangle-alert", 1)</template><span class="truncate" data-text="dockSelectedText"></span></button></template><template data-if="dockQuake"><a class="dock-quake" data-set="href:dockQuakeHref" data-action="tab:list"><template data-if="dockQuakeInt"><span class="int sm c-intensity" data-set="style:dockQuakeIntStyle title:dockQuakeIntTitle"><span class="visually-hidden">震度</span><span data-text="dockQuakeInt"></span></span></template><template data-if="dockQuakeIntNone"><span class="int none sm c-intensity" title="震度の情報なし">—</span></template><span class="truncate" data-text="dockQuakeText"></span></a></template><template data-if="dockPin"@Markup.On(pin is not null)>@{ Pin(null); }</template>@if (pin is not null) { Pin(pin); }<template data-if="dockHint"@Markup.On(hint)>@{ Hint(); }</template>@if (hint) { Hint(); }<template data-if="trouble">@await RenderPartialAsync(Trouble.Create(false))</template>

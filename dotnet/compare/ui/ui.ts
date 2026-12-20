@@ -247,7 +247,7 @@ const domOf = (page: Page) =>
         // 描き方の印の属性 (SvelteKit の data-sveltekit-*、.NET 版の部品の data-mount・枠の data-slot・router の data-reset・
         // HTML だけで動かす窓とメニューとテーマの印・bind の印)
         if (
-          /^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$|text$|set$|list$|key$|tpl$|action$)/.test(
+          /^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$|text$|set$|list$|key$|tpl$|action$|html$|part$)/.test(
             a.name,
           )
         )

@@ -9,8 +9,13 @@
     var user = Model.User;
     var map = v?.Tab != "list";
     const string more = "menu-more";
+    // 避難情報 (住んでいる地域の都道府県の防災ポータル)。住んでいる地域は端末に覚えるので TS が出す
+    void Evac()
+    {
+        <a class="menu-item evac" target="_blank" rel="noopener noreferrer" data-testid="evac-portal" data-set="href:evacHref"><span data-text="evacText"></span>@Icons.Svg("external-link", 0.875)</a>
+    }
 }
-<button type="button" class="tab" aria-current="@(map ? "page" : null)" data-testid="tab-map">@Icons.Svg("map")<span>地図</span></button><button type="button" class="tab" aria-current="@(map ? null : "page")" data-testid="tab-list">@Icons.Svg("list")<span>一覧</span></button>@if (user is not null)
+<button type="button" class="tab" aria-current="@(map ? "page" : null)" data-testid="tab-map" data-set="aria-current:tabMapCurrent" data-action="tab:map">@Icons.Svg("map")<span>地図</span></button><button type="button" class="tab" aria-current="@(map ? null : "page")" data-testid="tab-list" data-set="aria-current:tabListCurrent" data-action="tab:list">@Icons.Svg("list")<span>一覧</span></button>@if (user is not null)
 {<button type="button" class="tab" aria-haspopup="dialog" data-dialog-open="push" data-testid="tab-push">@Icons.Svg("bell")<span>通知</span></button>}<button type="button" class="tab" aria-haspopup="dialog" data-dialog-open="kmoni" data-testid="tab-kmoni">@Icons.Svg("activity")<span>強震モニタ</span></button><div class="tab-more"><button type="button" class="tab" id="@(more)-trigger" popovertarget="@more" aria-expanded="false" aria-controls="@more" style="@($"anchor-name: --{more}")" data-testid="tab-more">@Icons.Svg("ellipsis")<span>その他</span></button><div id="@more" popover="manual" tabindex="-1" class="menu" style="@($"position-anchor: --{more}")" data-side="top" data-align="end">@if (user is not null)
-{<p class="menu-head">@user.Name</p>}<a class="menu-item" href="@(v?.AboutHref ?? "/?about=1")">出典と注意</a><div class="menu-gap"></div><p class="menu-head">テーマ</p><button type="button" class="menu-item" aria-pressed="false" data-theme-mode="dark">暗い</button><button type="button" class="menu-item" aria-pressed="false" data-theme-mode="light">明るい</button><button type="button" class="menu-item" aria-pressed="true" data-theme-mode="system">端末に合わせる</button>@if (user is not null && user.Subject is not ("dev" or "trusted-network"))
+{<p class="menu-head">@user.Name</p>}<template data-if="evac">@{ Evac(); }</template><a class="menu-item" href="@(v?.AboutHref ?? "/?about=1")" data-set="href:aboutHref">出典と注意</a><div class="menu-gap"></div><p class="menu-head">テーマ</p><button type="button" class="menu-item" aria-pressed="false" data-theme-mode="dark">暗い</button><button type="button" class="menu-item" aria-pressed="false" data-theme-mode="light">明るい</button><button type="button" class="menu-item" aria-pressed="true" data-theme-mode="system">端末に合わせる</button>@if (user is not null && user.Subject is not ("dev" or "trusted-network"))
 {<div class="menu-gap"></div><form method="POST" action="/auth/logout" class="menu-form"><button type="submit" class="menu-item" data-testid="logout">ログアウト</button></form>}</div></div>

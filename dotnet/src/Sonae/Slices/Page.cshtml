@@ -98,14 +98,14 @@
           <a class="logo" href="/" aria-label="sonae (一覧へ)"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"></rect><path d="M4 17h5l3-7 4 13 3-9 2 3h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg> <span>sonae</span></a>
           <div class="header-search" data-slot="search">@await RenderPartialAsync(Header.Create(Model))</div>
           <nav class="actions" aria-label="メニュー">
-            <a class="button ghost small" href="@(Model.View?.AboutHref ?? "/?about=1")">出典と注意</a>
+            <template data-if="trouble">@await RenderPartialAsync(Trouble.Create(true))</template><a class="button ghost small" href="@(Model.View?.AboutHref ?? "/?about=1")" data-set="href:aboutHref">出典と注意</a>
             @if (user is not null)
             {
             <button type="button" class="ghost small" aria-haspopup="dialog" data-testid="push-open" data-dialog-open="push">通知</button>
             }
             <button type="button" class="ghost small" id="menu-user-trigger" popovertarget="menu-user" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-user" style="anchor-name: --menu-user" data-testid="user-menu">@(user?.Name ?? "メニュー")</button>
             <div id="menu-user" class="menu" popover="manual" role="menu" aria-labelledby="menu-user-trigger" tabindex="-1" style="position-anchor: --menu-user" data-side="bottom" data-menu data-align="end" data-mount="theme">
-              <button type="button" role="menuitem" class="menu-item" aria-haspopup="dialog" data-testid="kmoni" data-dialog-open="kmoni">強震モニタ</button>
+              <button type="button" role="menuitem" class="menu-item" aria-haspopup="dialog" data-testid="kmoni" data-dialog-open="kmoni">強震モニタ</button><template data-if="evac"><a role="menuitem" class="menu-item evac" target="_blank" rel="noopener noreferrer" data-testid="evac-portal" data-set="href:evacHref"><span data-text="evacText"></span>@Icons.Svg("external-link", 0.875)</a></template>
               <div class="menu-gap"></div>
               <p class="menu-head">テーマ</p>
               <button type="button" role="menuitemradio" class="menu-item" aria-checked="false" data-theme-mode="dark">暗い</button>
@@ -119,14 +119,14 @@
             </div>
           </nav>
         </header>
-        <!-- 一覧・dock・下のタブ・窓は Razor の slice が描き (まだ空のものは TS の部品が描く)、地図は TS が描く (data-slot の枠) -->
+        <!-- 一覧・dock・下のタブ・窓・地図の箱は Razor の slice が描き、TS は値を入れて動かす (地図は MapLibre、通知と強震モニタの窓は TS が描き直す) -->
         <main class="stage">
           <div class="list-col" data-slot="list">@await RenderPartialAsync(List.Create(Model))</div>
-          <div class="map-pane" data-slot="map"></div>
+          <div class="map-pane" data-slot="map">@await RenderPartialAsync(Map.Create(Model))</div>
         </main>
         <div class="dock" role="toolbar" aria-label="出す種類と、地図に出しているもの" data-slot="dock">@await RenderPartialAsync(Dock.Create(Model))</div>
         <nav class="tabbar" aria-label="画面の切り替え" data-slot="tabbar">@await RenderPartialAsync(Tabbar.Create(Model))</nav>
-        <div data-slot="dialogs" data-mount="dialogs">@await RenderPartialAsync(About.Create(Model))</div>
+        <div data-slot="dialogs" data-mount="dialogs">@await RenderPartialAsync(About.Create(Model)) @await RenderPartialAsync(Kmoni.Create(Model))@if (user is not null) { <text> </text>@await RenderPartialAsync(Push.Create(Model)) }</div>
       </div>
       <script type="application/json" id="boot">@(new HtmlString(PageRoutes.Embed(Model.Data)))</script>
       @if (Model.Assets.Entry is { } entry)
