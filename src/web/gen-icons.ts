@@ -56,8 +56,23 @@ export function generate(set: IconSet = lucide as IconSet): string {
   return `// bun src/web/gen-icons.ts が書き出したもの。手で直さない\nexport const ICONS = {\n${rows.join("\n")}\n} as const;\n\nexport type IconName = keyof typeof ICONS;\n`;
 }
 
+/** 同じ表の C# 版 (Razor の slice が描くアイコン。dotnet/src/Sonae/Slices/Icons.gen.cs) */
+export function generateCs(set: IconSet = lucide as IconSet): string {
+  // C# の逐語的文字列 (@"…") は " を "" と書く
+  const cs = (s: string) => `@"${s.replaceAll('"', '""')}"`;
+  const rows = NAMES.map((n) => {
+    const { body, viewBox } = iconOf(set, n);
+    return `        [${cs(n)}] = (${cs(viewBox)}, ${cs(body)}),`;
+  });
+  return `// bun src/web/gen-icons.ts が書き出したもの。手で直さない\nnamespace Sonae.Slices;\n\npublic static class Icons\n{\n    public static readonly Dictionary<string, (string ViewBox, string Body)> All = new()\n    {\n${rows.join("\n")}\n    };\n}\n`;
+}
+
 if (import.meta.main) {
   const out = new URL("./icons.gen.ts", import.meta.url);
   await Bun.write(out, generate());
+  await Bun.write(
+    new URL("../../dotnet/src/Sonae/Slices/Icons.gen.cs", import.meta.url),
+    generateCs(),
+  );
   console.log(`書き出しました: ${NAMES.length} 個`);
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { fetchPage, readBoot } from "../../src/web/boot.ts";
-import { generate } from "../../src/web/gen-icons.ts";
+import { generate, generateCs } from "../../src/web/gen-icons.ts";
 import { icon } from "../../src/web/icon.ts";
 import { mount as mountMenu } from "../../src/web/menu.ts";
 import { mount as mountTheme } from "../../src/web/parts/theme.ts";
@@ -64,6 +64,14 @@ describe("icon", () => {
         new URL("../../src/web/icons.gen.ts", import.meta.url),
       ).text(),
     ).toBe(generate());
+  });
+
+  test("Icons.gen.cs (Razor の slice のアイコン) も gen-icons.ts の出力と同じ", async () => {
+    expect(
+      await Bun.file(
+        new URL("../../dotnet/src/Sonae/Slices/Icons.gen.cs", import.meta.url),
+      ).text(),
+    ).toBe(generateCs());
   });
 });
 
