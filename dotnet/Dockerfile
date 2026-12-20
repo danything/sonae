@@ -3,15 +3,11 @@
 # 移し終えたら直下の Dockerfile と差し替える。
 #
 #   docker build -t sonae-dotnet dotnet
-#   docker build --target test dotnet   # 単体テストだけ
+#
+# 試験は tests/fixtures (リポジトリの直下) を読むので、イメージの外で動かす (CI の dotnet の job)
 
 ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:dcff5b9a2df3503e29e1c906b9ae75644083efc2d4ee723070320a59c7d153f9
 ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute-chiseled@sha256:35afbb04b2c3bef1648e794eec329de7124c1bc492fcfd3e600dbd704e5e8f90
-
-FROM ${SDK_IMAGE} AS test
-WORKDIR /src
-COPY . ./
-RUN dotnet run --project tests/Sonae.Tests
 
 # AOT は動かす CPU と同じ CPU で組む
 FROM ${SDK_IMAGE} AS build
@@ -31,9 +27,11 @@ RUN dotnet publish src/Sonae/Sonae.csproj -c Release --no-restore -r "$(cat /rid
 RUN mkdir -p /out/data
 
 # シェルもパッケージマネージャも無い chiseled。AOT の実行ファイルは .NET の実行環境が要らないので runtime-deps。
-# uid は Bun 版と同じ 1000:1000 (今の PVC をそのまま書ける)。環境変数も Bun 版と同じ名前を読む
+# uid は Bun 版と同じ 1000:1000 (今の PVC をそのまま書ける)。環境変数も Bun 版と同じ名前を読む。
+# DOTNET_GCgen0size: 若い世代の GC の目安を 4MB に (既定は CPU のキャッシュの大きさで決まり、受信の後に 10MB ほど多く持つ)。
+# AOT ではこの値をビルドに焼けないので環境変数で渡す
 FROM ${RUNTIME_IMAGE}
-ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo ASPNETCORE_HTTP_PORTS=
+ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo ASPNETCORE_HTTP_PORTS= DOTNET_GCgen0size=0x400000
 COPY --from=build --chown=1000:1000 /out/data /data
 COPY --from=build /out/app/Sonae /usr/local/bin/sonae
 COPY --from=build /out/app/*.so /usr/local/bin/

@@ -51,6 +51,16 @@ public static class App
             AllowAutoRedirect = false,
             UseCookies = false,
         });
+        // 情報源から取る HTTP (Bun の fetch と同じく、圧縮を開き、転送を追い、Accept が無ければ */* を送る)。接続は 5 分で作り直して DNS の変化を拾う
+        builder.Services.AddHttpClient("source", c => c.DefaultRequestHeaders.Accept.ParseAdd("*/*")).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            AutomaticDecompression = System.Net.DecompressionMethods.All,
+            UseCookies = false,
+        });
+        builder.Services.AddSingleton(sp => new Store(sp.GetRequiredService<Database>()));
+        builder.Services.AddSingleton<Broker>();
+        builder.Services.AddSingleton<Receiver>();
         builder.Services.AddSingleton(sp => new Relay(
             RelaySources.All,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("upstream"),
@@ -133,8 +143,9 @@ public static class App
             http.Response.ContentType = "text/html; charset=utf-8";
             return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : Write(http, Privacy.Html);
         });
+        app.MapMethods("/api/stream", ["GET", "HEAD"], StreamEndpoint);
         app.MapMethods("/relay/{source}/{**path}", ["GET", "HEAD"], RelayEndpoint);
-        foreach (var pattern in new[] { "/health", "/privacy", "/relay/{source}/{**path}" })
+        foreach (var pattern in new[] { "/health", "/privacy", "/relay/{source}/{**path}", "/api/stream" })
             app.MapMethods(pattern, ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"], (HttpContext http) =>
                 Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "GET, HEAD")));
         // 知らない道。画像などの読み込みには文字だけの 404 (SvelteKit と同じ)。画面の読み込みは、画面 (4 本目) まではこれも文字だけ (Bun 版はエラーの画面を描く)
@@ -179,8 +190,15 @@ public static class App
             log.LogWarning("PUBLIC_URL が空です。ログインの戻り先を要求の Host から組みます (本番では sonae を開く URL (例: https://sonae.example.com) を入れてください)");
         if (settings.PublicUrlBroken)
             log.LogWarning("PUBLIC_URL ({Url}) を URL として読めません。ログインできず、Webhook の本文にも URL を付けません (例: https://sonae.example.com)", settings.PublicUrl);
-        // 受信 (情報源) は 2 本目で入れる。いまは中継と道の外側だけ
-        if (settings.ReceiveOff) log.LogWarning("SONAE_RECEIVE=off なので、情報源につながりません");
+        if (settings.ReceiveOff)
+        {
+            log.LogWarning("SONAE_RECEIVE=off なので、情報源につながりません");
+            return;
+        }
+        var receiver = app.Services.GetRequiredService<Receiver>();
+        app.Lifetime.ApplicationStarted.Register(receiver.Start);
+        // 受信のループを止めないと、入れ替えが遅れる
+        app.Lifetime.ApplicationStopping.Register(receiver.Stop);
     }
 
     /// <summary>要求のヘッダーを読む (同じ名前が並べば、fetch の Headers と同じく ", " でつなぐ)</summary>
@@ -332,6 +350,46 @@ public static class App
     /// <summary>SvelteKit (cookie 2.x の serialize) と同じ並びの Set-Cookie</summary>
     internal static string SetCookie(string name, string value, long maxAge, bool secure) =>
         $"{name}={WebUrl.EncodeUriComponent(value)}; Max-Age={maxAge.ToString(CultureInfo.InvariantCulture)}; Path=/; HttpOnly{(secure ? "; Secure" : "")}; SameSite=Lax";
+
+    /// <summary>
+    /// SSE (docs/design.md の 2.3)。Last-Event-ID (張り直したとき) か ?after= (最初の接続) より後を DB から送ってから、
+    /// 生の配信に移る。30 秒ごとに : ping と情報源の状況 (event: status) と中継の源の様子 (event: relay、2.14) を送る。
+    /// 中継の源の様子は、変わったときにも送る。どれも番号を付けず、埋め直しもしない (いまの値だけ)
+    /// </summary>
+    static Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, ILoggerFactory logs)
+    {
+        if (HttpMethods.IsHead(http.Request.Method))
+        {
+            http.Response.ContentType = "text/event-stream; charset=utf-8";
+            http.Response.Headers.CacheControl = "no-cache, no-transform";
+            http.Response.Headers["x-accel-buffering"] = "no";
+            http.Response.Headers.Connection = "keep-alive";
+            return Task.CompletedTask;
+        }
+        var raw = HeaderOf(http.Request)("last-event-id") ?? WebUrl.ParseQuery(RawTarget(http).Query).FirstOrDefault(p => p.Key == "after").Value;
+        var after = raw is { Length: > 0 } && raw.All(char.IsAsciiDigit) && JsNumber.TryParse(raw, out var n) ? (long)n : store.LastSeq();
+        string RelayFrame() => Sse.Frame(Sonae.Model.Json.Write(relay.Statuses()), "relay");
+        return Sse.Stream(http, new SseOptions
+        {
+            Backlog = limit => store.EventsAfter(after, limit),
+            LatestSeq = store.LastSeq,
+            Subscribe = broker.Subscribe,
+            Status = () => Sse.Frame(Sonae.Model.Json.Write(receiver.Statuses()), "status") + RelayFrame(),
+            // 中継の源の様子は、変わったらすぐ送る (30 秒ごとの状況にも入れる)
+            Notices = send =>
+            {
+                var stops = new List<Action> { relay.OnChange(() => send(RelayFrame())) };
+                // 観測点の表といまの揺れは、つないだときと替わったときに送る (2.9・2.10)
+                foreach (var board in new[] { receiver.Rts, receiver.Seis })
+                {
+                    if (board.Stations() is { Stations.Count: > 0 } s) send(Sse.Frame(RtsBoard.StationsJson(s), board.Events.Stations));
+                    if (board.Current() is { } now) send(Sse.Frame(RtsBoard.FrameJson(now), board.Events.Frame));
+                    stops.Add(board.Subscribe((name, json) => send(Sse.Frame(json, name))));
+                }
+                return () => stops.ForEach(stop => stop());
+            },
+        }, logs.CreateLogger("sse"));
+    }
 
     /// <summary>外のもの (地図のタイル・時刻の表など) の中継 (docs/design.md の 2.14)。要求のパスや問い合わせはログに出さない</summary>
     static async Task RelayEndpoint(HttpContext http, Relay relay, JshisNews news)

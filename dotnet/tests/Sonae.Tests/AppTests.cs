@@ -43,6 +43,8 @@ public sealed class AppTests
             OidcIssuer = "https://login.example/tenant/v2.0",
             OidcClientId = "test-client",
             OidcClientSecret = "shhh",
+            // 試験では外の配信元につながない
+            ReceiveOff = true,
         };
         settings = tweak?.Invoke(settings) ?? settings;
         var app = App.Build(settings, b =>

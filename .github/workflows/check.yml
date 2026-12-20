@@ -27,6 +27,8 @@ jobs:
       - run: bun run lint
       - run: bun run check
       - run: bun test tests
+      # .NET 版の試験が比べる答え (golden) が、Bun 版の読み手の出力と食い違っていないか
+      - run: sh dotnet/compare/golden/run.sh && git diff --exit-code dotnet/tests/Sonae.Tests/Golden
       - run: bun run build
 
   # .NET (Native AOT) 版のサーバー (dotnet/。移す間は本番に出さない)。整形と analyzer・ビルド (警告もエラー)・MSTest・
