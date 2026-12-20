@@ -69,6 +69,14 @@ logs() {
   echo "--- A のログ" && $D logs "$va" 2>&1 | tail -"$1"
   echo "--- B のログ" && $D logs "$vb" 2>&1 | tail -"$1"
 }
+# 大きさとメモリ (docker のときだけ。wslc の stats は --no-stream を受けない)
+sizes() {
+  [ "$D" = docker ] || return 0
+  for c in "$va" "$vb"; do
+    img=$($D inspect -f "{{.Config.Image}}" "$c")
+    echo "$c: $($D image inspect -f "{{.Size}}" "$img" | awk "{printf \"%.1fMB\", \$1/1000/1000}") / $($D stats --no-stream --format "{{.MemUsage}}" "$c")"
+  done
+}
 envs="-e TRUSTED_NETWORKS=10.231.153.0/24 -e NO_PROXY="
 start "$envs -e SONAE_RECEIVE=off"
 
@@ -76,13 +84,7 @@ status=0
 $D run --rm --memory 1g --network "$net" -v "$dir:/compare:ro" "$BUN_IMAGE" \
   bun /compare/compare.ts "http://$va:3000" "http://$vb:3000" "http://$pa:8080" "http://$pb:8080" || status=$?
 if [ "$status" -ne 0 ] || [ -n "${SHOW_LOGS:-}" ]; then logs 30; fi
-# 大きさとメモリ (応答を全部返した後。docker のときだけ)
-if [ "$D" = docker ]; then
-  for c in "$va" "$vb"; do
-    img=$($D inspect -f '{{.Config.Image}}' "$c")
-    echo "$c: $($D image inspect -f '{{.Size}}' "$img" | awk '{printf "%.1fMB", $1/1000/1000}') / $($D stats --no-stream --format '{{.MemUsage}}' "$c")"
-  done
-fi
+sizes
 
 # 受信の突き合わせ。鍵の要る情報源 (CWA・AXIS・海しる・YouTube) は鍵を渡さず off、まねの無いものも off にする
 echo "--- 受信"
@@ -97,4 +99,5 @@ start "$envs -e SONAE_TREM=off -e SONAE_SEISJS=off -e SONAE_TIDE_PROBE=off -e SO
 $D run --rm --memory 1g --network "$net" -v "$dir:/compare:ro" "$BUN_IMAGE" \
   bun /compare/receive.ts "http://$va:3000" "http://$vb:3000" "http://$pa:8080" "http://$pb:8080" || status=$?
 if [ "$status" -ne 0 ] || [ -n "${SHOW_LOGS:-}" ]; then logs 60; fi
+sizes
 exit "$status"
