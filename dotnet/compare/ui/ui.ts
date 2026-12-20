@@ -215,7 +215,7 @@ async function settle(page: Page, quiet: () => boolean) {
   }
 }
 
-/** 落ち着いた本文の正規化した姿。Svelte の印 (コメント・svelte-xxxx のクラス) を消し、属性とクラスを並べ替え、空白を詰める */
+/** 落ち着いた本文の正規化した姿。描き方の印 (コメント・Svelte の svelte-xxxx・.NET 版の c-<部品> のクラス・空白だけの字) を消し、属性とクラスを並べ替え、空白を詰める */
 const domOf = (page: Page) =>
   page.evaluate(() => {
     const lines: string[] = [];
@@ -234,7 +234,7 @@ const domOf = (page: Page) =>
         if (a.name === "class") {
           v = v
             .split(/\s+/)
-            .filter((c) => c && !/^svelte-[a-z0-9]+$/.test(c))
+            .filter((c) => c && !/^(svelte-[a-z0-9]+|c-[a-z0-9-]+)$/.test(c))
             .sort()
             .join(" ");
           if (!v) continue;
