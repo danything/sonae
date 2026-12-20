@@ -11,7 +11,8 @@
 // - 地図の canvas・強震モニタの画像・MASK に足したものは隠して撮り、サーバーの「いま」に頼る時刻は数字を 0 にする
 // - 撮る前に、要求が 1.5 秒静かになり DOM が 1.2 秒変わらなくなるまで待つ (SSE はつないだままなので networkidle は使わない)
 // - 「DOMContentLoaded の時点」は、本文の読み込みが終わり (readyState が loading でない)、CSS とフォントがそろい、
-//   スクリプトはまだ動かない時点。スクリプトの要求を止めておき、撮ってから通す (タイミングで揺れないように)
+//   スクリプトはまだ動かない時点。スクリプトの要求を止めておき、見てから通す (タイミングで揺れないように)。
+//   B は外枠だけをサーバーで描く (決めた設計) ので、A と画素は比べず、B の外枠が崩れていないか (dclCheck) だけ見る
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   chromium,
@@ -230,11 +231,12 @@ const domOf = (page: Page) =>
       if (tag === "script" || tag === "style" || tag === "noscript") return;
       const attrs: string[] = [];
       for (const a of n.attributes) {
-        // 描き方の印の属性 (SvelteKit の data-sveltekit-*、.NET 版の部品の data-mount と router の data-reset)
+        // 描き方の印の属性 (SvelteKit の data-sveltekit-*、.NET 版の部品の data-mount・枠の data-slot・router の data-reset・
+        // HTML だけで動かす窓とメニューとテーマの印)
         if (
-          /^data-sveltekit-/.test(a.name) ||
-          a.name === "data-mount" ||
-          a.name === "data-reset"
+          /^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$)/.test(
+            a.name,
+          )
         )
           continue;
         let v = a.value;
@@ -260,6 +262,19 @@ const domOf = (page: Page) =>
         n instanceof HTMLSelectElement
       )
         if (n.value) attrs.push(`:value="${n.value}"`);
+      // 見た目に効かない包み (SvelteKit の根と .NET 版の地図の `display: contents` の箱、.NET 版の窓の枠 data-slot="dialogs") は
+      // 無いものとして、子をその深さに出す
+      const bare =
+        attrs.length === 0 || attrs[0] === 'style="display: contents;"';
+      if (
+        tag === "div" &&
+        attrs.length <= 1 &&
+        bare &&
+        (attrs.length === 1 || n.hasAttribute("data-slot"))
+      ) {
+        for (const c of n.childNodes) walk(c, d);
+        return;
+      }
       attrs.sort();
       lines.push(
         `${"  ".repeat(d)}<${tag}${attrs.length ? " " + attrs.join(" ") : ""}>`,
@@ -269,6 +284,30 @@ const domOf = (page: Page) =>
     walk(document.body, 0);
     return lines.join("\n");
   });
+
+/**
+ * 自動で振る id (メニューの menu-*・検索の候補の places-*。A は Svelte の uid、B は部品ごとの名前) を、出た順の番号
+ * (menu-#1 など) に置き換える。その id を指すもの (aria-controls・popovertarget・anchor-name の --menu-* など) も同じに
+ */
+function autoIds(dom: string): string {
+  const map = new Map<string, string>();
+  const count = new Map<string, number>();
+  for (const m of dom.matchAll(
+    / id="((menu|places)-[^"]*?)(?:-trigger|-box)?"/g,
+  )) {
+    const [, base, kind] = m as unknown as [string, string, string];
+    if (map.has(base)) continue;
+    const n = (count.get(kind) ?? 0) + 1;
+    count.set(kind, n);
+    map.set(base, `${kind}-#${n}`);
+  }
+  if (!map.size) return dom;
+  const keys = [...map.keys()].sort((a, b) => b.length - a.length);
+  return dom.replace(
+    new RegExp(`(^|[^\\w-]|--)(${keys.join("|")})(?![A-Za-z0-9_])`, "gm"),
+    (_, pre: string, k: string) => pre + map.get(k)!,
+  );
+}
 
 /** data-testid の要素 (見えているもの) の位置と computed style の主なもの */
 const STYLE_PROPS = [
@@ -332,29 +371,52 @@ async function capture(page: Page): Promise<Shot> {
   await zeroNow(page);
   const png = await shoot(page);
   const [dom, aria, style] = await Promise.all([
-    domOf(page),
+    domOf(page).then(autoIds),
     page.locator("body").ariaSnapshot(),
     styleOf(page),
   ]);
   return { png, dom, aria, style };
 }
 
-/** 1 つの場合を 1 つの側で開いて撮る。dcl なら、スクリプトが動く前にも撮る */
+/**
+ * スクリプトが動く前の外枠の確かめ (ページの中で動かす)。ヘッダー (スマホの形は隠す)・空の枠 (data-slot)・横にはみ出さない。
+ * 崩れていなければ "" を、崩れていればその訳を返す
+ */
+const dclCheck = (phone: boolean): string => {
+  const bad: string[] = [];
+  const shell = document.querySelector(".shell");
+  if (!shell || shell.getBoundingClientRect().height === 0)
+    bad.push("外枠が無い");
+  const nav = document.querySelector("header.navbar");
+  if (!phone && (!nav || nav.getBoundingClientRect().height === 0))
+    bad.push("ヘッダーが無い");
+  const slots = [...document.querySelectorAll("[data-slot]")];
+  if (slots.length === 0) bad.push("枠が無い");
+  for (const s of slots)
+    if (s.children.length)
+      bad.push(`枠 ${s.getAttribute("data-slot")} が空でない`);
+  if (document.documentElement.scrollWidth > innerWidth)
+    bad.push("横にはみ出す");
+  return bad.join("・");
+};
+
+/** 1 つの場合を 1 つの側で開いて撮る。act が無ければ、スクリプトが動く前の外枠も確かめる (dclCheck) */
 async function run(
   base: string,
   vp: Vp,
   scheme: "light" | "dark",
   path: string,
   act?: (p: Page, vp: Vp) => Promise<void>,
-): Promise<{ dcl?: Buffer; shot: Shot }> {
+): Promise<{ dcl?: string; shot: Shot }> {
   const ctx = await context(vp, scheme, base);
   try {
     const page = await ctx.newPage();
     const quiet = track(page);
     await page.clock.install({ time: NOW });
     await page.clock.setFixedTime(NOW);
-    let dcl: Buffer | undefined;
-    if (!act) {
+    let dcl: string | undefined;
+    // 外枠を確かめるのは B だけ (A は全部をサーバーで描く)
+    if (!act && base === baseB) {
       // スクリプトの要求を止めておく (本文の中の script も、読み込みは要求なので止まる)
       const held: Route[] = [];
       let hold = true;
@@ -375,8 +437,7 @@ async function run(
           ].every((l) => l.sheet),
       );
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      await zeroNow(page);
-      dcl = await shoot(page);
+      dcl = await page.evaluate(dclCheck, vp === "mobile");
       hold = false;
       await Promise.all(held.map((r) => r.fallback()));
     } else {
@@ -581,11 +642,9 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
       const cell: Record<string, string> = {};
       const found: string[] = [];
       const px = (n: number) => (n < 0 ? "大きさ" : String(n));
-      if (x.dcl && y.dcl) {
-        total++;
-        const n = pixels(x.dcl, y.dcl, `${file}.dcl`);
-        cell.dcl = px(n);
-        if (n !== 0) found.push(`DOMContentLoaded の画素 ${px(n)}`);
+      if (y.dcl !== undefined) {
+        cell.dcl = y.dcl || "ok";
+        if (y.dcl) found.push(`DOMContentLoaded の B の外枠: ${y.dcl}`);
       }
       total++;
       const n = pixels(x.shot.png, y.shot.png, file);
@@ -618,7 +677,7 @@ const report = [
   `画面の突き合わせ: スクリーンショット ${total} 枚、違う場合 ${bad} 件 (時刻は ${cases.now} に止めた)`,
   ...notes,
   "",
-  "場合\t画素\tDCL の画素\tDOM\taria\tstyle (DOM・aria・style は違うかたまりの数)",
+  "場合\t画素\tDCL の B の外枠\tDOM\taria\tstyle (DOM・aria・style は違うかたまりの数)",
   ...rows,
   "",
   ...details,
