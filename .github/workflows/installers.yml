@@ -228,8 +228,8 @@ jobs:
           bash .github/check-voicevox.sh
           # 本体と VOICEVOX は専用のユーザー _sonae で動く (root ではない)
           owner() { ps -axo user=,command= | awk -v pat="$1" 'index($0, pat) && !/awk/ { print $1; exit }'; }
-          # 本体は bin/sonae (前のリリースの Bun 版は bun)
-          test "$(owner 'sonae/server/')" = _sonae
+          # 本体は bin/sonae か、前のリリース (Bun 版) の bun のどちらか 1 つ
+          test "$(owner 'sonae/server/bin/sonae')$(owner 'sonae/server/bun')" = _sonae
           test "$(owner 'sonae/voicevox/run')" = _sonae
           sudo grep -q 'Web Push を送ります' /Library/Logs/sonae/sonae.log
           sudo -E bash install.sh --no-open
