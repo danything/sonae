@@ -27,6 +27,12 @@ public sealed record ViewInput
     public required IReadOnlyList<WeatherInfo> WeatherInfos { get; init; }
     public required IReadOnlyList<KeyValuePair<string, string>> Query { get; init; }
     public required double Now { get; init; }
+    /// <summary>警戒レベルの出ている火山 (Store の VolcanoLevels。一覧の先頭に噴火警報を貼る)</summary>
+    public IReadOnlyList<Volcano> VolcanoLevels { get; init; } = [];
+    /// <summary>画面が開いた後 (`view=1`) の値か。いま出ている緊急地震速報は、そのときだけ一覧の先頭に貼る (Bun 版は browser のときだけ)</summary>
+    public bool Live { get; init; }
+    /// <summary>選んだものの時刻 (一覧の材料に無いとき。PageRoutes が Store から引く)。カレンダーの選んだ日</summary>
+    public string? PickedAt { get; init; }
 }
 
 /// <summary>画面の値 (`/api/page?view=1` の view)。足すときは TS の golden (dotnet/compare/golden/view.ts) も同じに足す</summary>
@@ -36,6 +42,27 @@ public sealed record PageView
     public required List<TimelineItem> Timeline { get; init; }
     /// <summary>種類ごとの数 (チップ)。all は「すべて」</summary>
     public required Dictionary<string, int> Counts { get; init; }
+
+    // ---- 一覧の列 (Views.List.cs・Slices/List.cshtml) ----
+    /// <summary>一覧の箱の aria-label (選んでいれば「詳しい内容」)</summary>
+    public string PaneLabel { get; init; } = "一覧";
+    /// <summary>何も選んでいない (一覧を出す) なら true。選んでいれば null</summary>
+    public bool? Listing { get; init; }
+    /// <summary>「出典と注意」を開くリンク (いまの query に about=1)</summary>
+    public string AboutHref { get; init; } = "/?about=1";
+    /// <summary>種類で絞るチップ (「すべて」と各種類)</summary>
+    public List<ChipView> Chips { get; init; } = [];
+    /// <summary>一覧の先頭に貼るもの。無ければ null (入れ物ごと置かない)</summary>
+    public List<PinnedItem>? Pinned { get; init; }
+    /// <summary>スマホの形の dock に、何も選んでいないときに貼るもの (pinFirst)</summary>
+    public DockPin? DockPin { get; init; }
+    /// <summary>一覧が空なら true と、そのときの文</summary>
+    public bool? Empty { get; init; }
+    public string? EmptyTitle { get; init; }
+    public string? EmptyNote { get; init; }
+    /// <summary>カレンダーの初めの姿 (TS が描き直すので JSON には出さない)</summary>
+    [JsonIgnore]
+    public CalendarView? Calendar { get; init; }
 }
 
 /// <summary>一覧の 1 つ。日の見出し (Tpl = "day"・Id・Label) か、その日の行の並び (Rows)</summary>
@@ -204,8 +231,10 @@ public static partial class Views
         Add("info", d.Advisories, a => a.ReportedAt, InfoRow);
 
         var timeline = new List<TimelineItem>();
+        var days = new List<(string Day, int Rows)>();
         foreach (var (day, group) in GroupByDay(NewestFirst(items, x => x.At), x => x.At))
         {
+            days.Add((day, group.Count));
             timeline.Add(new TimelineItem { Key = $"day:{day}", Tpl = "day", Id = $"day-{day}", Label = DayLabel(day) });
             timeline.Add(new TimelineItem { Key = $"rows:{day}", Rows = [.. group.Select(x => x.Row())] });
         }
@@ -221,7 +250,7 @@ public static partial class Views
             ["info"] = d.Advisories.Count,
         };
         counts["all"] = counts.Values.Sum() - weathers.Count(FarNote);
-        return new PageView { Timeline = timeline, Counts = counts };
+        return WithList(new PageView { Timeline = timeline, Counts = counts }, d, selected, eews, offices, days);
     }
 
     static RowView WithIntensity(RowView r, string? i) =>

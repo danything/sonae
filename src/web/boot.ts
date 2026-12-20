@@ -50,6 +50,23 @@ export interface PageView extends Values {
   timeline: Values[];
   /** 種類ごとの数と、すべて (all) */
   counts: Record<string, number>;
+  // ---- 一覧の列 (Views.List.cs・Slices/List.cshtml) ----
+  /** 一覧の箱の aria-label (選んでいれば「詳しい内容」) */
+  paneLabel: string;
+  /** 何も選んでいない (一覧を出す) なら true */
+  listing?: true;
+  /** 「出典と注意」を開くリンク */
+  aboutHref: string;
+  /** 種類で絞るチップ (key・label・count・pressed・testid) */
+  chips: Values[];
+  /** 一覧の先頭に貼るもの (tpl: eew・tsunami・special・volcano・info)。無ければ無い */
+  pinned?: Values[];
+  /** スマホの形の dock に、何も選んでいないときに貼るもの (pinFirst) */
+  dockPin?: { href: string; label: string; red?: true };
+  /** 一覧が空なら true と、そのときの文 */
+  empty?: true;
+  emptyTitle?: string;
+  emptyNote?: string;
 }
 
 /** 埋め込んだ JSON を読む。無い・読めなければ投げる */

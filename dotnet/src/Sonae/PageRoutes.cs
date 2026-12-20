@@ -29,7 +29,7 @@ public static class PageRoutes
             var json = Data(http, page, store, receiver, relay);
             // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
             if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
-                json = $"{json[..^1]},\"view\":{Views.Write(Views.Of(page.View))},\"detail\":{Str(Detail(page))}}}";
+                json = $"{json[..^1]},\"view\":{Views.Write(Views.Of(page.View with { Live = true }))},\"detail\":{Str(Detail(page))}}}";
             var bytes = Encoding.UTF8.GetBytes(json);
             http.Response.ContentLength = bytes.Length;
             return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : http.Response.Body.WriteAsync(bytes).AsTask();
@@ -96,9 +96,24 @@ public static class PageRoutes
             WeatherInfos = store.WeatherInfos(100),
             Query = query,
             Now = Sources.Time.NowMs(time),
+            VolcanoLevels = store.VolcanoLevels(),
+            PickedAt = PickedAt(store, Selected(query)),
         };
         return new PageRead(Selected(query), view);
     }
+
+    /// <summary>選んだものの時刻 (+page.server.ts の load が引くもの。カレンダーの選んだ日に使う)。府県予報区は引かない</summary>
+    static string? PickedAt(Store store, (string Kind, string Id)? selected) => selected is not { } s ? null : s.Kind switch
+    {
+        "quake" => store.Quake(s.Id) is { } q ? Views.QuakeTime(q) : null,
+        "tsunami" => store.Tsunami(s.Id)?.IssuedAt,
+        "eew" => (store.Eew(s.Id) ?? store.Eew(s.Id, "training") ?? store.Eew(s.Id, "test"))?.IssuedAt,
+        "volcano" => store.Volcano(s.Id) is { } x ? x.EventTime ?? x.ReportedAt : null,
+        "weather" when !s.Id.StartsWith(OfficePrefix, StringComparison.Ordinal) => store.WeatherInfo(s.Id)?.ReportedAt,
+        "info" => store.Advisory(s.Id)?.ReportedAt,
+        "foreign" => store.ForeignQuake(s.Id)?.OriginTime,
+        _ => null,
+    };
 
     /// <summary>詳しい内容の HTML (選んだものの Slices/Detail/*.cshtml)。まだ描かない (詳しい内容の組が埋める)</summary>
     internal static string Detail(PageRead page) => "";
@@ -125,7 +140,7 @@ public static class PageRoutes
         sb.Append(",\"advisories\":").Append(Arr(v.Advisories));
         sb.Append(",\"foreignQuakes\":").Append(Arr(v.ForeignQuakes));
         sb.Append(",\"volcanoes\":").Append(Arr(v.Volcanoes));
-        sb.Append(",\"volcanoLevels\":").Append(Arr(store.VolcanoLevels()));
+        sb.Append(",\"volcanoLevels\":").Append(Arr(v.VolcanoLevels));
         sb.Append(",\"longPeriods\":").Append(Arr(v.LongPeriods));
         sb.Append(",\"warnings\":").Append(Arr(v.Warnings));
         sb.Append(",\"weatherInfos\":").Append(Arr(v.WeatherInfos));

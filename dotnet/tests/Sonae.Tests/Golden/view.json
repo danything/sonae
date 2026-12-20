@@ -371,7 +371,78 @@
         "foreign": 0,
         "info": 6,
         "all": 20
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 20,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 4,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 8,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 6,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "volcano:VFVO50-315-20200522132600",
+          "tpl": "volcano",
+          "href": "/?v=VFVO50-315-20200522132600",
+          "title": "箱根山 噴火警報（居住地域）",
+          "issued": "5/22 13:26 発表",
+          "line": "＜箱根山に噴火警報（噴火警戒レベル５、避難）を発表＞\n　居住地域に重大な被害を及ぼす噴火が発生したことから、危険な居住地域では、市町村の指示に従い、避難してください。\n＜噴火警戒レベルを１（活火山であることに留意）から５（避難）に引上げ＞"
+        }
+      ]
     }
   },
   "weather-all": {
@@ -621,7 +692,68 @@
         "foreign": 0,
         "info": 0,
         "all": 12
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 12,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 12,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "weather-all-2025-07": {
@@ -871,7 +1003,68 @@
         "foreign": 0,
         "info": 0,
         "all": 12
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 12,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 12,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "weather-all-reversed": {
@@ -1121,7 +1314,68 @@
         "foreign": 0,
         "info": 0,
         "all": 12
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 12,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 12,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "foreign-all": {
@@ -1228,7 +1482,68 @@
         "foreign": 6,
         "info": 0,
         "all": 6
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 6,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 6,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "eew/serial": {
@@ -1267,7 +1582,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "eew/wolfx-then-p2p": {
@@ -1306,7 +1682,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "eew/twice": {
@@ -1345,7 +1782,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "eew/reverse": {
@@ -1384,7 +1882,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "eew/warning-stays": {
@@ -1423,7 +1982,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "eew/cancel": {
@@ -1463,7 +2083,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "eew/training": {
@@ -1511,7 +2192,68 @@
         "foreign": 0,
         "info": 0,
         "all": 2
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 2,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "quake/scale-then-hypo": {
@@ -1553,7 +2295,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "quake/p2p-hypo": {
@@ -1596,7 +2399,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "quake/training": {
@@ -1616,7 +2480,71 @@
         "foreign": 0,
         "info": 0,
         "all": 0
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 0,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "empty": true,
+      "emptyTitle": "まだ情報を受けていません",
+      "emptyNote": "受けると、ここに新しい順で並びます。受信に問題があるときは、ヘッダー (スマホの形は下の操作の 1 行) に注意の印が出ます。"
     }
   },
   "tsunami/41-52-41": {
@@ -1655,7 +2583,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "tsunami/p2p-xml-p2p": {
@@ -1696,6 +2685,106 @@
         "foreign": 0,
         "info": 0,
         "all": 1
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "tsunami:p2p-20110311144930",
+          "tpl": "tsunami",
+          "href": "/?t=p2p-20110311144930",
+          "title": "大津波警報。ただちに避難してください",
+          "issued": "3/11 14:49 発表",
+          "groups": [
+            {
+              "key": "major",
+              "label": "大津波警報",
+              "style": "background: rgb(200 0 255); color: #fff;",
+              "names": "岩手県、宮城県、福島県"
+            },
+            {
+              "key": "warning",
+              "label": "津波警報",
+              "style": "background: rgb(255 40 0); color: #fff;",
+              "names": "北海道太平洋沿岸中部、青森県太平洋沿岸、茨城県、千葉県九十九里・外房、伊豆諸島"
+            },
+            {
+              "key": "watch",
+              "label": "津波注意報",
+              "style": "background: rgb(250 245 0); color: #000;",
+              "names": "北海道太平洋沿岸東部、北海道太平洋沿岸西部、青森県日本海沿岸、千葉県内房、小笠原諸島、相模湾・三浦半島、静岡県、愛知県外海、三重県南部、和歌山県、徳島県、高知県、宮崎県、種子島・屋久島地方、奄美諸島・トカラ列島"
+            },
+            {
+              "key": "forecast",
+              "label": "津波予報 (若干の海面変動)",
+              "style": "background: rgb(120 160 220); color: #000;",
+              "names": "北海道日本海沿岸南部、陸奥湾、東京湾内湾、伊勢・三河湾、大阪府、兵庫県瀬戸内海沿岸、淡路島南部、岡山県、香川県、愛媛県宇和海沿岸、有明・八代海、長崎県西方、熊本県天草灘沿岸、大分県瀬戸内海沿岸、大分県豊後水道沿岸、鹿児島県東部、鹿児島県西部、沖縄本島地方、大東島地方、宮古島・八重山地方"
+            }
+          ]
+        }
+      ],
+      "dockPin": {
+        "href": "/?t=p2p-20110311144930",
+        "label": "大津波警報・岩手県、宮城県、福島県"
       }
     }
   },
@@ -1737,6 +2826,106 @@
         "foreign": 0,
         "info": 0,
         "all": 1
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "tsunami:20110311144640",
+          "tpl": "tsunami",
+          "href": "/?t=20110311144640",
+          "title": "大津波警報。ただちに避難してください",
+          "issued": "3/11 14:49 発表",
+          "groups": [
+            {
+              "key": "major",
+              "label": "大津波警報",
+              "style": "background: rgb(200 0 255); color: #fff;",
+              "names": "岩手県、宮城県、福島県"
+            },
+            {
+              "key": "warning",
+              "label": "津波警報",
+              "style": "background: rgb(255 40 0); color: #fff;",
+              "names": "北海道太平洋沿岸中部、青森県太平洋沿岸、茨城県、千葉県九十九里・外房、伊豆諸島"
+            },
+            {
+              "key": "watch",
+              "label": "津波注意報",
+              "style": "background: rgb(250 245 0); color: #000;",
+              "names": "北海道太平洋沿岸東部、北海道太平洋沿岸西部、青森県日本海沿岸、千葉県内房、小笠原諸島、相模湾・三浦半島、静岡県、愛知県外海、三重県南部、和歌山県、徳島県、高知県、宮崎県、種子島・屋久島地方、奄美諸島・トカラ列島"
+            },
+            {
+              "key": "forecast",
+              "label": "津波予報 (若干の海面変動)",
+              "style": "background: rgb(120 160 220); color: #000;",
+              "names": "北海道日本海沿岸南部、陸奥湾、東京湾内湾、伊勢・三河湾、大阪府、兵庫県瀬戸内海沿岸、淡路島南部、岡山県、香川県、愛媛県宇和海沿岸、有明・八代海、長崎県西方、熊本県天草灘沿岸、大分県瀬戸内海沿岸、大分県豊後水道沿岸、鹿児島県東部、鹿児島県西部、沖縄本島地方、大東島地方、宮古島・八重山地方"
+            }
+          ]
+        }
+      ],
+      "dockPin": {
+        "href": "/?t=20110311144640",
+        "label": "大津波警報・岩手県、宮城県、福島県"
       }
     }
   },
@@ -1777,7 +2966,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "tsunami/wolfx-then-p2p": {
@@ -1819,7 +3069,92 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "tsunami:20110311144640",
+          "tpl": "tsunami",
+          "href": "/?t=20110311144640",
+          "title": "津波警報。ただちに避難してください",
+          "issued": "3/11 14:49 発表・P2P地震情報の速報 (気象庁の XML はまだ)",
+          "groups": [
+            {
+              "key": "warning",
+              "label": "津波警報",
+              "style": "background: rgb(255 40 0); color: #fff;",
+              "names": "福島県"
+            },
+            {
+              "key": "watch",
+              "label": "津波注意報",
+              "style": "background: rgb(250 245 0); color: #000;",
+              "names": "青森県太平洋沿岸"
+            }
+          ]
+        }
+      ],
+      "dockPin": { "href": "/?t=20110311144640", "label": "津波警報・福島県" }
     }
   },
   "tsunami/p2p-then-wolfx": {
@@ -1861,6 +3196,94 @@
         "foreign": 0,
         "info": 0,
         "all": 1
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "tsunami:p2p-20110311144900",
+          "tpl": "tsunami",
+          "href": "/?t=p2p-20110311144900",
+          "title": "津波警報。ただちに避難してください",
+          "issued": "3/11 14:49 発表・P2P地震情報の速報 (気象庁の XML はまだ)",
+          "groups": [
+            {
+              "key": "warning",
+              "label": "津波警報",
+              "style": "background: rgb(255 40 0); color: #fff;",
+              "names": "福島県"
+            },
+            {
+              "key": "watch",
+              "label": "津波注意報",
+              "style": "background: rgb(250 245 0); color: #000;",
+              "names": "青森県太平洋沿岸"
+            }
+          ]
+        }
+      ],
+      "dockPin": {
+        "href": "/?t=p2p-20110311144900",
+        "label": "津波警報・福島県"
       }
     }
   },
@@ -1924,6 +3347,115 @@
         "foreign": 0,
         "info": 0,
         "all": 2
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 2,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "tsunami:p2p-20110313060000",
+          "tpl": "tsunami",
+          "href": "/?t=p2p-20110313060000",
+          "title": "津波警報。ただちに避難してください",
+          "issued": "3/13 07:00 発表・P2P地震情報の速報 (気象庁の XML はまだ)",
+          "groups": [
+            {
+              "key": "warning",
+              "label": "津波警報",
+              "style": "background: rgb(255 40 0); color: #fff;",
+              "names": "福島県"
+            },
+            {
+              "key": "watch",
+              "label": "津波注意報",
+              "style": "background: rgb(250 245 0); color: #000;",
+              "names": "青森県太平洋沿岸"
+            }
+          ]
+        },
+        {
+          "key": "tsunami:p2p-20110311030000",
+          "tpl": "tsunami",
+          "href": "/?t=p2p-20110311030000",
+          "title": "津波警報。ただちに避難してください",
+          "issued": "3/11 03:00 発表・P2P地震情報の速報 (気象庁の XML はまだ)",
+          "groups": [
+            {
+              "key": "warning",
+              "label": "津波警報",
+              "style": "background: rgb(255 40 0); color: #fff;",
+              "names": "福島県"
+            },
+            {
+              "key": "watch",
+              "label": "津波注意報",
+              "style": "background: rgb(250 245 0); color: #000;",
+              "names": "青森県太平洋沿岸"
+            }
+          ]
+        }
+      ],
+      "dockPin": {
+        "href": "/?t=p2p-20110313060000",
+        "label": "津波警報・福島県"
       }
     }
   },
@@ -1964,7 +3496,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "advisory/kinds": {
@@ -2021,7 +3614,68 @@
         "foreign": 0,
         "info": 2,
         "all": 2
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 2,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "advisory/wolfx-then-xml": {
@@ -2060,7 +3714,68 @@
         "foreign": 0,
         "info": 1,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "advisory/xml-then-wolfx": {
@@ -2099,7 +3814,68 @@
         "foreign": 0,
         "info": 1,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "advisory/special-all": {
@@ -2156,7 +3932,68 @@
         "foreign": 0,
         "info": 2,
         "all": 2
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 2,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "events/seq": {
@@ -2216,7 +4053,68 @@
         "foreign": 0,
         "info": 1,
         "all": 2
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 2,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "longperiod/replace-cancel": {
@@ -2236,7 +4134,71 @@
         "foreign": 0,
         "info": 0,
         "all": 0
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 0,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "empty": true,
+      "emptyTitle": "まだ情報を受けていません",
+      "emptyNote": "受けると、ここに新しい順で並びます。受信に問題があるときは、ヘッダー (スマホの形は下の操作の 1 行) に注意の印が出ます。"
     }
   },
   "fix/warning": {
@@ -2277,7 +4239,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "fix/bosai": {
@@ -2297,7 +4320,71 @@
         "foreign": 0,
         "info": 0,
         "all": 0
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 0,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "empty": true,
+      "emptyTitle": "まだ情報を受けていません",
+      "emptyNote": "受けると、ここに新しい順で並びます。受信に問題があるときは、ヘッダー (スマホの形は下の操作の 1 行) に注意の印が出ます。"
     }
   },
   "fix/tornado": {
@@ -2337,7 +4424,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "fix/volcano": {
@@ -2379,7 +4527,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "fix/ash": {
@@ -2419,7 +4628,68 @@
         "foreign": 0,
         "info": 0,
         "all": 1
-      }
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "jma-all?q": {
@@ -2795,7 +5065,77 @@
         "foreign": 0,
         "info": 6,
         "all": 20
-      }
+      },
+      "paneLabel": "詳しい内容",
+      "aboutHref": "/?q=20220509152315&about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 20,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 4,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 8,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 6,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "volcano:VFVO50-315-20200522132600",
+          "tpl": "volcano",
+          "href": "/?about=1&v=VFVO50-315-20200522132600",
+          "title": "箱根山 噴火警報（居住地域）",
+          "issued": "5/22 13:26 発表",
+          "line": "＜箱根山に噴火警報（噴火警戒レベル５、避難）を発表＞\n　居住地域に重大な被害を及ぼす噴火が発生したことから、危険な居住地域では、市町村の指示に従い、避難してください。\n＜噴火警戒レベルを１（活火山であることに留意）から５（避難）に引上げ＞"
+        }
+      ]
     }
   },
   "weather-all?w": {
@@ -3046,7 +5386,67 @@
         "foreign": 0,
         "info": 0,
         "all": 12
-      }
+      },
+      "paneLabel": "詳しい内容",
+      "aboutHref": "/?w=office-011000&about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 12,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 12,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
     }
   },
   "tsunami/2-days@issued": {
@@ -3109,7 +5509,697 @@
         "foreign": 0,
         "info": 0,
         "all": 2
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 2,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "tsunami:p2p-20110313060000",
+          "tpl": "tsunami",
+          "href": "/?t=p2p-20110313060000",
+          "title": "津波警報。ただちに避難してください",
+          "issued": "3/13 07:00 発表・P2P地震情報の速報 (気象庁の XML はまだ)",
+          "groups": [
+            {
+              "key": "warning",
+              "label": "津波警報",
+              "style": "background: rgb(255 40 0); color: #fff;",
+              "names": "福島県"
+            },
+            {
+              "key": "watch",
+              "label": "津波注意報",
+              "style": "background: rgb(250 245 0); color: #000;",
+              "names": "青森県太平洋沿岸"
+            }
+          ]
+        },
+        {
+          "key": "tsunami:p2p-20110311030000",
+          "tpl": "tsunami",
+          "href": "/?t=p2p-20110311030000",
+          "title": "津波警報。ただちに避難してください",
+          "issued": "3/11 03:00 発表・P2P地震情報の速報 (気象庁の XML はまだ)",
+          "groups": [
+            {
+              "key": "warning",
+              "label": "津波警報",
+              "style": "background: rgb(255 40 0); color: #fff;",
+              "names": "福島県"
+            },
+            {
+              "key": "watch",
+              "label": "津波注意報",
+              "style": "background: rgb(250 245 0); color: #000;",
+              "names": "青森県太平洋沿岸"
+            }
+          ]
+        }
+      ],
+      "dockPin": {
+        "href": "/?t=p2p-20110313060000",
+        "label": "津波警報・福島県"
       }
+    }
+  },
+  "eew/serial@live": {
+    "input": {
+      "store": "eew/serial",
+      "query": "",
+      "now": "2026-11-13T00:00:00.000Z",
+      "live": true
+    },
+    "view": {
+      "timeline": [
+        {
+          "key": "day:2022-08-11",
+          "tpl": "day",
+          "id": "day-2022-08-11",
+          "label": "8 月 11 日 (木)"
+        },
+        {
+          "key": "rows:2022-08-11",
+          "rows": [
+            {
+              "key": "eew:20220811005302-normal",
+              "href": "/?e=20220811005302",
+              "time": "00:53:24",
+              "title": "宗谷地方北部",
+              "meta": "緊急地震速報 (警報)・第 2 報・M5.5・最大予測震度 5弱程度・上川地方北部"
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "quake": 0,
+        "tsunami": 0,
+        "eew": 1,
+        "volcano": 0,
+        "weather": 0,
+        "foreign": 0,
+        "info": 0,
+        "all": 1
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "eew:20220811005302",
+          "tpl": "eew",
+          "href": "/?e=20220811005302",
+          "title": "緊急地震速報 (警報)",
+          "issued": "00:53:24 発表",
+          "line": "宗谷地方北部・最大予測震度 5弱程度・上川地方北部"
+        }
+      ],
+      "dockPin": {
+        "href": "/?e=20220811005302",
+        "label": "緊急地震速報 (警報) 強い揺れに警戒・宗谷地方北部",
+        "red": true
+      }
+    }
+  },
+  "advisory/kinds@reported": {
+    "input": {
+      "store": "advisory/kinds",
+      "query": "",
+      "now": "2020-05-12T16:20:00+09:00"
+    },
+    "view": {
+      "timeline": [
+        {
+          "key": "day:2020-05-12",
+          "tpl": "day",
+          "id": "day-2020-05-12",
+          "label": "5 月 12 日 (火)"
+        },
+        {
+          "key": "rows:2020-05-12",
+          "rows": [
+            {
+              "key": "info:VYSE50-20200512162000",
+              "href": "/?i=VYSE50-20200512162000",
+              "time": "16:20",
+              "title": "南海トラフ地震臨時情報（調査中） (調査中)",
+              "meta": "●月●日●●時●●分頃に発生した地震と南海トラフ地震との関連性についての調査を開始しました。南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。"
+            }
+          ]
+        },
+        {
+          "key": "day:2009-11-06",
+          "tpl": "day",
+          "id": "day-2009-11-06",
+          "label": "11 月 6 日 (金)"
+        },
+        {
+          "key": "rows:2009-11-06",
+          "rows": [
+            {
+              "key": "info:VZSE40-20091106160000",
+              "href": "/?i=VZSE40-20091106160000",
+              "time": "16:00",
+              "title": "地震・津波に関するお知らせ",
+              "meta": "沖縄県の震度データ入電停止のお知らせ"
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "quake": 0,
+        "tsunami": 0,
+        "eew": 0,
+        "volcano": 0,
+        "weather": 0,
+        "foreign": 0,
+        "info": 2,
+        "all": 2
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 2,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "info:VYSE50-20200512162000",
+          "tpl": "info",
+          "href": "/?i=VYSE50-20200512162000",
+          "class": "notice notice-link warning",
+          "urgent": true,
+          "title": "南海トラフ地震臨時情報（調査中）",
+          "issued": "5/12 16:20 発表",
+          "line": "●月●日●●時●●分頃に発生した地震と南海トラフ地震との関連性についての調査を開始しました。南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。"
+        }
+      ]
+    }
+  },
+  "weather-all@special": {
+    "input": {
+      "store": "weather-all",
+      "query": "",
+      "now": "2026-11-13T00:00:00.000Z",
+      "special": true
+    },
+    "view": {
+      "timeline": [
+        {
+          "key": "day:2025-11-02",
+          "tpl": "day",
+          "id": "day-2025-11-02",
+          "label": "11 月 2 日 (日)"
+        },
+        {
+          "key": "rows:2025-11-02",
+          "rows": [
+            {
+              "key": "weather:VXKO53-810111000100-20251102153000",
+              "href": "/?w=VXKO53-810111000100-20251102153000",
+              "time": "15:30",
+              "title": "常呂川レベル２氾濫注意報解除",
+              "meta": "指定河川洪水予報・上川沿 6.19 m (14:50)・〔解除〕常呂川では、氾濫注意水位を下回る"
+            }
+          ]
+        },
+        {
+          "key": "day:2025-08-10",
+          "tpl": "day",
+          "id": "day-2025-08-10",
+          "label": "8 月 10 日 (日)"
+        },
+        {
+          "key": "rows:2025-08-10",
+          "rows": [
+            {
+              "key": "weather:VXKO53-890904000300-20250810205000",
+              "href": "/?w=VXKO53-890904000300-20250810205000",
+              "time": "20:50",
+              "title": "牛津川レベル３氾濫警報",
+              "meta": "指定河川洪水予報・妙見橋 3.74 m (20:30)・【警戒レベル３相当情報［洪水］】〔新規〕牛津川では、今後、氾濫危険水位に到達する見込み",
+              "level": "レベル3氾濫警報",
+              "levelStyle": "background: rgb(255 40 0); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-11-02",
+          "tpl": "day",
+          "id": "day-2024-11-02",
+          "label": "11 月 2 日 (土)"
+        },
+        {
+          "key": "rows:2024-11-02",
+          "rows": [
+            {
+              "key": "weather:office-320000",
+              "href": "/?w=office-320000",
+              "time": "11:19",
+              "title": "島根県の警報・注意報",
+              "meta": "レベル3大雨警報・レベル2大雨注意報",
+              "level": "特別警報",
+              "levelStyle": "background: rgb(12 0 12); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-08-11",
+          "tpl": "day",
+          "id": "day-2024-08-11",
+          "label": "8 月 11 日 (日)"
+        },
+        {
+          "key": "rows:2024-08-11",
+          "rows": [
+            {
+              "key": "weather:VPFT50-JPTC240001-20240811050000",
+              "href": "/?w=VPFT50-JPTC240001-20240811050000",
+              "time": "05:00",
+              "title": "埼玉県熱中症警戒アラート",
+              "meta": "熱中症警戒アラート"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-01-24",
+          "tpl": "day",
+          "id": "day-2024-01-24",
+          "label": "1 月 24 日 (水)"
+        },
+        {
+          "key": "rows:2024-01-24",
+          "rows": [
+            {
+              "key": "weather:VPBS50-JPOD240001-20240124061313",
+              "href": "/?w=VPBS50-JPOD240001-20240124061313",
+              "time": "06:13",
+              "title": "滋賀県気象防災速報（短時間大雪）",
+              "meta": "気象防災速報・短時間大雪・長浜市余呉町柳ヶ瀬で２４日６時までの６時間で３７センチの顕著な降雪を観測しました。この強い雪は２４日夜遅くにかけて続く見込みです。湖北では、深刻な交通障害の発生するおそれが高まっています。"
+            }
+          ]
+        },
+        {
+          "key": "day:2023-09-08",
+          "tpl": "day",
+          "id": "day-2023-09-08",
+          "label": "9 月 8 日 (金)"
+        },
+        {
+          "key": "rows:2023-09-08",
+          "rows": [
+            {
+              "key": "weather:VPBS50-JPTE202309081000-20230908101900",
+              "href": "/?w=VPBS50-JPTE202309081000-20230908101900",
+              "time": "10:19",
+              "title": "千葉県気象防災速報（線状降水帯発生）",
+              "meta": "気象防災速報・線状降水帯発生・千葉県北西部、北東部、南部では、線状降水帯による非常に激しい雨が同じ場所で降り続いています。命に危険が及ぶ災害発生の危険度が急激に高まっています。"
+            }
+          ]
+        },
+        {
+          "key": "day:2020-09-30",
+          "tpl": "day",
+          "id": "day-2020-09-30",
+          "label": "9 月 30 日 (水)"
+        },
+        {
+          "key": "rows:2020-09-30",
+          "rows": [
+            {
+              "key": "weather:VPTW62-TC2003-20200930102500",
+              "href": "/?w=VPTW62-TC2003-20200930102500",
+              "time": "10:25",
+              "title": "台風解析・予報情報",
+              "meta": "台風情報・台風発生予想"
+            }
+          ]
+        },
+        {
+          "key": "day:2020-06-22",
+          "tpl": "day",
+          "id": "day-2020-06-22",
+          "label": "6 月 22 日 (月)"
+        },
+        {
+          "key": "rows:2020-06-22",
+          "rows": [
+            {
+              "key": "weather:office-011000",
+              "href": "/?w=office-011000",
+              "time": "23:00",
+              "title": "宗谷地方の警報・注意報",
+              "meta": "レベル4土砂災害危険警報・暴風警報・大雪警報・レベル3土砂災害警報・大雪注意報・雷注意報・強風注意報・融雪注意報・濃霧注意報・乾燥注意報・なだれ注意報・低温注意報・霜注意報・着氷注意報・着雪注意報・レベル2土砂災害注意報",
+              "level": "危険警報",
+              "levelStyle": "background: rgb(170 0 170); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2019-03-28",
+          "tpl": "day",
+          "id": "day-2019-03-28",
+          "label": "3 月 28 日 (木)"
+        },
+        {
+          "key": "rows:2019-03-28",
+          "rows": [
+            {
+              "key": "weather:VPOA50-JPSP201903281834-20190328195322",
+              "href": "/?w=VPOA50-JPSP201903281834-20190328195322",
+              "time": "19:53",
+              "title": "石狩・空知・後志地方記録的短時間大雨情報",
+              "meta": "記録的短時間大雨情報・１９時４０分北海道で記録的短時間大雨 札幌市中央区付近で約１００ミリ 小樽市付近で約９０ミリ"
+            }
+          ]
+        },
+        {
+          "key": "day:2017-10-16",
+          "tpl": "day",
+          "id": "day-2017-10-16",
+          "label": "10 月 16 日 (月)"
+        },
+        {
+          "key": "rows:2017-10-16",
+          "rows": [
+            {
+              "key": "weather:VPTW60-TC1730-20171016094500",
+              "href": "/?w=VPTW60-TC1730-20171016094500",
+              "time": "09:45",
+              "title": "台風第 21 号 LAN",
+              "meta": "台風情報・台風発生"
+            }
+          ]
+        },
+        {
+          "key": "day:2017-09-18",
+          "tpl": "day",
+          "id": "day-2017-09-18",
+          "label": "9 月 18 日 (月)"
+        },
+        {
+          "key": "rows:2017-09-18",
+          "rows": [
+            {
+              "key": "weather:VPTW60-TC1725-20170918215000",
+              "href": "/?w=VPTW60-TC1725-20170918215000",
+              "time": "21:50",
+              "title": "台風第 18 号 TALIM",
+              "meta": "台風情報・台風消滅（温帯低気圧化）"
+            }
+          ]
+        },
+        {
+          "key": "day:2015-07-17",
+          "tpl": "day",
+          "id": "day-2015-07-17",
+          "label": "7 月 17 日 (金)"
+        },
+        {
+          "key": "rows:2015-07-17",
+          "rows": [
+            {
+              "key": "weather:VPHW50-110000-20150717092100",
+              "href": "/?w=VPHW50-110000-20150717092100",
+              "time": "09:21",
+              "title": "埼玉県気象防災速報（竜巻注意）",
+              "meta": "竜巻注意情報・埼玉県南部、北部は、竜巻などの激しい突風が発生しやすい気象状況になっています。空の様子に注意してください。雷や急な風の変化など積乱雲が近づく兆しがある場合には、頑丈な建物内に移動するなど、安全確保に努めてください。落雷、ひょう、急な強い雨にも注意してください。",
+              "tags": [
+                {
+                  "key": "有効期限切れ",
+                  "label": "有効期限切れ",
+                  "class": "tag"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "quake": 0,
+        "tsunami": 0,
+        "eew": 0,
+        "volcano": 0,
+        "weather": 12,
+        "foreign": 0,
+        "info": 0,
+        "all": 12
+      },
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 12,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 12,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "special:320000",
+          "tpl": "special",
+          "href": "/?w=office-320000",
+          "title": "島根県に特別警報",
+          "issued": "11/2 11:19 更新",
+          "kinds": [
+            {
+              "key": "03",
+              "label": "レベル3大雨警報",
+              "style": "background: rgb(12 0 12); color: #fff;"
+            },
+            {
+              "key": "10",
+              "label": "レベル2大雨注意報",
+              "style": "background: rgb(12 0 12); color: #fff;"
+            }
+          ],
+          "line": "松江市、浜田市、出雲市、益田市、大田市、安来市、江津市、雲南市、津和野町、吉賀町、奥出雲町、飯南町、川本町、美郷町、邑南町"
+        }
+      ],
+      "dockPin": { "href": "/?w=office-320000", "label": "島根県に特別警報" }
     }
   }
 }
