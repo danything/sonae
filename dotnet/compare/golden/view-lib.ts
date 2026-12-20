@@ -53,8 +53,10 @@ import {
   groupByDay,
   type Kind,
   KINDS,
+  matches,
   newestFirst,
   OFFICE_PREFIX,
+  readOnly,
   readView,
   selectHref,
 } from "../../../src/lib/view.ts";
@@ -123,6 +125,28 @@ export function viewCases(): Record<string, ViewCase> {
       query: `?w=${OFFICE_PREFIX}${office}`,
       now: "2026-11-13T00:00:00.000Z",
     };
+  // 端末に覚えるもの (TS が view=1 に足す only・find・home): 検索の言葉と種類で絞る・当てはまるものが無い・住んでいる地域
+  out["jma-all~find"] = {
+    store: "jma-all",
+    query: `?find=${encodeURIComponent("東京 都")}&only=quake`,
+    now: "2026-11-13T00:00:00.000Z",
+  };
+  out["jma-all~none"] = {
+    store: "jma-all",
+    query: "?find=zzzz",
+    now: "2026-11-13T00:00:00.000Z",
+  };
+  if (office)
+    out["weather-all~home"] = {
+      store: "weather-all",
+      query: `?home=,${office},`,
+      now: "2026-11-13T00:00:00.000Z",
+    };
+  out["weather-all~only"] = {
+    store: "weather-all",
+    query: "?only=weather",
+    now: "2026-11-13T00:00:00.000Z",
+  };
   // 津波と竜巻注意情報の「いま」が変わる時刻
   out["tsunami/2-days@issued"] = {
     store: "tsunami/2-days",
@@ -172,10 +196,29 @@ export interface RowData {
   states: { label: string; tone: "error" | "info" | "" }[];
 }
 
-/** 場合の材料 (+page.svelte の $derived と同じ。検索の言葉は空) */
+/**
+ * 端末に覚えるもの (出す種類・検索の言葉・住んでいる地域)。画面の URL には入れず、TS が /api/page?view=1 に only・find・home
+ * (「市町村等,府県予報区,一次細分区域」) で足す (Views.cs の ClientPrefs)
+ */
+export function clientOf(params: URLSearchParams) {
+  const only = readOnly(params.get("only"));
+  const find = params.get("find") ?? "";
+  const raw = params.get("home");
+  const part = (i: number) => raw?.split(",")[i] || null;
+  const home =
+    raw === null
+      ? null
+      : { code: part(0) ?? "", office: part(1), ichiji: part(2) };
+  for (const k of ["only", "find", "home"]) params.delete(k);
+  return { only, find, home, shown: (k: Kind) => only === null || only === k };
+}
+
+/** 場合の材料 (+page.svelte の $derived と同じ。検索の言葉・出す種類・住んでいる地域は query の only・find・home) */
 export function inputs(c: ViewCase) {
   const r = store[c.store]!.reads;
   const params = new URLSearchParams(c.query);
+  const client = clientOf(params);
+  const q = client.find;
   const now = Date.parse(c.now);
   const warnings = r.currentWarnings
     .filter((w) => w.areas.length > 0)
@@ -197,19 +240,75 @@ export function inputs(c: ViewCase) {
     ...r.eews.filter((e) => !history.some((h) => h.eventId === e.eventId)),
     ...history.map((h) => r.eews.find((e) => e.eventId === h.eventId) ?? h),
   ];
+  const allOffices = warningsByOffice(warnings);
   return {
     r,
     params,
     now,
-    eews,
-    offices: warningsByOffice(warnings),
-    weathers: collapseNotes(r.weatherInfos),
+    client,
+    allEews: eews,
+    eews: eews.filter((e) => matches(q, e.hypocenter?.name, ...e.warnAreas)),
+    quakes: r.quakes.filter((x) =>
+      matches(q, x.hypocenter?.name, ...x.areas.map((a) => a.name)),
+    ),
+    tsunamis: r.tsunamis.filter((t) =>
+      matches(q, t.headline, ...t.areas.map((a) => a.name)),
+    ),
+    volcanoes: r.volcanoes.filter((x) =>
+      matches(
+        q,
+        x.title,
+        x.headline,
+        ...x.volcanoes.map((a) => a.name),
+        ...x.cities,
+      ),
+    ),
+    foreigns: r.foreignQuakes.filter((x) =>
+      matches(q, x.place, ...x.reports.map((p) => p.place)),
+    ),
+    infos: r.advisories.filter((a) =>
+      matches(q, a.title, a.headline, a.serialName, a.text),
+    ),
+    allOffices,
+    offices: allOffices.filter((o) =>
+      matches(
+        q,
+        o.office.name,
+        ...o.kinds.map((k) => k.name),
+        ...o.kinds.flatMap((k) => k.areas.map((a) => a.name)),
+      ),
+    ),
+    weathers: collapseNotes(r.weatherInfos).filter((x) =>
+      matches(
+        q,
+        x.title,
+        x.headline,
+        x.kindName,
+        ...x.areas.map((a) => a.name),
+        ...(x.stations ?? []).map((st) => st.name),
+      ),
+    ),
+    farNote: (x: WeatherInfo) => isFarNote(x, client.home),
   };
 }
 
 /** 行 (timeline の rowsOf と createTimeline の写し) */
 export function timeline(c: ViewCase): { day: string; rows: RowData[] }[] {
-  const { r, params, now, eews, offices, weathers } = inputs(c);
+  const {
+    r,
+    params,
+    now,
+    client,
+    eews,
+    quakes,
+    tsunamis,
+    volcanoes,
+    foreigns,
+    infos,
+    offices,
+    weathers,
+    farNote,
+  } = inputs(c);
   const sel = readView(params).selected;
   const isSel = (kind: Kind, id: string) => sel?.kind === kind && sel.id === id;
   const hrefOf = (kind: Kind, id: string) => selectHref(params, kind, id);
@@ -402,6 +501,7 @@ export function timeline(c: ViewCase): { day: string; rows: RowData[] }[] {
     at: (x: T) => string | undefined,
     make: (x: T) => RowData,
   ) {
+    if (!client.shown(kind)) return;
     for (const x of xs)
       items.push({
         at: at(x) ?? "",
@@ -411,19 +511,19 @@ export function timeline(c: ViewCase): { day: string; rows: RowData[] }[] {
         },
       });
   }
-  add("quake", r.quakes, quakeTime, quakeRow);
-  add("tsunami", r.tsunamis, (t) => t.issuedAt, tsunamiRow);
+  add("quake", quakes, quakeTime, quakeRow);
+  add("tsunami", tsunamis, (t) => t.issuedAt, tsunamiRow);
   add("eew", eews, (e) => e.issuedAt, eewRow);
-  add("volcano", r.volcanoes, (x) => x.eventTime ?? x.reportedAt, volcanoRow);
+  add("volcano", volcanoes, (x) => x.eventTime ?? x.reportedAt, volcanoRow);
   add("weather", offices, (o) => o.reportedAt, officeRow);
   add(
     "weather",
-    weathers.filter((x) => !isFarNote(x, null)),
+    client.only === "weather" ? weathers : weathers.filter((x) => !farNote(x)),
     (x) => x.reportedAt,
     weatherRow,
   );
-  add("foreign", r.foreignQuakes, (x) => x.originTime, foreignRow);
-  add("info", r.advisories, (a) => a.reportedAt, infoRow);
+  add("foreign", foreigns, (x) => x.originTime, foreignRow);
+  add("info", infos, (a) => a.reportedAt, infoRow);
   return groupByDay(
     newestFirst(items, (x) => x.at),
     (x) => x.at,
@@ -482,7 +582,18 @@ export function rowView(d: RowData): Record<string, unknown> {
 
 /** 画面の値 (Views.cs の PageView) */
 export function view(c: ViewCase) {
-  const { r, eews, offices, weathers } = inputs(c);
+  const {
+    now,
+    eews,
+    quakes,
+    tsunamis,
+    volcanoes,
+    foreigns,
+    infos,
+    offices,
+    weathers,
+    farNote,
+  } = inputs(c);
   const timelineItems = timeline(c).flatMap((g) => [
     {
       key: `day:${g.day}`,
@@ -493,20 +604,25 @@ export function view(c: ViewCase) {
     { key: `rows:${g.day}`, rows: g.rows.map(rowView) },
   ]);
   const counts: Record<string, number> = {
-    quake: r.quakes.length,
-    tsunami: r.tsunamis.length,
+    quake: quakes.length,
+    tsunami: tsunamis.length,
     eew: eews.length,
-    volcano: r.volcanoes.length,
+    volcano: volcanoes.length,
     weather: offices.length + weathers.length,
-    foreign: r.foreignQuakes.length,
-    info: r.advisories.length,
+    foreign: foreigns.length,
+    info: infos.length,
   };
   counts.all =
     KINDS.reduce((n, k) => n + (counts[k] ?? 0), 0) -
-    weathers.filter((x) => isFarNote(x, null)).length;
+    weathers.filter(farNote).length;
+  // 気象の報の「有効期限切れ」が替わる時刻 (過ぎたら TS が読み直す)
+  const until = weathers
+    .map((x) => (x.validUntil ? Date.parse(x.validUntil) : NaN))
+    .filter((ms) => ms > now);
   return {
     timeline: timelineItems,
     counts,
+    expires: until.length > 0 ? Math.min(...until) : undefined,
     ...headerView(inputs(c), c.statuses ?? [], c.relay ?? []),
   };
 }

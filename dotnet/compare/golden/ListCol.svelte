@@ -35,8 +35,8 @@
     l: ReturnType<typeof listInputs>;
     counts: Record<string, number>;
   } = $props();
-  const only = null;
-  const query = "";
+  const only = l.client.only;
+  const query = l.client.find;
   const hasPinned = $derived(
     l.pinnedEews.length +
       l.pinnedTsunamis.length +

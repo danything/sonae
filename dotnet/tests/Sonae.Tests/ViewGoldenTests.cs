@@ -14,6 +14,8 @@ public static class ViewKit
         var c = Golden.Expected("view", name)!["input"]!;
         var reads = Golden.Expected("store", (string)c["store"]!)!["reads"]!;
         var eews = Items<Eew>(reads, "eews");
+        // 端末に覚えるもの (only・find・home) は query から分ける (PageRoutes.Read と同じ)
+        var (query, client) = ClientPrefs.Split(WebUrl.ParseQuery((string)c["query"]!));
         return new ViewInput
         {
             Quakes = Items<Quake>(reads, "quakes"),
@@ -36,7 +38,8 @@ public static class ViewKit
                         : w.Areas,
                 })],
             WeatherInfos = Items<WeatherInfo>(reads, "weatherInfos"),
-            Query = WebUrl.ParseQuery((string)c["query"]!),
+            Query = query,
+            Client = client,
             Now = Sources.Time.Parse((string)c["now"]!),
             // 受信の状態は場合が持つ (Store の golden に無い。view-header-lib.ts の SAMPLE_STATUSES など)
             Statuses = c["statuses"] is { } s ? Json.Read<List<SourceStatus>>(s.ToJsonString()) ?? [] : [],

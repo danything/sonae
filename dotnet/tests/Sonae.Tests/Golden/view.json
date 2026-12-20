@@ -5521,6 +5521,832 @@
       ]
     }
   },
+  "jma-all~find": {
+    "input": {
+      "store": "jma-all",
+      "query": "?find=%E6%9D%B1%E4%BA%AC%20%E9%83%BD&only=quake",
+      "now": "2026-11-13T00:00:00.000Z"
+    },
+    "view": {
+      "timeline": [
+        {
+          "key": "day:2009-08-11",
+          "tpl": "day",
+          "id": "day-2009-08-11",
+          "label": "8 月 11 日 (火)"
+        },
+        {
+          "key": "rows:2009-08-11",
+          "rows": [
+            {
+              "key": "quake:20090811050711",
+              "href": "/?q=20090811050711",
+              "time": "05:07",
+              "title": "駿河湾",
+              "meta": "M6.5・深さ 約 20 km",
+              "int": "6弱",
+              "intTitle": "震度6弱",
+              "intStyle": "background: rgb(255 40 0); color: #fff;"
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "quake": 1,
+        "tsunami": 1,
+        "eew": 0,
+        "volcano": 0,
+        "weather": 0,
+        "foreign": 0,
+        "info": 0,
+        "all": 2
+      },
+      "tab": "map",
+      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 2,
+          "pressed": "false",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 1,
+          "pressed": "true",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 1,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
+    }
+  },
+  "jma-all~none": {
+    "input": {
+      "store": "jma-all",
+      "query": "?find=zzzz",
+      "now": "2026-11-13T00:00:00.000Z"
+    },
+    "view": {
+      "timeline": [],
+      "counts": {
+        "quake": 0,
+        "tsunami": 0,
+        "eew": 0,
+        "volcano": 0,
+        "weather": 0,
+        "foreign": 0,
+        "info": 0,
+        "all": 0
+      },
+      "tab": "map",
+      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 0,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ],
+      "pinned": [
+        {
+          "key": "volcano:VFVO50-315-20200522132600",
+          "tpl": "volcano",
+          "href": "/?v=VFVO50-315-20200522132600",
+          "title": "箱根山 噴火警報（居住地域）",
+          "issued": "5/22 13:26 発表",
+          "line": "＜箱根山に噴火警報（噴火警戒レベル５、避難）を発表＞\n　居住地域に重大な被害を及ぼす噴火が発生したことから、危険な居住地域では、市町村の指示に従い、避難してください。\n＜噴火警戒レベルを１（活火山であることに留意）から５（避難）に引上げ＞"
+        }
+      ],
+      "empty": true,
+      "emptyTitle": "当てはまるものはありません"
+    }
+  },
+  "weather-all~home": {
+    "input": {
+      "store": "weather-all",
+      "query": "?home=,011000,",
+      "now": "2026-11-13T00:00:00.000Z"
+    },
+    "view": {
+      "timeline": [
+        {
+          "key": "day:2025-11-02",
+          "tpl": "day",
+          "id": "day-2025-11-02",
+          "label": "11 月 2 日 (日)"
+        },
+        {
+          "key": "rows:2025-11-02",
+          "rows": [
+            {
+              "key": "weather:VXKO53-810111000100-20251102153000",
+              "href": "/?w=VXKO53-810111000100-20251102153000",
+              "time": "15:30",
+              "title": "常呂川レベル２氾濫注意報解除",
+              "meta": "指定河川洪水予報・上川沿 6.19 m (14:50)・〔解除〕常呂川では、氾濫注意水位を下回る"
+            }
+          ]
+        },
+        {
+          "key": "day:2025-08-10",
+          "tpl": "day",
+          "id": "day-2025-08-10",
+          "label": "8 月 10 日 (日)"
+        },
+        {
+          "key": "rows:2025-08-10",
+          "rows": [
+            {
+              "key": "weather:VXKO53-890904000300-20250810205000",
+              "href": "/?w=VXKO53-890904000300-20250810205000",
+              "time": "20:50",
+              "title": "牛津川レベル３氾濫警報",
+              "meta": "指定河川洪水予報・妙見橋 3.74 m (20:30)・【警戒レベル３相当情報［洪水］】〔新規〕牛津川では、今後、氾濫危険水位に到達する見込み",
+              "level": "レベル3氾濫警報",
+              "levelStyle": "background: rgb(255 40 0); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-11-02",
+          "tpl": "day",
+          "id": "day-2024-11-02",
+          "label": "11 月 2 日 (土)"
+        },
+        {
+          "key": "rows:2024-11-02",
+          "rows": [
+            {
+              "key": "weather:office-320000",
+              "href": "/?w=office-320000",
+              "time": "11:19",
+              "title": "島根県の警報・注意報",
+              "meta": "レベル3大雨警報・レベル2大雨注意報",
+              "level": "警報",
+              "levelStyle": "background: rgb(255 40 0); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-08-11",
+          "tpl": "day",
+          "id": "day-2024-08-11",
+          "label": "8 月 11 日 (日)"
+        },
+        {
+          "key": "rows:2024-08-11",
+          "rows": [
+            {
+              "key": "weather:VPFT50-JPTC240001-20240811050000",
+              "href": "/?w=VPFT50-JPTC240001-20240811050000",
+              "time": "05:00",
+              "title": "埼玉県熱中症警戒アラート",
+              "meta": "熱中症警戒アラート"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-01-24",
+          "tpl": "day",
+          "id": "day-2024-01-24",
+          "label": "1 月 24 日 (水)"
+        },
+        {
+          "key": "rows:2024-01-24",
+          "rows": [
+            {
+              "key": "weather:VPBS50-JPOD240001-20240124061313",
+              "href": "/?w=VPBS50-JPOD240001-20240124061313",
+              "time": "06:13",
+              "title": "滋賀県気象防災速報（短時間大雪）",
+              "meta": "気象防災速報・短時間大雪・長浜市余呉町柳ヶ瀬で２４日６時までの６時間で３７センチの顕著な降雪を観測しました。この強い雪は２４日夜遅くにかけて続く見込みです。湖北では、深刻な交通障害の発生するおそれが高まっています。"
+            }
+          ]
+        },
+        {
+          "key": "day:2023-09-08",
+          "tpl": "day",
+          "id": "day-2023-09-08",
+          "label": "9 月 8 日 (金)"
+        },
+        {
+          "key": "rows:2023-09-08",
+          "rows": [
+            {
+              "key": "weather:VPBS50-JPTE202309081000-20230908101900",
+              "href": "/?w=VPBS50-JPTE202309081000-20230908101900",
+              "time": "10:19",
+              "title": "千葉県気象防災速報（線状降水帯発生）",
+              "meta": "気象防災速報・線状降水帯発生・千葉県北西部、北東部、南部では、線状降水帯による非常に激しい雨が同じ場所で降り続いています。命に危険が及ぶ災害発生の危険度が急激に高まっています。"
+            }
+          ]
+        },
+        {
+          "key": "day:2020-09-30",
+          "tpl": "day",
+          "id": "day-2020-09-30",
+          "label": "9 月 30 日 (水)"
+        },
+        {
+          "key": "rows:2020-09-30",
+          "rows": [
+            {
+              "key": "weather:VPTW62-TC2003-20200930102500",
+              "href": "/?w=VPTW62-TC2003-20200930102500",
+              "time": "10:25",
+              "title": "台風解析・予報情報",
+              "meta": "台風情報・台風発生予想"
+            }
+          ]
+        },
+        {
+          "key": "day:2020-06-22",
+          "tpl": "day",
+          "id": "day-2020-06-22",
+          "label": "6 月 22 日 (月)"
+        },
+        {
+          "key": "rows:2020-06-22",
+          "rows": [
+            {
+              "key": "weather:office-011000",
+              "href": "/?w=office-011000",
+              "time": "23:00",
+              "title": "宗谷地方の警報・注意報",
+              "meta": "レベル4土砂災害危険警報・暴風警報・大雪警報・レベル3土砂災害警報・大雪注意報・雷注意報・強風注意報・融雪注意報・濃霧注意報・乾燥注意報・なだれ注意報・低温注意報・霜注意報・着氷注意報・着雪注意報・レベル2土砂災害注意報",
+              "level": "危険警報",
+              "levelStyle": "background: rgb(170 0 170); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2019-03-28",
+          "tpl": "day",
+          "id": "day-2019-03-28",
+          "label": "3 月 28 日 (木)"
+        },
+        {
+          "key": "rows:2019-03-28",
+          "rows": [
+            {
+              "key": "weather:VPOA50-JPSP201903281834-20190328195322",
+              "href": "/?w=VPOA50-JPSP201903281834-20190328195322",
+              "time": "19:53",
+              "title": "石狩・空知・後志地方記録的短時間大雨情報",
+              "meta": "記録的短時間大雨情報・１９時４０分北海道で記録的短時間大雨 札幌市中央区付近で約１００ミリ 小樽市付近で約９０ミリ"
+            }
+          ]
+        },
+        {
+          "key": "day:2017-10-16",
+          "tpl": "day",
+          "id": "day-2017-10-16",
+          "label": "10 月 16 日 (月)"
+        },
+        {
+          "key": "rows:2017-10-16",
+          "rows": [
+            {
+              "key": "weather:VPTW60-TC1730-20171016094500",
+              "href": "/?w=VPTW60-TC1730-20171016094500",
+              "time": "09:45",
+              "title": "台風第 21 号 LAN",
+              "meta": "台風情報・台風発生"
+            }
+          ]
+        },
+        {
+          "key": "day:2017-09-18",
+          "tpl": "day",
+          "id": "day-2017-09-18",
+          "label": "9 月 18 日 (月)"
+        },
+        {
+          "key": "rows:2017-09-18",
+          "rows": [
+            {
+              "key": "weather:VPTW60-TC1725-20170918215000",
+              "href": "/?w=VPTW60-TC1725-20170918215000",
+              "time": "21:50",
+              "title": "台風第 18 号 TALIM",
+              "meta": "台風情報・台風消滅（温帯低気圧化）"
+            }
+          ]
+        },
+        {
+          "key": "day:2015-07-17",
+          "tpl": "day",
+          "id": "day-2015-07-17",
+          "label": "7 月 17 日 (金)"
+        },
+        {
+          "key": "rows:2015-07-17",
+          "rows": [
+            {
+              "key": "weather:VPHW50-110000-20150717092100",
+              "href": "/?w=VPHW50-110000-20150717092100",
+              "time": "09:21",
+              "title": "埼玉県気象防災速報（竜巻注意）",
+              "meta": "竜巻注意情報・埼玉県南部、北部は、竜巻などの激しい突風が発生しやすい気象状況になっています。空の様子に注意してください。雷や急な風の変化など積乱雲が近づく兆しがある場合には、頑丈な建物内に移動するなど、安全確保に努めてください。落雷、ひょう、急な強い雨にも注意してください。",
+              "tags": [
+                {
+                  "key": "有効期限切れ",
+                  "label": "有効期限切れ",
+                  "class": "tag"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "quake": 0,
+        "tsunami": 0,
+        "eew": 0,
+        "volcano": 0,
+        "weather": 12,
+        "foreign": 0,
+        "info": 0,
+        "all": 12
+      },
+      "tab": "map",
+      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 12,
+          "pressed": "true",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 12,
+          "pressed": "false",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
+    }
+  },
+  "weather-all~only": {
+    "input": {
+      "store": "weather-all",
+      "query": "?only=weather",
+      "now": "2026-11-13T00:00:00.000Z"
+    },
+    "view": {
+      "timeline": [
+        {
+          "key": "day:2025-11-02",
+          "tpl": "day",
+          "id": "day-2025-11-02",
+          "label": "11 月 2 日 (日)"
+        },
+        {
+          "key": "rows:2025-11-02",
+          "rows": [
+            {
+              "key": "weather:VXKO53-810111000100-20251102153000",
+              "href": "/?w=VXKO53-810111000100-20251102153000",
+              "time": "15:30",
+              "title": "常呂川レベル２氾濫注意報解除",
+              "meta": "指定河川洪水予報・上川沿 6.19 m (14:50)・〔解除〕常呂川では、氾濫注意水位を下回る"
+            }
+          ]
+        },
+        {
+          "key": "day:2025-08-10",
+          "tpl": "day",
+          "id": "day-2025-08-10",
+          "label": "8 月 10 日 (日)"
+        },
+        {
+          "key": "rows:2025-08-10",
+          "rows": [
+            {
+              "key": "weather:VXKO53-890904000300-20250810205000",
+              "href": "/?w=VXKO53-890904000300-20250810205000",
+              "time": "20:50",
+              "title": "牛津川レベル３氾濫警報",
+              "meta": "指定河川洪水予報・妙見橋 3.74 m (20:30)・【警戒レベル３相当情報［洪水］】〔新規〕牛津川では、今後、氾濫危険水位に到達する見込み",
+              "level": "レベル3氾濫警報",
+              "levelStyle": "background: rgb(255 40 0); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-11-02",
+          "tpl": "day",
+          "id": "day-2024-11-02",
+          "label": "11 月 2 日 (土)"
+        },
+        {
+          "key": "rows:2024-11-02",
+          "rows": [
+            {
+              "key": "weather:office-320000",
+              "href": "/?w=office-320000",
+              "time": "11:19",
+              "title": "島根県の警報・注意報",
+              "meta": "レベル3大雨警報・レベル2大雨注意報",
+              "level": "警報",
+              "levelStyle": "background: rgb(255 40 0); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-08-11",
+          "tpl": "day",
+          "id": "day-2024-08-11",
+          "label": "8 月 11 日 (日)"
+        },
+        {
+          "key": "rows:2024-08-11",
+          "rows": [
+            {
+              "key": "weather:VPFT50-JPTC240001-20240811050000",
+              "href": "/?w=VPFT50-JPTC240001-20240811050000",
+              "time": "05:00",
+              "title": "埼玉県熱中症警戒アラート",
+              "meta": "熱中症警戒アラート"
+            }
+          ]
+        },
+        {
+          "key": "day:2024-01-24",
+          "tpl": "day",
+          "id": "day-2024-01-24",
+          "label": "1 月 24 日 (水)"
+        },
+        {
+          "key": "rows:2024-01-24",
+          "rows": [
+            {
+              "key": "weather:VPBS50-JPOD240001-20240124061313",
+              "href": "/?w=VPBS50-JPOD240001-20240124061313",
+              "time": "06:13",
+              "title": "滋賀県気象防災速報（短時間大雪）",
+              "meta": "気象防災速報・短時間大雪・長浜市余呉町柳ヶ瀬で２４日６時までの６時間で３７センチの顕著な降雪を観測しました。この強い雪は２４日夜遅くにかけて続く見込みです。湖北では、深刻な交通障害の発生するおそれが高まっています。"
+            }
+          ]
+        },
+        {
+          "key": "day:2023-09-08",
+          "tpl": "day",
+          "id": "day-2023-09-08",
+          "label": "9 月 8 日 (金)"
+        },
+        {
+          "key": "rows:2023-09-08",
+          "rows": [
+            {
+              "key": "weather:VPBS50-JPTE202309081000-20230908101900",
+              "href": "/?w=VPBS50-JPTE202309081000-20230908101900",
+              "time": "10:19",
+              "title": "千葉県気象防災速報（線状降水帯発生）",
+              "meta": "気象防災速報・線状降水帯発生・千葉県北西部、北東部、南部では、線状降水帯による非常に激しい雨が同じ場所で降り続いています。命に危険が及ぶ災害発生の危険度が急激に高まっています。"
+            }
+          ]
+        },
+        {
+          "key": "day:2020-09-30",
+          "tpl": "day",
+          "id": "day-2020-09-30",
+          "label": "9 月 30 日 (水)"
+        },
+        {
+          "key": "rows:2020-09-30",
+          "rows": [
+            {
+              "key": "weather:VPTW62-TC2003-20200930102500",
+              "href": "/?w=VPTW62-TC2003-20200930102500",
+              "time": "10:25",
+              "title": "台風解析・予報情報",
+              "meta": "台風情報・台風発生予想"
+            }
+          ]
+        },
+        {
+          "key": "day:2020-06-22",
+          "tpl": "day",
+          "id": "day-2020-06-22",
+          "label": "6 月 22 日 (月)"
+        },
+        {
+          "key": "rows:2020-06-22",
+          "rows": [
+            {
+              "key": "weather:office-011000",
+              "href": "/?w=office-011000",
+              "time": "23:00",
+              "title": "宗谷地方の警報・注意報",
+              "meta": "レベル4土砂災害危険警報・暴風警報・大雪警報・レベル3土砂災害警報・大雪注意報・雷注意報・強風注意報・融雪注意報・濃霧注意報・乾燥注意報・なだれ注意報・低温注意報・霜注意報・着氷注意報・着雪注意報・レベル2土砂災害注意報",
+              "level": "危険警報",
+              "levelStyle": "background: rgb(170 0 170); color: #fff;"
+            }
+          ]
+        },
+        {
+          "key": "day:2019-03-28",
+          "tpl": "day",
+          "id": "day-2019-03-28",
+          "label": "3 月 28 日 (木)"
+        },
+        {
+          "key": "rows:2019-03-28",
+          "rows": [
+            {
+              "key": "weather:VPOA50-JPSP201903281834-20190328195322",
+              "href": "/?w=VPOA50-JPSP201903281834-20190328195322",
+              "time": "19:53",
+              "title": "石狩・空知・後志地方記録的短時間大雨情報",
+              "meta": "記録的短時間大雨情報・１９時４０分北海道で記録的短時間大雨 札幌市中央区付近で約１００ミリ 小樽市付近で約９０ミリ"
+            }
+          ]
+        },
+        {
+          "key": "day:2017-10-16",
+          "tpl": "day",
+          "id": "day-2017-10-16",
+          "label": "10 月 16 日 (月)"
+        },
+        {
+          "key": "rows:2017-10-16",
+          "rows": [
+            {
+              "key": "weather:VPTW60-TC1730-20171016094500",
+              "href": "/?w=VPTW60-TC1730-20171016094500",
+              "time": "09:45",
+              "title": "台風第 21 号 LAN",
+              "meta": "台風情報・台風発生"
+            }
+          ]
+        },
+        {
+          "key": "day:2017-09-18",
+          "tpl": "day",
+          "id": "day-2017-09-18",
+          "label": "9 月 18 日 (月)"
+        },
+        {
+          "key": "rows:2017-09-18",
+          "rows": [
+            {
+              "key": "weather:VPTW60-TC1725-20170918215000",
+              "href": "/?w=VPTW60-TC1725-20170918215000",
+              "time": "21:50",
+              "title": "台風第 18 号 TALIM",
+              "meta": "台風情報・台風消滅（温帯低気圧化）"
+            }
+          ]
+        },
+        {
+          "key": "day:2015-07-17",
+          "tpl": "day",
+          "id": "day-2015-07-17",
+          "label": "7 月 17 日 (金)"
+        },
+        {
+          "key": "rows:2015-07-17",
+          "rows": [
+            {
+              "key": "weather:VPHW50-110000-20150717092100",
+              "href": "/?w=VPHW50-110000-20150717092100",
+              "time": "09:21",
+              "title": "埼玉県気象防災速報（竜巻注意）",
+              "meta": "竜巻注意情報・埼玉県南部、北部は、竜巻などの激しい突風が発生しやすい気象状況になっています。空の様子に注意してください。雷や急な風の変化など積乱雲が近づく兆しがある場合には、頑丈な建物内に移動するなど、安全確保に努めてください。落雷、ひょう、急な強い雨にも注意してください。",
+              "tags": [
+                {
+                  "key": "有効期限切れ",
+                  "label": "有効期限切れ",
+                  "class": "tag"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "quake": 0,
+        "tsunami": 0,
+        "eew": 0,
+        "volcano": 0,
+        "weather": 12,
+        "foreign": 0,
+        "info": 0,
+        "all": 12
+      },
+      "tab": "map",
+      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "paneLabel": "一覧",
+      "listing": true,
+      "aboutHref": "/?about=1",
+      "chips": [
+        {
+          "key": "all",
+          "label": "すべて",
+          "count": 12,
+          "pressed": "false",
+          "testid": "filter-all"
+        },
+        {
+          "key": "quake",
+          "label": "地震",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-quake"
+        },
+        {
+          "key": "tsunami",
+          "label": "津波",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-tsunami"
+        },
+        {
+          "key": "eew",
+          "label": "緊急地震速報",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-eew"
+        },
+        {
+          "key": "volcano",
+          "label": "火山",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-volcano"
+        },
+        {
+          "key": "weather",
+          "label": "気象",
+          "count": 12,
+          "pressed": "true",
+          "testid": "filter-weather"
+        },
+        {
+          "key": "foreign",
+          "label": "海外",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-foreign"
+        },
+        {
+          "key": "info",
+          "label": "お知らせ",
+          "count": 0,
+          "pressed": "false",
+          "testid": "filter-info"
+        }
+      ]
+    }
+  },
   "tsunami/2-days@issued": {
     "input": {
       "store": "tsunami/2-days",
@@ -6331,6 +7157,7 @@
         "info": 0,
         "all": 1
       },
+      "expires": 1794528180000,
       "tab": "map",
       "statusRows": [{ "key": "none", "tpl": "none" }],
       "paneLabel": "一覧",

@@ -1,7 +1,7 @@
 // 一覧の列の値 (Views.List.cs と同じもの) を TS の format・view・model で作る (golden の view.ts と html.ts が使う)。
 // Bun 版の +page.svelte の $derived (チップの数・一覧の先頭に貼るもの・カレンダー・空のとき) と同じ作り。
 // 端末に覚えるもの (出す種類・住んでいる地域) と検索の言葉は既定 (全部・無し・空)
-import { activeEews } from "../../../src/lib/eew.ts";
+import { activeEews, EEW_SHOW_MS } from "../../../src/lib/eew.ts";
 import {
   eewMaxIntLine,
   jst,
@@ -21,6 +21,7 @@ import {
   type Tsunami,
   TSUNAMI_ORDER,
   tsunamiAreasSource,
+  TSUNAMI_FORECAST_MS,
   type TsunamiGrade,
   tsunamiGradeLabel,
   type Volcano,
@@ -53,13 +54,21 @@ function paint(c: { bg?: string; fg?: string } | undefined) {
 
 /** 一覧の列の材料 (+page.svelte の $derived。ListCol.svelte に渡す) */
 export function listInputs(c: ViewCase) {
-  const { r, params, now, eews, offices } = inputs(c);
+  const {
+    r,
+    params,
+    now,
+    client,
+    allEews: eews,
+    allOffices: offices,
+  } = inputs(c);
   const hrefOf = (kind: Parameters<typeof selectHref>[1], id: string) =>
     selectHref(params, kind, id);
   const groups = timeline(c);
   const activeTsunamis = r.tsunamis.filter((t) => isTsunamiActive(t, now));
   const advisories = r.advisories.filter(
     (a) =>
+      client.shown("info") &&
       isPinnedAdvisory(a) &&
       !a.cancelled &&
       Date.parse(a.reportedAt) > now - WEEK,
@@ -73,11 +82,13 @@ export function listInputs(c: ViewCase) {
         Date.parse(x.eventTime ?? x.reportedAt) > now - DAY,
     ),
     ...r.volcanoLevels.filter((x) => volcanoTop(x) >= VOLCANO_RESIDENTIAL),
-  ];
+  ].filter(() => client.shown("volcano"));
   const specialOffices = offices.filter((o) => o.top === 5);
   const pinnedEews = liveEews.filter((e) => !e.cancelled);
   const pinnedTsunamis = activeTsunamis.filter(isTsunamiWarning);
-  const otherTsunamis = activeTsunamis.filter((t) => !isTsunamiWarning(t));
+  const otherTsunamis = client.shown("tsunami")
+    ? activeTsunamis.filter((t) => !isTsunamiWarning(t))
+    : [];
   // カレンダー: 選んだものの日 (一覧の材料に無ければ Store から引いたもの。golden では一覧の材料だけ)
   const sel = readView(params).selected;
   const quakeTime = (q: { originTime?: string; updatedAt: string }) =>
@@ -108,9 +119,21 @@ export function listInputs(c: ViewCase) {
                 : sel?.kind === "foreign"
                   ? r.foreignQuakes.find((x) => x.id === sel.id)?.originTime
                   : undefined;
+  // いま出ている緊急地震速報と津波予報が「いま」でなくなる時刻
+  const untils = [
+    ...liveEews.map((e) => Date.parse(e.updatedAt) + EEW_SHOW_MS),
+    ...activeTsunamis
+      .filter(
+        (t) =>
+          !t.areas.some((a) => ["major", "warning", "watch"].includes(a.grade)),
+      )
+      .map((t) => Date.parse(t.issuedAt) + TSUNAMI_FORECAST_MS),
+  ].filter((ms) => ms > now);
   return {
     params,
     now,
+    client,
+    untils,
     hrefOf,
     selected: sel !== null,
     groups,
@@ -238,7 +261,12 @@ export function listView(c: ViewCase) {
     l.specialOffices.map((o) => o.office),
   );
   const empty = l.groups.length === 0;
+  const narrowed = l.client.find.trim() !== "" || l.client.only !== null;
+  const until = [view(c).expires, ...l.untils].filter(
+    (x): x is number => x !== undefined,
+  );
   return {
+    expires: until.length > 0 ? Math.min(...until) : undefined,
     paneLabel: l.selected ? "詳しい内容" : "一覧",
     listing: l.selected ? undefined : true,
     aboutHref: l.aboutHref,
@@ -247,14 +275,14 @@ export function listView(c: ViewCase) {
         key: "all",
         label: "すべて",
         count: v.all ?? 0,
-        pressed: "true",
+        pressed: String(l.client.only === null),
         testid: "filter-all",
       },
       ...KINDS.map((k) => ({
         key: k,
         label: KIND_LABEL[k],
         count: v[k] ?? 0,
-        pressed: "false",
+        pressed: String(l.client.only === k),
         testid: `filter-${k}`,
       })),
     ],
@@ -267,9 +295,14 @@ export function listView(c: ViewCase) {
         }
       : undefined,
     empty: empty || undefined,
-    emptyTitle: empty ? "まだ情報を受けていません" : undefined,
-    emptyNote: empty
-      ? "受けると、ここに新しい順で並びます。受信に問題があるときは、ヘッダー (スマホの形は下の操作の 1 行) に注意の印が出ます。"
-      : undefined,
+    emptyTitle: !empty
+      ? undefined
+      : narrowed
+        ? "当てはまるものはありません"
+        : "まだ情報を受けていません",
+    emptyNote:
+      empty && !narrowed
+        ? "受けると、ここに新しい順で並びます。受信に問題があるときは、ヘッダー (スマホの形は下の操作の 1 行) に注意の印が出ます。"
+        : undefined,
   };
 }

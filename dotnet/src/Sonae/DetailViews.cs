@@ -277,6 +277,43 @@ public static partial class Views
         return new DetailView(back, body);
     }
 
+    /// <summary>
+    /// スマホの形の地図のタブで、選んでいるものを出す dock (+page.svelte の dock の selected と quake)。選んでいなければ両方 null。
+    /// 地震は震度のラベルと「名前・時刻」、ほかは題の 1 行 (緊急地震速報は警報か予報か。いま出ていれば塗る)
+    /// </summary>
+    public static (DockSelected? Selected, DockQuake? Quake) Dock(ViewInput d, DetailSources s)
+    {
+        if (PageRoutes.Selected(d.Query) is not { } sel) return (null, null);
+        var (kind, id) = sel;
+        if (kind == "quake")
+        {
+            if ((d.Quakes.FirstOrDefault(q => q.Id == id) ?? s.Quake(id)) is not { } q) return (new DockSelected("この情報はありません", "dock-quake dock-selected", null), null);
+            var i = IntLabel(q.MaxInt, "sm");
+            return (null, new DockQuake(SelectHref(d.Query, "quake", q.Id), $"{QuakeName(q)}・{Jst(QuakeTime(q))}",
+                i.Hidden is null ? null : i.Text, i.Title, i.Style, i.Hidden is null ? true : null));
+        }
+        if (kind == "eew" && (AllEews(d).FirstOrDefault(e => e.EventId == id) ?? s.Eew(id)) is { } e)
+        {
+            var text = string.Join("・", new[]
+            {
+                e.Cancelled ? "緊急地震速報 (取消)" : e.Kind == "warning" ? "緊急地震速報 (警報) 強い揺れに警戒" : "緊急地震速報 (予報)",
+                e.Cancelled ? "" : PlaceName(e.Hypocenter),
+            }.Where(x => x.Length > 0));
+            var tone = s.Active(e) ? (!e.Cancelled && e.Kind == "warning" ? " eew-warning" : " eew-forecast") : "";
+            return (new DockSelected(text, $"dock-quake dock-selected{tone}", true), null);
+        }
+        var office = kind == "weather" && id.StartsWith(OfficePrefix, StringComparison.Ordinal) ? id[OfficePrefix.Length..] : null;
+        string? title = null;
+        if (kind == "tsunami" && (d.Tsunamis.FirstOrDefault(t => t.Id == id) ?? s.Tsunami(id)) is { } t) title = $"津波 {Jst(t.IssuedAt)}";
+        else if (kind == "volcano" && (d.Volcanoes.FirstOrDefault(x => x.Id == id) ?? s.Volcano(id)) is { } v) title = $"{v.Title} {Jst(v.ReportedAt)}";
+        else if (office is not null && Weathers.ByOffice(d.Warnings).FirstOrDefault(x => x.Office.Code == office) is { } o) title = $"{o.Office.Name}の警報・注意報";
+        else if (kind == "weather" && office is null && (d.WeatherInfos.FirstOrDefault(x => x.Id == id) ?? s.WeatherInfo(id)) is { } w) title = $"{WeatherTitle(w)} {Jst(w.ReportedAt)}";
+        else if (kind == "info" && (d.Advisories.FirstOrDefault(x => x.Id == id) ?? s.Advisory(id)) is { } a) title = $"{a.Title} {Jst(a.ReportedAt)}";
+        else if (kind == "foreign" && (d.ForeignQuakes.FirstOrDefault(x => x.Id == id) ?? s.Foreign(id)) is { } f) title = $"{f.Place} {Jst(f.OriginTime)}";
+        else if (office is not null && s.Outlooks.FirstOrDefault(x => x.Office.Code == office) is { } ol) title = $"{ol.Office.Name}の警報級の可能性";
+        return (new DockSelected(title ?? "この情報はありません", "dock-quake dock-selected", null), null);
+    }
+
     /// <summary>一覧と同じ緊急地震速報の並び (+page.svelte の allEews)</summary>
     static List<Eew> AllEews(ViewInput d) => d.Training
         ? [.. d.EewHistory]

@@ -34,7 +34,7 @@ public static class PageRoutes
             var json = Data(http, page, store, receiver, relay);
             // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
             if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
-                json = $"{json[..^1]},\"view\":{Views.Write(Views.Of(page.View with { Live = true }))},\"detail\":{Str(Detail(page, store))}}}";
+                json = $"{json[..^1]},\"view\":{Views.Write(LiveView(page, store))},\"detail\":{Str(Detail(page, store))}}}";
             var bytes = Encoding.UTF8.GetBytes(json);
             http.Response.ContentLength = bytes.Length;
             return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : http.Response.Body.WriteAsync(bytes).AsTask();
@@ -49,6 +49,18 @@ public static class PageRoutes
         if (model.Data is null) slice.StatusCode = StatusCodes.Status404NotFound;
         return slice;
     }
+
+    /// <summary>画面が開いた後の値 (view=1)。いま出ている緊急地震速報を入れ、スマホの形の地図のタブの dock (選んだもの) を足す</summary>
+    internal static PageView LiveView(PageRead page, Store store)
+    {
+        var v = page.View with { Live = true };
+        var (selected, quake) = Views.Dock(v, DetailSources(store, ActiveOf(v)));
+        return Views.Of(v) with { DockSelected = selected, DockQuake = quake };
+    }
+
+    /// <summary>いま出ている緊急地震速報か (通常の報で、出てから 3 分)</summary>
+    static Func<Eew, bool> ActiveOf(ViewInput v) =>
+        e => v.Eews.Any(x => x.EventId == e.EventId && x.Status == "normal" && v.Now - Sources.Time.Parse(x.UpdatedAt) < Views.EewShowMs);
 
     /// <summary>view.ts の readView の選んだもの (query で最初に値のある種類)</summary>
     internal static (string Kind, string Id)? Selected(IReadOnlyList<KeyValuePair<string, string>> query)
@@ -90,7 +102,8 @@ public static class PageRoutes
     internal static PageRead Read(HttpContext http, Store store, Settings settings, TimeProvider time, Receiver? receiver = null, Relay? relay = null)
     {
         // view=1 は /api/page の読み方の印で、画面の query ではない (行や「出典と注意」のリンクに入れない)
-        var query = WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view").ToList();
+        // only・find・home は TS が足す端末に覚えるもの (ClientPrefs)。これも画面の query ではない
+        var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view")]);
         var training = settings.Env("SONAE_TRAINING")?.Trim() == "on";
         var view = new ViewInput
         {
@@ -112,6 +125,8 @@ public static class PageRoutes
             Relay = relay?.Statuses() ?? [],
             VolcanoLevels = store.VolcanoLevels(),
             PickedAt = PickedAt(store, Selected(query)),
+            Outlooks = store.Outlooks(),
+            Client = client,
         };
         return new PageRead(Selected(query), view);
     }
@@ -135,9 +150,7 @@ public static class PageRoutes
     /// </summary>
     internal static string Detail(PageRead page, Store store)
     {
-        var v = page.View;
-        bool Active(Eew e) => v.Eews.Any(x => x.EventId == e.EventId && x.Status == "normal" && v.Now - Sources.Time.Parse(x.UpdatedAt) < Views.EewShowMs);
-        var detail = Views.Detail(v, DetailSources(store, Active));
+        var detail = Views.Detail(page.View, DetailSources(store, ActiveOf(page.View)));
         return detail is null ? "" : Slices.Markup.Render(Slices.Details.Pane.Create(detail)).GetAwaiter().GetResult();
     }
 

@@ -68,9 +68,10 @@ public static partial class Views
         List<(string Day, int Rows)> days)
     {
         string HrefOf(string kind, string id) => SelectHref(d.Query, kind, id);
+        var c = d.Client;
 
         // 一覧の先頭に貼るもの。いま出ている緊急地震速報・大津波警報・津波警報・特別警報はチップにかかわらず出し、
-        // ほかの津波・噴火・お知らせはその種類を出しているとき (サーバーではいつも全部)
+        // ほかの津波・噴火・お知らせはその種類を出しているとき (JS 無しと最初の HTML ではいつも全部)
         var active = d.Tsunamis.Where(t => Tsunamis.IsActive(t, d.Now)).ToList();
         // いま出ている緊急地震速報は、画面が開いた後だけ (Bun 版は browser のときだけ)
         var liveEews = d.Live ? d.Eews.Where(e => e.Status == "normal" && d.Now - Time.Parse(e.UpdatedAt) < EewShowMs).ToList() : [];
@@ -79,8 +80,9 @@ public static partial class Views
         var specials = offices.Where(o => o.Top == 5).ToList();
         var volcanoAlerts = d.Volcanoes
             .Where(x => x.Code == "VFVO56" && !x.Cancelled && Time.Parse(x.EventTime ?? x.ReportedAt) > d.Now - Day)
-            .Concat(d.VolcanoLevels.Where(x => Model.Volcanoes.Top(x) >= VolcanoResidential));
-        var advisories = d.Advisories.Where(a => Advisories.IsPinned(a) && !a.Cancelled && Time.Parse(a.ReportedAt) > d.Now - Week);
+            .Concat(d.VolcanoLevels.Where(x => Model.Volcanoes.Top(x) >= VolcanoResidential))
+            .Where(_ => c.Shown("volcano"));
+        var advisories = d.Advisories.Where(a => c.Shown("info") && Advisories.IsPinned(a) && !a.Cancelled && Time.Parse(a.ReportedAt) > d.Now - Week);
 
         PinnedItem Tsunami(Tsunami t) => TsunamiSummary(t, HrefOf("tsunami", t.Id)) with { Key = $"tsunami:{t.Id}" };
         List<PinnedItem> pinned =
@@ -110,7 +112,7 @@ public static partial class Views
                     Line = string.Join("、", kinds.SelectMany(k => k.Areas.Select(a => a.Name)).Distinct()),
                 };
             }),
-            .. active.Where(t => !Tsunamis.IsWarning(t)).Select(Tsunami),
+            .. active.Where(t => c.Shown("tsunami") && !Tsunamis.IsWarning(t)).Select(Tsunami),
             .. volcanoAlerts.Select(x => new PinnedItem
             {
                 Key = $"volcano:{x.Id}",
@@ -139,21 +141,39 @@ public static partial class Views
         ];
 
         var empty = days.Count == 0;
+        // 絞っている (検索の言葉か種類) ときの空は「当てはまるもの」が無い
+        var narrowed = c.Find.Trim().Length > 0 || c.Only is not null;
+        // 住んでいる地域の、今日から先の警報級の可能性 (「高」「中」の日)。気象を出しているときだけ
+        var today = JstDate(d.Now);
+        var outlook = c.HomeOffice is { } office && c.Shown("weather")
+            ? Weathers.OutlookFor(d.Outlooks, office, c.HomeIchiji).Where(x => string.CompareOrdinal(x.Date, today) >= 0).ToList()
+            : [];
+        // いま出ている緊急地震速報が出ている間を過ぎる時刻 (過ぎたら TS が読み直す)
+        var expires = v.Expires;
+        foreach (var e in liveEews)
+            if (Time.Parse(e.UpdatedAt) + EewShowMs is var until && (expires is null || until < expires)) expires = until;
+        foreach (var t in active)
+            if (Tsunamis.ActiveUntil(t) is { } until && until > d.Now && (expires is null || until < expires)) expires = until;
         return v with
         {
+            Expires = expires,
+            HomeOutlook = outlook.Count > 0
+                ? string.Join("、", outlook.Select(x => $"{OutlookDay(x.Date, d.Now)} {string.Join("・", x.Kinds.Select(k => $"{k.Name} {k.Rank}"))}"))
+                : null,
+            HomeOutlookHref = outlook.Count > 0 ? HrefOf("weather", $"{OfficePrefix}{c.HomeOffice}") : null,
             PaneLabel = selected is null ? "一覧" : "詳しい内容",
             Listing = selected is null ? true : null,
             AboutHref = ViewHref(d.Query, ("about", "1")),
             Chips =
             [
-                new ChipView("all", "すべて", v.Counts["all"], "true", "filter-all"),
-                .. Kinds.Select(k => new ChipView(k.Kind, KindLabel(k.Kind), v.Counts[k.Kind], "false", $"filter-{k.Kind}")),
+                new ChipView("all", "すべて", v.Counts["all"], c.Only is null ? "true" : "false", "filter-all"),
+                .. Kinds.Select(k => new ChipView(k.Kind, KindLabel(k.Kind), v.Counts[k.Kind], c.Only == k.Kind ? "true" : "false", $"filter-{k.Kind}")),
             ],
             Pinned = pinned.Count > 0 ? pinned : null,
             DockPin = DockPinOf(pinnedEews, pinnedTsunamis, specials, HrefOf),
             Empty = empty ? true : null,
-            EmptyTitle = empty ? "まだ情報を受けていません" : null,
-            EmptyNote = empty ? "受けると、ここに新しい順で並びます。受信に問題があるときは、ヘッダー (スマホの形は下の操作の 1 行) に注意の印が出ます。" : null,
+            EmptyTitle = !empty ? null : narrowed ? "当てはまるものはありません" : "まだ情報を受けていません",
+            EmptyNote = !empty || narrowed ? null : "受けると、ここに新しい順で並びます。受信に問題があるときは、ヘッダー (スマホの形は下の操作の 1 行) に注意の印が出ます。",
             Calendar = CalendarOf(days, DayKey(Time.Iso((long)Math.Truncate(d.Now))), PickedDay(d, selected, eews, offices)),
         };
     }

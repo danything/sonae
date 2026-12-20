@@ -7,7 +7,8 @@ namespace Sonae;
 
 // 画面の値 (view)。Razor の slice (Slices/) が HTML を描くのにも、`/api/page?view=1` で TS (src/web/bind.ts) が入れ物を埋めるのにも使う。
 // 字はみな整形済み (TS は行の字を作らない)。形は src/web/page/timeline.ts・state.ts と同じ (golden の view で確かめる)。
-// JS 無しでも同じ形になるよう、端末に覚えるもの (出す種類・住んでいる地域) と検索の言葉は既定 (全部・無し・空) で作る
+// JS 無しでも同じ形になるよう、端末に覚えるもの (出す種類・住んでいる地域) と検索の言葉は既定 (全部・無し・空) で作る。
+// 画面が開いた後は、TS がそれを /api/page?view=1 の query (only・find・home。ClientPrefs) で渡し、絞った値を受ける
 
 /// <summary>画面の値の材料 (Store から読んだもの・今の query・時刻)</summary>
 public sealed record ViewInput
@@ -37,6 +38,37 @@ public sealed record ViewInput
     public bool Live { get; init; }
     /// <summary>選んだものの時刻 (一覧の材料に無いとき。PageRoutes が Store から引く)。カレンダーの選んだ日</summary>
     public string? PickedAt { get; init; }
+    /// <summary>早期注意情報 (住んでいる地域の警報級の可能性の 1 行)</summary>
+    public IReadOnlyList<WarningOutlook> Outlooks { get; init; } = [];
+    /// <summary>端末に覚えるもの (出す種類・検索の言葉・住んでいる地域)。Query からは外してある (ClientPrefs.Split)</summary>
+    public ClientPrefs Client { get; init; } = ClientPrefs.None;
+}
+
+/// <summary>
+/// 端末に覚えるもの (Bun 版の +page.svelte の only・query と alerter.prefs.home)。画面の URL には入れず、TS が /api/page?view=1 に
+/// only (種類)・find (検索の言葉)・home (住んでいる地域の「市町村等,府県予報区,一次細分区域」のコード) で足す
+/// </summary>
+public sealed record ClientPrefs(string? Only, string Find, string? HomeCode, string? HomeOffice, string? HomeIchiji)
+{
+    public static readonly ClientPrefs None = new(null, "", null, null, null);
+
+    static readonly string[] Keys = ["only", "find", "home"];
+
+    public bool HasHome => HomeCode is not null;
+
+    /// <summary>種類 k を出しているか (only が無ければ全部)</summary>
+    public bool Shown(string k) => Only is null || Only == k;
+
+    /// <summary>query から端末に覚えるものを取り出し、残りの query (画面の URL のもの) と分ける</summary>
+    public static (IReadOnlyList<KeyValuePair<string, string>> Query, ClientPrefs Client) Split(IReadOnlyList<KeyValuePair<string, string>> query)
+    {
+        string? Get(string key) => query.FirstOrDefault(p => p.Key == key) is { Key: not null } hit ? hit.Value : null;
+        var only = Get("only") is { } o && Format.Kinds.Any(k => k.Kind == o) ? o : null;
+        var home = Get("home")?.Split(',');
+        string? Part(int i) => home is not null && i < home.Length && home[i].Length > 0 ? home[i] : null;
+        var client = new ClientPrefs(only, Get("find") ?? "", home is null ? null : Part(0) ?? "", Part(1), Part(2));
+        return ([.. query.Where(p => !Keys.Contains(p.Key))], client);
+    }
 }
 
 /// <summary>画面の値 (`/api/page?view=1` の view)。足すときは TS の golden (dotnet/compare/golden/view.ts) も同じに足す</summary>
@@ -82,7 +114,25 @@ public sealed record PageView
     public List<StatusRow>? StatusRows { get; init; }
     /// <summary>AXIS を受ける設定か (注意文と出典を足す)。でなければ null</summary>
     public bool? AxisOn { get; init; }
+    /// <summary>住んでいる地域の警報級の可能性の 1 行 (List.cshtml の data-if="homeOutlook"。「今日 大雨 中」など)。住んでいる地域が無ければ null</summary>
+    public string? HomeOutlook { get; init; }
+    public string? HomeOutlookHref { get; init; }
+    /// <summary>スマホの形の地図のタブで、地震でないものを選んでいるときの dock の 1 行 (Dock.cshtml の data-if="dockSelected")</summary>
+    public DockSelected? DockSelected { get; init; }
+    /// <summary>スマホの形の地図のタブで、地震を選んでいるときの dock (Dock.cshtml の data-if="dockQuake")</summary>
+    public DockQuake? DockQuake { get; init; }
+    /// <summary>
+    /// 有効期限 (ms) のいちばん近いもの。過ぎたら TS が読み直す (気象の報の「有効期限切れ」・いま出ている緊急地震速報・津波の予報)。
+    /// 無ければ null
+    /// </summary>
+    public double? Expires { get; init; }
 }
+
+/// <summary>dock の、地震でないものを選んでいるときの 1 行。Class はいま出ている緊急地震速報の塗り。Eew は ⚠ を付けるか</summary>
+public sealed record DockSelected(string Text, string Class, bool? Eew);
+
+/// <summary>dock の、選んだ地震 (震度のラベル (sm) と「名前・時刻」)</summary>
+public sealed record DockQuake(string Href, string Text, string? Int, string? IntTitle, string? IntStyle, bool? IntNone);
 
 /// <summary>受信の状態の 1 行 (StatusList.svelte)。Via が null ならつなぎ方を出さない。Title は最後の誤り</summary>
 public sealed record StatusRow
@@ -155,20 +205,31 @@ public static partial class Views
         bool IsSel(string kind, string id) => selected is { } s && s.Kind == kind && s.Id == id;
         string HrefOf(string kind, string id) => SelectHref(d.Query, kind, id);
 
-        // state.ts の一覧の材料 (検索の言葉は空なので絞らない)
-        var eews = d.Training
+        // state.ts の一覧の材料 (検索の言葉で絞る。JS 無しと最初の HTML では空)
+        var c = d.Client;
+        bool Find(params IEnumerable<string?> texts) => Matches(c.Find, texts);
+        var allEews = d.Training
             ? d.EewHistory.ToList()
             : [.. d.Eews.Where(e => !d.EewHistory.Any(h => h.EventId == e.EventId)), .. d.EewHistory.Select(h => d.Eews.FirstOrDefault(e => e.EventId == h.EventId) ?? h)];
-        var offices = Weathers.ByOffice(d.Warnings);
-        var weathers = Weathers.CollapseNotes(d.WeatherInfos);
-        // 住んでいる地域は端末に覚えるので、サーバーでは「無し」(ほかの府県の解説は全部隠す)
-        bool FarNote(WeatherInfo x) => Weathers.IsFarNote(x, null, null, false);
+        var eews = allEews.Where(e => Find([e.Hypocenter?.Name, .. e.WarnAreas])).ToList();
+        var quakes = d.Quakes.Where(q => Find([q.Hypocenter?.Name, .. q.Areas.Select(a => a.Name)])).ToList();
+        var tsunamis = d.Tsunamis.Where(t => Find([t.Headline, .. t.Areas.Select(a => a.Name)])).ToList();
+        var volcanoes = d.Volcanoes.Where(x => Find([x.Title, x.Headline, .. x.Volcanoes.Select(a => a.Name), .. x.Cities])).ToList();
+        var foreigns = d.ForeignQuakes.Where(x => Find([x.Place, .. x.Reports.Select(r => r.Place)])).ToList();
+        var infos = d.Advisories.Where(a => Find(a.Title, a.Headline, a.SerialName, a.Text)).ToList();
+        var offices = Weathers.ByOffice(d.Warnings)
+            .Where(o => Find([o.Office.Name, .. o.Kinds.Select(k => k.Name), .. o.Kinds.SelectMany(k => k.Areas.Select(a => a.Name))])).ToList();
+        var weathers = Weathers.CollapseNotes(d.WeatherInfos)
+            .Where(x => Find([x.Title, x.Headline, x.KindName, .. x.Areas.Select(a => a.Name), .. (x.Stations ?? []).Select(s => s.Name)])).ToList();
+        // 住んでいる地域が無ければ (JS 無し・最初の HTML)、ほかの府県の解説は全部隠す
+        bool FarNote(WeatherInfo x) => Weathers.IsFarNote(x, c.HomeOffice, c.HomeIchiji, c.HasHome);
         LongPeriod? LongPeriodOf(Quake q) =>
             q.EventId is { Length: > 0 } ev ? d.LongPeriods.FirstOrDefault(lp => lp.EventId == ev && lp.Status == q.Status) : null;
 
         var items = new List<(string At, Func<RowView> Row)>();
         void Add<T>(string kind, IEnumerable<T> xs, Func<T, string?> at, Func<T, RowView> make)
         {
+            if (!c.Shown(kind)) return;
             // 行の鍵には種類を付ける (地震と、その地震の津波は、どちらも id が地震識別番号)
             foreach (var x in xs) items.Add((at(x) ?? "", () => { var r = make(x); return r with { Key = $"{kind}:{r.Key}" }; }));
         }
@@ -254,14 +315,14 @@ public static partial class Views
         RowView InfoRow(Advisory a) => Row(a.Id, "info", a.Id, JstTime(a.ReportedAt),
             a.SerialName is { Length: > 0 } ? $"{a.Title} ({a.SerialName})" : a.Title, a.Headline, [.. If(a.Cancelled, "取消", "error")]);
 
-        Add("quake", d.Quakes, QuakeTime, QuakeRow);
-        Add("tsunami", d.Tsunamis, t => t.IssuedAt, TsunamiRow);
+        Add("quake", quakes, QuakeTime, QuakeRow);
+        Add("tsunami", tsunamis, t => t.IssuedAt, TsunamiRow);
         Add("eew", eews, e => e.IssuedAt, EewRow);
-        Add("volcano", d.Volcanoes, x => x.EventTime ?? x.ReportedAt, VolcanoRow);
+        Add("volcano", volcanoes, x => x.EventTime ?? x.ReportedAt, VolcanoRow);
         Add("weather", offices, o => o.ReportedAt, OfficeRow);
-        Add("weather", weathers.Where(x => !FarNote(x)), x => x.ReportedAt, WeatherRow);
-        Add("foreign", d.ForeignQuakes, x => x.OriginTime, ForeignRow);
-        Add("info", d.Advisories, a => a.ReportedAt, InfoRow);
+        Add("weather", c.Only == "weather" ? weathers : weathers.Where(x => !FarNote(x)), x => x.ReportedAt, WeatherRow);
+        Add("foreign", foreigns, x => x.OriginTime, ForeignRow);
+        Add("info", infos, a => a.ReportedAt, InfoRow);
 
         var timeline = new List<TimelineItem>();
         var days = new List<(string Day, int Rows)>();
@@ -274,17 +335,31 @@ public static partial class Views
 
         var counts = new Dictionary<string, int>
         {
-            ["quake"] = d.Quakes.Count,
-            ["tsunami"] = d.Tsunamis.Count,
+            ["quake"] = quakes.Count,
+            ["tsunami"] = tsunamis.Count,
             ["eew"] = eews.Count,
-            ["volcano"] = d.Volcanoes.Count,
+            ["volcano"] = volcanoes.Count,
             ["weather"] = offices.Count + weathers.Count,
-            ["foreign"] = d.ForeignQuakes.Count,
-            ["info"] = d.Advisories.Count,
+            ["foreign"] = foreigns.Count,
+            ["info"] = infos.Count,
         };
         counts["all"] = counts.Values.Sum() - weathers.Count(FarNote);
 
-        return WithHeader(WithList(new PageView { Timeline = timeline, Counts = counts }, d, selected, eews, offices, days), d, selected is not null);
+        // 有効期限: 気象の報の「有効期限切れ」の替わる時刻
+        double? expires = null;
+        foreach (var x in weathers)
+            if (x.ValidUntil is { } until && Sources.Time.Parse(until) is var ms && ms > d.Now && (expires is null || ms < expires)) expires = ms;
+        var v = WithList(new PageView { Timeline = timeline, Counts = counts, Expires = expires }, d, selected, allEews, Weathers.ByOffice(d.Warnings), days);
+        return WithHeader(v, d, selected is not null);
+    }
+
+    /// <summary>view.ts の matches (言葉を空白で分け、どれも texts のどれかに含む。大文字と小文字は区別しない)</summary>
+    public static bool Matches(string query, IEnumerable<string?> texts)
+    {
+        var words = query.Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return true;
+        var hay = string.Join(" ", texts.Where(t => !string.IsNullOrEmpty(t))).ToLowerInvariant();
+        return words.All(w => hay.Contains(w, StringComparison.Ordinal));
     }
 
     static RowView WithIntensity(RowView r, string? i) =>

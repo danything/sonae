@@ -529,6 +529,10 @@ public static class Tsunamis
         var serious = t.Areas.Any(a => a.Grade is "major" or "warning" or "watch");
         return serious || now - Time.Parse(t.IssuedAt) < ForecastMs;
     }
+
+    /// <summary>IsActive が偽に替わる時刻 (津波予報だけのもの)。時刻で替わらなければ null</summary>
+    public static double? ActiveUntil(Tsunami t) =>
+        t.Ended || t.Cancelled || t.Areas.Any(a => a.Grade is "major" or "warning" or "watch") ? null : Time.Parse(t.IssuedAt) + ForecastMs;
 }
 
 /// <summary>お知らせ (model.ts)</summary>
