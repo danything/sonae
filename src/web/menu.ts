@@ -35,10 +35,6 @@ export interface MenuProps {
   onclosed?: () => void;
 }
 
-/** CSS anchor positioning が使えるか。使えないブラウザでは位置を JS で決める */
-const anchorSupported = () =>
-  typeof CSS !== "undefined" && CSS.supports("position-area", "top");
-
 /** 外を押した押下を、閉じるだけにして下へ渡さない (Menu.svelte の swallowPress) */
 function swallowPress(first: PointerEvent): void {
   first.preventDefault();
@@ -62,9 +58,6 @@ function swallowPress(first: PointerEvent): void {
 }
 
 let uid = 0;
-const GAP = 4;
-const PADDING = 4;
-const sizeOf = (el: HTMLElement) => `${el.offsetWidth}x${el.offsetHeight}`;
 
 /** `el` はメニューの枠 (`popover`)。引き金は `popovertarget` がこの id のボタン。止める関数を返す */
 export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
@@ -107,7 +100,6 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
     let byPointer = false;
     let fromEnd = false;
     let shown = false;
-    let placed = "";
     const items = () => [...el.querySelectorAll<HTMLElement>(".menu-item")];
 
     effect(() => {
@@ -121,59 +113,6 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
       else el.hidePopover();
     });
 
-    function place(): void {
-      if (!el.matches(":popover-open")) return;
-      const style = el.style;
-      if (anchorSupported()) {
-        for (const name of [
-          "position-area",
-          "position-try-fallbacks",
-          "inset",
-          "margin",
-          "top",
-          "left",
-          "min-width",
-          "max-height",
-        ])
-          style.removeProperty(name);
-        placed = sizeOf(el);
-        return;
-      }
-      const button = trigger();
-      if (!button) return;
-      const scrolled = el.scrollTop;
-      const at = button.getBoundingClientRect();
-      const r = document.documentElement;
-      const box = new DOMRect(0, 0, r.clientWidth, r.clientHeight);
-      style.setProperty("position-area", "none");
-      style.setProperty("position-try-fallbacks", "none");
-      style.setProperty("inset", "auto");
-      style.setProperty("margin", "0");
-      style.setProperty("top", "0");
-      style.setProperty("left", "0");
-      style.setProperty("min-width", `${at.width}px`);
-      style.removeProperty("max-height");
-      const width = el.offsetWidth;
-      const height = el.offsetHeight;
-      const above = at.top - GAP - (box.top + PADDING);
-      const below = box.bottom - PADDING - (at.bottom + GAP);
-      let up = side === "top";
-      if (up && height > above && below > above) up = false;
-      else if (!up && height > below && above > below) up = true;
-      const room = Math.max(0, up ? above : below);
-      const top = up ? at.top - GAP - Math.min(height, room) : at.bottom + GAP;
-      const wanted = align === "start" ? at.left : at.right - width;
-      const left = Math.max(
-        box.left + PADDING,
-        Math.min(wanted, box.right - PADDING - width),
-      );
-      style.setProperty("max-height", `${room}px`);
-      style.setProperty("top", `${top}px`);
-      style.setProperty("left", `${left}px`);
-      el.scrollTop = scrolled;
-      placed = sizeOf(el);
-    }
-
     // 枠の開け閉めを open に写す (beforetoggle で。Menu.svelte の説明)
     const onbefore = (event: Event) => {
       shown = (event as ToggleEvent).newState === "open";
@@ -185,7 +124,6 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
       shown = el.matches(":popover-open");
       open.value = shown;
       if (shown) {
-        place();
         const list = items();
         if (focusOnOpen() && !el.contains(document.activeElement)) {
           const target = byPointer ? el : fromEnd ? list.at(-1) : list[0];
@@ -274,7 +212,7 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
       t0?.removeEventListener("keydown", onTriggerKey);
     });
 
-    // 開いている間: 外を押したら閉じる・Esc で閉じる・画面が動いたら置き直す
+    // 開いている間: 外を押したら閉じる・Esc で閉じる (置き場所は CSS の anchor positioning。3 つのエンジンがそろっている)
     effect(() => {
       if (!open.value) return;
       const ondown = (event: PointerEvent) => {
@@ -292,27 +230,11 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
         event.preventDefault();
         open.value = false;
       };
-      const update = (event: Event) => {
-        if (event.target instanceof Node && el.contains(event.target)) return;
-        place();
-      };
-      const resized =
-        typeof ResizeObserver === "undefined"
-          ? undefined
-          : new ResizeObserver(() => {
-              if (sizeOf(el) !== placed) place();
-            });
-      resized?.observe(el);
       window.addEventListener("pointerdown", ondown, true);
       document.addEventListener("keydown", onkey);
-      window.addEventListener("resize", update);
-      window.addEventListener("scroll", update, true);
       return () => {
-        resized?.disconnect();
         window.removeEventListener("pointerdown", ondown, true);
         document.removeEventListener("keydown", onkey);
-        window.removeEventListener("resize", update);
-        window.removeEventListener("scroll", update, true);
       };
     });
     return dispose;
