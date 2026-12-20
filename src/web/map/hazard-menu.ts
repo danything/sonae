@@ -41,7 +41,7 @@ export function pickHazard(
   writePref("map.hazard", id);
 }
 
-export function pickDepth(ctx: MapCtx, d: ColorDepth): void {
+function pickDepth(ctx: MapCtx, d: ColorDepth): void {
   ctx.colorDepth.value = d;
   writePref("map.colorDepth", d);
 }

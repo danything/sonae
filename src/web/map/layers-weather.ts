@@ -121,7 +121,7 @@ import { type MapCtx, setData, setTiles, sig } from "./context.ts";
  * サーバーの中継はその残りの間だけ覚えるので、ブラウザのキャッシュは ETag で確かめ直す。返らないまま止まると
  * 次を取らないので、10 秒で失敗にして `retry` 後に取り直す。止めるときは返した関数を呼ぶ
  */
-export function pollTimes(
+function pollTimes(
   url: string,
   use: (raw: unknown) => number,
   fail: () => void,

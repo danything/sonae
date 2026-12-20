@@ -15,7 +15,7 @@ export const only = signal<Kind | null>(readOnly(readPref("list.only")));
 export const query = signal("");
 
 /** `url` の query に、端末に覚えるものと端末の時計を足した `/api/page` の query (先頭の ? 無し) */
-export function clientSearch(url: URL, now = Date.now()): string {
+function clientSearch(url: URL, now = Date.now()): string {
   const q = new URLSearchParams(url.search);
   q.set("now", String(now));
   const o = only.value;

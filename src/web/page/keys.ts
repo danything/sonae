@@ -5,7 +5,7 @@ import { effect, onCleanup } from "../signal.ts";
 import type { Page } from "./state.ts";
 
 /** キーを受けたのが、打つ欄か窓の中か (そこでは画面の近道を使わない) */
-export function typingIn(target: EventTarget | null): boolean {
+function typingIn(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable ||

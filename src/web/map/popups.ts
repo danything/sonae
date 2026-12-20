@@ -76,7 +76,7 @@ type Pt = { x: number; y: number };
 type Ev = MouseEvent | TouchEvent | undefined;
 
 /** マウスを乗せると指の形にする層 (押すと吹き出しを出すか、地震を選ぶ。警報・注意報の面は塗った所だけなので別) */
-export const POINTER_LAYERS = [
+const POINTER_LAYERS = [
   "shelters",
   "intensity-stations",
   "livecams",
@@ -94,7 +94,7 @@ export const POINTER_LAYERS = [
 /**
  * 指で押したか (押せる範囲を指の大きさに広げる)。pointerType が無いときは、TouchEvent か、指で押す端末かで決める
  */
-export function byFinger(ev: Ev): boolean {
+function byFinger(ev: Ev): boolean {
   const kind = (ev as PointerEvent | undefined)?.pointerType;
   return (
     kind === "touch" ||
@@ -106,7 +106,7 @@ export function byFinger(ev: Ev): boolean {
 }
 
 /** 吹き出しの 1 行。`href` があれば新しいタブで開くリンクにする */
-export function popupLine(l: PopupLine): HTMLParagraphElement {
+function popupLine(l: PopupLine): HTMLParagraphElement {
   const el = document.createElement("p");
   if (l.cls) el.className = l.cls;
   if (l.href) {
@@ -124,7 +124,7 @@ export function popupLine(l: PopupLine): HTMLParagraphElement {
  * 吹き出しの形。隅の出典と右下の操作の側へは開かず、反対の向きに開く。スマホの形の dock と下のタブは
  * 操作のすぐ下にあり、地図の下の端から操作の上の端までをまとめて空けるので、別に測らない (操作はいつもある)
  */
-export function popupOptions(ctx: MapCtx): {
+function popupOptions(ctx: MapCtx): {
   maxWidth: string;
   closeButton: boolean;
   padding?: Box;
@@ -172,7 +172,7 @@ function nearPoints(
 }
 
 /** 押した所を見分ける (地図ごと) */
-export function hits(ctx: MapCtx) {
+function hits(ctx: MapCtx) {
   const map = () => ctx.map.peek();
 
   /**
@@ -699,7 +699,7 @@ export function openers(ctx: MapCtx) {
  * 潮汐推算の地点の、今日の推算の潮位を `/api/tide` から読み、満潮・干潮と 1 日の図を吹き出しに書く。
  * 図は値の高さを図の中で合わせるだけで、値は変えない。いまの時刻に縦の線を引く (開いた時刻のまま。動かさない)
  */
-export async function loadTide(
+async function loadTide(
   code: string,
   body: HTMLElement,
   alive: () => boolean,
