@@ -16,7 +16,8 @@ BUN_IMAGE=${BUN_IMAGE:-oven/bun:1.5.0-slim}
 PW_VERSION=${PW_VERSION:-1.66.1}
 PW_IMAGE=${PW_IMAGE:-mcr.microsoft.com/playwright:v$PW_VERSION-resolute}
 B_FLAGS=${B_FLAGS---read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges}
-dir=${COMPARE_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
+# Git Bash では wslc に渡せる D:/… の形 (pwd -W) にする
+dir=${COMPARE_DIR:-$(cd "$(dirname "$0")/.." && (pwd -W 2>/dev/null || pwd))}
 fix=${dir%/dotnet/compare}/tests/fixtures
 OUT=${OUT:-$dir/ui/out}
 mkdir -p "$OUT" 2>/dev/null || true

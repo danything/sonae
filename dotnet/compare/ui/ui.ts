@@ -11,8 +11,9 @@
 // - 地図の canvas・強震モニタの画像・MASK に足したものは隠して撮り、サーバーの「いま」に頼る時刻は数字を 0 にする
 // - 撮る前に、要求が 1.5 秒静かになり DOM が 1.2 秒変わらなくなるまで待つ (SSE はつないだままなので networkidle は使わない)
 // - 「DOMContentLoaded の時点」は、本文の読み込みが終わり (readyState が loading でない)、CSS とフォントがそろい、
-//   スクリプトはまだ動かない時点。スクリプトの要求を止めておき、見てから通す (タイミングで揺れないように)。
-//   B は外枠だけをサーバーで描く (決めた設計) ので、A と画素は比べず、B の外枠が崩れていないか (dclCheck) だけ見る
+//   スクリプトはまだ動かない時点。スクリプトの要求を止めておき、撮ってから通す (タイミングで揺れないように)。
+//   B も一覧と詳しい内容をサーバーで描くので、その時点の画素・DOM・aria・style も A と比べる
+// - JS 無し (javaScriptEnabled: false) の場合 (nojs-*) も比べる。時計は止められないので、サーバーが描いた字のまま
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   chromium,
@@ -98,6 +99,9 @@ const URLS: [string, string | null][] = [
   ["missing", "/?q=no-such-quake"],
 ];
 
+/** JS 無しで開く URL (広い形とスマホ × light)。選択なし・地震・about・詳しい内容の各種と、無い id */
+const NOJS = URLS.map(([n]) => n);
+
 /** `/` で開いた状態。見えている 1 つ目を押す (チップと検索の欄は広い形とスマホの形で 2 つある) */
 const vis = (p: Page, sel: string) =>
   p.locator(`${sel} >> visible=true`).first();
@@ -162,9 +166,11 @@ async function context(
   vp: Vp,
   scheme: "light" | "dark",
   base: string,
+  nojs = false,
 ): Promise<BrowserContext> {
   const v = VIEWPORTS[vp];
   const ctx = await browser.newContext({
+    javaScriptEnabled: !nojs,
     viewport: { width: v.width, height: v.height },
     deviceScaleFactor: 1,
     isMobile: v.mobile,
@@ -228,13 +234,20 @@ const domOf = (page: Page) =>
       }
       if (!(n instanceof Element)) return;
       const tag = n.localName;
-      if (tag === "script" || tag === "style" || tag === "noscript") return;
+      // <template> は描いたものでなく、TS が clone する型 (.NET 版の bind) なので外す
+      if (
+        tag === "script" ||
+        tag === "style" ||
+        tag === "noscript" ||
+        tag === "template"
+      )
+        return;
       const attrs: string[] = [];
       for (const a of n.attributes) {
         // 描き方の印の属性 (SvelteKit の data-sveltekit-*、.NET 版の部品の data-mount・枠の data-slot・router の data-reset・
-        // HTML だけで動かす窓とメニューとテーマの印)
+        // HTML だけで動かす窓とメニューとテーマの印・bind の印)
         if (
-          /^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$)/.test(
+          /^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$|text$|set$|list$|key$|tpl$)/.test(
             a.name,
           )
         )
@@ -262,6 +275,11 @@ const domOf = (page: Page) =>
         n instanceof HTMLSelectElement
       )
         if (n.value) attrs.push(`:value="${n.value}"`);
+      // bind が字を入れるだけの包み (.NET 版の属性の無い <span data-text>。A は字をそのまま置く) は無いものとする
+      if (tag === "span" && attrs.length === 0 && n.hasAttribute("data-text")) {
+        for (const c of n.childNodes) walk(c, d);
+        return;
+      }
       // 見た目に効かない包み (SvelteKit の根と .NET 版の地図の `display: contents` の箱、.NET 版の窓の枠 data-slot="dialogs") は
       // 無いものとして、子をその深さに出す
       const bare =
@@ -379,44 +397,27 @@ async function capture(page: Page): Promise<Shot> {
 }
 
 /**
- * スクリプトが動く前の外枠の確かめ (ページの中で動かす)。ヘッダー (スマホの形は隠す)・空の枠 (data-slot)・横にはみ出さない。
- * 崩れていなければ "" を、崩れていればその訳を返す
+ * 1 つの場合を 1 つの側で開いて撮る。act が無ければ、スクリプトが動く前 (DOMContentLoaded の時点) にも撮る。
+ * nojs なら JS を切って開く (時計は止めない。DCL は撮らない)
  */
-const dclCheck = (phone: boolean): string => {
-  const bad: string[] = [];
-  const shell = document.querySelector(".shell");
-  if (!shell || shell.getBoundingClientRect().height === 0)
-    bad.push("外枠が無い");
-  const nav = document.querySelector("header.navbar");
-  if (!phone && (!nav || nav.getBoundingClientRect().height === 0))
-    bad.push("ヘッダーが無い");
-  const slots = [...document.querySelectorAll("[data-slot]")];
-  if (slots.length === 0) bad.push("枠が無い");
-  for (const s of slots)
-    if (s.children.length)
-      bad.push(`枠 ${s.getAttribute("data-slot")} が空でない`);
-  if (document.documentElement.scrollWidth > innerWidth)
-    bad.push("横にはみ出す");
-  return bad.join("・");
-};
-
-/** 1 つの場合を 1 つの側で開いて撮る。act が無ければ、スクリプトが動く前の外枠も確かめる (dclCheck) */
 async function run(
   base: string,
   vp: Vp,
   scheme: "light" | "dark",
   path: string,
   act?: (p: Page, vp: Vp) => Promise<void>,
-): Promise<{ dcl?: string; shot: Shot }> {
-  const ctx = await context(vp, scheme, base);
+  nojs = false,
+): Promise<{ dcl?: Shot; shot: Shot }> {
+  const ctx = await context(vp, scheme, base, nojs);
   try {
     const page = await ctx.newPage();
     const quiet = track(page);
-    await page.clock.install({ time: NOW });
-    await page.clock.setFixedTime(NOW);
-    let dcl: string | undefined;
-    // 外枠を確かめるのは B だけ (A は全部をサーバーで描く)
-    if (!act && base === baseB) {
+    if (!nojs) {
+      await page.clock.install({ time: NOW });
+      await page.clock.setFixedTime(NOW);
+    }
+    let dcl: Shot | undefined;
+    if (!act && !nojs) {
       // スクリプトの要求を止めておく (本文の中の script も、読み込みは要求なので止まる)
       const held: Route[] = [];
       let hold = true;
@@ -437,7 +438,7 @@ async function run(
           ].every((l) => l.sheet),
       );
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      dcl = await page.evaluate(dclCheck, vp === "mobile");
+      dcl = await capture(page);
       hold = false;
       await Promise.all(held.map((r) => r.fallback()));
     } else {
@@ -606,7 +607,13 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
       name: string;
       path: string;
       act?: (p: Page, vp: Vp) => Promise<void>;
+      nojs?: boolean;
     }[] = [
+      ...(scheme === "light"
+        ? URLS.filter(
+            (u): u is [string, string] => !!u[1] && NOJS.includes(u[0]),
+          ).map(([name, path]) => ({ name: `nojs-${name}`, path, nojs: true }))
+        : []),
       ...URLS.filter((u): u is [string, string] => !!u[1]).map(
         ([name, path]) => ({ name, path }),
       ),
@@ -623,7 +630,7 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
       let x: Awaited<ReturnType<typeof run>>;
       let y: Awaited<ReturnType<typeof run>>;
       try {
-        x = await run(baseA, vp, scheme, t.path, t.act);
+        x = await run(baseA, vp, scheme, t.path, t.act, t.nojs);
       } catch (e) {
         details.push(`${name}: A で開けない (${String(e).split("\n")[0]})`);
         rows.push(`${name}\tA で開けない`);
@@ -631,7 +638,7 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
         continue;
       }
       try {
-        y = await run(baseB, vp, scheme, t.path, t.act);
+        y = await run(baseB, vp, scheme, t.path, t.act, t.nojs);
       } catch (e) {
         details.push(`${name}: B で開けない (${String(e).split("\n")[0]})`);
         rows.push(`${name}\tB で開けない`);
@@ -642,9 +649,20 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
       const cell: Record<string, string> = {};
       const found: string[] = [];
       const px = (n: number) => (n < 0 ? "大きさ" : String(n));
-      if (y.dcl !== undefined) {
-        cell.dcl = y.dcl || "ok";
-        if (y.dcl) found.push(`DOMContentLoaded の B の外枠: ${y.dcl}`);
+      if (x.dcl && y.dcl) {
+        total++;
+        const n = pixels(x.dcl.png, y.dcl.png, `${file}.dcl`);
+        const ds = (["dom", "aria", "style"] as const).map((k) =>
+          lines(x.dcl![k], y.dcl![k], `${file}.dcl.${k}`),
+        );
+        cell.dcl = [px(n), ...ds.map((d) => String(d?.n ?? 0))].join("/");
+        if (n !== 0) found.push(`DOMContentLoaded の画素 ${px(n)}`);
+        ds.forEach((d, i) => {
+          if (d)
+            found.push(
+              `DOMContentLoaded の ${["DOM", "ariaSnapshot", "computed style"][i]}\n${d.text}`,
+            );
+        });
       }
       total++;
       const n = pixels(x.shot.png, y.shot.png, file);
@@ -677,7 +695,7 @@ const report = [
   `画面の突き合わせ: スクリーンショット ${total} 枚、違う場合 ${bad} 件 (時刻は ${cases.now} に止めた)`,
   ...notes,
   "",
-  "場合\t画素\tDCL の B の外枠\tDOM\taria\tstyle (DOM・aria・style は違うかたまりの数)",
+  "場合\t画素\tDCL (画素/DOM/aria/style)\tDOM\taria\tstyle (DOM・aria・style は違うかたまりの数)",
   ...rows,
   "",
   ...details,
