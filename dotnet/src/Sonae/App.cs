@@ -80,12 +80,21 @@ public static class App
                 log.LogInformation("[jshis-news] J-SHIS のお知らせが出たので、覚えた J-SHIS の画像を捨てました: {Titles}", string.Join(" / ", items.Select(i => i.Title)));
             });
         });
+        // 画面のファイル (bun src/web/build.ts の出力) と、slice の文字の符号化 (日本語は逃がさない)
+        builder.Services.AddSingleton(_ => WebAssets.Load(settings.WebDir));
+        builder.Services.AddSingleton(PageRoutes.Html);
         configure?.Invoke(builder);
 
         var app = builder.Build();
         Startup(app, settings);
 
-        // SvelteKit の CSRF の検査 (ほかの何より前): 書き込みのメソッドで、前触れ (preflight) 無しに送れる型なのに Origin が違えば 403
+        // 画面のファイル (ほかの何より前。Bun 版 (adapter-bun) もログインと SvelteKit の前に配る)
+        var assets = app.Services.GetRequiredService<WebAssets>();
+        app.Use(async (http, next) =>
+        {
+            if (!await assets.TryServe(http)) await next(http);
+        });
+        // SvelteKit の CSRF の検査 (静的なファイルの次): 書き込みのメソッドで、前触れ (preflight) 無しに送れる型なのに Origin が違えば 403
         app.Use((http, next) =>
         {
             var req = http.Request;
@@ -151,15 +160,19 @@ public static class App
         PushRoutes.Map(app);
         ApiRoutes.Map(app);
         AuthRoutes.Map(app);
+        PageRoutes.Map(app);
         foreach (var pattern in new[] { "/health", "/privacy", "/relay/{source}/{**path}", "/api/stream" })
             app.MapMethods(pattern, ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"], (HttpContext http) =>
                 Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "GET, HEAD")));
-        // 知らない道。画像などの読み込みには文字だけの 404 (SvelteKit と同じ)。画面の読み込みは、画面 (4 本目) まではこれも文字だけ (Bun 版はエラーの画面を描く)
-        app.MapFallback("{**path}", (HttpContext http) =>
+        // 知らない道。画像などの読み込みには文字だけの 404、ほかは 404 の画面 (SvelteKit と同じ)
+        app.MapFallback("{**path}", async (HttpContext http, WebAssets web) =>
         {
             if (NonHtmlDestinations.Contains(http.Request.Headers["sec-fetch-dest"].ToString()))
-                return Text(http, 404, "Not Found", ("vary", "Sec-Fetch-Dest"));
-            return Text(http, 404, "Not Found");
+            {
+                await Text(http, 404, "Not Found", ("vary", "Sec-Fetch-Dest"));
+                return;
+            }
+            await ((IResult)PageRoutes.Page(new PageModel(web, null, null))).ExecuteAsync(http);
         }).WithDisplayName(NotFound);
         return app;
     }

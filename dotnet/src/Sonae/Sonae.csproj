@@ -16,6 +16,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <!-- 画面の外枠 (Slices/*.cshtml)。型を決めた slice だけ。AOT で動く -->
+    <PackageReference Include="RazorSlices" Version="0.12.2" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Sonae.Tests" />
