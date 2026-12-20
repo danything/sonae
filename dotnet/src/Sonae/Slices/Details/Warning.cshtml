@@ -1,0 +1,37 @@
+@inherits RazorSlice<WarningDetail>
+@*
+  1 つの府県予報区に、いま出ている気象警報・注意報 (Bun 版の WarningDetail.svelte)。種類ごとに対象の市町村等を並べ、
+  現象ごとの見出しは電文の文のまま出す
+*@
+@{
+    var o = Model;
+}
+<div class="detail stack c-warning">
+  <header>
+    <h1 id="detail-title">@o.Title</h1>
+    <p class="small muted">@o.Updated</p>
+  </header>
+  @if (o.Bosai)
+  {
+  <p class="small">@Format.BosaiNote</p>
+  }
+  <section>
+    <h2>出ている警報・注意報</h2>
+    <ul class="plain small stack">
+    @foreach (var k in o.Kinds)
+    {
+      <li class="kind">@await RenderPartialAsync(Label.Create(k.Label)) <span class="muted">@k.Names</span></li>
+    }
+    </ul>
+  </section>
+  @foreach (var h in o.Headlines)
+  {
+  <section>
+    <h2>@h.Title</h2>
+    <p class="small muted">@h.At</p>
+    <p class="small pre-line">@h.Text</p>
+  </section>
+  }
+  @if (o.Outlook is { } outlook)
+  {<text>@await RenderPartialAsync(Outlook.Create(outlook))</text>}
+</div>

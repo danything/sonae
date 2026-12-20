@@ -1,0 +1,41 @@
+@inherits RazorSlice<DetailView>
+@*
+  詳しい内容の上の帯 (Bun 版の DetailBar.svelte) と、選んだものの種類ごとの中身 (+page.svelte の `{#if v.selected}` の中)。
+  帯の「地図で見る」は data-action の委譲で地図のタブへ移る (スマホの形だけ見える)
+*@
+@{
+    var b = Model.Body;
+}
+<div class="detail-bar c-detail-bar"><a class="button ghost small" href="@Model.BackHref" data-testid="back">@Icons.Svg("chevron-left", 1)一覧</a> <button type="button" class="ghost small to-map" data-action="map">@Icons.Svg("map", 1)地図で見る</button></div>
+@if (b is QuakeDetail q) {<text>@await RenderPartialAsync(Quake.Create(q))</text>}
+else if (b is TsunamiDetail t) {<text>@await RenderPartialAsync(Tsunami.Create(t))</text>}
+else if (b is EewDetail e) {<text>@await RenderPartialAsync(Eew.Create(e))</text>}
+else if (b is VolcanoDetail v) {<text>@await RenderPartialAsync(Volcano.Create(v))</text>}
+else if (b is ForeignDetail f) {<text>@await RenderPartialAsync(Foreign.Create(f))</text>}
+else if (b is AdvisoryDetail a) {<text>@await RenderPartialAsync(Advisory.Create(a))</text>}
+else if (b is WarningDetail w) {<text>@await RenderPartialAsync(Warning.Create(w))</text>}
+else if (b is WeatherDetail x) {<text>@await RenderPartialAsync(Weather.Create(x))</text>}
+else if (b is OutlookDetail o)
+{
+<div class="detail stack">
+  <header>
+    <h1 id="detail-title">@o.Title</h1>
+    <p class="small muted">@o.Lead</p>
+  </header>
+  @await RenderPartialAsync(Outlook.Create(o.Outlook))
+</div>
+}
+else if (b is LiftedDetail l)
+{
+<div class="empty-state" data-testid="office-lifted">
+  <p class="bold">@l.Title</p>
+  <p class="small muted">@l.Sub</p>
+</div>
+}
+else
+{
+<div class="empty-state">
+  <p class="bold">この情報はありません</p>
+  <p class="small muted">保存していないか、取り消されたものです。一覧から選んでください。</p>
+</div>
+}

@@ -1,0 +1,13 @@
+@inherits RazorSlice<TsunamiSummaryView>
+@*
+  いま出ている津波の警報・注意報・予報 (Bun 版の TsunamiSummary.svelte)。ページの中の通知の形 (淡い面・先頭に ⚠)。
+  区分ごとに予報区の名前を並べる。Href があれば押すとその津波を選ぶ (一覧の先頭に貼る形)
+*@
+@{
+    var s = Model;
+    async Task Body()
+    {
+        <text>@Icons.Svg("triangle-alert") <div class="body"><p class="bold">@s.Title</p> <p class="small muted">@s.Sub</p> @foreach (var g in s.Groups) {<p class="group small">@await RenderPartialAsync(Label.Create(g.Label)) <span>@g.Names</span></p>}</div></text>
+    }
+}
+@if (s.Href is { } href) {<a class="notice warning tsunami c-tsunami-summary" href="@href" aria-label="津波">@{ await Body(); }</a>} else {<section class="notice warning tsunami c-tsunami-summary" aria-label="津波">@{ await Body(); }</section>}

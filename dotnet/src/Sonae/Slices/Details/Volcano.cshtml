@@ -1,0 +1,103 @@
+@inherits RazorSlice<VolcanoDetail>
+@*
+  火山の情報の詳しい内容 (Bun 版の VolcanoDetail.svelte)。電文の見出し・活動の状況・防災上の警戒事項・降灰の範囲を文のまま出す
+*@
+@{
+    var v = Model;
+}
+<div class="detail stack c-volcano">
+  <header>
+    <h1 id="detail-title">@v.Title</h1>
+    <p class="small muted">@v.Facts</p>
+    @if (v.Cancelled)
+    {
+    <p class="tags"><span class="tag error">取消</span></p>
+    }
+  </header>
+  @if (v.Bosai)
+  {
+  <p class="small">@Format.BosaiNote</p>
+  }
+  @if (v.Headline is { } head)
+  {
+  <p class="small pre-line">@head</p>
+  }
+  @if (v.Volcanoes.Count > 0)
+  {
+  <section>
+    <h2>火山</h2>
+    <ul class="plain small stack">
+    @foreach (var a in v.Volcanoes)
+    {
+      <li class="volcano">@if (a.Level is { } level) {<text>@await RenderPartialAsync(Label.Create(level))</text>} <span><span class="bold">@a.Name</span> @if (a.Kind is { } kind) {<span class="muted">@kind</span>} @if (a.Sub is { } sub) {<span class="muted">@sub</span>}</span></li>
+    }
+    </ul>
+  </section>
+  }
+  @if (v.Ash is { } ash)
+  {
+  <section>
+    <h2>降灰の範囲</h2>
+    <dl class="small facts">
+    @foreach (var a in ash)
+    {
+      <dt>@a.Name</dt>
+      <dd>@a.Cities</dd>
+    }
+    </dl>
+  </section>
+  }
+  else if (v.Targets)
+  {
+  <section>
+    <h2>対象の市町村</h2>
+    @if (v.WarningLine is { } line)
+    {
+    <p class="small">@line</p>
+    }
+    @if (v.Cities is { } cities)
+    {
+    <p class="small muted">@cities</p>
+    }
+  </section>
+  }
+  @if (v.Plume is not null || v.Observation is not null)
+  {
+  <section>
+    <h2>噴煙と観測</h2>
+    @if (v.Plume is { } plume)
+    {
+    <p class="small">噴煙 @plume</p>
+    }
+    @if (v.Observation is { } obs)
+    {
+    <p class="small pre-line muted">@obs</p>
+    }
+  </section>
+  }
+  @if (v.Activity is { } activity)
+  {
+  <section>
+    <h2>火山活動の状況</h2>
+    <p class="small pre-line">@activity</p>
+  </section>
+  }
+  @if (v.Prevention is { } prevention)
+  {
+  <section>
+    <h2>防災上の警戒事項等</h2>
+    <p class="small pre-line">@prevention</p>
+  </section>
+  }
+  @if (v.NextAdvisory is { } next)
+  {
+  <p class="small muted pre-line">@next</p>
+  }
+  @if (v.Appendix is { } appendix)
+  {
+  <section>
+    <h2>参考</h2>
+    <p class="small pre-line muted">@appendix</p>
+  </section>
+  }
+</div>

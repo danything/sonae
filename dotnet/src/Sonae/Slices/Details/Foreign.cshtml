@@ -1,0 +1,29 @@
+@inherits RazorSlice<ForeignDetail>
+@*
+  海外の地震の詳しい内容 (Bun 版の ForeignDetail.svelte)。まとめた地震のいまの姿と、機関ごとの発表を並べる。
+  日本への津波は気象庁の情報が正なので、そのことを書く
+*@
+@{
+    var q = Model;
+}
+<div class="detail stack c-foreign">
+  <header>
+    <h1 id="detail-title">@q.Title</h1>
+    <p class="small muted">@q.Facts</p>
+    <p class="small muted">@q.LatLon</p>
+  </header>
+  <p class="small">海外の機関が出した地震の情報です。日本への津波のおそれは、気象庁の津波の情報を確かめてください。</p>
+  @if (q.Tsunami)
+  {
+  <p class="small">USGS がこの地震に津波の印を付けています (津波の予報や警報ではありません)。</p>
+  }
+  <section>
+    <h2>発表した機関</h2>
+    <ul class="plain small stack">
+    @foreach (var r in q.Reports)
+    {
+      <li><span class="bold">@r.Source</span> <span class="muted">@r.Meta</span> <span>@r.Place</span> @if (r.Url is { } url) {<a href="@url" target="_blank" rel="noopener noreferrer">機関のページ</a>}</li>
+    }
+    </ul>
+  </section>
+</div>
