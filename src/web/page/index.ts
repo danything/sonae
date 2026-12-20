@@ -1,5 +1,5 @@
 /**
- * **sonae の画面 1 枚** (+page.svelte の動き。作りの説明は docs/ui.md)。外枠 (`.shell`) に `data-mount="page"` を付ける。
+ * **sonae の画面 1 枚** (+page.svelte の動き。作りの説明は docs/design.md の 2 章)。外枠 (`.shell`) に `data-mount="page"` を付ける。
  * 画面はサーバー (Razor) が描いたものをそのまま使う (作り直さない)。TS がするのは次だけ:
  *
  * - `/api/page?…&view=1` の値 (選び直し・SSE の合図・絞り込みを替えたとき・期限が来たときに読む) を `bind` で入れ、
