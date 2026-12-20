@@ -19,7 +19,12 @@ public static class PageRoutes
         app.MapMethods("/", ["GET", "HEAD"], IResult (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time) =>
         {
             var page = Read(http, store, settings, time, receiver, relay);
-            return Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay)) { View = Views.Of(page.View) });
+            return Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay))
+            {
+                View = Views.Of(page.View),
+                // いま出ている緊急地震速報の箱は、Bun 版の SSR と同じく最初の HTML では描かない (JS 無しでも同じ形)
+                Detail = Views.Detail(page.View, DetailSources(store, _ => false)),
+            });
         });
         app.MapMethods("/api/page", ["GET", "HEAD"], (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, TimeProvider time) =>
         {
@@ -29,7 +34,7 @@ public static class PageRoutes
             var json = Data(http, page, store, receiver, relay);
             // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
             if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
-                json = $"{json[..^1]},\"view\":{Views.Write(Views.Of(page.View with { Live = true }))},\"detail\":{Str(Detail(page))}}}";
+                json = $"{json[..^1]},\"view\":{Views.Write(Views.Of(page.View with { Live = true }))},\"detail\":{Str(Detail(page, store))}}}";
             var bytes = Encoding.UTF8.GetBytes(json);
             http.Response.ContentLength = bytes.Length;
             return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : http.Response.Body.WriteAsync(bytes).AsTask();
@@ -61,12 +66,18 @@ public static class PageRoutes
     /// 府県予報区の報 (種別ごと) から、警報・注意報が全部解除されたと分かるか (model.ts の liftedOffice)。
     /// 分からない・まだ出ていれば null。分かれば `{"office":…,"reportedAt":…}`
     /// </summary>
-    internal static string? LiftedOffice(IReadOnlyList<WeatherWarning> ws)
+    internal static string? LiftedOffice(IReadOnlyList<WeatherWarning> ws) =>
+        LiftedOfficeOf(ws) is { } l
+            ? $"{{\"office\":{{\"code\":{Str(l.Office.Code)},\"name\":{Str(l.Office.Name)}}},\"reportedAt\":{Str(l.ReportedAt)}}}"
+            : null;
+
+    /// <summary>LiftedOffice の値の形</summary>
+    internal static LiftedOffice? LiftedOfficeOf(IReadOnlyList<WeatherWarning> ws)
     {
         var normal = ws.Where(w => w.Status == "normal").ToList();
         if (normal.Count == 0 || normal.Any(w => w.Areas.Count > 0)) return null;
         var reportedAt = normal.Aggregate(normal[0].ReportedAt, (t, w) => Sources.Time.Parse(w.ReportedAt) > Sources.Time.Parse(t) ? w.ReportedAt : t);
-        return $"{{\"office\":{{\"code\":{Str(normal[0].Office.Code)},\"name\":{Str(normal[0].Office.Name)}}},\"reportedAt\":{Str(reportedAt)}}}";
+        return new LiftedOffice(normal[0].Office, reportedAt);
     }
 
     static string Str(string s) => $"\"{JsonEncodedText.Encode(s, JavaScriptEncoder.UnsafeRelaxedJsonEscaping).Value}\"";
@@ -118,8 +129,37 @@ public static class PageRoutes
         _ => null,
     };
 
-    /// <summary>詳しい内容の HTML (選んだものの Slices/Detail/*.cshtml)。まだ描かない (詳しい内容の組が埋める)</summary>
-    internal static string Detail(PageRead page) => "";
+    /// <summary>
+    /// 詳しい内容の HTML (Slices/Details/Pane.cshtml。選んでいなければ空)。選び直しと SSE の後に TS が入れ物の中身を差し替える。
+    /// いま出ている緊急地震速報は、画面の Live と同じく最後の報から 3 分の間 (訓練・試験を除く。src/lib/eew.ts の activeEews)
+    /// </summary>
+    internal static string Detail(PageRead page, Store store)
+    {
+        var v = page.View;
+        bool Active(Eew e) => v.Eews.Any(x => x.EventId == e.EventId && x.Status == "normal" && v.Now - Sources.Time.Parse(x.UpdatedAt) < EewShowMs);
+        var detail = Views.Detail(v, DetailSources(store, Active));
+        return detail is null ? "" : Slices.Markup.Render(Slices.Details.Pane.Create(detail)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>緊急地震速報を「いま出ている」とする時間 (src/lib/eew.ts の EEW_SHOW_MS)</summary>
+    const double EewShowMs = 3 * 60_000;
+
+    /// <summary>詳しい内容の材料のうち、Store から引くもの (Data の引き当てと同じ)</summary>
+    internal static DetailSources DetailSources(Store store, Func<Eew, bool> active) => new()
+    {
+        Quake = store.Quake,
+        LongPeriod = q => q.EventId is { Length: > 0 } ev ? store.LongPeriodOf(ev, q.Status) : null,
+        Tsunami = store.Tsunami,
+        // 訓練・試験は SONAE_TRAINING がオフでも、リンクで開けば出す (docs/design.md の 2.2)
+        Eew = id => store.Eew(id) ?? store.Eew(id, "training") ?? store.Eew(id, "test"),
+        Volcano = store.Volcano,
+        Foreign = store.ForeignQuake,
+        Advisory = store.Advisory,
+        WeatherInfo = store.WeatherInfo,
+        Lifted = code => LiftedOfficeOf(store.OfficeWarnings(code)),
+        Outlooks = store.Outlooks(),
+        Active = active,
+    };
 
     /// <summary>画面のデータ (JSON。JSON.stringify と同じ書き方)</summary>
     internal static string Data(HttpContext http, PageRead page, Store store, Receiver receiver, Relay relay)
@@ -197,6 +237,9 @@ public sealed record PageRead((string Kind, string Id)? Selected, ViewInput View
 public sealed record PageModel(WebAssets Assets, User? User, string? Data)
 {
     public PageView? View { get; init; }
+
+    /// <summary>選んだものの詳しい内容 (Slices/Detail.cshtml)。選んでいなければ null</summary>
+    public DetailView? Detail { get; init; }
 
     /// <summary>先に読ませる JS (入口と、入口が読み込みで読むもの)</summary>
     public IEnumerable<string> Preloads => Assets.Entry is { } e ? Assets.Preload.Prepend(e) : Assets.Preload;

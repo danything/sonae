@@ -1,0 +1,159 @@
+@inherits RazorSlice<WeatherDetail>
+@*
+  気象の報の詳しい内容 (Bun 版の WeatherDetail.svelte と、台風の TyphoonSection.svelte)。見出しと本文は電文の文のまま出す。
+  台風の暴風域に入る確率は住んでいる地域 (端末に覚えるもの) が要るので、サーバーでは選ぶよう促す文だけ (選んであれば TS が直す)
+*@
+@{
+    var w = Model;
+}
+<div class="detail stack c-weather">
+  <header>
+    <h1 id="detail-title">@w.Title</h1>
+    <p class="small muted">@w.Facts</p>
+    @if (w.Cancelled || w.Expired)
+    {
+    <p class="tags">@if (w.Cancelled) {<span class="tag error">取消</span>} @if (w.Expired) {<span class="tag">有効期限切れ</span>}</p>
+    }
+  </header>
+  @if (w.Level is { } level)
+  {
+  <p>@await RenderPartialAsync(Label.Create(level))</p>
+  }
+  else if (w.KindName is { } kindName)
+  {
+  <p class="small bold">@kindName</p>
+  }
+  @if (w.Bosai)
+  {
+  <p class="small">@Format.BosaiNote</p>
+  }
+  @if (w.Headline is { } head)
+  {
+  <p class="small pre-line">@head</p>
+  }
+  @if (w.Typhoon is { } t)
+  {
+  <section>
+    <h2>いまの台風 (実況)</h2>
+    @if (t.Facts is { } facts)
+    {
+    <p class="small">@facts</p>
+    }
+    <dl class="small facts">
+      @if (t.Remark is { } remark)
+      {
+      <dt>備考</dt>
+      <dd>@remark</dd>
+      }
+      @if (t.Location is { } location)
+      {
+      <dt>中心</dt>
+      <dd>@location</dd>
+      }
+      @if (t.Move is { } move)
+      {
+      <dt>進み方</dt>
+      <dd>@move</dd>
+      }
+      @if (t.Pressure is { } pressure)
+      {
+      <dt>中心気圧</dt>
+      <dd>@pressure</dd>
+      }
+      @if (t.Wind is { } wind)
+      {
+      <dt>最大風速</dt>
+      <dd>@wind</dd>
+      }
+    </dl>
+  </section>
+    if (t.Forecasts.Count > 0)
+    {
+  <section class="c-typhoon" data-testid="typhoon-forecasts">
+    <h2>予報</h2>
+    <table class="small">
+      <thead>
+        <tr>
+          <th>時刻</th>
+          <th class="num">中心気圧<br><span class="muted">hPa</span></th>
+          <th class="num">最大風速<br><span class="muted">m/s</span></th>
+          <th class="num">予報円<br><span class="muted">km</span></th>
+          <th class="num">暴風警戒域<br><span class="muted">km</span></th>
+        </tr>
+      </thead>
+      <tbody>
+      @foreach (var f in t.Forecasts)
+      {
+        <tr>
+          <td class="nowrap">@f.Time</td>
+          <td class="num">@f.Pressure</td>
+          <td class="num">@f.Wind</td>
+          <td class="num">@f.Circle</td>
+          <td class="num">@f.Storm</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+    <p class="tiny muted">予報円と暴風警戒域は半径です。予報円は、台風の中心が 70% の確率で入る範囲です。暴風警戒域は、台風の中心が予報円の中に進んだときに暴風域 (風速 25 m/s 以上) に入るおそれのある範囲です。値は気象庁の発表のままです。</p>
+  </section>
+    }
+    if (t.Probability)
+    {
+  <section class="c-typhoon" data-testid="typhoon-probability">
+    <h2>住んでいる地域が暴風域に入る確率</h2>
+    <p class="small muted">「通知」で住んでいる地域を選ぶと、その地域が暴風域に入る確率を出します。</p>
+  </section>
+    }
+  }
+  @foreach (var s in w.Sections)
+  {
+  <section>
+    <h2>@s.Title</h2>
+    <p class="small pre-line">@s.Text</p>
+  </section>
+  }
+  @if (w.Text is { } text)
+  {
+  <section>
+    <h2>本文</h2>
+    <p class="small pre-line">@text</p>
+  </section>
+  }
+  @if (w.Stations is { } stations)
+  {
+  <section data-testid="flood-stations">
+    <h2>観測所の水位</h2>
+    <p class="small muted">水位は観測所ごとの基準からの高さで、観測所どうしでは比べられません。下の基準の水位と比べて読んでください。</p>
+    @foreach (var s in stations)
+    {
+    <h3 class="small bold station">@s.Name <span class="muted">@s.Sub</span></h3>
+    <table class="small">
+      <thead>
+        <tr><th>時刻</th><th>実況・予想</th><th class="num">水位</th></tr>
+      </thead>
+      <tbody>
+      @foreach (var l in s.Levels)
+      {
+        <tr>
+          <td>@l.Time</td>
+          <td>@l.Label</td>
+          <td class="num">@l.M</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+      if (s.Criteria is { } criteria)
+      {
+    <p class="tiny muted">@criteria</p>
+      }
+    }
+  </section>
+  }
+  @if (w.Areas is { } areas)
+  {
+  <section>
+    <h2>@w.AreasTitle</h2>
+    <p class="small muted">@areas</p>
+  </section>
+  }
+</div>

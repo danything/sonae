@@ -1,0 +1,87 @@
+@inherits RazorSlice<EewDetail>
+@*
+  緊急地震速報の詳しい内容 (Bun 版の EewDetail.svelte。振る舞いの説明はそちら)。最大予測震度と地域ごとの予測震度は、
+  気象庁が電文に載せた値をそのまま出す。いま出ているもの (Active) は先頭の箱 (role="alert") に出す。
+  「強震モニタを開く」は data-action の委譲で窓を開く
+*@
+@{
+    var e = Model;
+    void Predicted()
+    {
+        <ul class="predicted" data-testid="eew-predicted">@foreach (var g in e.Groups) {<li><span class="label">@g.Text</span>@g.Names</li>}</ul>
+    }
+}
+<div class="detail stack c-eew">
+  @if (e.Drill is { } drill)
+  {
+  <div class="notice drill" data-testid="eew-drill">@Icons.Svg("triangle-alert", 1.5) <div><p class="drill-label">@drill.Label</p> <p class="small">@drill.Note</p></div></div>
+  }
+  @if (e.Active)
+  {
+  <section class="eew-now @e.Tone" role="alert" aria-live="assertive" data-testid="eew-now">
+    <h1 class="now-title" id="detail-title">@e.NowTitle</h1>
+    @if (!e.Cancelled)
+    {
+      if (e.MaxText.Length > 0)
+      {
+    <p class="max" data-testid="eew-max"><span class="label">最大予測震度</span>@e.MaxText</p>
+      }
+      if (e.WarnAreasNow is { } areas)
+      {
+    <p class="areas"><span class="label">警報の地域</span> @areas</p>
+      }
+      if (e.Groups.Count > 0)
+      {
+        Predicted();
+      }
+      if (e.SourceLine.Length > 0 || e.Assumed)
+      {
+    <p class="small">@e.SourceLine@if (e.Assumed) {<text> <span class="tag">仮定震源 (震源は目安。M と深さは不明)</span></text>}</p>
+      }
+    }
+    <p class="tiny">@e.Tiny</p>
+    @if (!e.Cancelled)
+    {
+    <p class="small"><button type="button" class="kmoni" aria-haspopup="dialog" data-testid="eew-kmoni" data-action="kmoni">強震モニタを開く</button></p>
+    }
+  </section>
+  }
+  else
+  {
+  <header>
+    <h1 id="detail-title">@e.Title</h1>
+    <p class="small muted">@e.Facts</p>
+  </header>
+  }
+  <dl class="facts">
+    <dt>震源</dt>
+    <dd>@e.Place</dd>
+    <dt>M</dt>
+    <dd>@e.Magnitude</dd>
+    <dt>深さ</dt>
+    <dd>@e.Depth</dd>
+    <dt>最大予測震度</dt>
+    <dd data-testid="eew-fact-max">@e.MaxFact</dd>
+    <dt>警報の地域</dt>
+    <dd>@e.WarnAreas</dd>
+    @if (!e.Active && e.Groups.Count > 0)
+    {
+    <dt>予測震度</dt>
+    <dd>@{ Predicted(); }</dd>
+    }
+    @if (e.Active)
+    {
+    <dt>発表</dt>
+    <dd>@e.Facts</dd>
+    }
+  </dl>
+  @if (e.Predicted)
+  {
+  <p class="small muted" data-testid="eew-int-note">@Format.EewIntNote (<a href="@Format.EewJmaUrl" target="_blank" rel="noopener noreferrer">気象庁の説明</a>)</p>
+  }
+  <p class="small muted">@Format.EewNotice</p>
+  @if (e.Axis)
+  {
+  <p class="small muted" data-testid="eew-axis-notice">@Format.AxisEewNotice</p>
+  }
+</div>

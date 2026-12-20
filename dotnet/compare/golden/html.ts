@@ -8,6 +8,12 @@ import { render } from "svelte/server";
 import lucide from "@iconify-json/lucide/icons.json" with { type: "json" };
 
 import { iconOf } from "../../../src/web/gen-icons.ts";
+import {
+  detailCases,
+  detailName,
+  detailProps,
+  synthetic,
+} from "./detail-lib.ts";
 import { listInputs, listView } from "./list-lib.ts";
 import { timeline, view, viewCases } from "./view-lib.ts";
 import { writeGolden } from "./write.ts";
@@ -53,6 +59,7 @@ const { default: RowItem } = await import("./RowItem.svelte");
 const { default: ListCol } = await import("./ListCol.svelte");
 const { default: Calendar } =
   await import("../../../src/lib/components/Calendar.svelte");
+const { default: Detail } = await import("./Detail.svelte");
 
 const out: Record<string, string> = {};
 for (const [name, c] of Object.entries(viewCases()))
@@ -118,4 +125,10 @@ for (const name of ["jma-all", "jma-all@status"]) {
     },
   }).body;
 }
+// 詳しい内容 (帯と、選んだ種類の部品)。名前は "detail/<Store の golden>|<query>" (いま出ている緊急地震速報の形は後ろに "|active")
+for (const c of detailCases())
+  out[`detail/${detailName(c)}`] = render(Detail, {
+    props: { d: detailProps(c) },
+  }).body;
 writeGolden("html", out);
+writeGolden("detail-input", synthetic());

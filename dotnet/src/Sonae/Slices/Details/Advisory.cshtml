@@ -1,0 +1,67 @@
+@inherits RazorSlice<AdvisoryDetail>
+@*
+  お知らせ (文の情報) の詳しい内容 (Bun 版の AdvisoryDetail.svelte)。見出し・本文を電文の文のまま出す。
+  地震回数に関する情報 (VXSE60) は期間ごとの回数を表にする
+*@
+@{
+    var a = Model;
+}
+<div class="detail stack c-advisory">
+  <header>
+    <h1 id="detail-title">@a.Title</h1>
+    <p class="small muted">@a.Facts</p>
+    @if (a.Cancelled)
+    {
+    <p class="tags"><span class="tag error">取消</span></p>
+    }
+  </header>
+  @if (a.Note is { } note)
+  {
+  <p class="small">@note</p>
+  }
+  @if (a.Wolfx)
+  {
+  <p class="small">Wolfx Project が中継した気象庁の情報です (気象庁 XML の予備)。気象庁 XML の同じ報が届いたら、そちらに置き換えます。</p>
+  }
+  @if (a.Headline is { } head)
+  {
+  <p class="small pre-line">@head</p>
+  }
+  @if (a.Counts is { } counts)
+  {
+  <section>
+    <h2>地震の回数</h2>
+    <table class="small">
+      <thead>
+        <tr><th>期間</th><th>種類</th><th>回数</th><th>震度 1 以上</th></tr>
+      </thead>
+      <tbody>
+      @foreach (var c in counts)
+      {
+        <tr>
+          <td>@c.Span</td>
+          <td>@c.Type</td>
+          <td class="num">@c.Number</td>
+          <td class="num">@c.Felt</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </section>
+  }
+  @if (a.Text is { } text)
+  {
+  <section>
+    <h2>本文</h2>
+    <p class="small pre-line">@text</p>
+  </section>
+  }
+  @if (a.Next is { } next)
+  {
+  <p class="small muted">@next</p>
+  }
+  @if (a.Url is { } url)
+  {
+  <p class="small"><a href="@url" target="_blank" rel="noopener noreferrer">元の電報 (英文) を開く</a></p>
+  }
+</div>

@@ -23,7 +23,7 @@ public static partial class HtmlNormal
     [GeneratedRegex(@"([^\s=>/]+)(?:\s*=\s*(?:""([^""]*)""|'([^']*)'|([^\s>]+)))?")]
     private static partial Regex Attribute();
 
-    [GeneratedRegex(@"^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$|text$|set$|list$|key$|tpl$|if$|on$)")]
+    [GeneratedRegex(@"^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$|text$|set$|list$|key$|tpl$|if$|on$|action$)")]
     private static partial Regex Mark();
 
     [GeneratedRegex(@"^(svelte-[a-z0-9]+|c-[a-z0-9-]+)$")]
