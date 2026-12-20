@@ -109,7 +109,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
             Add(Cwa.Source(this, client, settings.Env("CWA_API_KEY")), "cwa", "授権碼がありません",
                 "授権碼 (CWA_API_KEY) が無いので、中央氣象署の受信は切ってあります");
             // AXIS は家庭ごとに登録したトークンが要る。月末に替わるトークンは DB の設定に覚える (docs/design.md の 2.1)
-            Add(Axis.Source(this, settings.Env("AXIS_TOKEN")?.Trim(), new DbAxisTokenStore(db), new AxisOptions { Http = client }),
+            Add(Axis.Source(this, Axis.TokenFrom(settings.Env("AXIS_TOKEN")), new DbAxisTokenStore(db), new AxisOptions { Http = client }),
                 "axis", "トークンがありません", "AXIS のトークン (AXIS_TOKEN) が無いので、AXIS の受信は切ってあります");
             // 海しるの点の層。キーが無ければ層を出さないだけ。取ったものは layer_cache に置くだけ (docs/design.md の 2.11)
             Add(Msil.Source(db, Msil.Key(settings.Env), new MsilOptions { Http = manual, OnStatus = OnStatus }),
