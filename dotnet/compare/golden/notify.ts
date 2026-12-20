@@ -73,7 +73,9 @@ function homeOf(e: SonaeEvent): Home {
     }
     case "quake": {
       const a = e.data.areas[0];
-      return a ? { ...home, quake: { code: a.code ?? "000", name: a.name } } : home;
+      return a
+        ? { ...home, quake: { code: a.code ?? "000", name: a.name } }
+        : home;
     }
     case "tsunami":
       return {
@@ -125,7 +127,8 @@ function prefsFor(e: SonaeEvent): Record<string, PushPrefs> {
 /** 1 つのイベントの出力。now は通知の時刻の 1 分後と、1 日後 (古すぎて送らない) */
 function outputs(e: SonaeEvent) {
   const n0 = noticeOf(e, 0);
-  const at = n0 && Number.isFinite(n0.at) ? n0.at : Date.parse("2026-11-14T00:00:00Z");
+  const at =
+    n0 && Number.isFinite(n0.at) ? n0.at : Date.parse("2026-11-14T00:00:00Z");
   const now = at + 60_000;
   const n = noticeOf(e, now);
   const prefs = prefsFor(e);
@@ -171,9 +174,16 @@ for (const [name, c] of Object.entries(store)) {
   if (c.light) continue;
   c.events.forEach((list, step) =>
     list.forEach((e, i) => {
-      if (e.type === "foreign" || e.type === "outlook" || e.type === "longperiod")
+      if (
+        e.type === "foreign" ||
+        e.type === "outlook" ||
+        e.type === "longperiod"
+      )
         return;
-      cases[`store:${name}:${step}:${i}`] = { ref: { name, step, i }, ...outputs(e) };
+      cases[`store:${name}:${step}:${i}`] = {
+        ref: { name, step, i },
+        ...outputs(e),
+      };
     }),
   );
 }
@@ -200,7 +210,11 @@ const made: Record<string, SonaeEvent> = {
     maxInt: "5-",
     maxIntOver: true,
   }),
-  "eew-areas": eew({ areas: ["茨城県南部"], assumed: true, magnitude: undefined }),
+  "eew-areas": eew({
+    areas: ["茨城県南部"],
+    assumed: true,
+    magnitude: undefined,
+  }),
   "eew-cancel": eew({ cancelled: true, updatedAt: "2026-11-14T00:09:50Z" }),
   tsunami: tsunami(),
   "tsunami-major": tsunami({
@@ -222,7 +236,13 @@ const raw: unknown[] = [
   undefined,
   null,
   [],
-  { eew: "loud", quakeMinInt: "8", home: { code: "x", name: "a" }, tsunami: "nearby", weather: "loud" },
+  {
+    eew: "loud",
+    quakeMinInt: "8",
+    home: { code: "x", name: "a" },
+    tsunami: "nearby",
+    weather: "loud",
+  },
   {
     home: {
       code: "1221700",
@@ -231,13 +251,30 @@ const raw: unknown[] = [
       office: "120000",
       ichiji: "120010",
       lat: 35.8,
-      tsunami: [{ code: "312", name: "東京湾内湾" }, {}, { code: "31", name: "x" }],
+      tsunami: [
+        { code: "312", name: "東京湾内湾" },
+        {},
+        { code: "31", name: "x" },
+      ],
     },
   },
   { home: { code: "1221700", name: "千葉県柏市", tsunami: [] } },
   { area: { code: "341", name: "千葉県北西部" } },
-  { eew: "warning", quakeMinInt: "4", areaMinInt: "3", tsunami: "watch", volcano: "warning", weather: "warning" },
-  { eew: "all", quakeMinInt: "5+", tsunami: "major", volcano: "all", weather: "all" },
+  {
+    eew: "warning",
+    quakeMinInt: "4",
+    areaMinInt: "3",
+    tsunami: "watch",
+    volcano: "warning",
+    weather: "warning",
+  },
+  {
+    eew: "all",
+    quakeMinInt: "5+",
+    tsunami: "major",
+    volcano: "all",
+    weather: "all",
+  },
   { eew: "off", tsunami: "off", volcano: "off", weather: "off" },
   { quakeMinInt: "off", areaMinInt: "4" },
   { quakeMinInt: "off", areaMinInt: "3" },
@@ -261,7 +298,10 @@ const homes = {
 };
 const targets: { key: string; prefs: PushPrefs }[] = [
   { key: "a", prefs: DEFAULT_PREFS },
-  { key: "b", prefs: { ...DEFAULT_PREFS, home: homes.matsue, weather: "everywhere" } },
+  {
+    key: "b",
+    prefs: { ...DEFAULT_PREFS, home: homes.matsue, weather: "everywhere" },
+  },
   {
     key: "c",
     prefs: {
@@ -275,7 +315,14 @@ const targets: { key: string; prefs: PushPrefs }[] = [
   },
   {
     key: "d",
-    prefs: { home: homes.matsue, eew: "off", quake: "off", tsunami: "off", volcano: "off", weather: "off" },
+    prefs: {
+      home: homes.matsue,
+      eew: "off",
+      quake: "off",
+      tsunami: "off",
+      volcano: "off",
+      weather: "off",
+    },
   },
 ];
 function sequence(events: SonaeEvent[]) {
@@ -307,14 +354,32 @@ function sequence(events: SonaeEvent[]) {
     });
     return {
       now,
-      push: planSends(db, push, n, targets, (t) => t.key, now).map((j) => job(j.target.key)(j)),
-      hook: planSends(db, hook, n, targets, (t) => ids[t.key] ?? 0, now, false).map((j) => job(ids[j.target.key] ?? 0)(j)),
+      push: planSends(db, push, n, targets, (t) => t.key, now).map((j) =>
+        job(j.target.key)(j),
+      ),
+      hook: planSends(
+        db,
+        hook,
+        n,
+        targets,
+        (t) => ids[t.key] ?? 0,
+        now,
+        false,
+      ).map((j) => job(ids[j.target.key] ?? 0)(j)),
     };
   });
   return {
     steps,
-    pushLog: db.query("SELECT endpoint, tag, level, digest, sent_at FROM push_log ORDER BY endpoint, tag").all(),
-    hookLog: db.query("SELECT webhook_id, tag, level, digest, sent_at FROM webhook_log ORDER BY webhook_id, tag").all(),
+    pushLog: db
+      .query(
+        "SELECT endpoint, tag, level, digest, sent_at FROM push_log ORDER BY endpoint, tag",
+      )
+      .all(),
+    hookLog: db
+      .query(
+        "SELECT webhook_id, tag, level, digest, sent_at FROM webhook_log ORDER BY webhook_id, tag",
+      )
+      .all(),
   };
 }
 cases.sequence = {
@@ -322,7 +387,15 @@ cases.sequence = {
   targets,
   runs: Object.fromEntries(
     Object.entries(store)
-      .filter(([, c]) => !c.light && c.events.flat().some((e) => !["foreign", "outlook", "longperiod"].includes(e.type)))
+      .filter(
+        ([, c]) =>
+          !c.light &&
+          c.events
+            .flat()
+            .some(
+              (e) => !["foreign", "outlook", "longperiod"].includes(e.type),
+            ),
+      )
       .map(([name, c]) => [name, sequence(c.events.flat())]),
   ),
   made: sequence(Object.values(made)),
