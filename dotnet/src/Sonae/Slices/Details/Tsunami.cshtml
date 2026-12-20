@@ -6,7 +6,7 @@
 <div class="detail stack c-tsunami">
   <h1 id="detail-title">@t.Title</h1>
   @if (t.Summary is { } summary)
-  {<text>@await RenderPartialAsync(TsunamiSummary.Create(summary))</text>}
+  {<text>@await RenderPartialAsync(Sonae.Slices.TsunamiSummary.Create(new TsunamiSlot(summary)))</text>}
   else
   {
   <p class="small muted">この津波予報は終わりました。</p>

@@ -54,14 +54,11 @@ public sealed record TsunamiObservationRow(string Station, string First, string 
 
 public sealed record TsunamiObservations(string Title, List<TsunamiObservationRow> Rows);
 
-/// <summary>いま出ている津波の警報・注意報・予報 (TsunamiSummary.svelte)。Href があれば押すとその津波を選ぶ</summary>
-public sealed record TsunamiSummaryView(string? Href, string Title, string Sub, List<LabelGroup> Groups);
-
 public sealed record TsunamiDetail : DetailBody
 {
     public required string Title { get; init; }
     /// <summary>無ければ「この津波予報は終わりました。」</summary>
-    public TsunamiSummaryView? Summary { get; init; }
+    public PinnedItem? Summary { get; init; }
     public required bool Bosai { get; init; }
     public string? Headline { get; init; }
     public required List<TsunamiAreaRow> Areas { get; init; }
@@ -370,25 +367,6 @@ public static partial class Views
 
     // ---- 津波 ----
 
-    /// <summary>いま出ている津波のまとめ (TsunamiSummary.svelte)。href があれば押すとその津波を選ぶ</summary>
-    public static TsunamiSummaryView TsunamiSummary(Tsunami t, string? href = null)
-    {
-        var groups = Tsunamis.Order.Where(g => g != "none")
-            .Select(g => (g, areas: t.Areas.Where(a => a.Grade == g).ToList()))
-            .Where(x => x.areas.Count > 0).ToList();
-        var top = groups.Count > 0 ? groups[0].g : "none";
-        var title = t.Cancelled
-            ? "津波の情報は取り消されました"
-            : t.Ended
-                ? "津波の警報・注意報・予報は解除されました"
-                : $"{Tsunamis.GradeLabel(top)}{(top is "major" or "warning" ? "。ただちに避難してください" : "")}";
-        var early = !t.Provisional ? "" : TsunamiAreasSource(t) == "wolfx"
-            ? "・Wolfx Project の速報 (気象庁の XML はまだ)"
-            : "・P2P地震情報の速報 (気象庁の XML はまだ)";
-        return new TsunamiSummaryView(href, title, $"{Jst(t.IssuedAt)} 発表{early}",
-            [.. groups.Select(x => new LabelGroup(GradeLabel(x.g), string.Join("、", x.areas.Select(a => a.Name))))]);
-    }
-
     static TsunamiDetail TsunamiOf(Tsunami t, double now)
     {
         TsunamiObservations Obs(string title, bool offshore) => new(title, [.. t.Observations.Where(o => o.Offshore == offshore).Select(o =>
@@ -397,7 +375,7 @@ public static partial class Views
         return new()
         {
             Title = $"津波 {Jst(t.IssuedAt)} 発表",
-            Summary = Tsunamis.IsActive(t, now) || t.Cancelled || t.Ended ? TsunamiSummary(t) : null,
+            Summary = Tsunamis.IsActive(t, now) || t.Cancelled || t.Ended ? TsunamiSummary(t, null) : null,
             Bosai = TsunamiAreasSource(t) == "jma-bosai-eqvol",
             Headline = NonEmpty(t.Headline),
             Areas = [.. Model.Merge.StableSort(t.Areas, (a, b) => Array.IndexOf(Tsunamis.Order, a.Grade) - Array.IndexOf(Tsunamis.Order, b.Grade))

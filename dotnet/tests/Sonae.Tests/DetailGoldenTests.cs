@@ -92,6 +92,7 @@ public sealed partial class DetailGoldenTests
     {
         Assert.AreEqual(Spacing("<div>\n  <p> a <b>x</b> y</p>\n</div>"), Spacing("<div><p>a <b>x</b> y</p></div>"));
         Assert.AreNotEqual(Spacing("<p>a <b>x</b></p>"), Spacing("<p>a<b>x</b></p>"));
+        Assert.AreEqual(Spacing("<p><span>x</span> y</p>"), Spacing("<p><span><span data-text=\"n\">x</span></span> y</p>"));
     }
 
     static readonly HashSet<string> Block =
@@ -106,6 +107,9 @@ public sealed partial class DetailGoldenTests
     [GeneratedRegex(@"\s+")]
     private static partial Regex Space();
 
+    [GeneratedRegex(@"^<span\s+data-text=""[^""]*""\s*>$")]
+    private static partial Regex TextOnly();
+
     /// <summary>
     /// 描いたときに見える空白の形 (タグは名前だけ、字は空白を 1 つに詰める)。塊の要素の際の空白は描かれないので外す。
     /// HtmlNormal は空白だけの字を消すので、行の中の要素の間の空白 (「取消」と「速報」のバッジの間など) はこちらで比べる
@@ -113,10 +117,21 @@ public sealed partial class DetailGoldenTests
     static string Spacing(string html)
     {
         var tokens = new List<(bool Tag, string Text)>();
+        // 属性が data-text だけの <span> は包みとして外す (HtmlNormal と同じ)
+        var spans = new Stack<bool>();
         foreach (Match m in Token().Matches(Hidden().Replace(html, "")))
+        {
+            if (m.Groups[2].Value.Equals("span", StringComparison.OrdinalIgnoreCase))
+            {
+                bool wrap;
+                if (m.Groups[1].Value == "/") wrap = spans.Count > 0 && spans.Pop();
+                else spans.Push(wrap = TextOnly().IsMatch(m.Value));
+                if (wrap) continue;
+            }
             tokens.Add(m.Groups[2].Success
                 ? (true, $"<{m.Groups[1].Value}{m.Groups[2].Value.ToLowerInvariant()}>")
                 : (false, Space().Replace(WebUtility.HtmlDecode(m.Value), " ")));
+        }
         bool IsBlock(int i) => i >= 0 && i < tokens.Count && tokens[i].Tag && Block.Contains(tokens[i].Text.Trim('<', '>', '/'));
         var out_ = new List<string>();
         for (var i = 0; i < tokens.Count; i++)
