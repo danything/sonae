@@ -1,0 +1,329 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Sonae.Model;
+using Sonae.Sources;
+
+namespace Sonae;
+
+// Web Push の送り手と、購読の保存 (src/lib/server/push.ts。docs/design.md の 2.4、運用は docs/push.md)。
+// - VAPID の鍵は環境変数 VAPID_PRIVATE_JWK (秘密鍵の JWK の JSON) から読む。無ければ機能を切る。公開鍵は秘密鍵の x・y から作る
+// - 暗号化 (RFC 8291 の aes128gcm) と VAPID (RFC 8292) の署名は System.Security.Cryptography で書く
+//   (Bun 版の @block65/webcrypto-web-push と同じ形: 本文は 4096 バイトに埋め、JWT は iat・aud・exp・sub)
+// - 404・410 が返った購読は消す (端末の側で購読が切れた)
+
+/// <summary>VAPID の鍵。秘密鍵 (d・x・y、base64url) と、公開鍵 (非圧縮の点、base64url。ブラウザの applicationServerKey) と連絡先</summary>
+public sealed record VapidKey(string D, string X, string Y, string PublicKey, string Subject);
+
+/// <summary>購読 (ブラウザの PushSubscription.toJSON() から読んだもの)</summary>
+public record Subscription(string Endpoint, string P256dh, string Auth);
+
+public sealed record StoredSubscription(string Endpoint, string P256dh, string Auth, string Subject, PushPrefs Prefs, string Label, long CreatedAt)
+    : Subscription(Endpoint, P256dh, Auth);
+
+public static class WebPush
+{
+    const int RecordSize = 4096;
+    /// <summary>頭 (salt・レコードの大きさ・鍵の長さ・鍵) の大きさ</summary>
+    const int HeaderSize = 21 + 65;
+    /// <summary>配信サービスが受ける 4096 バイトに頭も入るので、本文はここまで (17 は区切りと GCM の印)</summary>
+    public const int MaxPlaintext = RecordSize - HeaderSize - 17;
+
+    internal static bool IsB64Url(string s) => s.Length > 0 && s.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+
+    /// <summary>base64url を読む (Buffer.from(s, "base64url") と同じく、半端な最後の 1 字は捨てる)</summary>
+    public static byte[] FromB64Url(string s)
+    {
+        if (s.Length % 4 == 1) s = s[..^1];
+        var b = s.Replace('-', '+').Replace('_', '/');
+        return Convert.FromBase64String(b.PadRight(b.Length + (4 - b.Length % 4) % 4, '='));
+    }
+
+    public static string B64Url(ReadOnlySpan<byte> bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    static ECParameters PublicPoint(ReadOnlySpan<byte> key)
+    {
+        if (key.Length != 65 || key[0] != 0x04) throw new ArgumentException("P-256 の非圧縮の公開鍵ではありません");
+        return new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = new ECPoint { X = key[1..33].ToArray(), Y = key[33..].ToArray() } };
+    }
+
+    /// <summary>
+    /// 購読 (p256dh と auth) に宛てて本文を暗号にする (RFC 8291 の aes128gcm、1 つきりのレコード)。返すのは頭 + 暗号。
+    /// 本文は 0x02 で区切り、0 で <see cref="MaxPlaintext"/> まで埋める (長さから中身を推させない)。
+    /// <paramref name="sender"/> と <paramref name="salt"/> は試験のためのもの (ふだんは毎回作る)
+    /// </summary>
+    public static byte[] Encrypt(ReadOnlySpan<byte> uaPublic, ReadOnlySpan<byte> authSecret, ReadOnlySpan<byte> plaintext, ECDiffieHellman? sender = null, byte[]? salt = null)
+    {
+        if (plaintext.Length > MaxPlaintext) throw new ArgumentException($"本文が長すぎます ({plaintext.Length} バイト。{MaxPlaintext} まで)");
+        using var own = sender is null ? ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256) : null;
+        var asKey = sender ?? own!;
+        salt ??= RandomNumberGenerator.GetBytes(16);
+        var p = asKey.ExportParameters(false);
+        byte[] asPublic = [0x04, .. p.Q.X!, .. p.Q.Y!];
+
+        using var ua = ECDiffieHellman.Create(PublicPoint(uaPublic));
+        var ecdhSecret = asKey.DeriveRawSecretAgreement(ua.PublicKey);
+
+        // RFC 8291 3.3・3.4: 鍵の材料に auth と両方の公開鍵を混ぜる
+        byte[] keyInfo = [.. "WebPush: info\0"u8, .. uaPublic, .. asPublic];
+        var ikm = HKDF.DeriveKey(HashAlgorithmName.SHA256, ecdhSecret, 32, authSecret.ToArray(), keyInfo);
+        var prk = HKDF.Extract(HashAlgorithmName.SHA256, ikm, salt);
+        var cek = HKDF.Expand(HashAlgorithmName.SHA256, prk, 16, "Content-Encoding: aes128gcm\0"u8.ToArray());
+        var nonce = HKDF.Expand(HashAlgorithmName.SHA256, prk, 12, "Content-Encoding: nonce\0"u8.ToArray());
+
+        var padded = new byte[MaxPlaintext + 1];
+        plaintext.CopyTo(padded);
+        padded[plaintext.Length] = 0x02;
+        var body = new byte[HeaderSize + padded.Length + 16];
+        salt.CopyTo(body, 0);
+        BinaryPrimitives.WriteUInt32BigEndian(body.AsSpan(16), RecordSize);
+        body[20] = (byte)asPublic.Length;
+        asPublic.CopyTo(body, 21);
+        using var aes = new AesGcm(cek, 16);
+        aes.Encrypt(nonce, padded, body.AsSpan(HeaderSize, padded.Length), body.AsSpan(HeaderSize + padded.Length, 16));
+        return body;
+    }
+
+    /// <summary>VAPID の Authorization の値 (<c>vapid t=&lt;JWT&gt;, k=&lt;公開鍵&gt;</c>)。aud は送り先の origin、期限は 12 時間</summary>
+    public static string Authorization(VapidKey vapid, string endpoint, long nowSeconds)
+    {
+        var aud = WebUrl.Origin(endpoint) ?? throw new ArgumentException("送り先の URL が読めません");
+        static string Part(Action<Utf8JsonWriter> write)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Encoder = Json.Options.Encoder })) write(w);
+            return B64Url(ms.ToArray());
+        }
+        var header = Part(w =>
+        {
+            w.WriteStartObject();
+            w.WriteString("typ", "JWT");
+            w.WriteString("alg", "ES256");
+            w.WriteEndObject();
+        });
+        var claims = Part(w =>
+        {
+            w.WriteStartObject();
+            w.WriteNumber("iat", nowSeconds);
+            w.WriteString("aud", aud);
+            w.WriteNumber("exp", nowSeconds + 12 * 60 * 60);
+            w.WriteString("sub", vapid.Subject);
+            w.WriteEndObject();
+        });
+        var input = $"{header}.{claims}";
+        using var key = ECDsa.Create(new ECParameters
+        {
+            Curve = ECCurve.NamedCurves.nistP256,
+            D = FromB64Url(vapid.D),
+            Q = new ECPoint { X = FromB64Url(vapid.X), Y = FromB64Url(vapid.Y) },
+        });
+        // ES256 の署名は r || s の 64 バイト (.NET の既定の IEEE P1363 の形)
+        var signature = key.SignData(Encoding.ASCII.GetBytes(input), HashAlgorithmName.SHA256);
+        return $"vapid t={input}.{B64Url(signature)}, k={vapid.PublicKey}";
+    }
+
+    /// <summary>
+    /// 環境変数から VAPID の鍵を読む。無い・読めないときは null (機能を切る)。読めないときは理由 (problem) も返す。
+    /// 連絡先は VAPID_SUBJECT、無ければ PUBLIC_URL
+    /// </summary>
+    public static (VapidKey? Vapid, string? Problem) FromEnv(Func<string, string?> env)
+    {
+        var raw = env("VAPID_PRIVATE_JWK")?.Trim();
+        if (string.IsNullOrEmpty(raw)) return (null, null);
+        JsonElement jwk;
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            jwk = doc.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return (null, "VAPID_PRIVATE_JWK が JSON として読めません");
+        }
+        string? Field(string name) =>
+            jwk.ValueKind == JsonValueKind.Object && jwk.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        static bool Ok(string? v, int bytes) => v is not null && IsB64Url(v) && FromB64Url(v).Length == bytes;
+        var (x, y, d) = (Field("x"), Field("y"), Field("d"));
+        if (Field("kty") != "EC" || Field("crv") != "P-256" || !Ok(x, 32) || !Ok(y, 32) || !Ok(d, 32))
+            return (null, "VAPID_PRIVATE_JWK が P-256 の秘密鍵 (kty EC・crv P-256・x・y・d) ではありません");
+        var subjectRaw = env("VAPID_SUBJECT")?.Trim() is { Length: > 0 } s ? s : env("PUBLIC_URL")?.Trim() ?? "";
+        var subject = subjectRaw.TrimEnd('/');
+        if (!subject.StartsWith("https://", StringComparison.Ordinal) && !subject.StartsWith("mailto:", StringComparison.Ordinal))
+            return (null, "VAPID_SUBJECT (無ければ PUBLIC_URL) に https の URL か mailto: を入れてください");
+        byte[] pub = [0x04, .. FromB64Url(x!), .. FromB64Url(y!)];
+        return (new VapidKey(d!, x!, y!, B64Url(pub), subject), null);
+    }
+
+    /// <summary>ブラウザの PushSubscription.toJSON() を確かめる。おかしければ null</summary>
+    public static Subscription? ParseSubscription(JsonElement? input)
+    {
+        if (input is not { ValueKind: JsonValueKind.Object } o) return null;
+        if (!o.TryGetProperty("endpoint", out var ep) || ep.ValueKind != JsonValueKind.String) return null;
+        var endpoint = ep.GetString()!;
+        if (endpoint.Length > 1024 || !PushPrefsJson.PushEndpointOk(endpoint)) return null;
+        string? Key(string name) =>
+            o.TryGetProperty("keys", out var k) && k.ValueKind == JsonValueKind.Object && k.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+                ? v.GetString() : null;
+        var (p256dh, auth) = (Key("p256dh"), Key("auth"));
+        if (p256dh is null || auth is null || !IsB64Url(p256dh) || !IsB64Url(auth)) return null;
+        // 鍵は P-256 の非圧縮の点 (65 バイト) と、16 バイトの auth
+        if (FromB64Url(p256dh).Length != 65 || FromB64Url(auth).Length != 16) return null;
+        return new Subscription(endpoint, p256dh, auth);
+    }
+
+    /// <summary>通知の中身の JSON (JSON.stringify と同じ並び)</summary>
+    public static byte[] PayloadJson(PushPayload p)
+    {
+        using var ms = new MemoryStream();
+        using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Encoder = Json.Options.Encoder }))
+        {
+            w.WriteStartObject();
+            w.WriteString("title", p.Title);
+            w.WriteString("body", p.Body);
+            w.WriteString("tag", p.Tag);
+            w.WriteString("url", p.Url);
+            w.WriteBoolean("renotify", p.Renotify);
+            w.WriteBoolean("sticky", p.Sticky);
+            w.WritePropertyName("timestamp");
+            Json.WriteNumber(w, p.Timestamp);
+            w.WriteEndObject();
+        }
+        return ms.ToArray();
+    }
+
+    /// <summary>送れなかった理由。例外の文には URL が入りうるので、決まった言葉とエラーの名前だけにする (webhook.ts の failure)</summary>
+    public static string Failure(Exception error)
+    {
+        if (error is TimeoutException or OperationCanceledException) return "時間切れです";
+        for (Exception? e = error; e is not null; e = e.InnerException)
+            if (e is SocketException s) return $"つながりませんでした ({s.SocketErrorCode})";
+        return "つながりませんでした";
+    }
+}
+
+public sealed class Pusher
+{
+    /// <summary>1 人が持てる購読の数 (ブラウザ・端末の数)</summary>
+    const int MaxPerUser = 20;
+
+    readonly Database db;
+    readonly HttpClient http;
+    readonly Func<long> now;
+    readonly SentLog log = new("push_log");
+
+    public VapidKey Vapid { get; }
+
+    public Pusher(Database db, VapidKey vapid, HttpClient http, Func<long>? now = null)
+    {
+        this.db = db;
+        Vapid = vapid;
+        this.http = http;
+        this.now = now ?? ((Func<long>)(static () => Time.NowMs()));
+    }
+
+    /// <summary>登録・更新。同じ endpoint を別の人が登録したら、その人のものにする (同じブラウザでログインし直した)</summary>
+    public string Save(string subject, Subscription sub, PushPrefs prefs, string label)
+    {
+        var at = now();
+        return db.Use(c =>
+        {
+            using var tx = c.BeginTransaction();
+            var mine = Sql.Texts(c, "SELECT endpoint FROM push_subscriptions WHERE subject = ?", subject);
+            if (mine.Count >= MaxPerUser && !mine.Contains(sub.Endpoint))
+            {
+                tx.Commit();
+                return "full";
+            }
+            // 持ち主が替わるなら、前の人に送った控えは捨てる
+            Sql.Run(c, """
+                DELETE FROM push_log WHERE endpoint = ? AND EXISTS (
+                  SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND subject <> ?)
+                """, sub.Endpoint, sub.Endpoint, subject);
+            Sql.Run(c, """
+                INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (endpoint) DO UPDATE SET subject = excluded.subject, p256dh = excluded.p256dh,
+                  auth = excluded.auth, prefs = excluded.prefs, label = excluded.label,
+                  updated_at = excluded.updated_at
+                """, sub.Endpoint, subject, sub.P256dh, sub.Auth, PushPrefsJson.ToJson(prefs), label.Length > 80 ? label[..80] : label, at, at);
+            tx.Commit();
+            return "ok";
+        });
+    }
+
+    /// <summary>その人の購読を消す。消したら true</summary>
+    public bool Remove(string subject, string endpoint) =>
+        db.Use(c => Sql.Run(c, "DELETE FROM push_subscriptions WHERE subject = ? AND endpoint = ?", subject, endpoint) > 0);
+
+    static StoredSubscription FromRow(SqliteDataReader r) => new(
+        r.GetString(r.GetOrdinal("endpoint")), r.GetString(r.GetOrdinal("p256dh")), r.GetString(r.GetOrdinal("auth")),
+        r.GetString(r.GetOrdinal("subject")), PushPrefsJson.Normalize(r.GetString(r.GetOrdinal("prefs"))),
+        r.GetString(r.GetOrdinal("label")), r.GetInt64(r.GetOrdinal("created_at")));
+
+    public List<StoredSubscription> List(string? subject = null) => db.Use(c => subject is null
+        ? Sql.Rows(c, "SELECT * FROM push_subscriptions", FromRow)
+        : Sql.Rows(c, "SELECT * FROM push_subscriptions WHERE subject = ? ORDER BY created_at", FromRow, subject));
+
+    /// <summary>
+    /// Broker から受けたイベントを、条件に合う購読に送る。鳴らすかどうかを決めて控えるところまでは同期でする
+    /// (続報が続けて来ても、同じ事象で二重に鳴らさない)。送るのはその後で、待たずに並べる
+    /// </summary>
+    public Task<string[]> HandleAsync(SonaeEvent e)
+    {
+        if (Notify.NoticeOf(e, now()) is not { } n) return Task.FromResult(Array.Empty<string>());
+        var jobs = log.PlanSends(db, n, List(), s => s.Prefs, s => s.Endpoint, now());
+        return Task.WhenAll(jobs.Select(DeliverAsync));
+    }
+
+    async Task<string> DeliverAsync(Job<StoredSubscription> j)
+    {
+        var (sub, n) = (j.Target, j.Notice);
+        var r = await SendAsync(sub, Notify.PayloadOf(n, j.Renotify), n.Ttl, n.Urgency, SentLog.TopicOf(n.Tag));
+        // 送れなかったら控えを送る前に戻す (404・410 は購読ごと消えている)
+        if (r == "error") log.UndoJob(db, sub.Endpoint, j);
+        return r;
+    }
+
+    /// <summary>1 つの購読に送る。404・410 なら購読を消す。結果は ok / gone / error</summary>
+    public async Task<string> SendAsync(Subscription sub, PushPayload payload, int ttl, string urgency, string? topic = null)
+    {
+        var host = Uri.TryCreate(sub.Endpoint, UriKind.Absolute, out var u) ? u.Host : "";
+        try
+        {
+            // RFC 8291 (aes128gcm) で暗号化し、RFC 8292 (VAPID) の署名を付ける
+            var body = WebPush.Encrypt(WebPush.FromB64Url(sub.P256dh), WebPush.FromB64Url(sub.Auth), WebPush.PayloadJson(payload));
+            using var req = new HttpRequestMessage(HttpMethod.Post, sub.Endpoint) { Content = new ByteArrayContent(body) };
+            req.Headers.TryAddWithoutValidation("authorization", WebPush.Authorization(Vapid, sub.Endpoint, now() / 1000));
+            req.Headers.TryAddWithoutValidation("ttl", Json.NumberText(ttl > 0 ? ttl : 60));
+            req.Headers.TryAddWithoutValidation("urgency", urgency);
+            if (topic is { Length: > 0 }) req.Headers.TryAddWithoutValidation("topic", topic);
+            req.Content.Headers.ContentEncoding.Add("aes128gcm");
+            req.Content.Headers.ContentType = new("application/octet-stream");
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            // 受け付けた配信サービスの外へ転送させない (転送は追わず、失敗として扱う。HttpClient の側で切ってある)
+            using var res = await http.SendAsync(req, cts.Token);
+            if (res.IsSuccessStatusCode) return "ok";
+            if (res.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
+            {
+                db.Use(c => Sql.Run(c, "DELETE FROM push_subscriptions WHERE endpoint = ?", sub.Endpoint));
+                Console.WriteLine($"[push] 購読が切れていたので消しました ({host}, {(int)res.StatusCode})");
+                return "gone";
+            }
+            var text = await res.Content.ReadAsStringAsync(cts.Token);
+            Console.Error.WriteLine($"[push] 送れませんでした ({host}, {(int)res.StatusCode}): {(text.Length > 200 ? text[..200] : text)}");
+            return "error";
+        }
+        catch (Exception err)
+        {
+            Console.Error.WriteLine($"[push] 送れませんでした ({host}): {WebPush.Failure(err)}");
+            return "error";
+        }
+    }
+
+    /// <summary>古い控えを捨てる</summary>
+    public int Prune(int days = SentLog.Days) => log.Prune(db, now() - days * 24L * 60 * 60_000);
+}

@@ -61,6 +61,7 @@ public static class App
         builder.Services.AddSingleton(sp => new Store(sp.GetRequiredService<Database>()));
         builder.Services.AddSingleton<Broker>();
         builder.Services.AddSingleton<Receiver>();
+        PushRoutes.AddNotify(builder.Services);
         builder.Services.AddSingleton(sp => new Relay(
             RelaySources.All,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("upstream"),
@@ -145,6 +146,7 @@ public static class App
         });
         app.MapMethods("/api/stream", ["GET", "HEAD"], StreamEndpoint);
         app.MapMethods("/relay/{source}/{**path}", ["GET", "HEAD"], RelayEndpoint);
+        PushRoutes.Map(app);
         foreach (var pattern in new[] { "/health", "/privacy", "/relay/{source}/{**path}", "/api/stream" })
             app.MapMethods(pattern, ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"], (HttpContext http) =>
                 Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "GET, HEAD")));
@@ -226,7 +228,7 @@ public static class App
     }
 
     /// <summary>SvelteKit の text()。本文をバイトにして渡すので、Bun は型を application/octet-stream にする</summary>
-    static Task Text(HttpContext http, int status, string text, params (string, string)[] headers)
+    internal static Task Text(HttpContext http, int status, string text, params (string, string)[] headers)
     {
         http.Response.StatusCode = status;
         http.Response.ContentType = "application/octet-stream";
