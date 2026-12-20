@@ -3,8 +3,9 @@
  * 全部重ねる (オン・オフは無い)。カメラは飛ばさない (jumpTo)。MapLibre は止まっている間は描かないので、開いているだけで
  * CPU は使わない。
  *
- * `mount(el, props)` で描き、止める関数を返す。受けたものを後から替えるときは `update(el, { ... })`
- * (一覧で選んだもの・届いた報が替わったとき)。`el` には `.c-map` を付け、中に `.map-box` (か、地図を出せないときの一言) を描く
+ * 画面 (page) は `map(el, props)` で描き、返す `update(props)` で受けたものを替え、`dispose()` で止める
+ * (page/ext.ts の `MapHandle`)。`el` (地図の枠 `.map-pane`) の頭に `display: contents` の `.c-map` の箱を 1 つ足し、
+ * その中に `.map-box` (か、地図を出せないときの一言) を描く。`el` のほかの子 (左下の小さな強震モニタの枠) には触らない
  */
 import type { Map as MapLibreMap } from "maplibre-gl";
 
@@ -17,7 +18,7 @@ import { showsGrus } from "#lib/notice.ts";
 
 import { h } from "../h.ts";
 import { workerUrl } from "../map-worker.ts";
-import { onCleanup, root, type Signal } from "../signal.ts";
+import { onCleanup, root } from "../signal.ts";
 import { createCtx, type MapCtx } from "./context.ts";
 import { setupPlaceMenu } from "./context-menu.ts";
 import { setupCredit } from "./credit.ts";
@@ -41,10 +42,9 @@ import { bindClicks, openers } from "./popups.ts";
 import type { MapProps } from "./props.ts";
 
 export type { MapProps } from "./props.ts";
-export { mapInput } from "./props.ts";
 
 /**
- * 外の物 (試験で差し替える)。WebGL が使えるか・MapLibre と pmtiles の読み込み・地図の表の読み込み
+ * 外の物 (試験で差し替える)。WebGL が使えるか・MapLibre と pmtiles の読み込み
  */
 export const deps = {
   webgl(): boolean {
@@ -58,26 +58,23 @@ export const deps = {
 /** pmtiles の読み方は MapLibre に 1 度だけ足す (地図を作り直しても足し直さない) */
 let pmtilesAdded = false;
 
-/** 描いた地図ごとの、受けたものの signal (`update` が書く) */
-const inputs = new WeakMap<HTMLElement, Signal<MapProps>>();
-
-/** 受けたものを替える (省いたものは前のまま) */
-export function update(el: HTMLElement, next: Partial<MapProps>): void {
-  const input = inputs.get(el);
-  if (input) input.value = { ...input.peek(), ...next };
+export interface MapHandle {
+  /** 受けたものを替える (全部を渡す。替わっていないものは地図の側で差分を取って描き直さない) */
+  update(props: MapProps): void;
+  dispose(): void;
 }
 
-export function mount(el: HTMLElement, props: MapProps): () => void {
-  el.classList.add("c-map");
+export function map(el: HTMLElement, props: MapProps): MapHandle {
+  const host = h("div", { class: "c-map", style: "display: contents" });
+  el.prepend(host);
   return root((dispose) => {
     const ctx = createCtx(props);
-    inputs.set(el, ctx.input);
     let stopBox: (() => void) | undefined;
     // 地図を出せないとき (出せるときは描かない)
     const fail = (text: string) => {
       stopBox?.();
       stopBox = undefined;
-      el.replaceChildren(
+      host.replaceChildren(
         h(
           "div",
           { class: "map-failed empty-state" },
@@ -88,8 +85,7 @@ export function mount(el: HTMLElement, props: MapProps): () => void {
     onCleanup(() => {
       stopBox?.();
       stopBox = undefined;
-      inputs.delete(el);
-      el.replaceChildren();
+      host.remove();
     });
     // WebGL が無い端末では地図を出さない (一覧で見てもらう)
     if (!deps.webgl())
@@ -97,9 +93,14 @@ export function mount(el: HTMLElement, props: MapProps): () => void {
     else
       root((stop) => {
         stopBox = stop;
-        build(ctx, el, fail);
+        build(ctx, host, fail);
       });
-    return dispose;
+    return {
+      update: (next: MapProps) => {
+        ctx.input.value = next;
+      },
+      dispose,
+    };
   });
 }
 

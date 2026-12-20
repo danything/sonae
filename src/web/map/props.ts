@@ -1,6 +1,5 @@
 /**
- * 地図の部品が受けるもの (+page.svelte が QuakeMap.svelte に渡していたものと同じ形)。
- * 一覧の組は `mapInput` に書く (`parts/index.ts` が地図の部品に渡し続ける)。一部だけを書いてもよい
+ * 地図の部品が受けるもの (+page.svelte が QuakeMap.svelte に渡していたものと同じ形。page/ext.ts の MapProps も同じ)
  */
 import type {
   Eew,
@@ -15,8 +14,6 @@ import type {
 import type { Place } from "#lib/places.ts";
 import type { RelayStatus } from "#lib/relay.ts";
 import type { RtsFrame, RtsStation } from "#lib/rts.ts";
-
-import { signal } from "../signal.ts";
 
 export interface MapProps {
   /**
@@ -108,17 +105,3 @@ export function withDefaults(p: MapProps): FullProps {
     relay: p.relay ?? [],
   };
 }
-
-/** 何も選んでいないときの形 (一覧の組が書くまでの間) */
-export const EMPTY_PROPS: MapProps = {
-  quake: undefined,
-  quakes: [],
-  tsunamis: [],
-  eews: [],
-};
-
-/**
- * 一覧の組が書く受け口。`data-mount="map"` の部品はこれを追い続ける (`parts/index.ts`)。
- * 書くときは全部を書き直す (`mapInput.value = { ... }`)。一部だけなら `{ ...mapInput.peek(), ... }`
- */
-export const mapInput = signal<MapProps>(EMPTY_PROPS);

@@ -199,10 +199,13 @@ async function loaded(): Promise<FakeMap> {
 const q = (el: HTMLElement, testid: string) =>
   el.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
 
-let stop: (() => void) | undefined;
+let handle: QuakeMap.MapHandle | undefined;
+const stop = () => {
+  handle?.dispose();
+  handle = undefined;
+};
 afterEach(() => {
-  stop?.();
-  stop = undefined;
+  stop();
   FakeMap.last = undefined;
   globalThis.fetch = realFetch;
   localStorage.clear();
@@ -210,16 +213,19 @@ afterEach(() => {
 });
 
 function host(): HTMLElement {
-  document.body.innerHTML = `<div class="map-pane"><div data-mount="map" style="display: contents"></div></div>`;
-  return document.querySelector<HTMLElement>("[data-mount]") as HTMLElement;
+  // 地図の枠と、その中の小さな強震モニタの枠 (地図の部品は触らない)
+  document.body.innerHTML = `<div class="map-pane"><div class="kmoni-slot"></div></div>`;
+  return document.querySelector<HTMLElement>(".map-pane") as HTMLElement;
 }
 
 describe("地図の部品", () => {
   test("WebGL が無ければ一言だけ出す", () => {
     useFakes(false);
     const el = host();
-    stop = M.mount(el, props());
-    expect(el.classList.contains("c-map")).toBe(true);
+    handle = M.map(el, props());
+    // 枠の頭に display: contents の .c-map の箱を足す
+    expect(el.firstElementChild?.className).toBe("c-map");
+    expect(el.lastElementChild?.className).toBe("kmoni-slot");
     expect(
       el.querySelector(".map-failed.empty-state p.muted")?.textContent,
     ).toBe("WebGL が使えないため、地図を出せません。一覧から見てください。");
@@ -229,7 +235,7 @@ describe("地図の部品", () => {
   test("箱・操作・出典を描き、読み込むまで操作を押せない", async () => {
     useFakes();
     const el = host();
-    stop = M.mount(el, props({ aboutHref: "/?about=1&q=x" }));
+    handle = M.map(el, props({ aboutHref: "/?about=1&q=x" }));
     const box = el.querySelector(".map-box");
     expect(
       box?.firstElementChild?.matches('.map[role="region"][aria-label="地図"]'),
@@ -252,13 +258,13 @@ describe("地図の部品", () => {
   test("選んだ地震を塗り、震度のラベルと震央の印を置き、寄せる", async () => {
     useFakes();
     const el = host();
-    stop = M.mount(el, props());
+    handle = M.map(el, props());
     const m = await loaded();
     m.calls = [];
     const picked = quake({
       hypocenter: { name: "千葉県北西部", lat: 35.7, lon: 140.1 },
     }).data as Quake;
-    M.update(el, { quake: picked, quakes: [picked] });
+    handle?.update(props({ quake: picked, quakes: [picked] }));
     expect(
       m.calls.some((c) => c[0] === "setPaintProperty" && c[1] === "quake-fill"),
     ).toBe(true);
@@ -271,19 +277,18 @@ describe("地図の部品", () => {
     expect(m.calls.some((c) => c[0] === "jumpTo")).toBe(true);
     // 中身が同じなら塗り直さない
     m.calls = [];
-    M.update(el, { quakes: [picked] });
+    handle?.update(props({ quake: picked, quakes: [picked] }));
     expect(m.calls.filter((c) => c[1] === "quake-fill")).toHaveLength(0);
     stop();
-    stop = undefined;
     expect(FakeMarker.live.size).toBe(0);
     expect(m.removed).toBe(true);
-    expect(el.childElementCount).toBe(0);
+    expect([...el.children].map((c) => c.className)).toEqual(["kmoni-slot"]);
   });
 
   test("重ねる図を選ぶと覚え、凡例を出す", async () => {
     useFakes();
     const el = host();
-    stop = M.mount(el, props());
+    handle = M.map(el, props());
     await loaded();
     const items = [
       ...el.querySelectorAll<HTMLElement>('.menu [role="menuitemradio"]'),
@@ -309,22 +314,12 @@ describe("地図の部品", () => {
     useFakes();
     localStorage.setItem("sonae.map.hazard", "rain");
     const el = host();
-    stop = M.mount(el, props());
+    handle = M.map(el, props());
     await loaded();
     expect(q(el, "rain-legend")).not.toBeNull();
-    M.update(el, { quake: quake().data as Quake });
+    handle?.update(props({ quake: quake().data as Quake }));
     expect(q(el, "rain-legend")).toBeNull();
     // happy-dom は大きさを測らないので、低い地図とみなして一言も出さない
     expect(q(el, "quake-hides-rain")).toBeNull();
-  });
-
-  test("mapInput に書いたものを追う (parts の map)", async () => {
-    useFakes();
-    const { parts } = await import("../../src/web/parts/index.ts");
-    const el = host();
-    stop = parts.map?.(el, {} as never);
-    await loaded();
-    M.mapInput.value = props({ aboutHref: "/?about=1&x=1" });
-    expect(q(el, "map-credit")?.getAttribute("href")).toBe("/?about=1&x=1");
   });
 });
