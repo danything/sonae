@@ -4,4 +4,8 @@
  * Blades の部品 (表・ダイアログなど) を使うなら、ここで @import "@sveti/blades/<部品>" を足す (層に入るので並びは問わない)
  */
 @import "../../app.css";
+@import "@sveti/blades/content/table";
 @import "./shell.css";
+@import "./labels.css";
+@import "./tsunami-summary.css";
+@import "./detail.css";
