@@ -45,6 +45,12 @@ import {
 
 import { type Child, h } from "../h.ts";
 import { list } from "../list.ts";
+import {
+  grade,
+  intensity,
+  volcanoLevel,
+  warningLevel,
+} from "../parts/labels.ts";
 import { row } from "../parts/row.ts";
 import {
   computed,
@@ -56,7 +62,6 @@ import {
   untrack,
 } from "../signal.ts";
 import { getters, mark, when } from "./dom.ts";
-import { ext } from "./ext.ts";
 import { type Page, quakeTime } from "./state.ts";
 
 export interface RowData {
@@ -341,7 +346,7 @@ function lead(el: HTMLElement, r: () => RowData): void {
     () => {
       const d = r();
       return d.quake
-        ? "q"
+        ? `q|${d.quake.maxInt}`
         : d.grade
           ? `g|${d.grade}`
           : d.volcano
@@ -353,22 +358,18 @@ function lead(el: HTMLElement, r: () => RowData): void {
     () => {
       const d = untrack(r);
       if (d.quake)
-        return ext.labels.intensity(getters({ int: () => r().quake?.maxInt }));
+        return intensity({ int: d.quake.maxInt });
       if (d.grade) {
-        const grade = d.grade;
-        return ext.labels.grade(getters({ grade: () => grade }));
+        const g = d.grade;
+        return grade({ grade: g });
       }
       if (d.volcano) {
         const { level, label } = d.volcano;
-        return ext.labels.volcanoLevel(
-          getters({ level: () => level, label: () => label }),
-        );
+        return volcanoLevel({ level, label });
       }
       if (d.warning) {
         const { level, label } = d.warning;
-        return ext.labels.warningLevel(
-          getters({ level: () => level, label: () => label }),
-        );
+        return warningLevel({ level, ...(label ? { label } : {}) });
       }
       return null;
     },

@@ -10,7 +10,7 @@ import {
   outlookDay,
   placeName,
 } from "#lib/format.ts";
-import { isUrgentAdvisory } from "#lib/model.ts";
+import { isUrgentAdvisory, type Tsunami } from "#lib/model.ts";
 import { NOTICE, SHORT_CREDIT } from "#lib/notice.ts";
 import { OFFICE_PREFIX } from "#lib/view.ts";
 
@@ -18,12 +18,13 @@ import { h } from "../h.ts";
 import { icon } from "../icon.ts";
 import { list } from "../list.ts";
 import { calendar } from "../parts/calendar.ts";
+import { warningLevel } from "../parts/labels.ts";
 import { searchField } from "../parts/search-field.ts";
-import { signal } from "../signal.ts";
+import { tsunamiSummary } from "../parts/tsunami-summary.ts";
+import { signal, untrack } from "../signal.ts";
 import { kindChips, menu } from "./bits.ts";
 import { mountDetail } from "./detail-host.ts";
 import { getters, mark, show } from "./dom.ts";
-import { ext } from "./ext.ts";
 import type { Page } from "./state.ts";
 import { createTimeline, renderTimeline } from "./timeline.ts";
 
@@ -180,15 +181,16 @@ function pinnedNotices(p: Page): HTMLElement {
       ),
     at(),
   );
-  const summary = (t: () => import("#lib/model.ts").Tsunami) =>
-    ext.tsunamiSummary(
-      getters({ tsunami: t, href: () => p.hrefOf("tsunami", t().id) }),
-    );
+  // 津波の要約は中身が替わったら作り直す (鍵に中身とリンクを入れる)
+  const tsunamiKey = (t: Tsunami) =>
+    `${t.id}|${p.hrefOf("tsunami", t.id)}|${JSON.stringify(t)}`;
+  const summary = (t: Tsunami) =>
+    tsunamiSummary({ tsunami: t, href: p.hrefOf("tsunami", t.id) });
   list(
     box,
     () => p.pinnedTsunamis.value,
-    (t) => t.id,
-    (t) => summary(() => t.value),
+    tsunamiKey,
+    (t) => untrack(() => summary(t.value)),
     at(),
   );
   list(
@@ -201,11 +203,8 @@ function pinnedNotices(p: Page): HTMLElement {
       list(
         kinds,
         () => o.value.kinds.filter((k) => k.level === 5),
-        (k) => k.code,
-        (k) =>
-          ext.labels.warningLevel(
-            getters({ level: () => 5 as const, label: () => kindText(k.value.name) }),
-          ),
+        (k) => `${k.code}|${k.name}`,
+        (k) => warningLevel({ level: 5, label: kindText(k.peek().name) }),
       );
       return h(
         "a",
@@ -237,8 +236,8 @@ function pinnedNotices(p: Page): HTMLElement {
   list(
     box,
     () => p.otherTsunamis.value,
-    (t) => t.id,
-    (t) => summary(() => t.value),
+    tsunamiKey,
+    (t) => untrack(() => summary(t.value)),
     at(),
   );
   list(
