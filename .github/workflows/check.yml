@@ -31,7 +31,7 @@ jobs:
       - run: sh dotnet/compare/golden/run.sh && git diff --exit-code dotnet/tests/Sonae.Tests/Golden
       - run: bun run build
 
-  # .NET (Native AOT) 版のサーバー (dotnet/。移す間は本番に出さない)。整形と analyzer・ビルド (警告もエラー)・MSTest・
+  # .NET (Native AOT) 版のサーバー (dotnet/。本番のイメージは同じ dotnet/Dockerfile で組む)。整形と analyzer・ビルド (警告もエラー)・MSTest・
   # AOT の publish (トリムと AOT の警告もエラー) と、Bun 版の本番のイメージとの突き合わせ (配信元のまねで、外へはつながない)
   dotnet:
     runs-on: ubuntu-latest

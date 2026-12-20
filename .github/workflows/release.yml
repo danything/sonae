@@ -5,7 +5,7 @@ name: Release
 # | ジョブ    | 出すもの                                                                                              | 使う人                       |
 # | --------- | ----------------------------------------------------------------------------------------------------- | ---------------------------- |
 # | `images`  | イメージ `ghcr.io/danything/sonae` に、バージョンの名前 (`0.1.0`・`0.1`) を貼る                        | install.sh (Linux)           |
-# | `bundles` | Mac と Windows でそのまま動かす本体 (`sonae-<バージョン>-<darwin-arm64・darwin-x64・windows-x64>`) | install.sh (Mac)・install.ps1 |
+# | `bundles` | Mac と Windows でそのまま動かす本体 (`sonae-<バージョン>-<darwin-arm64・darwin-x64・windows-x64>`。`attach` が添える) | install.sh (Mac)・install.ps1 |
 # | `charts`  | Helm chart (GHCR の OCI レジストリ。README の `oci://ghcr.io/danything/charts/sonae`)                  | Kubernetes                   |
 #
 # リリースのタグは `v0.1.0` の形式 (x.y.z の形式でなければ、名前も配布物も chart も出さない)。
@@ -67,7 +67,8 @@ jobs:
             ':(exclude,glob)deploy/**' ':(exclude,glob)charts/**' ':(exclude,glob)docs/**' \
             ':(exclude,glob)tests/**' ':(exclude,glob)tools/**' ':(exclude,glob)*.md' ':(exclude,glob)LICENSE' \
             ':(exclude,glob).github/**' ':(exclude,glob)install.sh' ':(exclude,glob)install.ps1' \
-            ':(exclude,glob)compose*.yml' ':(exclude,glob)renovate.json')
+            ':(exclude,glob)compose*.yml' ':(exclude,glob)renovate.json' \
+            ':(exclude,glob)dotnet/compare/**' ':(exclude,glob)dotnet/tests/**')
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "series=${version%.*}" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -105,11 +106,36 @@ jobs:
           docker buildx imagetools create -t "$image:$VERSION" -t "$image:$SERIES" "$image:$SHA"
           docker buildx imagetools inspect "$image:$VERSION"
 
-  # **Mac と Windows でそのまま動かす本体をリリースに添える** (組み方は .github/bundle.sh。installers.yml も同じ組み方で試す)。
-  # 中身は bun とビルドしたアプリと、VOICEVOX のエンジンの取り方 (voicevox.txt)。エンジンそのものは入れない。
+  # **Mac と Windows でそのまま動かす本体をリリースに添える** (組み方は bundles.yml と .github/bundle.sh。installers.yml も同じものを試す)。
+  # 中身は Native AOT の本体と画面のファイルと、VOICEVOX のエンジンの取り方 (voicevox.txt)。エンジンそのものは入れない。
   # **リリースを作ったときだけ** (手で回したときは、入力のタグを取り出して組むと別物を添えうるので組まない)
-  bundles:
+  bundle-tag:
     if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.ver.outputs.ok }}
+    steps:
+      - name: Check the tag
+        id: ver
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if printf '%s' "${TAG#v}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "x.y.z の形式ではないので配布物は添えません: $TAG"
+          fi
+
+  bundles:
+    needs: bundle-tag
+    if: needs.bundle-tag.outputs.ok == 'true'
+    uses: ./.github/workflows/bundles.yml
+    with:
+      ref: ${{ github.event.release.tag_name }}
+      tag: ${{ github.event.release.tag_name }}
+
+  attach:
+    needs: bundles
     runs-on: ubuntu-latest
     permissions:
       # write はリリースに添えるため
@@ -117,47 +143,13 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      # 書けるトークンを .git/config に残さない (下の bun i・build にトークンを見せない)。添える段は gh に GH_TOKEN で渡す
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          ref: ${{ github.event.release.tag_name }}
-          persist-credentials: false
-
-      - name: Check the tag
-        id: ver
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: |
-          if ! printf '%s' "${TAG#v}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "x.y.z の形式ではないので配布物は添えません: $TAG"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        if: steps.ver.outputs.skip != 'true'
-        with:
-          bun-version-file: .bun-version
-
-      - name: Build
-        if: steps.ver.outputs.skip != 'true'
-        run: |
-          bun i --frozen-lockfile
-          bun run build
-
-      - name: Bundle
-        if: steps.ver.outputs.skip != 'true'
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -eu
-          for target in darwin-arm64 darwin-x64 windows-x64; do
-            bash .github/bundle.sh "$target" "$TAG" dist
-          done
+          name: bundles
+          path: dist
 
       # 添える前に出所の証明を付ける (`gh attestation verify <ファイル> -R danything/sonae` で確かめられる)
       - name: Attest
-        if: steps.ver.outputs.skip != 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: |
@@ -165,7 +157,6 @@ jobs:
             dist/sonae-*.zip
 
       - name: Attach to the release
-        if: steps.ver.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}

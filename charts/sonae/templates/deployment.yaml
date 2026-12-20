@@ -25,7 +25,7 @@ spec:
       labels:
         app: sonae
     spec:
-      # イメージは uid 1000 で動く (distroless)。ボリュームをその group にそろえる
+      # イメージは uid 1000 で動く (chiseled。Bun 版と同じ uid なので、今の PVC をそのまま読み書きできる)。ボリュームをその group にそろえる
       securityContext:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
@@ -74,7 +74,7 @@ spec:
             # 公開の URL。ログインの戻り先 (/auth/callback) はここから組む (要求の Host を信じない)
             - name: PUBLIC_URL
               value: {{ . | quote }}
-            # adapter-bun の ORIGIN。SvelteKit の url.origin と CSRF の判定がこれを使う
+            # 要求の origin (CSRF の判定と Cookie の名前) はこれで決める
             # (前段の後ろでも要求の Host・プロトコルに頼らない)
             - name: ORIGIN
               value: {{ . | quote }}
@@ -83,17 +83,10 @@ spec:
               value: /data
             - name: TZ
               value: {{ .Values.sonae.timezone | quote }}
-            # 何も流れない接続を切るまでの秒数 (adapter-bun、Bun.serve の idleTimeout)。既定の 10 秒だと
-            # 30 秒ごとの `: ping` を待つ間に SSE (/api/stream) が切れる。上限の 255 にする
-            - name: CONNECTION_IDLE_TIMEOUT
-              value: "255"
-            # 止めるとき、処理中の要求を待つ上限 (秒、adapter-bun)。SSE は終わらないので、長く待っても意味が無い
-            # (ブラウザは Last-Event-ID で張り直す)
+            # 止めるとき、処理中の要求を待つ上限 (秒)。SSE は終わらないので、長く待っても意味が無い
+            # (ブラウザは Last-Event-ID で張り直す)。terminationGracePeriodSeconds より短く
             - name: SHUTDOWN_TIMEOUT
               value: "5"
-            # bun が変換したものの置き場 (キャッシュ) を使わない。ルートのファイルシステムは読み取り専用 (Mac・Windows と同じ)
-            - name: BUN_RUNTIME_TRANSPILER_CACHE_PATH
-              value: "0"
             {{- with .Values.sonae.oidc.issuer }}
             - name: OIDC_ISSUER
               value: {{ . | quote }}

@@ -1,5 +1,5 @@
 /**
- * 画面を組む (Bun.build)。.NET の実行イメージに入れるもの (Dockerfile の web の段) と、手元で確かめるもの。
+ * 画面を組む (Bun.build)。.NET の実行イメージに入れるもの (dotnet/Dockerfile の web の段)・Mac と Windows の配布物 (.github/bundle.sh) と、手元で確かめるもの。
  *
  *   bun src/web/build.ts [出力先 (既定 dist/web)]
  *
@@ -10,9 +10,10 @@
  * - `wwwroot/` のほか … static/ の中身をそのまま
  * - `assets.json` … サーバーが読む表。入口の JS・CSS・先に読む JS (modulepreload) と、ファイルごとの型と ETag
  *   (ETag は Bun 版 (adapter-bun) と同じ、中身の BLAKE2b-256 の先 16 桁)
+ * - `licenses/` … 画面に入った npm のパッケージのライセンスの文と、一覧 (npm.txt。名前・バージョン・種類)
  */
-import { cp, mkdir, readdir, rm } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { copyFile, cp, mkdir, readdir, rm } from "node:fs/promises";
+import { join, relative, resolve } from "node:path";
 
 import { generate } from "./gen-icons.ts";
 
@@ -72,6 +73,7 @@ const main = check(
     format: "esm",
     splitting: true,
     minify: true,
+    metafile: true,
     naming: {
       entry: "[name]-[hash].[ext]",
       chunk: "chunk-[hash].[ext]",
@@ -89,19 +91,21 @@ const css = check(
     outdir: immutable,
     target: "browser",
     minify: true,
+    metafile: true,
     naming: { entry: "[name]-[hash].[ext]", asset: "[name]-[hash].[ext]" },
     publicPath: PREFIX,
   }),
   "画面の CSS",
 );
 
-check(
+const serviceWorker = check(
   await Bun.build({
     entrypoints: [join(root, "src/service-worker/index.ts")],
     outdir: www,
     target: "browser",
     format: "iife",
     minify: true,
+    metafile: true,
     naming: "service-worker.js",
   }),
   "Service Worker",
@@ -162,4 +166,32 @@ await Bun.write(
   join(out, "assets.json"),
   `${JSON.stringify(assets, null, 2)}\n`,
 );
+
+// 画面に入った npm のパッケージのライセンス (配る実行ファイルとイメージに添える)。
+// 組んだものの入力 (metafile) から node_modules の下のパッケージを拾う。MapLibre の worker (組まずに写した) と
+// アイコン (gen-icons.ts が icons.gen.ts に写した Lucide) は足す
+const used = new Set(
+  ["maplibre-gl", "@iconify-json/lucide"].map((p) =>
+    resolve(root, "node_modules", p),
+  ),
+);
+for (const result of [main, css, serviceWorker])
+  for (const input of Object.keys(result.metafile?.inputs ?? {})) {
+    const m = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(input);
+    if (m) used.add(resolve(m[1] as string));
+  }
+const notices: string[] = [];
+for (const dir of [...used].sort()) {
+  const pkg = await Bun.file(join(dir, "package.json")).json();
+  const texts = (await readdir(dir)).filter((n) =>
+    /^(licen[cs]e|notice|copying)/i.test(n),
+  );
+  // 文を同梱していないパッケージ (pmtiles など) は、名前とライセンスの種類だけを npm.txt に残す
+  const to = join(out, "licenses", pkg.name);
+  await mkdir(to, { recursive: true });
+  for (const name of texts) await copyFile(join(dir, name), join(to, name));
+  notices.push(`${pkg.name} ${pkg.version} ${pkg.license}`);
+}
+await Bun.write(join(out, "licenses/npm.txt"), `${notices.join("\n")}\n`);
+
 console.log(`組みました: ${out} (ファイル ${Object.keys(files).length} 個)`);

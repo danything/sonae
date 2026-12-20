@@ -5,8 +5,8 @@
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1))) -Uninstall
 #       引数を渡すときはこの書き方。-NoOpen (ブラウザを開かない) / -Uninstall (止めて外す。DB と設定は残す)
 #
-# **sonae 本体も VOICEVOX のエンジンも Windows の上でそのまま動かす** (コンテナは使わない)。本体は配布物の bun と
-# ビルドしたアプリ (`sonae-<バージョン>-windows-x64.zip`)、VOICEVOX は公式のエンジンの Windows の CPU 用
+# **sonae 本体も VOICEVOX のエンジンも Windows の上でそのまま動かす** (コンテナは使わない)。本体は配布物の実行ファイル 1 つと
+# 画面のファイル (`sonae-<バージョン>-windows-x64.zip`。.NET の実行環境は要らない)、VOICEVOX は公式のエンジンの Windows の CPU 用
 # (VOICEVOX/voicevox_engine の GitHub のリリース)。どちらもタスク スケジューラの「起動したら起こす」タスクに **LOCAL SERVICE で**
 # 載せるので、誰もログインしていなくても動き、地震を受けられる (LAN に開いたものを SYSTEM や管理者で動かさない)。
 # タスクを載せるのに、管理者で流す。
@@ -42,7 +42,7 @@ $System = 'S-1-5-18'
 $Administrators = 'S-1-5-32-544'
 # 本体と VOICEVOX を動かすアカウント (LOCAL SERVICE)。LAN に開いたものを SYSTEM で動かさない
 $LocalService = 'S-1-5-19'
-# 動く Windows の下限のビルド (Windows 10 1809 / Windows Server 2019)。bun と curl.exe がそれより前を受けない
+# 動く Windows の下限のビルド (Windows 10 1809 / Windows Server 2019)。curl.exe がそれより前を受けない
 $MinBuild = 17763
 
 function Say([string]$Message) { Write-Host "==> $Message" -ForegroundColor Cyan }
@@ -177,7 +177,7 @@ function Register-Loop([string]$Name, [string]$Cmd, [string]$Description, [int]$
         -Description $Description -Force | Out-Null
 }
 
-# 止める。タスクを止めても .cmd の下で起きたもの (bun・VOICEVOX の run.exe) までは止まらないので、
+# 止める。タスクを止めても .cmd の下で起きたもの (sonae.exe・VOICEVOX の run.exe) までは止まらないので、
 # コマンドラインに置き場が入っているもので見つけて落とす。$Names は落とす実行ファイルの名前
 function Stop-Part([string]$Task, [string[]]$Names, [string]$Under) {
     if (Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue) {
@@ -198,7 +198,7 @@ function Stop-Part([string]$Task, [string[]]$Names, [string]$Under) {
 
 # 起こす .cmd は $Prefix にある (前のバージョンは $Data に置いていたので、そちらで動いているものも止める)
 function Stop-Server {
-    Stop-Part $ServerTask @('bun.exe') "$Prefix\server\"
+    Stop-Part $ServerTask @('sonae.exe', 'bun.exe') "$Prefix\server\"
     Stop-Part $ServerTask @() "$Prefix\sonae.cmd"
     Stop-Part $ServerTask @() "$Data\sonae.cmd"
 }
@@ -228,7 +228,9 @@ function Get-Server([string]$Ref, [string]$Work) {
         Assert-Attestation $zip
     }
     Expand-Zip $zip "$Work\new\server"
-    foreach ($file in 'bun.exe', 'app\build\index.js', 'app\package.json', 'voicevox.txt') {
+    # 前のリリース (Bun 版) の配布物は bun.exe と app\ (.NET 版に移る間だけ受ける)
+    $files = if (Test-Path -LiteralPath "$Work\new\server\bun.exe") { 'bun.exe', 'app\build\index.js' } else { 'bin\sonae.exe', 'share\sonae\assets.json' }
+    foreach ($file in $files + 'voicevox.txt') {
         if (-not (Test-Path -LiteralPath "$Work\new\server\$file")) { throw "sonae の zip に $file が入っていません" }
     }
     # ブラウザで落とした zip を手で渡されたときの「インターネットから来た」印を外す (SmartScreen に止められないように)
@@ -280,7 +282,7 @@ function Get-Voicevox([string]$Work) {
 }
 
 # sonae.env の雛形 (無いときだけ。手で書き足す場所) と、VAPID の鍵 (無ければ作る。一度作ったら替えない)
-function Initialize-Env([string]$Bun, [string]$Work) {
+function Initialize-Env([string]$Server, [string]$Work) {
     $envFile = Join-Path $Data 'sonae.env'
     if (-not (Test-Path -LiteralPath $envFile)) {
         Write-Text $envFile ((@(
@@ -321,10 +323,14 @@ function Initialize-Env([string]$Bun, [string]$Work) {
     }
     if (-not (Test-EnvKey $envFile 'VAPID_PRIVATE_JWK')) {
         Say 'Web Push の鍵 (VAPID) を作ります'
-        # 引用符を含む JS は、PowerShell 5.1 から外のコマンドの引数にうまく渡せないので、ファイルにして渡す
-        $js = Join-Path $Work 'vapid.mjs'
-        Write-Text $js 'const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))'
-        $jwk = (& $Bun $js | Select-Object -Last 1)
+        if (Test-Path -LiteralPath "$Server\bin\sonae.exe") {
+            $jwk = (& "$Server\bin\sonae.exe" --vapid-key | Select-Object -Last 1)
+        } else {
+            # Bun 版の配布物。引用符を含む JS は、PowerShell 5.1 から外のコマンドの引数にうまく渡せないので、ファイルにして渡す
+            $js = Join-Path $Work 'vapid.mjs'
+            Write-Text $js 'const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))'
+            $jwk = (& "$Server\bun.exe" $js | Select-Object -Last 1)
+        }
         if ($LASTEXITCODE -ne 0 -or -not $jwk -or $jwk -notmatch '"crv":"P-256"') { throw 'VAPID の鍵を作れませんでした' }
         Add-Line $envFile '# Web Push の鍵 (install.ps1 が作った。替えると、どのブラウザの購読にも送れなくなる。docs/push.md)'
         Add-Line $envFile "VAPID_PRIVATE_JWK=$($jwk.Trim())"
@@ -356,14 +362,21 @@ function Register-Server([string]$EnvFile) {
         PORT = $WebPort
         HOST = '0.0.0.0'
         VOICEVOX_URL = "http://127.0.0.1:$VoicevoxPort"
-        CONNECTION_IDLE_TIMEOUT = '255'
         SHUTDOWN_TIMEOUT = '5'
-        # bun が変換したものを LOCAL SERVICE のフォルダへ溜めない
-        BUN_RUNTIME_TRANSPILER_CACHE_PATH = '0'
+    }
+    if (Test-Path -LiteralPath "$server\bin\sonae.exe") {
+        # 若い世代の GC の目安 (dotnet/Dockerfile と同じ)
+        $vars.DOTNET_GCgen0size = '0x400000'
+        $dir, $run = $server, "`"$server\bin\sonae.exe`""
+    } else {
+        # Bun 版の配布物 (前のリリース)。SSE が切れないように待つ秒数を延ばし、bun が変換したものを LOCAL SERVICE のフォルダへ溜めない
+        $vars.CONNECTION_IDLE_TIMEOUT = '255'
+        $vars.BUN_RUNTIME_TRANSPILER_CACHE_PATH = '0'
+        $dir, $run = "$server\app", "`"$server\bun.exe`" .\build\index.js"
     }
     # 秘密は書かない (sonae.env を読むだけ)。LOCAL SERVICE が書き換えられないよう、管理者しか書けない $Prefix に置く
     $cmd = "$Prefix\sonae.cmd"
-    Write-Loop $cmd $vars $EnvFile "$server\app" "`"$server\bun.exe`" .\build\index.js" "$Logs\sonae.log"
+    Write-Loop $cmd $vars $EnvFile $dir $run "$Logs\sonae.log"
     Register-Loop $ServerTask $cmd 'sonae 本体 (install.ps1 が入れた)' 4
 
     Remove-NetFirewallRule -Name $FirewallRule -ErrorAction SilentlyContinue
@@ -390,11 +403,11 @@ function Install-Sonae([string]$Ref) {
         # --- そろえてから止める (取ってこられなかったら、動いているものに触らない) ---
         Get-Server $Ref $work
         $voicevoxNew = Get-Voicevox $work
-        # 置き場と sonae.env (VAPID の鍵は取ってきた bun で作る) も、止める前に済ませる (失敗しても、動いているものに触らない)
+        # 置き場と sonae.env (VAPID の鍵は取ってきた本体で作る) も、止める前に済ませる (失敗しても、動いているものに触らない)
         # $Data は LOCAL SERVICE (動かすアカウント) が書ける。前のバージョン (SYSTEM で動かしていた) が置いたものにも及ぶ
         Set-Owned $Data @($System, $Administrators) $Administrators -ModifySids @($LocalService)
         New-Item -ItemType Directory -Force -Path $Logs | Out-Null
-        $envFile = Initialize-Env "$work\new\server\bun.exe" $work
+        $envFile = Initialize-Env "$work\new\server" $work
         # VOICEVOX は、入れ替えるときと、タスクが無いか LOCAL SERVICE で載っていない (前のバージョンは SYSTEM) ときに起こし直す
         $account = (New-Object Security.Principal.SecurityIdentifier $LocalService).Translate([Security.Principal.NTAccount]).Value
         $task = Get-ScheduledTask -TaskName $VoicevoxTask -ErrorAction SilentlyContinue

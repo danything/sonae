@@ -16,19 +16,19 @@ curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | s
 2. `voicevox.txt` のバージョンの VOICEVOX のエンジン (Mac 用の vvpp。分けて置いてあるものはつなぐ) を
    [VOICEVOX/voicevox_engine のリリース](https://github.com/VOICEVOX/voicevox_engine/releases) から取り、sha256 を照らして展開する (2 GB ほど。入っているバージョンと同じなら取らない)
 3. **揃ってから止める** (取ってこられなかったら、動いているものに触らない)。`server/` (と、取り直したときは `voicevox/`) を入れ替える
-4. 動かすユーザー `_sonae` (ログインできない隠しユーザー。番号は 300〜499 の空き) が無ければ作る。`data/sonae.env` が無ければ雛形を作り、VAPID の鍵が無ければ配布物の bun で作る
+4. 動かすユーザー `_sonae` (ログインできない隠しユーザー。番号は 300〜499 の空き) が無ければ作る。`data/sonae.env` が無ければ雛形を作り、VAPID の鍵が無ければ配布物の本体 (`--vapid-key`) で作る
 5. LaunchDaemon を載せて、`/health` が答えるまで待つ。ログインしている人のブラウザで開く
 
-| 場所                                                              | 中身                                                                                  |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `/Library/Application Support/sonae/server/`                      | `bun`・`app/` (package.json と build/)・`voicevox.txt`・`licenses/`                   |
-| `/Library/Application Support/sonae/voicevox/`                    | VOICEVOX のエンジン (`run` と model/ など)・入れたバージョン (`VERSION`)              |
-| `/Library/Application Support/sonae/sonae.sh`                     | 本体を起こすスクリプト。root のもので、`_sonae` は書き換えられない                    |
-| `/Library/Application Support/sonae/data/`                        | `sonae.db`・`sonae.env`。`_sonae` だけが読み書きできる (700)                          |
-| `/Library/Application Support/sonae/home/`                        | `_sonae` のホーム。VOICEVOX のエンジンのユーザーデータ (辞書)。消えても困らない (700) |
-| `/Library/LaunchDaemons/io.github.danything.sonae.plist`          | sonae 本体 (`sonae.sh`)。起動したら起こし、落ちたら起こし直す                         |
-| `/Library/LaunchDaemons/io.github.danything.sonae-voicevox.plist` | VOICEVOX のエンジン (`run --host 127.0.0.1 --port 50121`)                             |
-| `/Library/Logs/sonae/`                                            | `sonae.log`・`voicevox.log`                                                           |
+| 場所                                                              | 中身                                                                                                           |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `/Library/Application Support/sonae/server/`                      | `bin/sonae` (Native AOT の本体。.NET の実行環境は要らない)・`share/sonae/` (画面)・`voicevox.txt`・`licenses/` |
+| `/Library/Application Support/sonae/voicevox/`                    | VOICEVOX のエンジン (`run` と model/ など)・入れたバージョン (`VERSION`)                                       |
+| `/Library/Application Support/sonae/sonae.sh`                     | 本体を起こすスクリプト。root のもので、`_sonae` は書き換えられない                                             |
+| `/Library/Application Support/sonae/data/`                        | `sonae.db`・`sonae.env`。`_sonae` だけが読み書きできる (700)                                                   |
+| `/Library/Application Support/sonae/home/`                        | `_sonae` のホーム。VOICEVOX のエンジンのユーザーデータ (辞書)。消えても困らない (700)                          |
+| `/Library/LaunchDaemons/io.github.danything.sonae.plist`          | sonae 本体 (`sonae.sh`)。起動したら起こし、落ちたら起こし直す                                                  |
+| `/Library/LaunchDaemons/io.github.danything.sonae-voicevox.plist` | VOICEVOX のエンジン (`run --host 127.0.0.1 --port 50121`)                                                      |
+| `/Library/Logs/sonae/`                                            | `sonae.log`・`voicevox.log`                                                                                    |
 
 - 本体と VOICEVOX は `_sonae` で動きます (root では動かさない)。本体・VOICEVOX・`sonae.sh` は root のもので、`_sonae` が書けるのは `data/`・`home/`・ログだけ。外しても `_sonae` は残します (DB の持ち主のため)
 - 本体は `0.0.0.0:3030` で待ち受けます (LAN のほかの機器からは `http://<名前>.local:3030`)。Linux と違って genkan は使いません。VOICEVOX はループバックの 50121 だけ

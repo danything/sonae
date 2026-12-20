@@ -1,0 +1,83 @@
+name: Bundles
+
+# **Mac と Windows でそのまま動かす本体の配布物を組む** (release.yml と installers.yml が呼ぶ)。
+# Native AOT は OS をまたいで組めないので、Mac の 2 つは Mac のランナー (x64 も arm64 のランナーで組める) で、
+# Windows は Windows のランナーで publish する。束ねる (.github/bundle.sh) のは Linux で 1 回。
+# 出すもの: artifact `bundles` (sonae-<バージョン>-<darwin-arm64・darwin-x64・windows-x64>.<tar.gz・zip> と .sha256)
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "組むコミット (空なら呼んだもの)"
+        type: string
+        default: ""
+      tag:
+        description: "配布物の名前に入れるバージョン (v1.2.3。CI は dev)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    strategy:
+      matrix:
+        include:
+          - { rid: osx-arm64, os: macos-latest }
+          - { rid: osx-x64, os: macos-latest }
+          - { rid: win-x64, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: dotnet/global.json
+      # イメージ (dotnet/Dockerfile) と同じ publish
+      - run: dotnet publish dotnet/src/Sonae/Sonae.csproj -c Release -r ${{ matrix.rid }} -p:CopyOutputSymbolsToPublishDirectory=false -o publish
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: publish-${{ matrix.rid }}
+          path: publish
+          retention-days: 1
+
+  bundle:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      # bundle.sh が NuGet のライセンスを見るのに restore する
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: dotnet/global.json
+      - run: bun i --frozen-lockfile
+      - run: bun src/web/build.ts "$RUNNER_TEMP/web"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: publish-*
+          path: ${{ runner.temp }}/publish
+      - name: Bundle
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for pair in darwin-arm64:osx-arm64 darwin-x64:osx-x64 windows-x64:win-x64; do
+            bash .github/bundle.sh "${pair%%:*}" "$TAG" "$RUNNER_TEMP/publish/publish-${pair#*:}" "$RUNNER_TEMP/web" dist
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: bundles
+          path: dist
+          retention-days: 3
