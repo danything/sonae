@@ -73,7 +73,7 @@ public sealed class Notifiers
 public static partial class PushRoutes
 {
     /// <summary>SvelteKit の error() (投げて、道の外で答えにする)</summary>
-    sealed class HttpError(int status, string message) : Exception(message)
+    internal sealed class HttpError(int status, string message) : Exception(message)
     {
         public int Status { get; } = status;
     }
@@ -123,7 +123,7 @@ public static partial class PushRoutes
     // --- 答えの形 ---
 
     /// <summary>SvelteKit の json() (content-type は application/json。HEAD は本文を付けない)</summary>
-    static Task Json(HttpContext http, Action<Utf8JsonWriter> write, int status = 200, params (string, string)[] headers)
+    internal static Task Json(HttpContext http, Action<Utf8JsonWriter> write, int status = 200, params (string, string)[] headers)
     {
         using var ms = new MemoryStream();
         using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Encoder = Model.Json.Options.Encoder })) write(w);
@@ -136,7 +136,7 @@ public static partial class PushRoutes
         return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : res.Body.WriteAsync(bytes).AsTask();
     }
 
-    static async Task Handle(HttpContext http, Func<Task> handler)
+    internal static async Task Handle(HttpContext http, Func<Task> handler)
     {
         try
         {
@@ -149,7 +149,7 @@ public static partial class PushRoutes
     }
 
     /// <summary>SvelteKit の handle_fatal_error: Accept が JSON を選べば {status, message}、HTML なら既定のエラーの画面</summary>
-    static Task Error(HttpContext http, int status, string message)
+    internal static Task Error(HttpContext http, int status, string message)
     {
         var res = http.Response;
         res.StatusCode = status;
@@ -295,7 +295,7 @@ public static partial class PushRoutes
         http.Items[typeof(User)] is User u ? u.Subject : throw new HttpError(401, "login required");
 
     /// <summary>本文の JSON のオブジェクト (配列も JS ではオブジェクト)。読めなければ 400。jsonOnly なら、Content-Type が JSON でないと 415</summary>
-    static async Task<JsonElement> JsonBody(HttpContext http, bool jsonOnly = false)
+    internal static async Task<JsonElement> JsonBody(HttpContext http, bool jsonOnly = false)
     {
         if (jsonOnly && !(App.HeaderOf(http.Request)("content-type") ?? "").StartsWith("application/json", StringComparison.Ordinal))
             throw new HttpError(415, "JSON の本文が要ります");
@@ -311,7 +311,7 @@ public static partial class PushRoutes
         throw new HttpError(400, "JSON の本文が要ります");
     }
 
-    static JsonElement? Prop(JsonElement o, string name) =>
+    internal static JsonElement? Prop(JsonElement o, string name) =>
         o.ValueKind == JsonValueKind.Object && o.TryGetProperty(name, out var v) ? v : null;
 
     /// <summary>試しの通知を続けて送ったときの 429。wait は送れるようになるまでの秒数</summary>
