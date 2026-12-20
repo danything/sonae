@@ -29,7 +29,8 @@ export interface MenuProps {
   side?: "top" | "bottom";
   align?: "start" | "end";
   nav?: boolean;
-  focusOnOpen?: boolean;
+  /** 開いたときに中へフォーカスを移すか。関数なら開くたびに聞く (地図の「重ねる」は乗せて開いたときだけ移さない) */
+  focusOnOpen?: boolean | (() => boolean);
   /** 閉じ終えたとき (引っ込む動きが済んで、枠が消えてから) */
   onclosed?: () => void;
 }
@@ -72,7 +73,10 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
     const side = props.side ?? (d.side === "top" ? "top" : "bottom");
     const align = props.align ?? (d.align === "end" ? "end" : "start");
     const nav = props.nav ?? d.nav !== undefined;
-    const focusOnOpen = props.focusOnOpen ?? d.focusOnOpen !== "false";
+    const focusOnOpen = () =>
+      typeof props.focusOnOpen === "function"
+        ? props.focusOnOpen()
+        : (props.focusOnOpen ?? d.focusOnOpen !== "false");
     const open = props.open ?? signal(false);
     if (!el.id) el.id = `menu-w${++uid}`;
     const triggerId = `${el.id}-trigger`;
@@ -183,7 +187,7 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
       if (shown) {
         place();
         const list = items();
-        if (focusOnOpen && !el.contains(document.activeElement)) {
+        if (focusOnOpen() && !el.contains(document.activeElement)) {
           const target = byPointer ? el : fromEnd ? list.at(-1) : list[0];
           (target ?? el).focus({ preventScroll: true });
         }
