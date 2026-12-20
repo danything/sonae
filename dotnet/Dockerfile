@@ -27,9 +27,11 @@ RUN dotnet publish src/Sonae/Sonae.csproj -c Release --no-restore -r "$(cat /rid
 RUN mkdir -p /out/data
 
 # シェルもパッケージマネージャも無い chiseled。AOT の実行ファイルは .NET の実行環境が要らないので runtime-deps。
-# uid は Bun 版と同じ 1000:1000 (今の PVC をそのまま書ける)。環境変数も Bun 版と同じ名前を読む
+# uid は Bun 版と同じ 1000:1000 (今の PVC をそのまま書ける)。環境変数も Bun 版と同じ名前を読む。
+# DOTNET_GCgen0size: 若い世代の GC の目安を 4MB に (既定は CPU のキャッシュの大きさで決まり、受信の後に 10MB ほど多く持つ)。
+# AOT ではこの値をビルドに焼けないので環境変数で渡す
 FROM ${RUNTIME_IMAGE}
-ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo ASPNETCORE_HTTP_PORTS=
+ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo ASPNETCORE_HTTP_PORTS= DOTNET_GCgen0size=0x400000
 COPY --from=build --chown=1000:1000 /out/data /data
 COPY --from=build /out/app/Sonae /usr/local/bin/sonae
 COPY --from=build /out/app/*.so /usr/local/bin/
