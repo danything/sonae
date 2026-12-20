@@ -1,0 +1,7 @@
+@inherits RazorSlice<PageModel>
+@*
+  一覧の列 (Page の data-slot="list" の中身)。Bun 版の +page.svelte の list-pane (チップと数・先頭に貼るもの・日の見出しと行・
+  空のとき・注意文) と、選んだときの詳しい内容 (Detail.cshtml)。
+  まだ描かない (src/web/page/list.ts が描く)。一覧の組が埋める: 行は Row.cshtml、値は Model.View (Views.cs)
+*@
+@await RenderPartialAsync(Detail.Create(Model))

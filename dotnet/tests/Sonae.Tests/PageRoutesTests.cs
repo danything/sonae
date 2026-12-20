@@ -154,6 +154,24 @@ public sealed class PageRoutesTests
     }
 
     [TestMethod]
+    public async Task view1なら画面の値と詳しい内容を足しまだ描かない枠は空のまま()
+    {
+        await using var s = await Start();
+        var html = await (await Get(s, "/", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
+        // 中身をまだ TS が描く枠は、Razor の slice を呼んでも空 (空白も書かない)
+        foreach (var slot in new[] { "data-slot=\"search\"></div>", "data-slot=\"list\"></div>", "data-slot=\"dock\"></div>", "data-slot=\"tabbar\"></nav>", "data-mount=\"dialogs\"></div>" })
+            Assert.Contains(slot, html);
+        using var plain = JsonDocument.Parse(await (await Get(s, "/api/page?view=2")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+        Assert.IsFalse(plain.RootElement.TryGetProperty("view", out _));
+        using var doc = JsonDocument.Parse(await (await Get(s, "/api/page?q=x&view=1")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+        var view = doc.RootElement.GetProperty("view");
+        Assert.AreEqual(0, view.GetProperty("timeline").GetArrayLength());
+        Assert.AreEqual(0, view.GetProperty("counts").GetProperty("all").GetInt32());
+        Assert.AreEqual("", doc.RootElement.GetProperty("detail").GetString());
+        Assert.AreEqual(JsonValueKind.Null, doc.RootElement.GetProperty("quake").ValueKind);
+    }
+
+    [TestMethod]
     public async Task 訓練はSONAE_TRAININGがonのときだけ()
     {
         await using var s = await Start(env: n => n == "SONAE_TRAINING" ? " on " : null);

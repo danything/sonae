@@ -96,7 +96,7 @@
         <!-- 広い形のヘッダー (スマホの形では出さない)。検索欄・受信の注意の印は「一覧と枠」の部品が描く -->
         <header class="navbar">
           <a class="logo" href="/" aria-label="sonae (一覧へ)"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"></rect><path d="M4 17h5l3-7 4 13 3-9 2 3h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg> <span>sonae</span></a>
-          <div class="header-search" data-slot="search"></div>
+          <div class="header-search" data-slot="search">@await RenderPartialAsync(Header.Create(Model))</div>
           <nav class="actions" aria-label="メニュー">
             <a class="button ghost small" href="/?about=1">出典と注意</a>
             @if (user is not null)
@@ -119,14 +119,14 @@
             </div>
           </nav>
         </header>
-        <!-- 一覧・地図・dock・下のタブ・窓は、後から部品が描く (data-slot の枠) -->
+        <!-- 一覧・dock・下のタブ・窓は Razor の slice が描き (まだ空のものは TS の部品が描く)、地図は TS が描く (data-slot の枠) -->
         <main class="stage">
-          <div class="list-col" data-slot="list"></div>
+          <div class="list-col" data-slot="list">@await RenderPartialAsync(List.Create(Model))</div>
           <div class="map-pane" data-slot="map"></div>
         </main>
-        <div class="dock" role="toolbar" aria-label="出す種類と、地図に出しているもの" data-slot="dock"></div>
-        <nav class="tabbar" aria-label="画面の切り替え" data-slot="tabbar"></nav>
-        <div data-slot="dialogs" data-mount="dialogs"></div>
+        <div class="dock" role="toolbar" aria-label="出す種類と、地図に出しているもの" data-slot="dock">@await RenderPartialAsync(Dock.Create(Model))</div>
+        <nav class="tabbar" aria-label="画面の切り替え" data-slot="tabbar">@await RenderPartialAsync(Tabbar.Create(Model))</nav>
+        <div data-slot="dialogs" data-mount="dialogs">@await RenderPartialAsync(About.Create(Model))</div>
       </div>
       <script type="application/json" id="boot">@(new HtmlString(PageRoutes.Embed(Model.Data)))</script>
       @if (Model.Assets.Entry is { } entry)
