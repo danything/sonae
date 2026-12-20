@@ -68,7 +68,12 @@ export function show(
   render: () => Child,
   anchor: Node | null = null,
 ): void {
-  when(parent, () => Boolean(cond()), (on) => (on ? render() : null), anchor);
+  when(
+    parent,
+    () => Boolean(cond()),
+    (on) => (on ? render() : null),
+    anchor,
+  );
 }
 
 /** 真偽を aria の字にする (Svelte は `aria-*={bool}` を "true" / "false" で描く) */

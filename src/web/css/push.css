@@ -1,0 +1,44 @@
+/* 「通知」の窓と、その Webhook の節 (PushSettings・WebhookSettings.svelte の <style> を写したもの。根は dialog の `.c-push`) */
+.c-push .diag {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--so-space-1) var(--so-space-3);
+  margin: var(--so-space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+.c-push .diag dt,
+.c-push .diag dd {
+  margin: 0;
+}
+.c-push .home {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.c-push .home legend {
+  padding: 0;
+  font-weight: var(--so-weight-bold);
+}
+.c-push .home-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--so-space-2);
+}
+
+/* ---- Webhook の節 ---- */
+.c-push .hooks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--so-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.c-push .hooks li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--so-space-1);
+}
+.c-push .host {
+  overflow-wrap: anywhere;
+}

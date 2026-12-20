@@ -16,6 +16,7 @@ import {
   warningDetail,
   weatherDetail,
 } from "../detail/index.ts";
+import { openDialog } from "../dialogs/state.ts";
 import { type Child, h } from "../h.ts";
 import { when } from "./dom.ts";
 import type { Page } from "./state.ts";
@@ -91,9 +92,7 @@ function body(p: Page, b: Branch): Child {
       return eewDetail(() => ({
         e: e(),
         active: p.selEewLive.value,
-        onkmoni: () => {
-          p.kmoniOpen.value = true;
-        },
+        onkmoni: () => openDialog("kmoni"),
       }));
     }
     case "volcano": {

@@ -20,13 +20,7 @@ import { RELAY_HEADER } from "#lib/relay.ts";
 import { h } from "../h.ts";
 import { icon } from "../icon.ts";
 import { list } from "../list.ts";
-import {
-  computed,
-  effect,
-  onCleanup,
-  type Signal,
-  signal,
-} from "../signal.ts";
+import { computed, effect, onCleanup, type Signal, signal } from "../signal.ts";
 
 interface Tables {
   cities: Cities;
@@ -170,9 +164,7 @@ export function searchField(props: SearchFieldProps): HTMLDivElement {
     "aria-expanded": () => String(open.value),
     "aria-controls": listId,
     "aria-activedescendant": () =>
-      open.value && active.value >= 0
-        ? `${listId}-${active.value}`
-        : undefined,
+      open.value && active.value >= 0 ? `${listId}-${active.value}` : undefined,
     oninput: () => {
       value.value = input.value;
       dismissed.value = false;
@@ -197,11 +189,7 @@ export function searchField(props: SearchFieldProps): HTMLDivElement {
           const n = ps.length;
           const at = active.peek();
           active.value =
-            event.key === "ArrowDown"
-              ? (at + 1) % n
-              : at <= 0
-                ? n - 1
-                : at - 1;
+            event.key === "ArrowDown" ? (at + 1) % n : at <= 0 ? n - 1 : at - 1;
           return;
         }
         case "Enter": {
@@ -238,7 +226,11 @@ export function searchField(props: SearchFieldProps): HTMLDivElement {
     if (input.value !== v) input.value = v;
   });
 
-  const ul = h("ul", { id: listId, role: "listbox", "aria-label": "場所の候補" });
+  const ul = h("ul", {
+    id: listId,
+    role: "listbox",
+    "aria-label": "場所の候補",
+  });
   list(
     ul,
     () => places.value,

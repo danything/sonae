@@ -1,4 +1,4 @@
-/* 受信の状態 (StatusList.svelte の <style> を写したもの。parts/status-list.ts) */
+/* 受信の状態 (StatusList.svelte の <style> を写したもの。根は dl の `.c-status`) */
 .c-status.status dt,
 .c-status.status dd {
   margin: 0;

@@ -24,7 +24,9 @@ export interface CalendarProps {
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
 export function calendar(props: CalendarProps): HTMLDivElement {
-  const month = signal(untrack(() => (props.pinned ?? props.today).slice(0, 7)));
+  const month = signal(
+    untrack(() => (props.pinned ?? props.today).slice(0, 7)),
+  );
   effect(() => {
     const p = props.pinned;
     if (p !== null) month.value = p.slice(0, 7);
@@ -100,10 +102,8 @@ export function calendar(props: CalendarProps): HTMLDivElement {
     h(
       "div",
       { class: "cal-head" },
-      h(
-        "h2",
-        { class: "side-label", id: "calendar-month" },
-        () => monthLabel(month.value),
+      h("h2", { class: "side-label", id: "calendar-month" }, () =>
+        monthLabel(month.value),
       ),
       h(
         "button",

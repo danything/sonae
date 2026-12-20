@@ -71,7 +71,11 @@ export interface Dialogs {
     statuses: SourceStatus[];
     relay: RelayStatus[];
   }>;
-  kmoni: Part<{ open: Signal<boolean>; feed: KmoniFeed; mini: Signal<boolean> }>;
+  kmoni: Part<{
+    open: Signal<boolean>;
+    feed: KmoniFeed;
+    mini: Signal<boolean>;
+  }>;
   push: Part<{ open: Signal<boolean> }>;
   kmoniMini: Part<{
     feed: KmoniFeed;

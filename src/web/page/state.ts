@@ -47,17 +47,10 @@ import {
 } from "#lib/view.ts";
 
 import type { App } from "../app.ts";
-import {
-  computed,
-  effect,
-  type ReadSignal,
-  type Signal,
-  signal,
-} from "../signal.ts";
+import { aboutHref as aboutHrefOf } from "../dialogs/state.ts";
+import { computed, effect, type ReadSignal, signal } from "../signal.ts";
 import type { Alerter } from "../state/alerter.ts";
-import { createKmoniFeed } from "../state/kmoni-feed.ts";
 import type { Live } from "../state/live.ts";
-import { kmoniMiniShown } from "#lib/kmoni.ts";
 
 const WEEK = 7 * 24 * 60 * 60_000;
 const DAY = 24 * 60 * 60_000;
@@ -334,8 +327,7 @@ export function createPage(app: App) {
     const code = id.slice(OFFICE_PREFIX.length);
     const lifted = data.value.liftedOffice;
     return (
-      live.liftedOffices[code] ??
-      (lifted?.office.code === code ? lifted : null)
+      live.liftedOffices[code] ?? (lifted?.office.code === code ? lifted : null)
     );
   });
   const selWeather = computed(() => {
@@ -431,52 +423,11 @@ export function createPage(app: App) {
     receiveGapText(snap.value.statuses, live.now),
   );
 
-  // ---- 出典と注意 ----
-  const aboutHref = computed(() => viewHref(params.value, { about: "1" }));
-  const closeAbout = () =>
-    router.goto(viewHref(params.peek(), { about: null }), {
-      reset: false,
-      replace: true,
-    });
+  // ---- 出典と注意 (窓は dialogs の組) ----
+  const aboutHref = computed(() => aboutHrefOf(router.url.value));
 
-  /** 通知の設定の窓 */
-  const pushOpen = signal(false);
-  /** 強震モニタの窓 */
-  const kmoniOpen = signal(false);
-  /** 地図の左下の小さな強震モニタ (隠したかを端末に覚える) */
-  const kmoniMiniPref = signal(readPref("kmoni.mini") !== "off");
-  function setKmoniMini(on: boolean): void {
-    kmoniMiniPref.value = on;
-    if (on) removePref("kmoni.mini");
-    else writePref("kmoni.mini", "off");
-  }
-  /** KmoniDialog の `bind:mini` (読むと覚えた値、書くと覚え直す) */
-  const kmoniMiniBind: Signal<boolean> = {
-    get value() {
-      return kmoniMiniPref.value;
-    },
-    set value(on: boolean) {
-      setKmoniMini(on);
-    },
-    peek: () => kmoniMiniPref.peek(),
-  };
+  /** 緊急地震速報 (取消を除く) が出ている間は、小さな強震モニタを隠していても出す */
   const kmoniMiniForced = computed(() => pinnedEews.value.length > 0);
-  const kmoniMini = computed(() =>
-    kmoniMiniShown({
-      hidden: !kmoniMiniPref.value,
-      eew: kmoniMiniForced.value,
-      phone: phone.value,
-      mapTab: tab.value === "map",
-    }),
-  );
-  /** 強震モニタの画像を読む 1 つの仕組み (窓と小さな枠が同じ 1 枚を出す) */
-  const kmoniFeed = createKmoniFeed(
-    () => kmoniOpen.value || kmoniMini.value,
-    // ほかの窓 (出典と注意・通知の設定) が小さな枠を覆っている間は読まない
-    () => !kmoniOpen.value && (v.value.about || pushOpen.value),
-  );
-  /** 小さな枠を置いた所 (地図の吹き出しと寄せる範囲は、ここを避ける) */
-  const kmoniSlot = signal<HTMLElement | undefined>(undefined);
 
   // ---- 題 ----
   const title = computed(() => {
@@ -615,16 +566,7 @@ export function createPage(app: App) {
     trouble,
     receiveGap,
     aboutHref,
-    closeAbout,
-    pushOpen,
-    kmoniOpen,
-    kmoniMiniPref,
-    kmoniMiniBind,
-    setKmoniMini,
     kmoniMiniForced,
-    kmoniMini,
-    kmoniFeed,
-    kmoniSlot,
     title,
     selEewLive,
     dockText,

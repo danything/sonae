@@ -1,13 +1,13 @@
 /**
- * 広い形のヘッダー (サーバーが描いた枠) に足すもの: 地名で絞る欄・受信の注意の印・「出典と注意」のリンクの query・通知の窓と
- * 強震モニタの窓を開くボタン・利用者のメニューの避難情報。ヘッダーの下には、ブラウザが音を止めているときの帯と、読み上げ中断を出す
+ * 広い形のヘッダー (サーバーが描いた枠) に足すもの: 地名で絞る欄・受信の注意の印・「出典と注意」のリンクの query・
+ * 利用者のメニューの避難情報 (通知と強震モニタのボタンは `data-dialog-open` で dialogs の組が開く)。ヘッダーの下には、ブラウザが音を止めているときの帯と、読み上げ中断を出す
  */
 import { mutedText } from "#lib/alert.ts";
 
 import { h } from "../h.ts";
 import { icon } from "../icon.ts";
 import { searchField } from "../parts/search-field.ts";
-import { effect, onCleanup, signal } from "../signal.ts";
+import { effect, signal } from "../signal.ts";
 import { evacItem, troubleMenu } from "./bits.ts";
 import { show } from "./dom.ts";
 import type { Page } from "./state.ts";
@@ -38,16 +38,10 @@ export function mountHeader(shell: HTMLElement, p: Page): void {
       effect(() => {
         about.setAttribute("href", p.aboutHref.value);
       });
-    on(actions.querySelector('[data-testid="push-open"]'), () => {
-      p.pushOpen.value = true;
-    });
   }
 
   const userMenu = shell.querySelector<HTMLElement>("#menu-user");
   if (userMenu) {
-    on(userMenu.querySelector('[data-testid="kmoni"]'), () => {
-      p.kmoniOpen.value = true;
-    });
     // 避難情報は強震モニタの次 (仕切りの前)
     evacItem(p, true, userMenu, userMenu.querySelector(".menu-gap"));
   }
@@ -104,11 +98,4 @@ export function mountHeader(shell: HTMLElement, p: Page): void {
       ),
     shell.querySelector("main"),
   );
-}
-
-/** サーバーが描いたボタンに押したときの動きを付ける */
-function on(el: Element | null, fn: () => void): void {
-  if (!el) return;
-  el.addEventListener("click", fn);
-  onCleanup(() => el.removeEventListener("click", fn));
 }

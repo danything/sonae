@@ -8,9 +8,9 @@ import { type Child, h } from "../h.ts";
 import { icon } from "../icon.ts";
 import { type MenuProps, mount as mountMenu } from "../menu.ts";
 import { mount as mountTheme } from "../parts/theme.ts";
-import { statusList } from "../parts/status-list.ts";
+import { statusList } from "../dialogs/status-list.ts";
 import { onCleanup, type Signal } from "../signal.ts";
-import { bool, getters, show } from "./dom.ts";
+import { bool, show } from "./dom.ts";
 import type { Page } from "./state.ts";
 
 let uid = 0;
@@ -43,18 +43,21 @@ export function menu(
 export function statusBody(p: Page): Child[] {
   return [
     h("p", { class: "menu-head" }, () => troubleLabel(p.live.connected)),
-    statusList(
-      getters({
-        connected: () => p.live.connected,
-        statuses: () => p.snap.value.statuses,
-        relay: () => p.snap.value.relay,
-      }),
-    ),
+    statusList({
+      connected: () => p.live.connected,
+      statuses: () => p.snap.value.statuses,
+      relay: () => p.snap.value.relay,
+    }),
   ];
 }
 
 /** 避難情報 (県のポータルへのリンク)。`menuRole` は置く先が `role="menu"` のメニューか */
-export function evacItem(p: Page, menuRole: boolean, parent: Node, anchor: Node | null = null): void {
+export function evacItem(
+  p: Page,
+  menuRole: boolean,
+  parent: Node,
+  anchor: Node | null = null,
+): void {
   show(
     parent,
     () => p.evacPortal.value !== null,
@@ -179,7 +182,11 @@ export function troubleMenu(
   const trigger = wide
     ? h(
         "button",
-        { type: "button", class: "ghost small trouble", "data-testid": "trouble" },
+        {
+          type: "button",
+          class: "ghost small trouble",
+          "data-testid": "trouble",
+        },
         icon("triangle-alert", 1),
         () => ` ${troubleLabel(p.live.connected)}`,
       )

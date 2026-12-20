@@ -109,7 +109,12 @@ export function mountList(col: HTMLElement, p: Page): HTMLElement {
   pane.append(foot);
 
   // 詳しい内容か一覧
-  show(pane, () => p.v.value.selected !== null, () => mountDetail(p), foot);
+  show(
+    pane,
+    () => p.v.value.selected !== null,
+    () => mountDetail(p),
+    foot,
+  );
   show(
     pane,
     () => p.v.value.selected === null,
@@ -117,8 +122,18 @@ export function mountList(col: HTMLElement, p: Page): HTMLElement {
       const frag = document.createDocumentFragment();
       const end = mark();
       frag.append(end);
-      show(frag, () => p.hasPinned.value, () => pinnedNotices(p), end);
-      show(frag, () => p.receiveGap.value !== undefined, () => receiveGap(p), end);
+      show(
+        frag,
+        () => p.hasPinned.value,
+        () => pinnedNotices(p),
+        end,
+      );
+      show(
+        frag,
+        () => p.receiveGap.value !== undefined,
+        () => receiveGap(p),
+        end,
+      );
       show(
         frag,
         () => p.homeOutlook.value !== null && p.shownKind("weather"),
@@ -139,7 +154,10 @@ export function mountList(col: HTMLElement, p: Page): HTMLElement {
  * ほかの津波・噴火・お知らせはその種類を出しているときだけ
  */
 function pinnedNotices(p: Page): HTMLElement {
-  const box = h("div", { class: "alerts-in-list stack", "data-testid": "pinned" });
+  const box = h("div", {
+    class: "alerts-in-list stack",
+    "data-testid": "pinned",
+  });
   const at = () => {
     const m = mark();
     box.append(m);
@@ -167,7 +185,11 @@ function pinnedNotices(p: Page): HTMLElement {
               ? "緊急地震速報 (警報)"
               : "緊急地震速報 (予報)",
           ),
-          h("p", { class: "small muted" }, () => `${jstClock(e.value.issuedAt)} 発表`),
+          h(
+            "p",
+            { class: "small muted" },
+            () => `${jstClock(e.value.issuedAt)} 発表`,
+          ),
           h("p", { class: "small" }, () =>
             [
               placeName(e.value.hypocenter),
@@ -219,7 +241,11 @@ function pinnedNotices(p: Page): HTMLElement {
           "div",
           null,
           h("p", { class: "bold" }, () => `${o.value.office.name}に特別警報`),
-          h("p", { class: "small muted" }, () => `${jst(o.value.reportedAt)} 更新`),
+          h(
+            "p",
+            { class: "small muted" },
+            () => `${jst(o.value.reportedAt)} 更新`,
+          ),
           kinds,
           h("p", { class: "small" }, () =>
             o.value.kinds
@@ -260,7 +286,11 @@ function pinnedNotices(p: Page): HTMLElement {
               ? `噴火速報 ${x.value.volcanoes.map((a) => a.name).join("・")}`
               : x.value.title,
           ),
-          h("p", { class: "small muted" }, () => `${jst(x.value.reportedAt)} 発表`),
+          h(
+            "p",
+            { class: "small muted" },
+            () => `${jst(x.value.reportedAt)} 発表`,
+          ),
           h("p", { class: "small" }, () => x.value.headline),
         ),
       ),
@@ -275,25 +305,28 @@ function pinnedNotices(p: Page): HTMLElement {
       const link = h(
         "a",
         {
-          class: () =>
-            `notice notice-link ${urgent() ? "warning" : "info"}`,
+          class: () => `notice notice-link ${urgent() ? "warning" : "info"}`,
           href: () => p.hrefOf("info", a.value.id),
         },
         h(
           "div",
           null,
           h("p", { class: "bold" }, () => a.value.title),
-          h("p", { class: "small muted" }, () => `${jst(a.value.reportedAt)} 発表`),
+          h(
+            "p",
+            { class: "small muted" },
+            () => `${jst(a.value.reportedAt)} 発表`,
+          ),
           h("p", { class: "small" }, () => a.value.headline),
         ),
       );
+      show(link, urgent, () => icon("triangle-alert"), link.firstChild);
       show(
         link,
-        urgent,
-        () => icon("triangle-alert"),
+        () => !urgent(),
+        () => icon("info"),
         link.firstChild,
       );
-      show(link, () => !urgent(), () => icon("info"), link.firstChild);
       return link;
     },
     at(),
@@ -322,7 +355,8 @@ function receiveGap(p: Page): HTMLElement {
     h(
       "span",
       null,
-      () => `${p.receiveGap.value}。この源の情報は、そのときまでに受けたものです。`,
+      () =>
+        `${p.receiveGap.value}。この源の情報は、そのときまでに受けたものです。`,
     ),
   );
 }

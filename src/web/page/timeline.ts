@@ -357,8 +357,7 @@ function lead(el: HTMLElement, r: () => RowData): void {
     },
     () => {
       const d = untrack(r);
-      if (d.quake)
-        return intensity({ int: d.quake.maxInt });
+      if (d.quake) return intensity({ int: d.quake.maxInt });
       if (d.grade) {
         const g = d.grade;
         return grade({ grade: g });

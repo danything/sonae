@@ -9,3 +9,13 @@
 @import "./labels.css";
 @import "./tsunami-summary.css";
 @import "./detail.css";
+@import "@sveti/blades/components/modal";
+@import "@sveti/blades/components/accordion";
+@import "./status-list.css";
+@import "./about.css";
+@import "./kmoni.css";
+@import "./push.css";
+@import "./row.css";
+@import "./search-field.css";
+@import "./calendar.css";
+@import "./page.css";
