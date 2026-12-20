@@ -16,7 +16,7 @@ image:
 
 sonae:
   # 公開の URL (例 https://sonae.example.com)。ログインの戻り先 (`<publicUrl>/auth/callback`) と、
-  # adapter-bun の ORIGIN (CSRF の判定) に使う。空なら httpRoute.hostnames か ingress.hosts の先頭に https:// を付けたもの
+  # ORIGIN (CSRF の判定) に使う。空なら httpRoute.hostnames か ingress.hosts の先頭に https:// を付けたもの
   publicUrl: ""
   timezone: Asia/Tokyo
   # 情報源 (気象庁・P2P地震情報・Wolfx など) につなぐ。false で SONAE_RECEIVE=off (画面だけ触りたいとき)

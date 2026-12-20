@@ -1,6 +1,5 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-# .NET (Native AOT) 版のサーバー。移す間は dotnet/ に置き、本番は今の Bun 版 (リポジトリの直下の Dockerfile) のまま。
-# 移し終えたら直下の Dockerfile と差し替える。ビルドの文脈はリポジトリの直下 (画面の src/web・static/ も読む)。
+# .NET (Native AOT) 版のサーバー。本番のイメージ (docker-publish.yml) はこれで組む。ビルドの文脈はリポジトリの直下 (画面の src/web・static/ も読む)。
 # 入れないものは直下の .dockerignore (Bun 版と同じもの)
 #
 #   docker build -t sonae-dotnet -f dotnet/Dockerfile .

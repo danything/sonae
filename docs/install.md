@@ -15,11 +15,11 @@ curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | s
 irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex   # Windows (管理者の PowerShell)
 ```
 
-| OS                              | 動かし方                                                                                                                                         | 開く URL                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| **Linux** (x86_64)              | Docker Compose で sonae と VOICEVOX のエンジン (公式のイメージ) を動かす。compose.prod.yml を `~/sonae/compose.yml` として置く                   | <http://sonae.localhost> (genkan) か `http://<IP>:3030` |
-| **Mac** (Apple Silicon・Intel)  | コンテナを使わず、そのまま。sonae 本体 (配布物の bun とアプリ) と VOICEVOX のエンジンを LaunchDaemon に載せる (専用のユーザー `_sonae` で動かす) | <http://localhost:3030>                                 |
-| **Windows** (x64。10 1809 以降) | コンテナを使わず、そのまま。同じ 2 つを、タスク スケジューラのスタートアップ時に動くタスク (LOCAL SERVICE で動かす) に載せる                     | <http://localhost:3030>                                 |
+| OS                              | 動かし方                                                                                                                                        | 開く URL                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Linux** (x86_64)              | Docker Compose で sonae と VOICEVOX のエンジン (公式のイメージ) を動かす。compose.prod.yml を `~/sonae/compose.yml` として置く                  | <http://sonae.localhost> (genkan) か `http://<IP>:3030` |
+| **Mac** (Apple Silicon・Intel)  | コンテナを使わず、そのまま。sonae 本体 (配布物の実行ファイル) と VOICEVOX のエンジンを LaunchDaemon に載せる (専用のユーザー `_sonae` で動かす) | <http://localhost:3030>                                 |
+| **Windows** (x64。10 1809 以降) | コンテナを使わず、そのまま。同じ 2 つを、タスク スケジューラのスタートアップ時に動くタスク (LOCAL SERVICE で動かす) に載せる                    | <http://localhost:3030>                                 |
 
 - **もう一度流せば、最新のリリースに上げ直します。** DB と設定 (VAPID の鍵も入る `sonae.env`) はそのまま。VOICEVOX のエンジン (2 GB ほど) は、バージョンが変わったときだけ取り直します
 - **外すときは `--uninstall`** (Windows は `-Uninstall`)。止めて、入れたプログラムを外します (Linux はコンテナを止めて消すだけで、compose のファイルとイメージ・genkan は残します)。**DB と設定 (sonae.env) は残します**
@@ -164,7 +164,7 @@ Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると�
 ## Web Push の鍵
 
 **VAPID の鍵 (`VAPID_PRIVATE_JWK`) は、無ければインストーラが作ります** ([push.md](push.md) と同じ作り方。P-256 の ECDSA の秘密鍵を JWK に)。
-Linux は sonae のイメージ (`--vapid-key`) で、Mac と Windows は配布物の bun で作るので、ほかに何も入れません。
+Linux は sonae のイメージ (`--vapid-key`) で、Mac と Windows は配布物の本体 (`--vapid-key`) で作るので、ほかに何も入れません。
 **一度作ったら替えません** (替えると、どのブラウザの購読にも送れなくなる)。
 
 連絡先 (`VAPID_SUBJECT`) は、既定ではこのリポジトリの URL を書きます。sonae は `VAPID_SUBJECT` が無ければ `PUBLIC_URL` を使いますが、`http://localhost` では配信サービスが受けないためです。

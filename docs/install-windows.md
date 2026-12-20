@@ -19,19 +19,19 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 
 ## していること
 
-1. 最新のリリースの `sonae-<バージョン>-windows-x64.zip` と `.sha256` を取って照らす (中身は下の表の `server\`。bun は公式のリリースの baseline で、AVX2 の無い CPU でも動く)
+1. 最新のリリースの `sonae-<バージョン>-windows-x64.zip` と `.sha256` を取って照らす (中身は下の表の `server\`)
 2. `voicevox.txt` のバージョンの VOICEVOX のエンジン (`voicevox_engine-windows-cpu-<バージョン>.vvpp`) を
    [VOICEVOX/voicevox_engine のリリース](https://github.com/VOICEVOX/voicevox_engine/releases) から取り、sha256 を照らして展開する (2 GB ほど。入っているバージョンと同じなら取らない)
 3. **揃ってから止める** (取ってこられなかったら、動いているものに触らない)。`server\` (と、取り直したときは `voicevox\`) を入れ替える
-4. `%ProgramData%\sonae` を SYSTEM と管理者と LOCAL SERVICE だけにし、`sonae.env` が無ければ雛形を作り、VAPID の鍵が無ければ配布物の bun で作る
+4. `%ProgramData%\sonae` を SYSTEM と管理者と LOCAL SERVICE だけにし、`sonae.env` が無ければ雛形を作り、VAPID の鍵が無ければ配布物の本体 (`--vapid-key`) で作る
 5. タスク (`sonae`・`sonae-voicevox`) を載せ、ファイアウォールでポート 3030 をプライベートとドメインのネットワークにだけ開ける。`/health` が答えるまで待って、ログインしている人のブラウザで開く
 
-| 場所                             | 中身                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `%ProgramFiles%\sonae\`          | 起こす `sonae.cmd` と `voicevox.cmd`。管理者だけが書け、LOCAL SERVICE は読んで動かすだけ          |
-| `%ProgramFiles%\sonae\server\`   | `bun.exe`・`app\` (package.json と build\)・`voicevox.txt`・`licenses\`                           |
-| `%ProgramFiles%\sonae\voicevox\` | VOICEVOX のエンジン (`run.exe` と model\ など)・入れたバージョン (`VERSION`)                      |
-| `%ProgramData%\sonae\`           | `sonae.db`・`sonae.env`・`logs\`。SYSTEM と管理者と LOCAL SERVICE (動かすアカウント。書ける) だけ |
+| 場所                             | 中身                                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `%ProgramFiles%\sonae\`          | 起こす `sonae.cmd` と `voicevox.cmd`。管理者だけが書け、LOCAL SERVICE は読んで動かすだけ                           |
+| `%ProgramFiles%\sonae\server\`   | `bin\sonae.exe` (Native AOT の本体。.NET の実行環境は要らない)・`share\sonae\` (画面)・`voicevox.txt`・`licenses\` |
+| `%ProgramFiles%\sonae\voicevox\` | VOICEVOX のエンジン (`run.exe` と model\ など)・入れたバージョン (`VERSION`)                                       |
+| `%ProgramData%\sonae\`           | `sonae.db`・`sonae.env`・`logs\`。SYSTEM と管理者と LOCAL SERVICE (動かすアカウント。書ける) だけ                  |
 
 - 本体と VOICEVOX は LOCAL SERVICE で、管理者の権限を持たずに動きます (タスクの「最上位の特権で実行する」は付けない)
 - `.cmd` は落ちたら 5 秒置いて起こし直します。`sonae.env` は起こすたびに読み直します

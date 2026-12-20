@@ -19,13 +19,14 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
+          file: dotnet/Dockerfile
           push: false
           load: true
           tags: sonae:check
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 組んだイメージが distroless のまま起動して /health に答えるか。chart の securityContext と同じく、
+      # 組んだイメージが chiseled (シェルの無いもの) のまま起動して /health に答えるか。chart の securityContext と同じく、
       # ルートを読み取り専用にし (書けるのは /data のボリュームと /tmp だけ)、権限を全部落として動かす
       - name: Smoke test
         run: |

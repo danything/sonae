@@ -28,6 +28,8 @@ public sealed class Settings
     /// <summary>中継の置き場の上限 (<c>SONAE_RELAY_CACHE_MB</c>、既定 64MB) と期限の上限 (<c>SONAE_RELAY_MAX_TTL</c>、既定 1 日)</summary>
     public long RelayCacheBytes { get; init; } = 64L * 1024 * 1024;
     public double RelayMaxTtl { get; init; } = 86_400;
+    /// <summary>止めるとき、処理中の要求を待つ上限 (adapter-bun と同じ <c>SHUTDOWN_TIMEOUT</c>、秒、既定 30)。SSE は終わらないので、チャートは短くする</summary>
+    public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(30);
     /// <summary><c>SONAE_RECEIVE=off</c> なら情報源につながない</summary>
     public bool ReceiveOff { get; init; }
     /// <summary>起動時に出す注意 (読めない値など)</summary>
@@ -79,6 +81,7 @@ public sealed class Settings
             Trust = TrustConfig.From(env),
             RelayCacheBytes = (long)(Positive("SONAE_RELAY_CACHE_MB", 64) * 1024 * 1024),
             RelayMaxTtl = Positive("SONAE_RELAY_MAX_TTL", 86_400),
+            ShutdownTimeout = TimeSpan.FromSeconds(int.TryParse(Get("SHUTDOWN_TIMEOUT"), CultureInfo.InvariantCulture, out var s) && s >= 0 ? s : 30),
             ReceiveOff = Get("SONAE_RECEIVE") == "off",
             Warnings = warnings,
             Env = env,

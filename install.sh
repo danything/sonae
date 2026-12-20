@@ -10,8 +10,8 @@
 # Windows は install.ps1 (同じ作りを PowerShell で。docs/install-windows.md)
 #
 # **Linux** は Docker Compose で、sonae と VOICEVOX のエンジンを動かす (compose.prod.yml をそのまま置く)。
-# **Mac** (Apple Silicon・Intel) は、コンテナを使わず Mac の上でそのまま動かす。sonae 本体は配布物の bun とビルドしたアプリ
-# (`sonae-<バージョン>-darwin-<arm64|x64>.tar.gz`)、VOICEVOX は公式のエンジンの Mac 用 (CPU で動くもの。VOICEVOX/voicevox_engine の
+# **Mac** (Apple Silicon・Intel) は、コンテナを使わず Mac の上でそのまま動かす。sonae 本体は配布物の実行ファイル 1 つと画面のファイル
+# (`sonae-<バージョン>-darwin-<arm64|x64>.tar.gz`。.NET の実行環境は要らない)、VOICEVOX は公式のエンジンの Mac 用 (CPU で動くもの。VOICEVOX/voicevox_engine の
 # GitHub のリリース)。どちらも **LaunchDaemon** に載せるので、誰もログインしていなくても動き、地震を受けられる。
 # 動かすのは専用の隠しユーザー `_sonae` で、root では動かさない。
 # 載せるのとユーザーを作るのに、sudo で流す。
@@ -138,7 +138,7 @@ env_template() {
   )
 }
 
-# VAPID の鍵 (P-256 の ECDSA の秘密鍵の JWK。docs/push.md) を作る JS。ensure_vapid に渡す bun が走らせる
+# VAPID の鍵 (P-256 の ECDSA の秘密鍵の JWK。docs/push.md) を作る JS。前のリリース (Bun 版) の配布物とイメージで、bun が走らせる
 VAPID_JS='const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))'
 
 # sonae のイメージ ($1) で VAPID の鍵を作る。実行ファイル 1 つのイメージは --vapid-key で、
@@ -151,7 +151,7 @@ vapid_in_image() {
   esac
 }
 
-# sonae.env ($1) に VAPID の鍵と連絡先が無ければ足す。鍵は $2 以降のコマンド (bun) で作る。
+# sonae.env ($1) に VAPID の鍵と連絡先が無ければ足す。鍵は $2 以降のコマンド (本体の --vapid-key か bun) で作る。
 # **一度作ったら替えない** (替えると購読が全部送れなくなる。docs/push.md の「鍵を替えるとき」)
 ensure_vapid() {
   file=$1
@@ -541,7 +541,10 @@ mac_payload() {
     verify_attestation "$tarball"
   fi
   mkdir -p new/server && tar -xzf "$tarball" -C new/server
-  for f in bun app/build/index.js app/package.json voicevox.txt; do
+  # 前のリリース (Bun 版) の配布物は bun と app/ (.NET 版に移る間だけ受ける)
+  files="bin/sonae share/sonae/assets.json"
+  [ ! -f new/server/bun ] || files="bun app/build/index.js"
+  for f in $files voicevox.txt; do
     [ -f "new/server/$f" ] || die "sonae の tar.gz に $f が入っていません"
   done
 }
@@ -637,13 +640,20 @@ mac_register_server() {
       "PORT=$PORT" \
       "HOST=0.0.0.0" \
       "VOICEVOX_URL=http://127.0.0.1:$VOICEVOX_PORT" \
-      "CONNECTION_IDLE_TIMEOUT=255" \
-      "SHUTDOWN_TIMEOUT=5" \
-      "BUN_RUNTIME_TRANSPILER_CACHE_PATH=0"; do
+      "SHUTDOWN_TIMEOUT=5"; do
       echo "export ${kv%%=*}=$(quote "${kv#*=}")"
     done
-    echo "cd $(quote "$server/app") || exit 1"
-    echo "exec $(quote "$server/bun") ./build/index.js"
+    if [ -x "$server/bin/sonae" ]; then
+      # 若い世代の GC の目安 (dotnet/Dockerfile と同じ)
+      echo "export DOTNET_GCgen0size=0x400000"
+      echo "cd $(quote "$server") || exit 1"
+      echo "exec $(quote "$server/bin/sonae")"
+    else
+      # Bun 版の配布物 (前のリリース)。SSE が切れないように待つ秒数を延ばし、bun が変換したものを溜めない
+      echo "export CONNECTION_IDLE_TIMEOUT=255 BUN_RUNTIME_TRANSPILER_CACHE_PATH=0"
+      echo "cd $(quote "$server/app") || exit 1"
+      echo "exec $(quote "$server/bun") ./build/index.js"
+    fi
   } > "$PREFIX/sonae.sh"
   # root のもので、動かすユーザーは書き換えられない (読んで動かすだけ。秘密は sonae.env にあり、ここには書かない)
   chown root:wheel "$PREFIX/sonae.sh"
@@ -708,7 +718,7 @@ mac_main() {
   # --- そろえてから止める (取ってこられなかったら、動いているものに触らない) ---
   mac_payload "$ref"
   mac_voicevox
-  # 置き場と sonae.env (VAPID の鍵は取ってきた bun で作る) も、止める前に済ませる
+  # 置き場と sonae.env (VAPID の鍵は取ってきた本体で作る) も、止める前に済ませる
   mkdir -p "$PREFIX"
   chown root:wheel "$PREFIX"
   chmod 755 "$PREFIX"
@@ -717,8 +727,12 @@ mac_main() {
   envfile="$DATA/sonae.env"
   # この Mac のブラウザ (ループバック) と LAN。Mac の上でそのまま動かすので、前段は無い
   env_template "$envfile" "127.0.0.0/8,::1/128,192.168.0.0/16,10.0.0.0/8"
-  printf '%s\n' "$VAPID_JS" > vapid.mjs
-  ensure_vapid "$envfile" "$work/new/server/bun" vapid.mjs
+  if [ -f new/server/bun ]; then
+    printf '%s\n' "$VAPID_JS" > vapid.mjs
+    ensure_vapid "$envfile" "$work/new/server/bun" vapid.mjs
+  else
+    ensure_vapid "$envfile" "$work/new/server/bin/sonae" --vapid-key
+  fi
   chmod 600 "$envfile"
   # VOICEVOX は、入れ替えるときと、前のバージョンが root で載せたまま (plist に UserName が無い) のときに起こし直す
   vv_restart=$vv_new

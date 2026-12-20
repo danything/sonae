@@ -1,7 +1,7 @@
 name: Installers
 
 # **1 行で入れるインストーラ (install.sh・install.ps1) を、各 OS のランナーで通しで流す** (docs/install.md)。
-# Mac と Windows は、リリースと同じ組み方 (.github/bundle.sh) で組んだ本体の配布物を手元のファイルとして渡し、
+# Mac と Windows は、リリースと同じ組み方 (bundles.yml) で組んだ本体の配布物を手元のファイルとして渡し、
 # VOICEVOX のエンジンは本物を VOICEVOX/voicevox_engine のリリースから取る (2 GB ほど)。
 # Linux は compose.prod.yml をこのコミットのものにして、このコミットから組んだイメージ (`sonae:ci`) で起こす。
 # どれも、答えるまで・VOICEVOX が既定の声で合成できるまで・上げ直し・外すまでを見る。
@@ -14,13 +14,17 @@ on:
       - install.sh
       - install.ps1
       - compose.prod.yml
-      - .bun-version
-      - Dockerfile
+      - dotnet/Dockerfile
+      - dotnet/global.json
+      - dotnet/src/Sonae/Sonae.csproj
+      - dotnet/src/Sonae/Program.cs
+      - dotnet/src/Sonae/Settings.cs
+      - src/web/build.ts
       # 誰を通すか (インストーラが書く TRUSTED_NETWORKS の既定と組みで確かめる)
-      - src/hooks.server.ts
-      - src/lib/server/trust.ts
-      - src/lib/server/address.ts
+      - dotnet/src/Sonae/Trust.cs
+      - dotnet/src/Sonae/Address.cs
       - .github/bundle.sh
+      - .github/workflows/bundles.yml
       - .github/workflows/installers.yml
       - .github/workflows/release.yml
   # 手で回すときは、リリースの配布物とイメージで確かめられる (release に latest か v0.1.0 のようなタグ)。
@@ -73,28 +77,9 @@ jobs:
           if ($found) { throw "PSScriptAnalyzer: $($found.Count) findings" }
 
   bundle:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: .bun-version
-      - run: bun i --frozen-lockfile
-      - run: bun run build
-      - name: Bundle
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          for target in darwin-arm64 darwin-x64 windows-x64; do
-            bash .github/bundle.sh "$target" dev dist
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: bundles
-          path: dist
-          retention-days: 3
+    uses: ./.github/workflows/bundles.yml
+    with:
+      tag: dev
 
   install-linux:
     runs-on: ubuntu-latest
@@ -104,7 +89,7 @@ jobs:
       # このコミットの sonae を組んで使う (main の latest には、まだこの変更が入っていない)
       - name: Build the image
         if: env.RELEASE == ''
-        run: docker build -t sonae:ci .
+        run: docker build -t sonae:ci -f dotnet/Dockerfile .
       - name: install.sh end to end
         env:
           SONAE_VERSION: main
@@ -191,8 +176,9 @@ jobs:
           if (-not $key) { throw 'no VAPID key' }
           ./.github/check-voicevox.ps1
           # sonae and VOICEVOX run as LOCAL SERVICE (S-1-5-19), not SYSTEM
-          foreach ($exe in 'bun.exe', 'run.exe') {
-              $procs = @(Get-CimInstance Win32_Process -Filter "Name='$exe'" | Where-Object { $_.CommandLine -like '*\sonae\*' })
+          # sonae.exe (bun.exe for a Bun release) and run.exe
+          foreach ($exe in 'sonae.exe|bun.exe', 'run.exe') {
+              $procs = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -in ($exe -split '\|') -and $_.CommandLine -like '*\sonae\*' })
               if ($procs.Count -eq 0) { throw "$exe is not running" }
               foreach ($p in $procs) {
                   $sid = (Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid).Sid
@@ -242,7 +228,8 @@ jobs:
           bash .github/check-voicevox.sh
           # 本体と VOICEVOX は専用のユーザー _sonae で動く (root ではない)
           owner() { ps -axo user=,command= | awk -v pat="$1" 'index($0, pat) && !/awk/ { print $1; exit }'; }
-          test "$(owner 'sonae/server/bun')" = _sonae
+          # 本体は bin/sonae か、前のリリース (Bun 版) の bun のどちらか 1 つ
+          test "$(owner 'sonae/server/bin/sonae')$(owner 'sonae/server/bun')" = _sonae
           test "$(owner 'sonae/voicevox/run')" = _sonae
           sudo grep -q 'Web Push を送ります' /Library/Logs/sonae/sonae.log
           sudo -E bash install.sh --no-open
