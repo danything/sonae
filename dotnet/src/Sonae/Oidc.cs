@@ -203,6 +203,8 @@ public sealed partial class Oidc(Settings settings, HttpClient http, Func<long>?
             {
                 string? S(string k) => jwk.ValueKind == JsonValueKind.Object && jwk.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
                 if (S("kid") is not { } id || S("kty") != "RSA" || S("n") is not { } n || S("e") is not { } e) continue;
+                // 覚えた鍵は作り直さない (取り直すたびに RSA が増えないように)
+                if (keys.ContainsKey(id)) continue;
                 var rsa = RSA.Create();
                 rsa.ImportParameters(new RSAParameters { Modulus = Base64Url.DecodeFromChars(n), Exponent = Base64Url.DecodeFromChars(e) });
                 keys[id] = rsa;
