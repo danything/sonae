@@ -15,6 +15,7 @@ import type { App } from "../app.ts";
 import { bind, type Values } from "../bind.ts";
 import type { PageView } from "../boot.ts";
 import { openDialog } from "../dialogs/state.ts";
+import { h } from "../h.ts";
 import { mountKmoniSlot } from "../kmoni/mini.ts";
 import { map as quakeMap, type MapProps } from "../map/quake-map.ts";
 import { mount as mountMenu, mountMenus } from "../menu.ts";
@@ -174,6 +175,8 @@ export function mount(shell: HTMLElement, app: App): () => void {
     // ---- 値を入れる ----
     const detailBox = shell.querySelector<HTMLElement>('[data-html="detail"]');
     const marks = signal(new Map<string, number>());
+    /** 地図に置けなかった観測点の 1 行 (下で足す。HTML を比べる前に外す) */
+    let unplaced: HTMLParagraphElement | undefined;
     effect(() => {
       const d = app.data.value;
       const v = d.view;
@@ -181,10 +184,29 @@ export function mount(shell: HTMLElement, app: App): () => void {
       const values = { ...v, ...browserValues(p, v) };
       untrack(() => {
         bind(shell, values);
+        unplaced?.remove();
         if (detailBox) setDetail(detailBox, d.detail ?? "");
         // bind が型から写したメニュー (受信の注意の印) と、詳しい内容の中のメニューを動かす
         mountMenus(shell);
         marks.value = marksOf(v);
+      });
+    });
+
+    // 地図に置けなかった観測点 (地図が決める。地震の詳しい内容の観測点の節の終わりに 1 行)
+    effect(() => {
+      void app.data.value;
+      const miss = p.stationMiss.value;
+      untrack(() => {
+        const at = detailBox?.querySelector<HTMLElement>("[data-unplaced]");
+        const show =
+          at && miss && miss.id === at.dataset.unplaced && miss.missing.length;
+        if (!show) {
+          unplaced?.remove();
+          return;
+        }
+        unplaced ??= h("p", { class: "small muted" });
+        unplaced.textContent = `地図に出していない観測点 (${miss.missing.length} 点。位置の表にありません): ${miss.missing.join("、")}`;
+        if (unplaced.parentElement !== at) at.append(unplaced);
       });
     });
 
@@ -261,6 +283,11 @@ export function mount(shell: HTMLElement, app: App): () => void {
       );
       onCleanup(mountMenu(calBox, { open: calOpen, align: "end", nav: true }));
     }
+
+    // ---- スマホの形の「その他」(リンクを並べるだけのナビ) ----
+    const more = shell.querySelector<HTMLElement>("#menu-more");
+    if (more)
+      onCleanup(mountMenu(more, { side: "top", align: "end", nav: true }));
 
     // ---- 一覧の箱 (スマホの形の地図のタブでは触れない) ----
     const box = shell.querySelector<HTMLElement>("#list");

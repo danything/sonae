@@ -23,6 +23,8 @@ public sealed record QuakeReportView(string Text, string Source, bool Gone);
 
 public sealed record QuakeDetail : DetailBody
 {
+    /// <summary>地震の id (観測点の節の data-unplaced。地図に置けなかった観測点の 1 行を TS が足す所)</summary>
+    public required string Id { get; init; }
     public required LabelView Int { get; init; }
     public required string Title { get; init; }
     public required string Facts { get; init; }
@@ -374,6 +376,7 @@ public static partial class Views
 
     static QuakeDetail QuakeOf(Quake q, LongPeriod? lp) => new()
     {
+        Id = q.Id,
         Int = IntLabel(q.MaxInt, "lg"),
         Title = QuakeName(q),
         Facts = Facts($"{JstFull(q.OriginTime)} 頃 発生", MagnitudeText(q.Magnitude, q.MagnitudeText), $"深さ {DepthText(q.Hypocenter)}",

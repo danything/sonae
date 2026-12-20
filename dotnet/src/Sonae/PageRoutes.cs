@@ -102,7 +102,7 @@ public static class PageRoutes
     internal static PageRead Read(HttpContext http, Store store, Settings settings, TimeProvider time, Receiver? receiver = null, Relay? relay = null)
     {
         // view=1 は /api/page の読み方の印で、画面の query ではない (行や「出典と注意」のリンクに入れない)
-        // only・find・home は TS が足す端末に覚えるもの (ClientPrefs)。これも画面の query ではない
+        // only・find・home・now は TS が足す端末に覚えるものと端末の時計 (ClientPrefs)。これも画面の query ではない
         var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view")]);
         var training = settings.Env("SONAE_TRAINING")?.Trim() == "on";
         var view = new ViewInput
@@ -120,7 +120,8 @@ public static class PageRoutes
             Warnings = [.. store.CurrentWarnings().Where(w => w.Areas.Count > 0).Select(w => w with { Released = [] })],
             WeatherInfos = store.WeatherInfos(100),
             Query = query,
-            Now = Sources.Time.NowMs(time),
+            // 端末の時計 (view=1 で TS が足す) があればそれで「いま出ている」を決める (Bun 版と同じ)
+            Now = client.Now ?? Sources.Time.NowMs(time),
             Statuses = receiver?.Statuses() ?? [],
             Relay = relay?.Statuses() ?? [],
             VolcanoLevels = store.VolcanoLevels(),

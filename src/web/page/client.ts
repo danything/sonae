@@ -1,7 +1,7 @@
 /**
  * 端末に覚えるもの (出す種類・検索の言葉・住んでいる地域)。画面の URL には入れず、`/api/page?…&view=1` を読むときだけ
  * `only`・`find`・`home` で渡す (サーバーの Views.cs の ClientPrefs。絞った一覧・数・チップ・空のときの文・住んでいる地域の
- * 警報級の可能性をサーバーが作る)
+ * 警報級の可能性をサーバーが作る)。端末の時計も `now` で渡す (「いま出ている」と有効期限は Bun 版と同じく端末の時計で決める)
  */
 import { readPref } from "#lib/prefs.ts";
 import { type Kind, readOnly } from "#lib/view.ts";
@@ -14,9 +14,10 @@ export const only = signal<Kind | null>(readOnly(readPref("list.only")));
 /** 検索の欄の字 (広い形とスマホの形の 2 つの欄が同じものを持つ) */
 export const query = signal("");
 
-/** `url` の query に、端末に覚えるものを足した `/api/page` の query (先頭の ? 無し) */
-export function clientSearch(url: URL): string {
+/** `url` の query に、端末に覚えるものと端末の時計を足した `/api/page` の query (先頭の ? 無し) */
+export function clientSearch(url: URL, now = Date.now()): string {
   const q = new URLSearchParams(url.search);
+  q.set("now", String(now));
   const o = only.value;
   if (o) q.set("only", o);
   const f = query.value.trim();

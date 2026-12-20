@@ -157,6 +157,8 @@ export function searchField(
     props.onplace(p);
   }
 
+  // サーバーは value="" を付けて描く (JS 無しの形)。字は value の property で持つ (Bun 版の bind:value と同じ)
+  field.removeAttribute("value");
   const input = take(field, {
     "aria-expanded": () => String(open.value),
     "aria-controls": listId,
