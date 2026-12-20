@@ -122,7 +122,9 @@
         <!-- 一覧・地図・dock・下のタブ・窓は、後から部品が描く (data-slot の枠) -->
         <main class="stage">
           <div class="list-col" data-slot="list"></div>
-          <div class="map-pane" data-slot="map"></div>
+          <!-- 地図の部品 (src/web/map) は中の data-mount="map" に描く。display: contents なので、地図の箱は今と同じく .map-pane の大きさになる。
+               左下の小さな強震モニタの枠は、一覧の組が .map-pane の中 (この後ろ) に置く -->
+          <div class="map-pane" data-slot="map"><div data-mount="map" style="display: contents"></div></div>
         </main>
         <div class="dock" role="toolbar" aria-label="出す種類と、地図に出しているもの" data-slot="dock"></div>
         <nav class="tabbar" aria-label="画面の切り替え" data-slot="tabbar"></nav>
