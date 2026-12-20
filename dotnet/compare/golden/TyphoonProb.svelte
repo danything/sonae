@@ -2,7 +2,10 @@
   // 住んでいる地域が暴風域に入る確率の節 (TyphoonSection.svelte の後ろの節の写し。読み込んだ後の形を props で受ける)。
   // 写しの中身は src/lib/components/detail/TyphoonSection.svelte から機械的に切り出したもの
   import { jst } from "../../../src/lib/format.ts";
-  import type { TyphoonProbability, WeatherInfo } from "../../../src/lib/model.ts";
+  import type {
+    TyphoonProbability,
+    WeatherInfo,
+  } from "../../../src/lib/model.ts";
   import { homeProbability } from "../../../src/lib/typhoon-prob.ts";
 
   let {
@@ -87,4 +90,3 @@
     {/if}
   </section>
 {/if}
-

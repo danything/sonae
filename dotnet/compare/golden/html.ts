@@ -148,7 +148,15 @@ const input = { ...synthetic() } as Record<
 >;
 const storeJson = JSON.parse(
   readFileSync(
-    join(import.meta.dir, "..", "..", "tests", "Sonae.Tests", "Golden", "store.json"),
+    join(
+      import.meta.dir,
+      "..",
+      "..",
+      "tests",
+      "Sonae.Tests",
+      "Golden",
+      "store.json",
+    ),
     "utf8",
   ),
 ) as typeof input;

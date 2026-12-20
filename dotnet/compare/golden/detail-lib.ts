@@ -164,7 +164,13 @@ export function synthetic(): Record<string, { now: string; reads: Reads }> {
     const areas = (list: [string, string][]) =>
       list.map(([code, name]) => ({ code, name, kinds: copy(kinds) }));
     r.outlooks = [
-      { ...copy(near), areas: areas([["370099", "小豆"], ["370000", "香川県"]]) },
+      {
+        ...copy(near),
+        areas: areas([
+          ["370099", "小豆"],
+          ["370000", "香川県"],
+        ]),
+      },
       {
         ...copy(near),
         id: "VPFD61-320000",
