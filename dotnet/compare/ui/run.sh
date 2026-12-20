@@ -15,7 +15,11 @@ MITM_IMAGE=${MITM_IMAGE:-mitmproxy/mitmproxy:12.3.2}
 BUN_IMAGE=${BUN_IMAGE:-oven/bun:1.5.0-slim}
 PW_VERSION=${PW_VERSION:-1.66.1}
 PW_IMAGE=${PW_IMAGE:-mcr.microsoft.com/playwright:v$PW_VERSION-resolute}
-B_FLAGS=${B_FLAGS---read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges}
+# wslc の run は --read-only と --security-opt を受け付けない (渡すと B が起きない) ので、受け付けるものだけにする
+case "$(basename "$D")" in
+  wslc*) B_FLAGS=${B_FLAGS---tmpfs /tmp --cap-drop ALL} ;;
+  *) B_FLAGS=${B_FLAGS---read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges} ;;
+esac
 # Git Bash では wslc に渡せる D:/… の形 (pwd -W) にする
 dir=${COMPARE_DIR:-$(cd "$(dirname "$0")/.." && (pwd -W 2>/dev/null || pwd))}
 fix=${dir%/dotnet/compare}/tests/fixtures
@@ -88,6 +92,20 @@ fi
 # shellcheck disable=SC2086
 $D run -d --memory 1g --name "$vb" --network "$net" -v "$ca:/ca:ro" -v "$vb:/data" $proxyenv \
   $bflags -e SONAE_RECEIVE=off "$B_IMAGE" >/dev/null
+
+# A と B が /health に答えるまで待つ。起きなければ (落ちた・起こし方を受け付けなかった) 比べずに失敗にする
+if ! $D run --rm --memory 512m --network "$net" "$BUN_IMAGE" bun -e '
+  const ok = async (u) => { try { return (await fetch(u + "/health")).ok; } catch { return false; } };
+  for (let i = 0; i < 120; i++) {
+    if ((await ok(process.argv[1])) && (await ok(process.argv[2]))) process.exit(0);
+    await Bun.sleep(1000);
+  }
+  process.exit(1);' "http://$va:3000" "http://$vb:3000"; then
+  echo "A か B が起きません"
+  echo "--- A のログ" && $D logs "$va" 2>&1 | tail -20
+  echo "--- B のログ" && $D logs "$vb" 2>&1 | tail -20
+  exit 1
+fi
 
 status=0
 $D run --rm --memory 3g --network "$net" -v "$deps:/w" -v "$dir/ui:/w/ui:ro" -v "$OUT:/out" \
