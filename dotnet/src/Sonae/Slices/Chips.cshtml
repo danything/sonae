@@ -6,7 +6,7 @@
 @{
     void Chip(ChipView? c)
     {
-        <button type="button" class="chip" aria-pressed="@c?.Pressed" @Markup.Attr("data-testid", c?.Testid)@Markup.Attr("data-key", c?.Key) data-set="aria-pressed:pressed data-testid:testid"><span data-text="label">@c?.Label</span> <span class="num" data-text="count">@c?.Count</span></button>
+        <button type="button" class="chip" aria-pressed="@c?.Pressed" @Markup.Attr("data-testid", c?.Testid)@Markup.Attr("data-key", c?.Key) data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label">@c?.Label</span> <span class="num" data-text="count">@c?.Count</span></button>
     }
 }
 <div class="chips @Model.Where" role="group" aria-label="出す種類" data-list="chips"><template>@{ Chip(null); }</template>@for (var i = 0; i < Model.Chips.Count; i++) { if (i == 1) { @(" ") } Chip(Model.Chips[i]); }</div>

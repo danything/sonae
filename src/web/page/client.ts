@@ -1,0 +1,35 @@
+/**
+ * 端末に覚えるもの (出す種類・検索の言葉・住んでいる地域)。画面の URL には入れず、`/api/page?…&view=1` を読むときだけ
+ * `only`・`find`・`home` で渡す (サーバーの Views.cs の ClientPrefs。絞った一覧・数・チップ・空のときの文・住んでいる地域の
+ * 警報級の可能性をサーバーが作る)
+ */
+import { readPref } from "#lib/prefs.ts";
+import { type Kind, readOnly } from "#lib/view.ts";
+
+import { signal } from "../signal.ts";
+import { alerter } from "../state/alerter.ts";
+
+/** 出す種類 (null はすべて。端末に覚える) */
+export const only = signal<Kind | null>(readOnly(readPref("list.only")));
+/** 検索の欄の字 (広い形とスマホの形の 2 つの欄が同じものを持つ) */
+export const query = signal("");
+
+/** `url` の query に、端末に覚えるものを足した `/api/page` の query (先頭の ? 無し) */
+export function clientSearch(url: URL): string {
+  const q = new URLSearchParams(url.search);
+  const o = only.value;
+  if (o) q.set("only", o);
+  const f = query.value.trim();
+  if (f) q.set("find", f);
+  const h = alerter.prefs.home;
+  if (h?.code || h?.office || h?.ichiji)
+    q.set("home", [h.code ?? "", h.office ?? "", h.ichiji ?? ""].join(","));
+  return q.toString();
+}
+
+/** `url` に端末に覚えるものを足した URL (`fetchPage` に渡す) */
+export function clientUrl(url: URL): URL {
+  const u = new URL(url);
+  u.search = clientSearch(url);
+  return u;
+}

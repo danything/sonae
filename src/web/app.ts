@@ -14,6 +14,8 @@ export interface App {
   router: Router;
   live: Live;
   alerter: Alerter;
+  /** いまの URL の画面の値 (view=1) を読み直す (間引く)。SSE の合図・絞り込みを替えたとき・期限が来たとき */
+  refresh: () => void;
 }
 
 /** 部品 1 つ。止める関数を返す */

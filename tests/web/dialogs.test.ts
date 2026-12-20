@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import type { SourceStatus } from "#lib/model.ts";
 import { DEFAULT_PREFS } from "#lib/push.ts";
 
 import type { App } from "../../src/web/app.ts";
-import { mount as mountAbout } from "../../src/web/dialogs/about.ts";
 import { mount as mountDialogs } from "../../src/web/dialogs/index.ts";
 import {
   aboutHref,
@@ -17,7 +15,6 @@ import {
   pushOpen,
   setKmoniMini,
 } from "../../src/web/dialogs/state.ts";
-import { statusList } from "../../src/web/dialogs/status-list.ts";
 import { when } from "../../src/web/dialogs/when.ts";
 import { h } from "../../src/web/h.ts";
 import { mount as mountKmoni } from "../../src/web/kmoni/dialog.ts";
@@ -58,15 +55,6 @@ function fakeFetch(routes: Record<string, unknown>): string[] {
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-const status = (over: Partial<SourceStatus> = {}): SourceStatus =>
-  ({
-    id: "p2p",
-    state: "connected",
-    transport: "websocket",
-    lastError: "",
-    ...over,
-  }) as SourceStatus;
-
 describe("when", () => {
   test("真の間だけ描き、偽になったら外す", () => {
     const on = signal(false);
@@ -87,28 +75,6 @@ describe("when", () => {
     expect(div.innerHTML).toBe("a<b>b</b><!---->c");
     on.value = false;
     expect(div.textContent).toBe("ac");
-  });
-});
-
-describe("受信の状態", () => {
-  test("情報源が無ければ「受信を開始していません」、あれば行を出す", () => {
-    const statuses = signal<SourceStatus[]>([]);
-    const connected = signal(true);
-    const dl = root(() =>
-      statusList({
-        connected: () => connected.value,
-        statuses: () => statuses.value,
-        relay: () => [],
-      }),
-    );
-    expect(dl.getAttribute("class")).toBe("side-list status c-status");
-    expect(dl.textContent).toContain("受信を開始していません");
-    statuses.value = [status()];
-    expect(dl.textContent).not.toContain("受信を開始していません");
-    expect(dl.querySelectorAll(".side-item")).toHaveLength(2);
-    connected.value = false;
-    expect(dl.querySelector("dd")?.className).toBe("side-sub bad");
-    expect(dl.querySelector("dd")?.textContent).toBe("再接続しています");
   });
 });
 
@@ -136,58 +102,6 @@ describe("窓の開け閉め", () => {
     setKmoniMini(true);
     expect(kmoniMiniPref.value).toBe(true);
     expect(localStorage.getItem("sonae.kmoni.mini")).toBeNull();
-  });
-});
-
-describe("出典と注意", () => {
-  test("AXIS を受けている間だけ注意文と出典を足し、読み上げの声の出典も出す", () => {
-    const statuses = signal<SourceStatus[]>([]);
-    const credits = signal<string[]>([]);
-    const open = signal(false);
-    const dispose = mountAbout(document.body, {
-      open: () => open.value,
-      onclose: () => {},
-      connected: () => true,
-      statuses: () => statuses.value,
-      relay: () => [],
-      voiceCredits: () => credits.value,
-    });
-    const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
-    const dialog = document.querySelector("dialog");
-    expect(dialog?.getAttribute("aria-labelledby")).toBe("about-title");
-    expect(dialog?.getAttribute("class")).toBe("c-about");
-    expect(q("axis-notice")).toBeNull();
-    expect(q("map-legend")?.children.length).toBeGreaterThan(0);
-    expect(q("credits")?.textContent).not.toContain("読み上げの声");
-    statuses.value = [status({ id: "axis", state: "connecting" } as never)];
-    credits.value = ["VOICEVOX:剣崎雌雄"];
-    expect(q("axis-notice")).not.toBeNull();
-    expect(document.body.textContent).toContain("AXIS (合同会社プリオリス)");
-    expect(q("voice-credit")?.textContent).toBe(
-      "読み上げの声: VOICEVOX:剣崎雌雄",
-    );
-    dispose();
-    expect(document.querySelector("dialog")).toBeNull();
-  });
-
-  test("閉じたら、開いているときだけ onclose を呼ぶ", () => {
-    const open = signal(true);
-    let closed = 0;
-    mountAbout(document.body, {
-      open: () => open.value,
-      onclose: () => closed++,
-      connected: () => true,
-      statuses: () => [],
-      relay: () => [],
-      voiceCredits: () => [],
-    });
-    const dialog = document.querySelector("dialog") as HTMLDialogElement;
-    expect(dialog.open).toBe(true);
-    (document.querySelector(".modal-foot button") as HTMLElement).click();
-    expect(closed).toBe(1);
-    open.value = false;
-    dialog.dispatchEvent(new Event("close"));
-    expect(closed).toBe(1);
   });
 });
 
@@ -408,7 +322,7 @@ describe("通知の窓", () => {
 });
 
 describe("窓の組 (dialogs)", () => {
-  test("about=1 で開き、閉じたら about を外した URL に置き換える。data-dialog-open のボタンで開く", async () => {
+  test("サーバーが描いた「出典と注意」をそのまま使い、about=1 で開き、閉じたら about を外した URL に置き換える。強震モニタと通知は描き直す。data-dialog-open のボタンで開く", async () => {
     fakeFetch({
       "/api/push": { enabled: false },
       "/api/webhooks": { webhooks: [] },
@@ -434,8 +348,9 @@ describe("窓の組 (dialogs)", () => {
         setPrefs() {},
       },
     } as unknown as App;
-    document.body.innerHTML = `<button data-dialog-open="push" id="p"><span id="in">通知</span></button><div data-mount="dialogs"></div>`;
+    document.body.innerHTML = `<button data-dialog-open="push" id="p"><span id="in">通知</span></button><div data-mount="dialogs"><dialog class="c-about" closedby="any" aria-labelledby="about-title"><button type="button" class="modal-backdrop"></button><article class="modal-box"><div class="modal-foot"><button type="button" class="secondary">閉じる</button></div></article></dialog><dialog class="c-kmoni" aria-labelledby="kmoni-title"></dialog><dialog class="c-push" aria-labelledby="push-title"></dialog></div>`;
     const el = document.querySelector("[data-mount]") as HTMLElement;
+    const about = el.querySelector("dialog.c-about");
     const dispose = mountDialogs(el, app);
     const dialogs = [...el.querySelectorAll("dialog")];
     expect(dialogs.map((d) => d.getAttribute("aria-labelledby"))).toEqual([
@@ -443,8 +358,10 @@ describe("窓の組 (dialogs)", () => {
       "kmoni-title",
       "push-title",
     ]);
+    expect(dialogs[0]).toBe(about as HTMLDialogElement);
+    expect(dialogs[1]?.querySelector("article")).not.toBeNull();
     expect(dialogs[0]?.open).toBe(true);
-    dialogs[0]?.close();
+    (el.querySelector(".modal-foot button") as HTMLElement).click();
     await tick();
     expect(went).toEqual([["/?q=a1", { reset: false, replace: true }]]);
     expect(dialogs[0]?.open).toBe(false);
@@ -454,6 +371,6 @@ describe("窓の組 (dialogs)", () => {
     dialogs[2]?.close();
     expect(pushOpen.value).toBe(false);
     dispose();
-    expect(el.children).toHaveLength(0);
+    expect([...el.children]).toEqual([about as Element]);
   });
 });

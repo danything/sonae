@@ -1,6 +1,7 @@
 /**
- * 窓の組 (`data-mount="dialogs"`)。「出典と注意」・「強震モニタ」・「通知」(ログインしているときだけ) の 3 つを、
- * +page.svelte と同じ並びで描く。開け閉めは `state.ts`。
+ * 窓の組 (`data-mount="dialogs"`)。「出典と注意」・「強震モニタ」・「通知」(ログインしているときだけ) の 3 つ。
+ * サーバー (Razor) が閉じた形で描く。「出典と注意」はそのまま使い (中の値は page の組が bind で入れる)、強震モニタと通知は
+ * 中で動くものが多いので TS が描き直す (同じ並びで)。開け閉めは `state.ts`。
  *
  * - 「出典と注意」は URL の `about=1` で開く。閉じたら `about` を外した URL に置き換える (履歴を足さず、位置もそのまま)
  * - HTML だけで書いたボタンは `data-dialog-open="push|kmoni"` を付ければ、押したときに開く (ヘッダー・メニュー・下のタブなど)
@@ -12,7 +13,7 @@ import type { App } from "../app.ts";
 import { mount as mountKmoni } from "../kmoni/dialog.ts";
 import { mount as mountPush } from "../settings/push.ts";
 import { effect, onCleanup, root, untrack } from "../signal.ts";
-import { mount as mountAbout } from "./about.ts";
+import { adopt } from "./modal.ts";
 import {
   aboutOpen,
   type DialogName,
@@ -27,28 +28,28 @@ import {
 
 export function mount(el: HTMLElement, app: App): () => void {
   return root((dispose) => {
-    const { router, live, alerter } = app;
+    const { router, alerter } = app;
     effect(() => {
       aboutOpen.value = router.url.value.searchParams.has("about");
     });
-    // サーバー (About.cshtml) が閉じた形の「出典と注意」を描いている。TS が描き直すので外す (配線の組が bind に移すまで)
-    el.querySelector(":scope > dialog.c-about")?.remove();
-    // 部品はそれぞれの root を持つので、止めるのはここで束ねる
-    onCleanup(
-      mountAbout(el, {
-        open: () => aboutOpen.value,
-        onclose: () =>
-          void router.goto(
-            viewHref(router.url.peek().searchParams, { about: null }),
-            { reset: false, replace: true },
-          ),
-        connected: () => live.connected,
-        statuses: () =>
-          live.seeded ? live.statuses : app.data.value.snapshot.statuses,
-        relay: () => (live.seeded ? live.relay : app.data.value.snapshot.relay),
-        voiceCredits: () => alerter.credits,
-      }),
+    const about = el.querySelector<HTMLDialogElement>(
+      ":scope > dialog.c-about",
     );
+    if (about)
+      adopt(about, {
+        open: () => aboutOpen.value,
+        // URL から about を外して閉じたときは、移り直さない
+        onclose: () => {
+          if (aboutOpen.peek())
+            void router.goto(
+              viewHref(router.url.peek().searchParams, { about: null }),
+              { reset: false, replace: true },
+            );
+        },
+      }).sync();
+    // 強震モニタと通知は TS が描き直す (サーバーの閉じた形は JS 無しのときのため)
+    el.querySelector(":scope > dialog.c-kmoni")?.remove();
+    el.querySelector(":scope > dialog.c-push")?.remove();
     onCleanup(
       mountKmoni(el, {
         open: () => kmoniOpen.value,

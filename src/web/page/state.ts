@@ -29,7 +29,7 @@ import {
 } from "#lib/model.ts";
 import { PHONE_FORM } from "#lib/phone-form.ts";
 import type { Place } from "#lib/places.ts";
-import { readPref, removePref, writePref } from "#lib/prefs.ts";
+import { removePref, writePref } from "#lib/prefs.ts";
 import { relayInTrouble } from "#lib/relay-view.ts";
 import {
   dayKey,
@@ -39,7 +39,6 @@ import {
   OFFICE_PREFIX,
   pickOnly,
   pinFirst,
-  readOnly,
   readView,
   selectHref,
   UNSELECT,
@@ -51,6 +50,7 @@ import { aboutHref as aboutHrefOf } from "../dialogs/state.ts";
 import { computed, effect, type ReadSignal, signal } from "../signal.ts";
 import type { Alerter } from "../state/alerter.ts";
 import type { Live } from "../state/live.ts";
+import { only as clientOnly, query as clientQuery } from "./client.ts";
 
 const WEEK = 7 * 24 * 60 * 60_000;
 const DAY = 24 * 60 * 60_000;
@@ -82,7 +82,7 @@ export function createPage(app: App) {
   const phone = media(PHONE_FORM);
 
   // ---- 一覧 ----
-  const query = signal("");
+  const query = clientQuery;
   const quakes = computed(() =>
     snap.value.quakes.filter((q) =>
       matches(query.value, q.hypocenter?.name, ...q.areas.map((a) => a.name)),
@@ -172,7 +172,7 @@ export function createPage(app: App) {
   }));
 
   // ---- 種類で絞るチップ (全部か 1 つの種類。端末に覚える) ----
-  const only = signal<Kind | null>(readOnly(readPref("list.only")));
+  const only = clientOnly;
   // 前の形 (隠す種類の配列) と、前の地図の層のオン・オフは読まずに消す
   removePref("list.hidden");
   removePref("map.layers");

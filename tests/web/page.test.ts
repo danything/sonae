@@ -1,21 +1,21 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 
-import type { Eew, Quake } from "#lib/model.ts";
+import type { Quake } from "#lib/model.ts";
 
 import type { App } from "../../src/web/app.ts";
-import type { PageData } from "../../src/web/boot.ts";
+import type { PageData, PageView } from "../../src/web/boot.ts";
 import { h } from "../../src/web/h.ts";
 import { show, when } from "../../src/web/page/dom.ts";
 import { deps as mapDeps } from "../../src/web/map/quake-map.ts";
 import { mount as mountPage } from "../../src/web/page/index.ts";
 import { calendar } from "../../src/web/parts/calendar.ts";
-import { row } from "../../src/web/parts/row.ts";
 import { searchField } from "../../src/web/parts/search-field.ts";
 import { createRouter } from "../../src/web/router.ts";
+import { only, query } from "../../src/web/page/client.ts";
 import { root, signal } from "../../src/web/signal.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
 import { Live } from "../../src/web/state/live.ts";
-import { eew, quake } from "../events.ts";
+import { quake } from "../events.ts";
 
 import { useDom } from "./dom.ts";
 
@@ -80,36 +80,6 @@ describe("when・show", () => {
   });
 });
 
-describe("Row", () => {
-  test("Svelte 版と同じ形。バッジはあるときだけ入れ物を置く", () => {
-    const current = signal(false);
-    const tags = signal<((el: HTMLElement) => void) | undefined>(undefined);
-    const a = root(() =>
-      row({
-        href: "/?q=1",
-        get current() {
-          return current.value;
-        },
-        time: "09:05",
-        title: "千葉県北西部",
-        meta: "M5.1",
-        get tags() {
-          return tags.value;
-        },
-      }),
-    );
-    expect(a.outerHTML).toBe(
-      '<a class="row item c-row" href="/?q=1" data-testid="row"><span class="lead"></span><span class="row-body"><span class="title-line"><span class="t-time num">09:05</span><span class="row-name">千葉県北西部</span></span><span class="row-meta">M5.1</span></span></a>',
-    );
-    current.value = true;
-    expect(a.getAttribute("aria-current")).toBe("true");
-    tags.value = (el) => el.append(h("span", { class: "tag error" }, "取消"));
-    expect(a.querySelector(".tags")?.innerHTML).toBe(
-      '<span class="tag error">取消</span>',
-    );
-  });
-});
-
 describe("カレンダー", () => {
   test("行のある日だけ押せ、今日と選んだ日に印", () => {
     const picked: string[] = [];
@@ -142,22 +112,26 @@ describe("カレンダー", () => {
   });
 });
 
+/** サーバー (Razor の Slices/SearchField) が描く検索の欄 */
+const SEARCH = (id: string) =>
+  `<div class="search-wrap c-search"><form class="search-field" role="search"><input type="search" value="" placeholder="地名で絞り込み・住所で探す" aria-label="地名で絞り込み・住所で探す" autocomplete="off" enterkeyhint="search" data-search-field="" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}"> <kbd class="key" aria-hidden="true">/</kbd></form> <div class="places" id="${id}-box" hidden="" data-testid="places"><p class="places-head tiny muted">場所の候補</p> <ul id="${id}" role="listbox" aria-label="場所の候補"></ul> <p class="places-foot tiny muted" role="status"></p></div></div>`;
+
 describe("絞り込みの欄", () => {
-  test("2 つの欄が同じ字を持ち、候補は打つまで隠す", () => {
+  test("サーバーが描いた 2 つの欄をそのまま使い、同じ字を持ち、候補は打つまで隠す", () => {
     const value = signal("");
-    const [a, b] = root(() => [
-      searchField({ value, onplace: () => {} }),
-      searchField({ value, onplace: () => {} }),
-    ]);
-    document.body.append(a, b);
-    const ia = a.querySelector("input") as HTMLInputElement;
-    const ib = b.querySelector("input") as HTMLInputElement;
-    expect(ia.getAttribute("aria-label")).toBe("地名で絞り込み・住所で探す");
+    document.body.innerHTML = SEARCH("places-a") + SEARCH("places-b");
+    const [wa, wb] = [
+      ...document.querySelectorAll<HTMLElement>(".search-wrap"),
+    ] as [HTMLElement, HTMLElement];
+    const ia = wa.querySelector("input") as HTMLInputElement;
+    const ib = wb.querySelector("input") as HTMLInputElement;
+    root(() => {
+      searchField(wa, { value, onplace: () => {} });
+      searchField(wb, { value, onplace: () => {} });
+    });
+    expect(wa.querySelector("input")).toBe(ia);
     expect(ia.getAttribute("aria-expanded")).toBe("false");
-    expect(a.querySelector(".places")?.hasAttribute("hidden")).toBe(true);
-    expect(ia.getAttribute("aria-controls")).not.toBe(
-      ib.getAttribute("aria-controls"),
-    );
+    expect(wa.querySelector(".places")?.hasAttribute("hidden")).toBe(true);
     ia.value = "千葉";
     ia.dispatchEvent(new Event("input"));
     expect(value.value).toBe("千葉");
@@ -165,18 +139,19 @@ describe("絞り込みの欄", () => {
   });
 });
 
+/** サーバーが描く画面の骨 (印のあるところだけ。Razor の Page・List・Dock・Tabbar・Trouble を縮めたもの) */
 const SHELL = `<div class="shell c-shell" data-view="map" data-reset="false" data-testid="shell">
-<header class="navbar"><div class="header-search" data-slot="search"></div>
-<nav class="actions" aria-label="メニュー"><a class="button ghost small" href="/?about=1">出典と注意</a>
-<button type="button" class="ghost small" popovertarget="menu-user" data-testid="user-menu">メニュー</button>
-<div id="menu-user" class="menu" popover="manual"><button type="button" role="menuitem" class="menu-item" data-testid="kmoni">強震モニタ</button><div class="menu-gap"></div></div></nav></header>
-<main class="stage"><div class="list-col" data-slot="list"></div><div class="map-pane" data-slot="map"></div></main>
-<div class="dock" role="toolbar" data-slot="dock"></div><nav class="tabbar" data-slot="tabbar"></nav></div>`;
+<header class="navbar"><div class="header-search" data-slot="search">${SEARCH("places-header")}</div>
+<nav class="actions" aria-label="メニュー"><template data-if="trouble"><button type="button" class="ghost small trouble" data-testid="trouble"><span data-text="troubleText"></span></button></template><a class="button ghost small" href="/?about=1" data-set="href:aboutHref">出典と注意</a></nav></header>
+<main class="stage"><div class="list-col" data-slot="list"><div class="list-bar"><div class="chips bar" data-list="chips"><template><button type="button" class="chip" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label"></span> <span class="num" data-text="count"></span></button></template><button type="button" class="chip" aria-pressed="true" data-testid="filter-all" data-key="all" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label">すべて</span> <span class="num" data-text="count">1</span></button><button type="button" class="chip" aria-pressed="false" data-testid="filter-quake" data-key="quake" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label">地震</span> <span class="num" data-text="count">1</span></button></div></div>
+<section id="list" class="list-pane" aria-label="一覧" tabindex="-1" data-set="aria-label:paneLabel"><div class="phone-search">${SEARCH("places-list")}</div><div style="display: contents" data-list="timeline"><template><ol class="item-list" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href"><span data-text="title"></span></a></template></ol></template><ol class="item-list" data-key="rows:2026-11-14" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href"><span data-text="title"></span></a></template><a class="row" data-testid="row" href="/?q=a" data-key="a" data-set="href:href"><span data-text="title">千葉県北西部</span></a></ol></div><div style="display: contents" data-html="detail"></div></section></div><div class="map-pane" data-slot="map"></div></main>
+<div class="dock" role="toolbar" data-slot="dock"><template data-if="dockQuake"><a class="dock-quake" data-set="href:dockQuakeHref" data-action="tab:list"><span data-text="dockQuakeText"></span></a></template><template data-if="dockHint" data-on=""><span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span></template><span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span></div>
+<nav class="tabbar" data-slot="tabbar"><button type="button" class="tab" aria-current="page" data-testid="tab-map" data-set="aria-current:tabMapCurrent" data-action="tab:map">地図</button><button type="button" class="tab" data-testid="tab-list" data-set="aria-current:tabListCurrent" data-action="tab:list">一覧</button></nav></div>`;
 
-function snapshot(quakes: Quake[], eews: Eew[]): PageData["snapshot"] {
+function snapshot(quakes: Quake[]): PageData["snapshot"] {
   return {
     lastSeq: 1,
-    eews,
+    eews: [],
     quakes,
     tsunamis: [],
     advisories: [],
@@ -192,17 +167,52 @@ function snapshot(quakes: Quake[], eews: Eew[]): PageData["snapshot"] {
   };
 }
 
-function setup(): { app: App; shell: HTMLElement; stop: () => void } {
+/** view=1 の値 (一覧に地震が 1 つ) */
+function viewOf(over: Partial<PageView> = {}): PageView {
+  return {
+    timeline: [
+      { key: "day:2026-11-14", tpl: "day", id: "day-2026-11-14", label: "" },
+      {
+        key: "rows:2026-11-14",
+        rows: [{ key: "a", href: "/?q=a", title: "千葉県北西部" }],
+      },
+    ],
+    counts: { all: 1, quake: 1 },
+    paneLabel: "一覧",
+    listing: true,
+    aboutHref: "/?about=1",
+    chips: [
+      {
+        key: "all",
+        label: "すべて",
+        count: 1,
+        pressed: "true",
+        testid: "filter-all",
+      },
+      {
+        key: "quake",
+        label: "地震",
+        count: 1,
+        pressed: "false",
+        testid: "filter-quake",
+      },
+    ],
+    ...over,
+  };
+}
+
+function setup() {
   history.replaceState(null, "", "/");
   localStorage.clear();
+  only.value = null;
+  query.value = "";
   document.body.innerHTML = SHELL;
   const q = quake().data as Quake;
-  const e = eew({ issuedAt: "2026-11-13T00:00:00Z" }).data as Eew;
   const data = signal<PageData>({
     user: null,
-    snapshot: snapshot([q], []),
+    snapshot: snapshot([q]),
     training: false,
-    eewHistory: [e],
+    eewHistory: [],
     quake: null,
     longPeriod: null,
     tsunami: null,
@@ -216,12 +226,21 @@ function setup(): { app: App; shell: HTMLElement; stop: () => void } {
   const live = new Live();
   live.seed(data.value.snapshot);
   const router = createRouter(async () => {});
-  const app: App = { data, router, live, alerter: new Alerter() };
+  let refreshed = 0;
+  const app: App = {
+    data,
+    router,
+    live,
+    alerter: new Alerter(),
+    refresh: () => refreshed++,
+  };
   const shell = document.querySelector<HTMLElement>(".shell") as HTMLElement;
   const stop = mountPage(shell, app);
   return {
     app,
+    data,
     shell,
+    refreshed: () => refreshed,
     stop: () => {
       stop();
       router.stop();
@@ -229,83 +248,71 @@ function setup(): { app: App; shell: HTMLElement; stop: () => void } {
   };
 }
 
+const q1 = (el: ParentNode, id: string) =>
+  el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
 describe("画面 1 枚", () => {
-  test("一覧: 日ごとの見出しと行・チップの数・題", async () => {
-    const { shell, stop } = setup();
+  test("サーバーが描いた要素をそのまま使い (描き直さない)、view の値とブラウザの値を入れる", async () => {
+    const { shell, data, refreshed, stop } = setup();
+    // 開いたときに 1 度読む
+    expect(refreshed()).toBe(1);
+    const before = [...shell.querySelectorAll("*")];
+    data.value = { ...data.value, view: viewOf() };
     await tick();
-    const pane = shell.querySelector("#list") as HTMLElement;
-    expect(pane.getAttribute("aria-label")).toBe("一覧");
-    expect(pane.querySelectorAll(".day-head")).toHaveLength(2);
-    expect(pane.querySelectorAll('[data-testid="row"]')).toHaveLength(2);
-    // 新しい順 (地震が先、緊急地震速報は前の日)
-    const heads = [...pane.querySelectorAll(".day-head")].map((x) => x.id);
-    expect(heads).toEqual(["day-2026-11-14", "day-2026-11-13"]);
-    expect(shell.querySelector('[data-testid="filter-all"]')?.textContent).toBe(
-      "すべて 2",
-    );
-    expect(
-      shell
-        .querySelector('[data-testid="filter-all"]')
-        ?.getAttribute("aria-pressed"),
-    ).toBe("true");
-    // 検索の欄は広い形とスマホの形の 2 つ
-    expect(shell.querySelectorAll("[data-search-field]")).toHaveLength(2);
+    for (const el of before) expect(el.isConnected).toBe(true);
     // つながっていない間は、ヘッダーに注意の印
-    expect(shell.querySelector('[data-testid="trouble"]')?.textContent).toBe(
+    expect(q1(shell, "trouble")?.textContent).toBe(
       " 受信が切れています・再接続しています",
     );
+    // 検索の欄は広い形とスマホの形の 2 つ (どちらもサーバーが描いたもの)
+    expect(shell.querySelectorAll("[data-search-field]")).toHaveLength(2);
     expect(document.title).toBe("sonae");
-    // チップで種類を絞る
-    (
-      shell.querySelector('[data-testid="filter-quake"]') as HTMLButtonElement
-    ).click();
-    expect(pane.querySelectorAll('[data-testid="row"]')).toHaveLength(1);
-    expect(localStorage.getItem("sonae.list.only")).toBe("quake");
     stop();
   });
 
-  test("選ぶと詳しい内容と題、選んだ地震を dock に出す", async () => {
-    const { shell, app, stop } = setup();
-    await tick();
-    const q = app.live.quakes[0] as Quake;
-    await app.router.goto(`/?q=${q.id}`, { reset: false });
+  test("チップ・検索の言葉を替えると端末に覚えて読み直す。SSE で新しいものが来ても読み直す", async () => {
+    const { shell, app, refreshed, stop } = setup();
+    (q1(shell, "filter-quake") as HTMLButtonElement).click();
+    expect(only.value).toBe("quake");
+    expect(localStorage.getItem("sonae.list.only")).toBe("quake");
+    expect(refreshed()).toBe(2);
+    query.value = "千葉";
+    expect(refreshed()).toBe(3);
+    app.live.changes++;
+    expect(refreshed()).toBe(4);
+    stop();
+  });
+
+  test("詳しい内容の箱は HTML が替わったときだけ差し替え、タブと dock はブラウザの値で替える", async () => {
+    const { shell, data, stop } = setup();
+    const html =
+      '<div class="detail-bar"><a data-testid="back" href="/">一覧</a></div>';
+    data.value = {
+      ...data.value,
+      view: viewOf({
+        paneLabel: "詳しい内容",
+        listing: undefined,
+        dockQuake: { href: "/?q=a", text: "千葉県北西部・11/14 09:05" },
+      }),
+      detail: html,
+    };
     const pane = shell.querySelector("#list") as HTMLElement;
     expect(pane.getAttribute("aria-label")).toBe("詳しい内容");
-    expect(pane.querySelector('[data-testid="back"]')).not.toBeNull();
-    expect(pane.querySelectorAll('[data-testid="row"]')).toHaveLength(0);
-    expect(document.title).toContain("千葉県北西部");
-    // 地図のタブにすると dock に選んだ地震
-    (shell.querySelector('[data-testid="tab-map"]') as HTMLElement).click();
-    expect(shell.dataset.view).toBe("map");
+    const back = q1(pane, "back");
+    expect(back).not.toBeNull();
+    // 同じ HTML なら触らない
+    data.value = { ...data.value };
+    expect(q1(pane, "back")).toBe(back);
+    // 地図のタブでは dock に選んだ地震、押すと一覧のタブへ
     const dock = shell.querySelector(".dock") as HTMLElement;
     expect(dock.querySelector("a.dock-quake")?.getAttribute("href")).toBe(
-      `/?q=${q.id}`,
+      "/?q=a",
     );
-    // 一覧へ戻ると、地図のタブでは案内
-    await app.router.goto("/", { reset: false });
-    expect(dock.querySelector('[data-testid="dock-hint"]')?.textContent).toBe(
-      "一覧から選ぶと、地図とここに出ます",
-    );
-    (shell.querySelector('[data-testid="tab-list"]') as HTMLElement).click();
-    expect(dock.querySelector(".chips.scroll")).not.toBeNull();
-    stop();
-  });
-
-  test("「出典と注意」のリンクはいまの query を残す", async () => {
-    const { shell, app, stop } = setup();
-    await app.router.goto("/?q=x", { reset: false });
-    expect(shell.querySelector(".actions a.button")?.getAttribute("href")).toBe(
-      "/?q=x&about=1",
-    );
-    stop();
-  });
-
-  test("無いものを選ぶと案内", async () => {
-    const { shell, app, stop } = setup();
-    await app.router.goto("/?q=none", { reset: false });
-    expect(shell.querySelector("#list .empty-state")?.textContent).toContain(
-      "この情報はありません",
-    );
+    expect(q1(dock, "dock-hint")).toBeNull();
+    (q1(shell, "tab-list") as HTMLElement).click();
+    expect(shell.dataset.view).toBe("list");
+    expect(q1(shell, "tab-list")?.getAttribute("aria-current")).toBe("page");
+    expect(q1(shell, "tab-map")?.hasAttribute("aria-current")).toBe(false);
     stop();
   });
 });

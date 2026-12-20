@@ -68,3 +68,27 @@ export function modal(o: {
 /** 窓の左下の足 (`.modal-foot`)。「閉じる」の後に足すものがあるとき */
 export const foot = (box: HTMLDialogElement): HTMLElement =>
   box.querySelector(".modal-foot") as HTMLElement;
+
+/**
+ * サーバー (Razor) が描いた閉じた窓 (`<dialog>`) を、`modal` と同じに動かす (作り直さない)。
+ * 幕のボタンと左下の「閉じる」(`.modal-foot` の最初のボタン) で閉じる
+ */
+export function adopt(
+  dialog: HTMLDialogElement,
+  o: { open: () => boolean; onclose: () => void },
+): Modal {
+  const close = () => dialog.close();
+  dialog.addEventListener("close", () => o.onclose());
+  dialog.querySelector(".modal-backdrop")?.addEventListener("click", close);
+  dialog
+    .querySelector(".modal-foot > button")
+    ?.addEventListener("click", close);
+  const sync = () => {
+    effect(() => {
+      const open = o.open();
+      if (open && !dialog.open) dialog.showModal();
+      else if (!open && dialog.open) dialog.close();
+    });
+  };
+  return { dialog, close, sync };
+}

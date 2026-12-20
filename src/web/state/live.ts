@@ -110,6 +110,8 @@ export class Live {
     "rts" | "seis",
     ReturnType<typeof setTimeout> | undefined
   > = { rts: undefined, seis: undefined };
+  /** 新しく受けたもの (イベント・情報源の状況・中継の様子) の数。画面の値を読み直す合図 (seed では増えない) */
+  declare changes: number;
   declare connected: boolean;
   /** ブラウザで load の中身を入れた (サーバーの描画では false のまま、load の data を使う) */
   declare seeded: boolean;
@@ -136,6 +138,7 @@ export class Live {
       rts: null,
       seisStations: [],
       seis: null,
+      changes: 0,
       connected: false,
       seeded: false,
       now: Date.now(),
@@ -196,6 +199,7 @@ export class Live {
   private applyNow(e: SonaeEvent): boolean {
     if (e.seq <= this.lastSeq) return false;
     this.lastSeq = e.seq;
+    this.changes++;
     switch (e.type) {
       case "eew":
         if (e.data.status !== "normal") return true;
@@ -379,11 +383,13 @@ export class Live {
       es.addEventListener("status", (m) => {
         seen();
         this.statuses = JSON.parse((m as MessageEvent).data) as SourceStatus[];
+        this.changes++;
       });
       // 中継の源ごとの様子 (変わったときと 30 秒ごと。docs/design.md の 2.14)
       es.addEventListener("relay", (m) => {
         seen();
         this.relay = JSON.parse((m as MessageEvent).data) as RelayStatus[];
+        this.changes++;
       });
       // この家の読み上げの声 (つないだときと、どこかの端末で替えたとき。docs/design.md の 2.4)
       es.addEventListener("voice", (m) => {

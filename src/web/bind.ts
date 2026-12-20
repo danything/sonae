@@ -10,6 +10,7 @@
 //     形違いの行には data-tpl を付ける (サーバーが描くときも)
 //   <template data-if="キー">  値が真のときだけ、中身の写しを template の直後に置く (偽なら置かない。A の {#if} と同じ)。
 //     置いているあいだは template に data-on を付ける。サーバーが真で描いたときも data-on を付けて、直後に中身を描く
+//   data-html                  サーバーが HTML ごと描く箱 (詳しい内容)。中には入らない (中身は TS が HTML ごと差し替える)
 
 export type Values = Record<string, unknown>;
 
@@ -23,12 +24,19 @@ function rowOf(e: Element | null): Element | null {
   return null;
 }
 
-/** el と、el の中の印に値を入れる。並べた行 (data-list の行) の中には入れない (行はその行の値で入れる) */
+/** e が el の中の data-html の箱の中か */
+const fenced = (el: Element, e: Element) => {
+  const box = e.parentElement?.closest("[data-html]");
+  return !!box && el.contains(box);
+};
+
+/** el と、el の中の印に値を入れる。並べた行 (data-list の行) と data-html の箱の中には入れない (行はその行の値で入れる) */
 export function bind(el: HTMLElement, v: Values): void {
   const scope = rowOf(el);
   const mine = (sel: string) =>
     [el, ...el.querySelectorAll<HTMLElement>(sel)].filter(
-      (e) => e.matches(sel) && (e === el || rowOf(e) === scope),
+      (e) =>
+        e.matches(sel) && (e === el || (rowOf(e) === scope && !fenced(el, e))),
     );
   // data-if は先に (置いた中身にも印がある)。置いた中の data-if も見るよう、替わらなくなるまで回す
   for (let changed = true; changed;) {

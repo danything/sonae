@@ -1,7 +1,8 @@
 /**
  * **一覧を絞る欄と場所の候補** (`SearchField.svelte` を写したもの。説明はそちら)。打つたびに一覧を絞り、欄の下に場所の候補
  * (combobox) を出す。市町村は手元の表から打つたびに、住所・地名は国土地理院の住所検索に (sonae の中継を通して)、
- * Enter か打つのが止まって少し経ってから問い合わせる。`value` は欄の字 (双方向。広い形とスマホの形の 2 つの欄が同じものを持つ)
+ * Enter か打つのが止まって少し経ってから問い合わせる。`value` は欄の字 (双方向。広い形とスマホの形の 2 つの欄が同じものを持つ)。
+ * 欄と候補の箱はサーバー (Razor の Slices/SearchField) が描いた `.search-wrap` を拾って使う (作り直さない)。候補の行は TS が描く
  */
 import type { Cities } from "#lib/home.ts";
 import type { OfficeTable } from "#lib/map/style.ts";
@@ -17,8 +18,7 @@ import {
 } from "#lib/places.ts";
 import { RELAY_HEADER } from "#lib/relay.ts";
 
-import { h } from "../h.ts";
-import { icon } from "../icon.ts";
+import { h, take } from "../h.ts";
 import { list } from "../list.ts";
 import { computed, effect, onCleanup, type Signal, signal } from "../signal.ts";
 
@@ -75,12 +75,17 @@ export interface SearchFieldProps {
   onplace: (place: Place) => void;
 }
 
-const LABEL = "地名で絞り込み・住所で探す";
-let uid = 0;
-
-export function searchField(props: SearchFieldProps): HTMLDivElement {
+/** `wrap` はサーバーが描いた `.search-wrap` (欄・候補の箱・候補の並び `ul`) */
+export function searchField(
+  wrap: HTMLElement,
+  props: SearchFieldProps,
+): HTMLElement {
   const value = props.value;
-  const listId = `places-s${++uid}`;
+  const form = wrap.querySelector("form") as HTMLFormElement;
+  const field = wrap.querySelector("input") as HTMLInputElement;
+  const box = wrap.querySelector(".places") as HTMLElement;
+  const ul = box.querySelector("ul") as HTMLUListElement;
+  const listId = ul.id;
   const focused = signal(false);
   /** 候補を閉じたか (Esc・選んだ後。打ち直すと開く) */
   const dismissed = signal(false);
@@ -152,15 +157,7 @@ export function searchField(props: SearchFieldProps): HTMLDivElement {
     props.onplace(p);
   }
 
-  const input = h("input", {
-    type: "search",
-    placeholder: LABEL,
-    "aria-label": LABEL,
-    autocomplete: "off",
-    enterkeyhint: "search",
-    "data-search-field": true,
-    role: "combobox",
-    "aria-autocomplete": "list",
+  const input = take(field, {
     "aria-expanded": () => String(open.value),
     "aria-controls": listId,
     "aria-activedescendant": () =>
@@ -226,11 +223,6 @@ export function searchField(props: SearchFieldProps): HTMLDivElement {
     if (input.value !== v) input.value = v;
   });
 
-  const ul = h("ul", {
-    id: listId,
-    role: "listbox",
-    "aria-label": "場所の候補",
-  });
   list(
     ul,
     () => places.value,
@@ -275,31 +267,8 @@ export function searchField(props: SearchFieldProps): HTMLDivElement {
     controller?.abort();
   });
 
-  return h(
-    "div",
-    { class: "search-wrap c-search" },
-    h(
-      "form",
-      {
-        class: "search-field",
-        role: "search",
-        onsubmit: (event: Event) => event.preventDefault(),
-      },
-      icon("search", 1),
-      input,
-      h("kbd", { class: "key", "aria-hidden": "true" }, "/"),
-    ),
-    h(
-      "div",
-      {
-        class: "places",
-        id: `${listId}-box`,
-        hidden: () => !open.value,
-        "data-testid": "places",
-      },
-      h("p", { class: "places-head tiny muted" }, "場所の候補"),
-      ul,
-      h("p", { class: "places-foot tiny muted", role: "status" }, foot),
-    ),
-  );
+  take(form, { onsubmit: (event: Event) => event.preventDefault() });
+  take(box, { hidden: () => !open.value });
+  take(box.querySelector(".places-foot") as HTMLElement, null, foot);
+  return wrap;
 }

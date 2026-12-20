@@ -1,52 +1,17 @@
 /**
- * 広い形のヘッダー (サーバーが描いた枠) に足すもの: 地名で絞る欄・受信の注意の印・「出典と注意」のリンクの query・
- * 利用者のメニューの避難情報 (通知と強震モニタのボタンは `data-dialog-open` で dialogs の組が開く)。ヘッダーの下には、ブラウザが音を止めているときの帯と、読み上げ中断を出す
+ * ヘッダーのすぐ下に出す、ブラウザだけで決まる帯: ブラウザが音を止めているときの帯と、読み上げ中断のボタン
+ * (ヘッダーそのものはサーバーの Page.cshtml が描き、値は page の組が bind で入れる)
  */
 import { mutedText } from "#lib/alert.ts";
 
 import { h } from "../h.ts";
 import { icon } from "../icon.ts";
-import { searchField } from "../parts/search-field.ts";
-import { effect, signal } from "../signal.ts";
-import { evacItem, troubleMenu } from "./bits.ts";
 import { show } from "./dom.ts";
 import type { Page } from "./state.ts";
 
 /** `shell` は外枠 (`.shell`) */
-export function mountHeader(shell: HTMLElement, p: Page): void {
+export function mountBands(shell: HTMLElement, p: Page): void {
   const header = shell.querySelector<HTMLElement>(".navbar");
-  const search = shell.querySelector<HTMLElement>('[data-slot="search"]');
-  if (search)
-    // サーバー (Header.cshtml) が打つ前の形を描いている。候補を出す欄に置き換える (配線の組が bind に移すまで)
-    search.replaceChildren(
-      searchField({ value: p.query, onplace: (place) => p.pickPlace(place) }),
-    );
-
-  const actions = header?.querySelector<HTMLElement>(".actions");
-  if (actions) {
-    // 受信に問題があるときだけの注意の印。押すと情報源ごとの受信をメニューの箱で出す
-    const statusMenu = signal(false);
-    show(
-      actions,
-      () => p.trouble.value,
-      () => troubleMenu(p, statusMenu, true),
-      actions.firstChild,
-    );
-    const about = actions.querySelector<HTMLAnchorElement>(
-      'a[href^="/?about"], a[href*="about="]',
-    );
-    if (about)
-      effect(() => {
-        about.setAttribute("href", p.aboutHref.value);
-      });
-  }
-
-  const userMenu = shell.querySelector<HTMLElement>("#menu-user");
-  if (userMenu) {
-    // 避難情報は強震モニタの次 (仕切りの前)
-    evacItem(p, true, userMenu, userMenu.querySelector(".menu-gap"));
-  }
-
   // ヘッダーのすぐ下 (スマホの形は画面の上の端) の帯。音か読み上げがオンなのに、ブラウザが音を止めている
   const after = header?.nextSibling ?? shell.querySelector("main");
   const a = p.alerter;

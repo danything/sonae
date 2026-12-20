@@ -58,9 +58,12 @@ function swallowPress(first: PointerEvent): void {
 }
 
 let uid = 0;
+/** 動かしているメニューの枠 (mountMenus が 2 度動かさないため) */
+const mounted = new WeakSet<HTMLElement>();
 
 /** `el` はメニューの枠 (`popover`)。引き金は `popovertarget` がこの id のボタン。止める関数を返す */
 export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
+  mounted.add(el);
   return root((dispose) => {
     const d = el.dataset;
     const side = props.side ?? (d.side === "top" ? "top" : "bottom");
@@ -241,11 +244,13 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
   });
 }
 
-/** `[data-menu]` を全部動かす (HTML だけで書いたメニュー)。止める関数を返す */
+/**
+ * `[data-menu]` のうち、まだ動かしていないものを全部動かす (HTML だけで書いたメニューと、bind が型から写したもの)。止める関数を返す
+ */
 export function mountMenus(scope: ParentNode = document): () => void {
-  const stops = [...scope.querySelectorAll<HTMLElement>("[data-menu]")].map(
-    (el) => mount(el),
-  );
+  const stops = [...scope.querySelectorAll<HTMLElement>("[data-menu]")]
+    .filter((el) => !mounted.has(el))
+    .map((el) => mount(el));
   return () => {
     for (const s of stops) s();
   };
