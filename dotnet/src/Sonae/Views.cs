@@ -264,3 +264,6 @@ public static partial class Views
         return string.Join("・", new[] { x.Plume?.Height, x.Plume?.Direction }.Where(p => !string.IsNullOrEmpty(p)));
     }
 }
+
+/// <summary>Slices/Row.cshtml に渡すもの。Row が null なら `&lt;template&gt;` に入れる型 (値の無い、印だけの形)</summary>
+public sealed record RowSlot(RowView? Row);

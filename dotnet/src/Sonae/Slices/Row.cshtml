@@ -1,0 +1,27 @@
+@inherits RazorSlice<RowSlot>
+@*
+  一覧の 1 行 (Bun 版の Row.svelte と +page.svelte の rowItem を写したもの。形の説明は Row.svelte)。
+  Model.Row が null なら、一覧の data-list の <template> に入れる型 (値の無い、bind の印だけの形)。TS はこれを写して埋める (src/web/bind.ts)。
+  左のラベル (震度・震度なし・段のラベル) と状態のバッジは <template data-if>。値があればサーバーが直後に描き、data-on を付ける
+*@
+@{
+    var r = Model.Row;
+    void Int(RowView? v)
+    {
+        <span class="int md c-intensity" style="@v?.IntStyle" title="@v?.IntTitle" data-set="style:intStyle title:intTitle"><span class="visually-hidden">震度</span><span data-text="int">@v?.Int</span></span>
+    }
+    void IntNone()
+    {
+        <span class="int none md c-intensity" title="震度の情報なし">—</span>
+    }
+    void Level(RowView? v)
+    {
+        <span class="level-label" style="@v?.LevelStyle" data-set="style:levelStyle" data-text="level">@v?.Level</span>
+    }
+    void Tags(RowView? v)
+    {
+        <span class="tags" data-list="tags"><template><span data-set="class:class" data-text="label"></span></template>@foreach (var t in v?.Tags ?? [])
+        {<span class="@t.Class" @Markup.Attr("data-key", t.Key) data-set="class:class" data-text="label">@t.Label</span>}</span>
+    }
+}
+<li @Markup.Attr("data-key", r?.Key)><a class="row item c-row" href="@r?.Href" aria-current="@r?.Current" data-testid="row" data-set="href:href aria-current:current"><span class="lead"><template data-if="int"@Markup.On(r?.Int is not null)>@{ Int(null); }</template>@if (r?.Int is not null) { Int(r); }<template data-if="intNone"@Markup.On(r?.IntNone == true)>@{ IntNone(); }</template>@if (r?.IntNone == true) { IntNone(); }<template data-if="level"@Markup.On(r?.Level is not null)>@{ Level(null); }</template>@if (r?.Level is not null) { Level(r); }</span><span class="row-body"><span class="title-line"><span class="t-time num" data-text="time">@r?.Time</span><span class="row-name" data-text="title">@r?.Title</span></span><span class="row-meta" data-text="meta">@r?.Meta</span></span><template data-if="tags"@Markup.On(r?.Tags is not null)>@{ Tags(null); }</template>@if (r?.Tags is not null) { Tags(r); }</a></li>

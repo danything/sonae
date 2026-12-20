@@ -15,6 +15,7 @@ import type {
   WeatherInfo,
 } from "#lib/model.ts";
 
+import type { Values } from "./bind.ts";
 import type { Snapshot } from "./state/live.ts";
 
 export interface User {
@@ -37,6 +38,18 @@ export interface PageData {
   weatherInfo: WeatherInfo | null;
   foreign: ForeignQuake | null;
   eew: Eew | null;
+  /** 画面の値 (`view=1` で読んだときだけ)。字は整形済みで、bind.ts で Razor が描いた入れ物を埋める */
+  view?: PageView;
+  /** 詳しい内容の HTML (`view=1` で読んだときだけ。Razor の Slices/Detail が描く) */
+  detail?: string;
+}
+
+/** 画面の値 (dotnet/src/Sonae/Views.cs の PageView と同じ形) */
+export interface PageView extends Values {
+  /** 日の見出し (tpl: "day") と、その日の行の並び (rows) が交互 */
+  timeline: Values[];
+  /** 種類ごとの数と、すべて (all) */
+  counts: Record<string, number>;
 }
 
 /** 埋め込んだ JSON を読む。無い・読めなければ投げる */
@@ -49,12 +62,14 @@ export function readBoot<T = PageData>(
   return JSON.parse(el.textContent) as T;
 }
 
-/** 同じ query の `/api/page` を読む */
+/** 同じ query の `/api/page` を読む。view なら画面の値と詳しい内容の HTML も (`view=1`) */
 export async function fetchPage(
   url: URL,
   fetcher: typeof fetch = fetch,
+  view = false,
 ): Promise<PageData> {
-  const res = await fetcher(`/api/page${url.search}`, {
+  const q = view ? `${url.search}${url.search ? "&" : "?"}view=1` : url.search;
+  const res = await fetcher(`/api/page${q}`, {
     headers: { accept: "application/json" },
   });
   if (!res.ok) throw new Error(`/api/page: ${res.status}`);
