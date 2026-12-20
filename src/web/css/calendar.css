@@ -1,0 +1,108 @@
+/* 月のカレンダー (Calendar.svelte の <style> を写したもの。parts/calendar.ts) */
+@import "@sveti/blades/content/table";
+
+.c-cal .cal-head {
+  display: flex;
+  align-items: center;
+}
+.c-cal .cal-head .side-label {
+  flex: 1;
+  margin: 0;
+}
+.c-cal .cal-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--so-radius-full);
+  background: transparent;
+  box-shadow: none;
+  color: var(--so-fg);
+  transition: background-color var(--so-duration) var(--so-ease);
+}
+.c-cal .cal-step:hover:not(:disabled) {
+  background: var(--so-hover-soft);
+}
+.c-cal .cal-step:disabled {
+  background: transparent;
+  color: var(--so-muted);
+}
+.c-cal .cal-grid {
+  width: calc(100% - var(--so-space-3));
+  margin: var(--so-space-1) 0 0 var(--so-space-3);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.c-cal .cal-grid :is(th, td) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+.c-cal .cal-grid th {
+  height: 1.5rem;
+  color: var(--so-muted);
+  font-size: var(--so-text-2xs);
+  font-weight: var(--so-weight);
+}
+.c-cal .cal-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  padding: 0 0 var(--so-space-1);
+  border: 0;
+  border-radius: var(--so-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--so-fg);
+  font-size: var(--so-text-sm);
+  font-weight: var(--so-weight);
+  transition: background-color var(--so-duration) var(--so-ease);
+}
+.c-cal .cal-day[aria-disabled="true"] {
+  color: var(--so-muted);
+  cursor: default;
+}
+/* 今日の点は ::before (選んでいる日の下線 ::after と重ねて出せるように) */
+.c-cal .cal-day.today::before {
+  content: "";
+  position: absolute;
+  bottom: 0.3125rem;
+  left: 50%;
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: var(--so-rec);
+  transform: translateX(-50%);
+}
+.c-cal .cal-day:not([aria-disabled="true"]):hover {
+  background: var(--so-hover-soft);
+}
+.c-cal .cal-day.pinned {
+  color: var(--so-primary-text);
+  font-weight: var(--so-weight-bold);
+}
+.c-cal .cal-day.pinned::after {
+  content: "";
+  position: absolute;
+  bottom: 0.25rem;
+  left: 50%;
+  width: 1rem;
+  height: var(--so-mark);
+  border-radius: var(--so-mark);
+  background: var(--pico-primary);
+  transform: translateX(-50%);
+}
+/* 今日を選んでいるときは、点を下線の右に寄せる */
+.c-cal .cal-day.today.pinned::before {
+  bottom: 0.1875rem;
+  left: calc(50% + 0.875rem);
+}
