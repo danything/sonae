@@ -101,11 +101,11 @@
             <a class="button ghost small" href="/?about=1">出典と注意</a>
             @if (user is not null)
             {
-            <button type="button" class="ghost small" aria-haspopup="dialog" data-testid="push-open">通知</button>
+            <button type="button" class="ghost small" aria-haspopup="dialog" data-testid="push-open" data-dialog-open="push">通知</button>
             }
             <button type="button" class="ghost small" popovertarget="menu-user" data-testid="user-menu">@(user?.Name ?? "メニュー")</button>
             <div id="menu-user" class="menu" popover="manual" data-menu data-align="end" data-mount="theme">
-              <button type="button" role="menuitem" class="menu-item" aria-haspopup="dialog" data-testid="kmoni">強震モニタ</button>
+              <button type="button" role="menuitem" class="menu-item" aria-haspopup="dialog" data-testid="kmoni" data-dialog-open="kmoni">強震モニタ</button>
               <div class="menu-gap"></div>
               <p class="menu-head">テーマ</p>
               <button type="button" role="menuitemradio" class="menu-item" data-theme-mode="dark">暗い</button>
@@ -126,7 +126,7 @@
         </main>
         <div class="dock" role="toolbar" aria-label="出す種類と、地図に出しているもの" data-slot="dock"></div>
         <nav class="tabbar" aria-label="画面の切り替え" data-slot="tabbar"></nav>
-        <div data-slot="dialogs"></div>
+        <div data-slot="dialogs" data-mount="dialogs"></div>
       </div>
       <script type="application/json" id="boot">@(new HtmlString(PageRoutes.Embed(Model.Data)))</script>
       @if (Model.Assets.Entry is { } entry)

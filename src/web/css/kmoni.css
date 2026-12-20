@@ -1,0 +1,165 @@
+/*
+ * 強震モニタの図・窓・地図の左下の小さな枠 (KmoniFigure・KmoniDialog・KmoniMini.svelte の <style> を写したもの)。
+ * 根は図の `.c-kmoni-figure`、窓の dialog の `.c-kmoni`、小さな枠の `.c-kmoni-mini`
+ */
+
+/* ---- 図 ---- */
+.c-kmoni-figure.figure {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 352 / 400;
+}
+.c-kmoni-figure.figure img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+/* ---- 窓 ---- */
+.c-kmoni .modal-box {
+  max-width: 26rem;
+}
+/* 図の幅は窓に合わせる (高さは画像の縦横の比で決まる)。中の図 (同じ .figure) には当てない */
+.c-kmoni .figure:where(:not(.c-kmoni-figure)) {
+  max-width: 22rem;
+  margin: var(--so-space-3) auto 0;
+}
+.c-kmoni .body {
+  margin-top: var(--so-space-3);
+}
+.c-kmoni .links {
+  margin: 0;
+  padding-left: var(--so-space-5);
+}
+.c-kmoni .links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--so-space-1);
+}
+.c-kmoni .warn-mark {
+  display: inline-flex;
+  vertical-align: -0.125em;
+  color: var(--so-warn-text);
+}
+.c-kmoni .play {
+  margin-left: auto;
+}
+
+/* ---- 地図の左下の小さな枠 ---- */
+/*
+ * 地図 (動く中身) の上に浮くので、地図の上のほかの部品 (現在地のボタンなど) と同じく操作の層 (面と影) に乗せる。
+ * 塗りは図だけで、枠は塗らない。出るときは透明度と transform だけで少し下から出る。
+ * 中の丸 (▶・注意) は平ら (浮いたものの上に、さらに浮いたものを重ねない)。画像の上でも縁が分かるよう線を引く
+ */
+.c-kmoni-mini.kmoni-mini {
+  position: relative;
+  width: var(--kmoni-mini-w, 9rem);
+  padding: var(--so-space-1);
+  border-radius: var(--so-item-radius);
+  background: var(--so-float);
+  box-shadow: var(--so-shadow-pop);
+  animation: kmoni-mini-enter var(--so-duration-enter) var(--so-ease-spring)
+    both;
+}
+@keyframes kmoni-mini-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+.c-kmoni-mini .open {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  transition: scale var(--so-duration) var(--so-ease);
+}
+.c-kmoni-mini .open:active,
+.c-kmoni-mini .play:active {
+  scale: 0.97;
+}
+.c-kmoni-mini .play {
+  position: absolute;
+  /* 図の真ん中 (図の幅は枠の幅から内側の余白を引いたもの) */
+  top: calc(
+    var(--so-space-1) + (var(--kmoni-mini-w, 9rem) - 2 * var(--so-space-1)) *
+      200 / 352
+  );
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--so-line-strong);
+  border-radius: var(--so-radius-full);
+  background: var(--so-float);
+  color: var(--so-fg);
+  translate: -50% -50%;
+  transition: scale var(--so-duration) var(--so-ease);
+}
+/* 読めていない印。図の右上の角に、平らな丸で重ねる (押せない。押すのは図) */
+.c-kmoni-mini .fail {
+  position: absolute;
+  top: calc(2 * var(--so-space-1));
+  right: calc(2 * var(--so-space-1));
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--so-line-strong);
+  border-radius: var(--so-radius-full);
+  background: var(--so-float);
+  color: var(--so-warn-text);
+  pointer-events: none;
+}
+.c-kmoni-mini .foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--kmoni-mini-foot, 1.5rem);
+  padding-left: var(--so-space-1);
+}
+.c-kmoni-mini .credit {
+  overflow: hidden;
+  color: var(--so-muted);
+  font-size: var(--so-text-2xs);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.c-kmoni-mini .hide {
+  display: grid;
+  flex: none;
+  position: relative;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--so-radius-full);
+  background: none;
+  color: var(--so-muted);
+}
+/*
+ * × は小さいので、押せる所だけ指の大きさ (44px 四方) まで広げる (見た目は変えない)。
+ * 上の図には食い込ませず、右と下 (枠の外) と左へ広げる
+ */
+.c-kmoni-mini .hide::after {
+  content: "";
+  position: absolute;
+  inset: 0 -0.75rem -1.5rem -0.75rem;
+}
+@media (hover: hover) {
+  .c-kmoni-mini .hide:hover {
+    color: var(--so-fg);
+  }
+}
