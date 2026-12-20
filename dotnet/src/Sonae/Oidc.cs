@@ -207,7 +207,8 @@ public sealed partial class Oidc(Settings settings, HttpClient http, Func<long>?
                 if (keys.ContainsKey(id)) continue;
                 var rsa = RSA.Create();
                 rsa.ImportParameters(new RSAParameters { Modulus = Base64Url.DecodeFromChars(n), Exponent = Base64Url.DecodeFromChars(e) });
-                keys[id] = rsa;
+                // 同時に取り直したほうが先に入れていれば、作ったものは捨てる
+                if (!keys.TryAdd(id, rsa)) rsa.Dispose();
             }
         return keys.TryGetValue(kid, out var found) ? found : throw new InvalidOperationException($"ID トークンの鍵 ({kid}) が見つかりません");
     }
