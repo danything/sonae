@@ -1,0 +1,325 @@
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+
+import type { Quake } from "#lib/model.ts";
+
+import type * as QuakeMap from "../../src/web/map/quake-map.ts";
+import { quake } from "../events.ts";
+
+import { useDom } from "./dom.ts";
+
+useDom();
+
+// build.ts が埋める worker の URL (試験では仮の値)
+(globalThis as { MAPLIBRE_WORKER_URL?: string }).MAPLIBRE_WORKER_URL =
+  "/worker.js";
+let M: typeof QuakeMap;
+beforeAll(async () => {
+  M = await import("../../src/web/map/quake-map.ts");
+});
+
+/** MapLibre の地図の代わり。呼ばれたものを控え、`load` は試験が送る */
+class FakeMap {
+  static last: FakeMap | undefined;
+  calls: [string, ...unknown[]][] = [];
+  handlers = new Map<string, ((e?: unknown) => void)[]>();
+  sources = new Map<string, { data?: unknown; tiles?: string[] }>();
+  removed = false;
+  canvas = document.createElement("canvas");
+  touchZoomRotate = { disableRotation() {} };
+  constructor(public options: { container: HTMLElement }) {
+    FakeMap.last = this;
+  }
+  on(type: string, a: unknown, b?: unknown): this {
+    const key = typeof a === "string" ? `${type}:${a}` : type;
+    const fn = (typeof a === "string" ? b : a) as (e?: unknown) => void;
+    this.handlers.set(key, [...(this.handlers.get(key) ?? []), fn]);
+    return this;
+  }
+  fire(key: string, e?: unknown): void {
+    for (const fn of this.handlers.get(key) ?? []) fn(e);
+  }
+  addImage() {}
+  addLayer() {}
+  getLayer() {
+    return undefined;
+  }
+  getLayersOrder() {
+    return [];
+  }
+  getStyle() {
+    return { layers: [] };
+  }
+  getSource(id: string) {
+    let s = this.sources.get(id);
+    if (!s) {
+      s = {};
+      this.sources.set(id, s);
+    }
+    const src = s;
+    return {
+      setData: (d: unknown) => {
+        src.data = d;
+      },
+      setTiles: (t: string[]) => {
+        src.tiles = t;
+      },
+    };
+  }
+  isSourceLoaded() {
+    return true;
+  }
+  setPaintProperty(...a: unknown[]) {
+    this.calls.push(["setPaintProperty", ...a]);
+  }
+  setFilter(...a: unknown[]) {
+    this.calls.push(["setFilter", ...a]);
+  }
+  setLayoutProperty(...a: unknown[]) {
+    this.calls.push(["setLayoutProperty", ...a]);
+  }
+  getBounds() {
+    return {
+      toArray: () => [
+        [120, 20],
+        [150, 46],
+      ],
+    };
+  }
+  getZoom() {
+    return 4;
+  }
+  getCenter() {
+    return { lng: 137, lat: 37 };
+  }
+  getBearing() {
+    return 0;
+  }
+  getPitch() {
+    return 0;
+  }
+  getCanvas() {
+    return this.canvas;
+  }
+  getContainer() {
+    return this.options.container;
+  }
+  cameraForBounds() {
+    return { center: [0, 0], zoom: 8 };
+  }
+  jumpTo(...a: unknown[]) {
+    this.calls.push(["jumpTo", ...a]);
+  }
+  resize() {}
+  project() {
+    return { x: 0, y: 0 };
+  }
+  unproject() {
+    return { lng: 0, lat: 0 };
+  }
+  queryRenderedFeatures() {
+    return [];
+  }
+  remove() {
+    this.removed = true;
+  }
+}
+
+class FakeMarker {
+  static live = new Set<FakeMarker>();
+  constructor(public options: { element: HTMLElement }) {}
+  setLngLat() {
+    return this;
+  }
+  addTo() {
+    FakeMarker.live.add(this);
+    return this;
+  }
+  remove() {
+    FakeMarker.live.delete(this);
+    return this;
+  }
+}
+
+const realFetch = globalThis.fetch;
+/** 地図が読む表は空、気象庁の時刻の表などは読めない */
+function fakeFetch(): void {
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url);
+    if (u === "/areas/quake-points.json")
+      return Response.json({ "341": [140.1, 35.7] });
+    if (u === "/areas/quake-areas.geojson")
+      return Response.json({
+        features: [{ properties: { code: "341", name: "千葉県北西部" } }],
+      });
+    if (u.endsWith(".json") || u.endsWith(".geojson"))
+      return Response.json({}, { status: 404 });
+    return new Response("", { status: 503 });
+  }) as unknown as typeof fetch;
+}
+
+function useFakes(webgl = true): void {
+  // happy-dom の geolocation は null。位置は取れないまま待つ
+  Object.defineProperty(navigator, "geolocation", {
+    value: { watchPosition: () => 1, clearWatch() {} },
+    configurable: true,
+  });
+  M.deps.webgl = () => webgl;
+  M.deps.maplibre = (async () => ({
+    Map: FakeMap,
+    Marker: FakeMarker,
+    Popup: class {},
+    setWorkerUrl() {},
+    addProtocol() {},
+  })) as never;
+  M.deps.pmtiles = (async () => ({
+    Protocol: class {
+      tile() {}
+    },
+  })) as never;
+  fakeFetch();
+}
+
+const props = (over: Partial<QuakeMap.MapProps> = {}): QuakeMap.MapProps => ({
+  quake: undefined,
+  quakes: [],
+  tsunamis: [],
+  eews: [],
+  ...over,
+});
+
+/** 読み込みを待って `load` を送る */
+async function loaded(): Promise<FakeMap> {
+  for (let i = 0; i < 20 && !FakeMap.last; i++) await Bun.sleep(1);
+  const m = FakeMap.last;
+  if (!m) throw new Error("地図を作りませんでした");
+  m.fire("load");
+  return m;
+}
+
+const q = (el: HTMLElement, testid: string) =>
+  el.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
+
+let handle: QuakeMap.MapHandle | undefined;
+const stop = () => {
+  handle?.dispose();
+  handle = undefined;
+};
+afterEach(() => {
+  stop();
+  FakeMap.last = undefined;
+  globalThis.fetch = realFetch;
+  localStorage.clear();
+  document.body.innerHTML = "";
+});
+
+function host(): HTMLElement {
+  // 地図の枠と、その中の小さな強震モニタの枠 (地図の部品は触らない)
+  document.body.innerHTML = `<div class="map-pane"><div class="kmoni-slot"></div></div>`;
+  return document.querySelector<HTMLElement>(".map-pane") as HTMLElement;
+}
+
+describe("地図の部品", () => {
+  test("WebGL が無ければ一言だけ出す", () => {
+    useFakes(false);
+    const el = host();
+    handle = M.map(el, props());
+    // 枠の頭に display: contents の .c-map の箱を足す
+    expect(el.firstElementChild?.className).toBe("c-map");
+    expect(el.lastElementChild?.className).toBe("kmoni-slot");
+    expect(
+      el.querySelector(".map-failed.empty-state p.muted")?.textContent,
+    ).toBe("WebGL が使えないため、地図を出せません。一覧から見てください。");
+    expect(el.querySelector(".map-box")).toBeNull();
+  });
+
+  test("箱・操作・出典を描き、読み込むまで操作を押せない", async () => {
+    useFakes();
+    const el = host();
+    handle = M.map(el, props({ aboutHref: "/?about=1&q=x" }));
+    const box = el.querySelector(".map-box");
+    expect(
+      box?.firstElementChild?.matches('.map[role="region"][aria-label="地図"]'),
+    ).toBe(true);
+    const pill = q(el, "hazard") as HTMLButtonElement;
+    expect(pill.textContent).toBe("重ねる: なし");
+    expect(pill.disabled).toBe(true);
+    expect(pill.getAttribute("aria-haspopup")).toBe("menu");
+    const locate = q(el, "locate") as HTMLButtonElement;
+    expect(locate.disabled).toBe(true);
+    expect(locate.querySelector("svg")).not.toBeNull();
+    const credit = q(el, "map-credit") as HTMLAnchorElement;
+    expect(credit.getAttribute("href")).toBe("/?about=1&q=x");
+    expect(credit.textContent).toContain("国土地理院");
+    await loaded();
+    expect(pill.disabled).toBe(false);
+    expect(locate.disabled).toBe(false);
+  });
+
+  test("選んだ地震を塗り、震度のラベルと震央の印を置き、寄せる", async () => {
+    useFakes();
+    const el = host();
+    handle = M.map(el, props());
+    const m = await loaded();
+    m.calls = [];
+    const picked = quake({
+      hypocenter: { name: "千葉県北西部", lat: 35.7, lon: 140.1 },
+    }).data as Quake;
+    handle?.update(props({ quake: picked, quakes: [picked] }));
+    expect(
+      m.calls.some((c) => c[0] === "setPaintProperty" && c[1] === "quake-fill"),
+    ).toBe(true);
+    const labels = [...FakeMarker.live].map((x) => x.options.element);
+    expect(labels.map((e) => e.className)).toContain("int-label");
+    expect(labels.find((e) => e.className === "int-label")?.textContent).toBe(
+      "4",
+    );
+    expect(labels.some((e) => e.title === "震央 千葉県北西部")).toBe(true);
+    expect(m.calls.some((c) => c[0] === "jumpTo")).toBe(true);
+    // 中身が同じなら塗り直さない
+    m.calls = [];
+    handle?.update(props({ quake: picked, quakes: [picked] }));
+    expect(m.calls.filter((c) => c[1] === "quake-fill")).toHaveLength(0);
+    stop();
+    expect(FakeMarker.live.size).toBe(0);
+    expect(m.removed).toBe(true);
+    expect([...el.children].map((c) => c.className)).toEqual(["kmoni-slot"]);
+  });
+
+  test("重ねる図を選ぶと覚え、凡例を出す", async () => {
+    useFakes();
+    const el = host();
+    handle = M.map(el, props());
+    await loaded();
+    const items = [
+      ...el.querySelectorAll<HTMLElement>('.menu [role="menuitemradio"]'),
+    ];
+    expect(items[0]?.getAttribute("aria-checked")).toBe("true");
+    (q(el, "hazard-rain") as HTMLButtonElement).click();
+    expect(localStorage.getItem("sonae.map.hazard")).toBe("rain");
+    expect(q(el, "hazard")?.textContent).toBe("雨雲");
+    expect(q(el, "hazard-rain")?.getAttribute("aria-checked")).toBe("true");
+    expect(q(el, "rain-legend")).not.toBeNull();
+    expect(q(el, "rain-time")?.textContent).toBe("読み込んでいます…");
+    expect(q(el, "hazard-hidden")?.textContent).toContain(
+      "警報・注意報の塗りを隠しています",
+    );
+    // 色の濃さは気象庁の図のときだけ
+    expect(q(el, "depth-normal")).not.toBeNull();
+    (q(el, "hazard-none") as HTMLButtonElement).click();
+    expect(q(el, "rain-legend")).toBeNull();
+    expect(q(el, "depth-normal")).toBeNull();
+  });
+
+  test("地震を選んでいる間は、雨雲の代わりに隠していることを書く (高い地図だけ)", async () => {
+    useFakes();
+    localStorage.setItem("sonae.map.hazard", "rain");
+    const el = host();
+    handle = M.map(el, props());
+    await loaded();
+    expect(q(el, "rain-legend")).not.toBeNull();
+    handle?.update(props({ quake: quake().data as Quake }));
+    expect(q(el, "rain-legend")).toBeNull();
+    // happy-dom は大きさを測らないので、低い地図とみなして一言も出さない
+    expect(q(el, "quake-hides-rain")).toBeNull();
+  });
+});

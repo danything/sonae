@@ -7,7 +7,7 @@ import type { App } from "../app.ts";
 import { mountKmoniSlot } from "../kmoni/mini.ts";
 import { effect, onCleanup, root, untrack } from "../signal.ts";
 import { mountAutoOpen } from "./auto-open.ts";
-import { ext, type MapProps } from "./ext.ts";
+import { map, type MapProps } from "../map/quake-map.ts";
 import { mountHeader } from "./header.ts";
 import { mountKeys } from "./keys.ts";
 import { mountList } from "./list.ts";
@@ -78,7 +78,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
       });
       onCleanup(mini.dispose);
       const map = untrack(() =>
-        ext.map(pane, mapProps(p, mini.slot.value ?? undefined)),
+        map(pane, mapProps(p, mini.slot.value ?? undefined)),
       );
       // 地図の canvas は小さな枠より前に置く (DOM の並びは +page.svelte と同じ)
       const first = mini.slot.peek();

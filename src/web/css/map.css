@@ -1,0 +1,656 @@
+/*
+ * 地図の部品 (QuakeMap.svelte の <style> を写したもの)。根の要素 (`data-mount="map"` の枠) の `.c-map` を頭に付ける。
+ * MapLibre の CSS も読む (Svelte 版は部品が import していた)
+ */
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+.c-map .map-box {
+  /*
+   * 隅の出典の高さ (測った高さ。測れるまでは 1 行)。広い形は下の角、スマホの形は上の角に置くので、そちらの端を空ける。
+   * 台湾や有志の観測点の出典を足すと折り返して 2 行になることがある
+   */
+  --credit-bottom: var(--credit-h, 0.9375rem);
+  --credit-top: 0px;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+:where(html[data-phone]) .c-map .map-box {
+  --credit-bottom: 0px;
+  --credit-top: var(--credit-h, 0.9375rem);
+}
+/*
+ * 地図の上の操作 (ハザードマップの選択と現在地のボタン) は右下にまとめる。広い形は隅の出典 (`--credit-bottom`) のすぐ上、
+ * スマホの形は下のタブと dock のすぐ上 (`--map-bottom`。出典は上の角)。並びは下から操作の 1 行・凡例・知らせ
+ */
+.c-map .controls {
+  position: absolute;
+  right: var(--so-space-3);
+  bottom: calc(
+    var(--map-bottom, 0px) + var(--so-space-2) + var(--credit-bottom)
+  );
+  z-index: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: var(--so-space-2);
+  /* 左下に置いたもの (小さな強震モニタ。`--map-left` はその幅) にかからない幅まで */
+  max-width: min(
+    18rem,
+    calc(100% - 2 * var(--so-space-3) - var(--map-left, 0px))
+  );
+  /* 上の帯 (音が止まっているとき)・上の余白・スマホの形の上の角の出典にかからない高さまで */
+  max-height: calc(
+    100% - var(--map-top, 0px) - var(--map-bottom, 0px) - var(--credit-top) -
+      var(--credit-bottom) - 3 * var(--so-space-3)
+  );
+  pointer-events: none;
+}
+.c-map .control-row {
+  display: flex;
+  align-items: center;
+  gap: var(--so-space-2);
+}
+/*
+ * 現在地のボタン。地図 (動く中身) の上に重なるので操作の層 (面と影) に乗せる。
+ * オンは並びの外の切り替えなので、主の色のアイコンと短い下線 (denpa の 6 章「ボタン」)
+ */
+.c-map .locate-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--so-radius-full);
+  background: var(--so-float);
+  box-shadow: var(--so-shadow-pop);
+  color: var(--so-fg);
+  pointer-events: auto;
+  transition: scale var(--so-duration) var(--so-ease);
+}
+.c-map .locate-button:active {
+  scale: 0.97;
+}
+.c-map .locate-button:is([aria-pressed="true"], [aria-pressed="mixed"]) {
+  color: var(--so-primary-text);
+}
+.c-map .locate-button:is([aria-pressed="true"], [aria-pressed="mixed"])::after {
+  content: "";
+  position: absolute;
+  bottom: 0.45rem;
+  left: 50%;
+  width: 0.75rem;
+  height: var(--so-mark);
+  border-radius: var(--so-mark);
+  background: var(--pico-primary);
+  translate: -50% 0;
+}
+/*
+ * 探している間と、オンを覚えていて許可を待っている間 (押すと始める) はアイコンを薄くする
+ * (時間で動き続けるものは足さない。docs/design.md の 6.3)。どちらも下線は残る (オン)
+ */
+.c-map
+  .locate-button:is([data-locating="waiting"], [data-locating="paused"])
+  svg {
+  opacity: 0.45;
+}
+/* ハザードマップの選択 (右下の 1 行の左)。選択肢は上へ開く */
+.c-map .hazard {
+  display: flex;
+  min-width: 0;
+}
+/* メニューは最前面に出るが、DOM ではこの箱の子なので、押せるように戻す */
+.c-map .hazard .menu {
+  pointer-events: auto;
+}
+.c-map .map-pill {
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 var(--so-space-4);
+  border: 0;
+  border-radius: var(--so-radius-full);
+  background: var(--so-float);
+  box-shadow: var(--so-shadow-pop);
+  color: var(--so-fg);
+  font-size: var(--so-text-sm);
+  font-weight: var(--so-weight-bold);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.c-map .legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--so-space-1);
+  margin: 0;
+  padding: var(--so-space-2) var(--so-space-3);
+  border-radius: var(--so-item-radius);
+  background: var(--so-pop);
+  box-shadow: var(--so-shadow-pop);
+  color: var(--so-fg);
+  pointer-events: auto;
+  /* 土砂災害は凡例が 3 枚あるので、画面の高さの 55% を超えたら中で巻く */
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+.c-map .legend figcaption,
+.c-map .legend p {
+  margin: 0;
+}
+/* 今後の雨の時刻。何時までの予測かを大きく出し、左右に ‹ › */
+.c-map .forecast-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--so-space-1);
+}
+.c-map .forecast-step .step {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  font-size: var(--so-text-lg);
+}
+.c-map .forecast-time {
+  font-size: var(--so-text-lg);
+  text-align: center;
+}
+/*
+  雨雲 (いま→予測) の見せている枚。「いま」「+1 時間」を車の中からも読めるよう大きく出し、予測の枚は主の色の地の
+  「予測」の印で分ける。凡例が高さの上限で巻くときも、上の行を縮めて重ねない
+*/
+.c-map .loop-legend > * {
+  flex-shrink: 0;
+}
+.c-map .loop-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--so-space-1);
+  margin-inline-end: calc(-1 * var(--so-space-2));
+}
+.c-map .loop-time {
+  display: flex;
+  align-items: center;
+  gap: var(--so-space-2);
+  white-space: nowrap;
+}
+.c-map .loop-when {
+  font-size: var(--so-text-xl);
+  line-height: 1.2;
+}
+.c-map .loop-kind {
+  align-self: center;
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid currentColor;
+  border-radius: var(--so-radius-sm);
+}
+.c-map .loop-time[data-forecast] .loop-kind {
+  border-color: var(--pico-primary);
+  background: var(--pico-primary);
+  color: var(--so-pop);
+}
+/* 枚を選ぶチップ。4 つを同じ幅で 1 行に並べ、押せる高さは 44px */
+.c-map .loop-steps {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin-inline: calc(-1 * var(--so-space-2));
+}
+.c-map .loop-steps .chip {
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 var(--so-space-2);
+}
+.c-map .loop-steps .chip[aria-pressed="true"]::after {
+  inset-inline: var(--so-space-2);
+}
+.c-map .loop-play {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+}
+/* 線状降水帯の雨域の線の見本 (地図の線と同じ白い縁の赤) */
+.c-map .slmcs-mark {
+  display: inline-block;
+  width: 1rem;
+  height: 0.25rem;
+  margin-inline-end: var(--so-space-1);
+  vertical-align: middle;
+  border: 1px solid #fff;
+  background: rgb(255 0 0);
+}
+/* 洪水の図の切り替え。凡例の幅に収まるよう詰め、入りきらなければ折り返す */
+.c-map .legend .variants {
+  gap: 0;
+  margin-inline: calc(-1 * var(--so-space-2));
+}
+.c-map .legend .variants .chip {
+  padding: 0 var(--so-space-2);
+}
+/* 公式の凡例は白い地の画像なので、暗いテーマでも白い台に載せる */
+.c-map .legend img {
+  display: block;
+  max-width: 100%;
+  /* 小さな凡例 (家屋倒壊等の 100px の模様) を引き伸ばさない */
+  width: auto;
+  align-self: flex-start;
+  height: auto;
+  padding: var(--so-space-1);
+  border-radius: var(--so-radius-sm);
+  background: #fff;
+}
+/* 雨雲の凡例。8 色を 2 列に並べ、色の見本の右に mm/h の区切り (強いものから) */
+.c-map .rain-scale {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+  justify-content: start;
+  gap: 0.125rem var(--so-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* キキクルの凡例。4 段を 1 列に、危険度の高いものから (気象庁の凡例と同じ並び) */
+.c-map .risk-scale {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.c-map .rain-scale li,
+.c-map .risk-scale li {
+  display: flex;
+  align-items: center;
+  gap: var(--so-space-1);
+  margin: 0;
+  list-style: none;
+}
+/* 0〜1 の淡い色も面の上で見えるよう、細い縁を付ける */
+.c-map .rain-swatch {
+  width: 1rem;
+  height: 0.75rem;
+  border: 1px solid rgb(0 0 0 / 0.35);
+  border-radius: 2px;
+}
+/* 洪水キキクルは川の線なので、見本も暗い縁の太い線にする (地図と同じ形) */
+.c-map .risk-scale.river .rain-swatch {
+  height: 0.375rem;
+  border: 1px solid #333333;
+  border-radius: 0;
+}
+/* 降灰予報の範囲の凡例。地図と同じ色・縁・透かし (白い地の上に重ねた見え方)。噴石は白地に赤の縞 */
+.c-map .ash-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.c-map .ash-scale li {
+  display: flex;
+  align-items: center;
+  gap: var(--so-space-2);
+  margin: 0;
+}
+.c-map .ash-swatch {
+  position: relative;
+  flex: none;
+  width: 1rem;
+  height: 0.75rem;
+  border: 2px solid var(--ash-line);
+  border-radius: 2px;
+  background: #fff;
+}
+.c-map .ash-swatch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ash-fill);
+  opacity: var(--ash-opacity);
+}
+.c-map .ash-swatch[data-stripe]::before {
+  background: repeating-linear-gradient(45deg, #f00 0 2px, #fff 2px 5px);
+  opacity: 1;
+}
+/* 古い雨雲・読めないときの印。字は本文の色のまま、アイコンだけ注意の色 (denpa の 6 章「通知」) */
+.c-map .rain-time .warn-mark,
+.c-map .relay-note .warn-mark {
+  display: inline-flex;
+  vertical-align: -0.125em;
+  color: var(--so-warn-text);
+}
+/* 取れていない源の注。1 つ 1 文で、段落の間を少し空ける */
+.c-map .relay-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--so-space-1);
+  pointer-events: auto;
+}
+.c-map .relay-note p {
+  margin: 0;
+}
+/* 地図の吹き出し (MapLibre が DOM に置くので :global)。メニューと同じ面 */
+.c-map .map .maplibregl-popup-content {
+  padding: var(--so-space-2) var(--so-space-3);
+  border-radius: var(--so-item-radius);
+  background: var(--so-pop);
+  box-shadow: var(--so-shadow-pop);
+  color: var(--so-fg);
+}
+.c-map .map .maplibregl-popup-tip {
+  display: none;
+}
+/* 吹き出しは、地図の左下に置いたもの (小さな強震モニタ。z-index 2) より上に出す */
+.c-map .map .maplibregl-popup {
+  z-index: 3;
+}
+.c-map .map .shelter-pop p,
+.c-map .map .warning-pop p,
+.c-map .map .station-pop p {
+  margin: 0 0 var(--so-space-1);
+}
+.c-map .map .shelter-pop p:last-child,
+.c-map .map .warning-pop p:last-child,
+.c-map .map .station-pop p:last-child {
+  margin-bottom: 0;
+}
+/* 潮汐推算の吹き出しの 1 日の図。線は本文の色、いまの時刻は主の色の細い線。動きは付けない */
+.c-map .map .tide-pop {
+  width: min(16rem, 70vw);
+}
+.c-map .map .tide-chart {
+  display: block;
+  width: 100%;
+  height: 3.5rem;
+  margin: var(--so-space-1) 0 0;
+  overflow: visible;
+}
+.c-map .map .tide-line {
+  fill: none;
+  stroke: var(--so-fg);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.c-map .map .tide-now {
+  stroke: var(--so-primary-text);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.c-map .map .tide-axis {
+  display: flex;
+  justify-content: space-between;
+}
+.c-map .map .tide-turns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--so-space-3);
+}
+.c-map .map .tide-turns span {
+  white-space: nowrap;
+}
+/* 火山の監視カメラの画像。読み終わるまで 16:9 の場所を取っておき、吹き出しの大きさが跳ねないようにする。
+   動きは付けない (画像が替わるのは 10 分に 1 回) */
+.c-map .map .camera-pop {
+  width: min(16rem, 70vw);
+}
+.c-map .map .camera-frame {
+  aspect-ratio: 16 / 9;
+  margin: 0 0 var(--so-space-1);
+  overflow: hidden;
+  border-radius: var(--so-radius);
+  background: var(--so-hover-soft);
+}
+.c-map .map .camera-frame[data-state="shown"] {
+  aspect-ratio: auto;
+}
+.c-map .map .camera-frame[data-state="empty"] {
+  display: none;
+}
+.c-map .map .camera-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* YouTube のライブカメラ。プレーヤーは 200×200 px 以上 (YouTube の埋め込みの決まり) で、16:9 を目安にする */
+.c-map .map .livecam-pop {
+  width: min(22rem, 80vw);
+}
+.c-map .map .livecam-player {
+  display: block;
+  width: 100%;
+  min-width: 200px;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  margin: 0 0 var(--so-space-1);
+  border: 0;
+  border-radius: var(--so-radius);
+  background: #000;
+}
+/* 震度 1 の白い地も面の上で見えるよう、地図の震度のラベルと同じ細い縁を付ける */
+.c-map .map .station-pop .level-label {
+  display: inline-block;
+  border: 1px solid rgb(0 0 0 / 0.35);
+}
+/* 気象警報・注意報の吹き出しの種類の並び。ラベルは WarningLevel.svelte と同じ形 */
+.c-map .map .warning-kinds {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--so-space-1);
+  margin: 0 0 var(--so-space-2);
+  padding: 0;
+  list-style: none;
+}
+.c-map .map .warning-kinds li {
+  margin: 0;
+  list-style: none;
+}
+@media (max-width: 639.98px) {
+  /* 狭い画面では凡例を細くする (地図を隠しすぎない) */
+  .c-map .legend {
+    max-width: 12rem;
+  }
+}
+/* 地図のメニューの引き金。押した所に置く大きさの無い点 (メニューはここから右下へ出る) */
+.c-map .place-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+/* メニューは最前面に出るが、DOM ではこの点の子なので、押せるように戻す */
+.c-map .place-anchor .menu {
+  pointer-events: auto;
+}
+.c-map .place-trigger {
+  display: block;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+/*
+ * メニューの操作の結果の知らせ。地図の上の真ん中に、操作の層と同じ面で
+ * (下は右下の操作・出典とスマホの形の下のタブと dock があるので、空いている上に出す)
+ */
+.c-map .place-note {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--map-top, 0px) + var(--credit-top) + var(--so-space-3));
+  z-index: 1;
+  max-width: min(24rem, calc(100% - 2 * var(--so-space-3)));
+  margin: 0;
+  padding: var(--so-space-2) var(--so-space-3);
+  border-radius: var(--so-item-radius);
+  background: var(--so-pop);
+  box-shadow: var(--so-shadow-pop);
+  color: var(--so-fg);
+  translate: -50% 0;
+}
+/* 地震を選んでいる間に警報・注意報を隠していることの一言。凡例と同じ面で、地図を隠しすぎないよう細く */
+.c-map .map-note {
+  max-width: 16rem;
+  margin: 0;
+  padding: var(--so-space-1) var(--so-space-2);
+  border-radius: var(--so-item-radius);
+  background: var(--so-pop);
+  box-shadow: var(--so-shadow-pop);
+}
+@media (max-width: 639.98px) {
+  .c-map .map-note {
+    max-width: 12rem;
+  }
+}
+.c-map .locate-note {
+  margin: 0;
+  padding: var(--so-space-2) var(--so-space-3);
+  border-radius: var(--so-item-radius);
+  background: var(--so-pop);
+  box-shadow: var(--so-shadow-pop);
+  color: var(--so-fg);
+  pointer-events: auto;
+}
+.c-map .map {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--map-radius, 0);
+  overflow: hidden;
+  background: #0b1a2e;
+}
+.c-map .map-failed {
+  height: 100%;
+  justify-content: center;
+}
+/*
+ * 地図の隅の短い出典 (いつも見える。国土地理院の出典の記載の決まり)。押すと「出典と注意」の窓。
+ * 地図の隅にぴったり付けた、余白の無い薄い帯にする (よくある地図の出典の形)。地図を覆わないよう小さく薄く、
+ * 写真の上でも読めるよう地の色を 65% の濃さで敷く。
+ * スマホの形は地図の上の角 (右上)。下は浮いた下のタブ・dock・操作が重なり、ぴったり付ける角が無いため。
+ * 音が止まっているときの上の帯は地図を押し下げるので、帯にも隠れない
+ */
+.c-map .map-credit {
+  position: absolute;
+  right: 0;
+  bottom: var(--map-bottom, 0px);
+  z-index: 1;
+  /* 左下に置いたもの (小さな強震モニタ。`--map-left` はその幅) の下に潜らない幅まで (スマホの形は上の角なので全幅) */
+  max-width: calc(100% - var(--map-left, 0px) - 2 * var(--so-space-3));
+  padding: 0 0.3rem;
+  /* 地図の角の丸みに合わせる */
+  border-bottom-right-radius: var(--map-radius, 0);
+  background: color-mix(in srgb, var(--so-bg) 65%, transparent);
+  color: var(--so-muted);
+  font-size: 0.625rem;
+  line-height: 1.5;
+  text-align: right;
+  text-decoration: none;
+}
+/* 字は小さいので、押せる所だけ指の大きさまで広げる (見た目は変えない) */
+.c-map .map-credit::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem 0 0;
+}
+:where(html[data-phone]) .c-map .map-credit {
+  top: var(--map-top, 0px);
+  bottom: auto;
+  max-width: 100%;
+  border-radius: 0;
+}
+:where(html[data-phone]) .c-map .map-credit::after {
+  inset: 0 0 -0.75rem;
+}
+.c-map .map-credit:hover {
+  text-decoration: underline;
+}
+/* 地図の上のラベル (MapLibre が DOM に置くので :global) */
+.c-map .map .int-label {
+  display: inline-block;
+  min-width: 1.9em;
+  border: 1px solid rgb(0 0 0 / 0.35);
+  border-radius: var(--so-radius-sm);
+  padding: 0 0.25em;
+  font-size: var(--so-text-xs);
+  font-weight: var(--so-weight-bold);
+  line-height: 1.6;
+  text-align: center;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+/* 検索の欄で選んだ場所の印。白い縁の橙の丸 (現在地の青い点・震央の × と色と形で見分ける) */
+.c-map .map .found-mark {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #e8590c;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+}
+/* 震央の × */
+.c-map .map .epicenter {
+  display: block;
+  width: 1.6rem;
+  height: 1.6rem;
+  background:
+    linear-gradient(45deg, transparent 42%, #ff2800 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, #ff2800 42% 58%, transparent 58%);
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}
+/* 火山の印。三角を警戒の段の色で塗り、段の数字を字でも出す (色だけに頼らない)。影は三角で切られないよう外の要素に */
+/*
+ * 位置は MapLibre の印 (`.maplibregl-marker` の position: absolute) のまま。relative で上書きすると、
+ * 印が地図の幅いっぱいの箱になり、anchor の -50% で三角が左へずれる (2026-11-21 に直した)。
+ * 字 (.volcano-caption) は absolute の印を基準に置かれる
+ */
+.c-map .map .volcano-wrap {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.7));
+}
+/*
+ * 段の分からない火山の字 (噴火速報・種類の名前)。三角の右に、一覧のラベル (VolcanoLevel) と同じ灰色の地で置く。
+ * 外に出して置くので、印の位置 (三角の下の端) は動かない
+ */
+.c-map .map .volcano-caption {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + 0.125rem);
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: rgb(200 200 203);
+  color: #000;
+  font-size: var(--so-text-2xs);
+  font-weight: var(--so-weight-bold);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.c-map .map .volcano-mark {
+  display: grid;
+  place-items: end center;
+  width: 1.5rem;
+  height: 1.3rem;
+  padding-bottom: 0.05rem;
+  background: var(--volcano-bg, rgb(200 200 203));
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  font-size: var(--so-text-2xs);
+  font-weight: var(--so-weight-bold);
+  line-height: 1;
+}
+.c-map .map .volcano-mark.selected {
+  width: 2rem;
+  height: 1.75rem;
+  font-size: var(--so-text-xs);
+}
+/* 緊急地震速報の震央は、出たときに 3 回だけ大きさで脈打つ (transform だけ) */
+.c-map .map .epicenter.eew {
+  --so-pulse-scale: 1.35;
+  animation: var(--so-pulse);
+}
