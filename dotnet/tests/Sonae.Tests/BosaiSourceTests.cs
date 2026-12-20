@@ -240,7 +240,7 @@ public sealed class BosaiSourceTests
         var clock = new Clock(At("2026-11-28T09:20:00Z"));
         var r = await Eqvol((url, _, _) => url == BosaiEqvol.VolcanoEruption ? Status(404) : Ok("[]"), Cold, 8, clock, (_, ms) =>
         {
-            Assert.AreEqual(60_000, ms);
+            Assert.AreEqual(60_000d, ms);
             clock.Now = clock.Now.AddMilliseconds(ms);
         });
         Assert.HasCount(8, r.Http.Urls.Where(u => u == BosaiEqvol.TsunamiList));
@@ -328,11 +328,11 @@ public sealed class BosaiSourceTests
             return Status(503);
         }, WBase with { State = "retrying", LastSeenAt = "2026-11-28T08:00:00.000Z" }, 8, clock, (_, ms) =>
         {
-            Assert.AreEqual(60_000, ms);
+            Assert.AreEqual(60_000d, ms);
             clock.Now = clock.Now.AddMilliseconds(ms);
         });
         // 0・1・3・7 分目 (間は 1・2・4 分)
-        Assert.AreSequenceEqual([0, 1, 3, 7], asked);
+        Assert.AreSequenceEqual([0d, 1d, 3d, 7d], asked);
         Assert.Contains("503", r.Source.Status().LastError!);
     }
 

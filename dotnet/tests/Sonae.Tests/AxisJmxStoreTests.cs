@@ -27,7 +27,7 @@ public sealed class AxisJmxStoreTests
         public Db()
         {
             Database = new Database(new Settings { DataDir = dir });
-            Store = new Store(Database);
+            Store = new Store(Database, () => "2026-12-20T00:00:00.000Z");
             Ctx = new Context(Store);
         }
 
