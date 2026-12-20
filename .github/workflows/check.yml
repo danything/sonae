@@ -44,7 +44,7 @@ jobs:
       - run: dotnet format dotnet/Sonae.slnx --verify-no-changes --no-restore
       - run: dotnet build dotnet/Sonae.slnx --no-restore
       - run: dotnet run --project dotnet/tests/Sonae.Tests --no-build
-      - run: docker build -t sonae-b dotnet
+      - run: docker build -t sonae-b -f dotnet/Dockerfile .
       - run: sh dotnet/compare/run.sh
         env:
           B_IMAGE: sonae-b
