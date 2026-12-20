@@ -91,7 +91,7 @@
     else
     {
       var user = Model.User;
-      <div class="shell c-shell" data-view="map" data-reset="false" data-testid="shell" data-mount="page">
+      <div class="shell c-shell" data-view="@(Model.Detail is null ? "map" : "list")" data-reset="false" data-testid="shell" data-mount="page">
         <a class="skip" href="#list">一覧へ移動</a>
         <!-- 広い形のヘッダー (スマホの形では出さない)。検索欄・受信の注意の印は「一覧と枠」の部品が描く -->
         <header class="navbar">

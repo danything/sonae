@@ -183,6 +183,10 @@ public sealed class PageRoutesTests
         Assert.Contains("<p class=\"bold\">この情報はありません</p>", detail);
         var html = await (await Get(s, "/?q=x&about=1", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
         Assert.Contains(detail, html);
+        // 選んでいればスマホの形は一覧のタブで開く (Bun 版の tab の初めの値)
+        Assert.Contains("data-view=\"list\"", html);
+        var top = await (await Get(s, "/", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
+        Assert.Contains("data-view=\"map\"", top);
     }
 
     [TestMethod]
