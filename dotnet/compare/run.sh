@@ -69,9 +69,12 @@ logs() {
   echo "--- A のログ" && $D logs "$va" 2>&1 | tail -"$1"
   echo "--- B のログ" && $D logs "$vb" 2>&1 | tail -"$1"
 }
-# 大きさとメモリ (docker のときだけ。wslc の stats は --no-stream を受けない)
+# 大きさとメモリ (wslc の stats は --no-stream を受けないので、少し流して最後の行を出す)
 sizes() {
-  [ "$D" = docker ] || return 0
+  if [ "$D" != docker ]; then
+    timeout 15 $D stats 2>/dev/null | grep -E "$va|$vb" | tail -2 || true
+    return 0
+  fi
   for c in "$va" "$vb"; do
     img=$($D inspect -f "{{.Config.Image}}" "$c")
     echo "$c: $($D image inspect -f "{{.Size}}" "$img" | awk "{printf \"%.1fMB\", \$1/1000/1000}") / $($D stats --no-stream --format "{{.MemUsage}}" "$c")"
