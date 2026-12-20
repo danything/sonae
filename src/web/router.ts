@@ -85,19 +85,17 @@ export function createRouter(
   const save = () =>
     saved.set(current, { x: scrollX, y: scrollY, snap: snap?.capture() });
 
-  let announcer: HTMLElement | undefined;
+  // SvelteKit と同じく、始めから空で置いておく (移ったときに題を入れる)
+  const announcer = document.createElement("div");
+  announcer.id = "svelte-announcer";
+  announcer.setAttribute("aria-live", "assertive");
+  announcer.setAttribute("aria-atomic", "true");
+  announcer.setAttribute(
+    "style",
+    "position: absolute; left: 0; top: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap; width: 1px; height: 1px",
+  );
+  document.body.append(announcer);
   const announce = () => {
-    if (!announcer) {
-      announcer = document.createElement("div");
-      announcer.id = "svelte-announcer";
-      announcer.setAttribute("aria-live", "assertive");
-      announcer.setAttribute("aria-atomic", "true");
-      announcer.setAttribute(
-        "style",
-        "position: absolute; left: 0; top: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap; width: 1px; height: 1px",
-      );
-      document.body.append(announcer);
-    }
     announcer.textContent = document.title;
   };
 
@@ -222,6 +220,7 @@ export function createRouter(
       document.removeEventListener("click", onclick);
       removeEventListener("popstate", onpop);
       removeEventListener("pagehide", onhide);
+      announcer.remove();
     },
   };
 }

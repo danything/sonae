@@ -91,7 +91,10 @@ function options(
   );
   effect(() => {
     void all.value;
-    sel.value = value();
+    const v = value();
+    sel.value = v;
+    // 選んだものに selected の属性も付ける (Svelte 版はサーバーで描いた option に付いている)
+    for (const o of sel.options) o.defaultSelected = o.value === v;
   });
   return sel;
 }
