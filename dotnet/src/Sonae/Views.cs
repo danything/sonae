@@ -27,6 +27,10 @@ public sealed record ViewInput
     public required IReadOnlyList<WeatherInfo> WeatherInfos { get; init; }
     public required IReadOnlyList<KeyValuePair<string, string>> Query { get; init; }
     public required double Now { get; init; }
+    /// <summary>情報源ごとの受信 (受信の状態・注意の印・一覧の先頭の受けられていない源)</summary>
+    public IReadOnlyList<SourceStatus> Statuses { get; init; } = [];
+    /// <summary>中継の源の様子</summary>
+    public IReadOnlyList<RelayStatus> Relay { get; init; } = [];
 }
 
 /// <summary>画面の値 (`/api/page?view=1` の view)。足すときは TS の golden (dotnet/compare/golden/view.ts) も同じに足す</summary>
@@ -36,6 +40,42 @@ public sealed record PageView
     public required List<TimelineItem> Timeline { get; init; }
     /// <summary>種類ごとの数 (チップ)。all は「すべて」</summary>
     public required Dictionary<string, int> Counts { get; init; }
+
+    // ---- ヘッダー・dock・下のタブ・「出典と注意」(Views.Header.cs) ----
+    /// <summary>初めのタブ (スマホの形)。選んだもので開いたら "list"、ほかは "map"</summary>
+    public string? Tab { get; init; }
+    /// <summary>「出典と注意」を開くリンク (いまの query に about=1)</summary>
+    public string? AboutHref { get; init; }
+    /// <summary>受信の問題 (情報源か中継が取れていない)。無ければ null。画面への配信 (SSE) が切れているかは TS が足す</summary>
+    public bool? Trouble { get; init; }
+    /// <summary>一覧の先頭の、受けられていない情報源の 1 行。無ければ null</summary>
+    public string? ReceiveGap { get; init; }
+    /// <summary>何も選んでいないときに dock に出す、命に関わるいま出ているもの。無ければ null</summary>
+    public PinView? DockPin { get; init; }
+    /// <summary>
+    /// 受信の状態の行 (data-list="statusRows")。情報源 (無ければ「受信を開始していません」の tpl = "none" の 1 行) の後に、
+    /// まだ誰も読んでいないものを除いた中継の源 (tpl = "relay")
+    /// </summary>
+    public List<StatusRow>? StatusRows { get; init; }
+    /// <summary>AXIS を受ける設定か (注意文と出典を足す)。でなければ null</summary>
+    public bool? AxisOn { get; init; }
+}
+
+/// <summary>dock の 1 行のリンク (view.ts の pinFirst)。Class は `dock-quake dock-selected eew-warning` など</summary>
+public sealed record PinView(string Href, string Label, string Class);
+
+/// <summary>受信の状態の 1 行 (StatusList.svelte)。Via が null ならつなぎ方を出さない。Title は最後の誤り</summary>
+public sealed record StatusRow
+{
+    public required string Key { get; init; }
+    /// <summary>null は情報源、"relay" は中継の源、"none" は「受信を開始していません」(字は持たない)</summary>
+    public string? Tpl { get; init; }
+    public string? Label { get; init; }
+    public string? Via { get; init; }
+    public string? Text { get; init; }
+    /// <summary>`side-sub num` か、注意の色の `side-sub num bad`</summary>
+    public string? Class { get; init; }
+    public string? Title { get; init; }
 }
 
 /// <summary>一覧の 1 つ。日の見出し (Tpl = "day"・Id・Label) か、その日の行の並び (Rows)</summary>
@@ -221,7 +261,7 @@ public static partial class Views
             ["info"] = d.Advisories.Count,
         };
         counts["all"] = counts.Values.Sum() - weathers.Count(FarNote);
-        return new PageView { Timeline = timeline, Counts = counts };
+        return WithHeader(new PageView { Timeline = timeline, Counts = counts }, d, selected is not null, offices);
     }
 
     static RowView WithIntensity(RowView r, string? i) =>

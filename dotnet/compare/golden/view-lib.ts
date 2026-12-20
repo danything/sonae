@@ -58,6 +58,13 @@ import {
   readView,
   selectHref,
 } from "../../../src/lib/view.ts";
+import type { RelayStatus } from "../../../src/lib/relay.ts";
+import type { SourceStatus } from "../../../src/lib/model.ts";
+import {
+  headerView,
+  SAMPLE_RELAY,
+  SAMPLE_STATUSES,
+} from "./view-header-lib.ts";
 
 const ROOT = join(import.meta.dir, "..", "..", "..");
 
@@ -85,6 +92,9 @@ export interface ViewCase {
   store: string;
   query: string;
   now: string;
+  /** 受信の状態 (Store の golden に無いので場合で渡す。無ければ受信を始めていない) */
+  statuses?: SourceStatus[];
+  relay?: RelayStatus[];
 }
 
 /** 場合の一覧 (Store の golden のうち報の並びと観測点を省いていない (light でない) ものを、選択なしで。いくつかは選んだ・ほかの query 付きで) */
@@ -114,6 +124,14 @@ export function viewCases(): Record<string, ViewCase> {
     query: "",
     now: store["tsunami/2-days"]?.reads.tsunamis[0]?.issuedAt ?? "",
   };
+  // 受信の状態 (情報源と中継) がある場合
+  out["jma-all@status"] = {
+    store: "jma-all",
+    query: "",
+    now: "2026-11-13T00:00:00.000Z",
+    statuses: SAMPLE_STATUSES,
+    relay: SAMPLE_RELAY,
+  };
   return out;
 }
 
@@ -132,7 +150,7 @@ export interface RowData {
 }
 
 /** 場合の材料 (+page.svelte の $derived と同じ。検索の言葉は空) */
-function inputs(c: ViewCase) {
+export function inputs(c: ViewCase) {
   const r = store[c.store]!.reads;
   const params = new URLSearchParams(c.query);
   const now = Date.parse(c.now);
@@ -452,5 +470,13 @@ export function view(c: ViewCase) {
   counts.all =
     KINDS.reduce((n, k) => n + (counts[k] ?? 0), 0) -
     weathers.filter((x) => isFarNote(x, null)).length;
-  return { timeline: timelineItems, counts };
+  return {
+    timeline: timelineItems,
+    counts,
+    ...headerView(
+      { ...inputs(c), eews: r.eews, tsunamis: r.tsunamis },
+      c.statuses ?? [],
+      c.relay ?? [],
+    ),
+  };
 }

@@ -18,14 +18,14 @@ public static class PageRoutes
     {
         app.MapMethods("/", ["GET", "HEAD"], IResult (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time) =>
         {
-            var page = Read(http, store, settings, time);
+            var page = Read(http, store, settings, time, receiver, relay);
             return Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay)) { View = Views.Of(page.View) });
         });
         app.MapMethods("/api/page", ["GET", "HEAD"], (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, TimeProvider time) =>
         {
             http.Response.ContentType = "application/json";
             http.Response.Headers.CacheControl = "private, no-store";
-            var page = Read(http, store, settings, time);
+            var page = Read(http, store, settings, time, receiver, relay);
             var json = Data(http, page, store, receiver, relay);
             // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
             if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
@@ -76,9 +76,10 @@ public static class PageRoutes
     static string OrNull<T>(T? item) where T : class => item is null ? "null" : Json.Write(item);
 
     /// <summary>画面のデータと値の材料を Store から 1 回で読む</summary>
-    internal static PageRead Read(HttpContext http, Store store, Settings settings, TimeProvider time)
+    internal static PageRead Read(HttpContext http, Store store, Settings settings, TimeProvider time, Receiver? receiver = null, Relay? relay = null)
     {
-        var query = WebUrl.ParseQuery(App.RawTarget(http).Query);
+        // view=1 は /api/page の読み方の印で、画面の query ではない (行や「出典と注意」のリンクに入れない)
+        var query = WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view").ToList();
         var training = settings.Env("SONAE_TRAINING")?.Trim() == "on";
         var view = new ViewInput
         {
@@ -96,6 +97,8 @@ public static class PageRoutes
             WeatherInfos = store.WeatherInfos(100),
             Query = query,
             Now = Sources.Time.NowMs(time),
+            Statuses = receiver?.Statuses() ?? [],
+            Relay = relay?.Statuses() ?? [],
         };
         return new PageRead(Selected(query), view);
     }

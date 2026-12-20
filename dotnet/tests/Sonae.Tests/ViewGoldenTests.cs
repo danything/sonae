@@ -30,6 +30,9 @@ public static class ViewKit
             WeatherInfos = Items<WeatherInfo>(reads, "weatherInfos"),
             Query = WebUrl.ParseQuery((string)c["query"]!),
             Now = Sources.Time.Parse((string)c["now"]!),
+            // 受信の状態は場合が持つ (Store の golden に無い。view-header-lib.ts の SAMPLE_STATUSES など)
+            Statuses = c["statuses"] is { } s ? Json.Read<List<SourceStatus>>(s.ToJsonString()) ?? [] : [],
+            Relay = c["relay"] is { } r ? Json.Read<List<RelayStatus>>(r.ToJsonString()) ?? [] : [],
         };
     }
 }

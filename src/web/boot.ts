@@ -50,6 +50,24 @@ export interface PageView extends Values {
   timeline: Values[];
   /** 種類ごとの数と、すべて (all) */
   counts: Record<string, number>;
+  // ---- ヘッダー・dock・下のタブ・「出典と注意」(Views.Header.cs) ----
+  /** 初めのタブ (選んだもので開いたら list) */
+  tab?: "map" | "list";
+  /** 「出典と注意」を開くリンク */
+  aboutHref?: string;
+  /** 情報源か中継が取れていない (SSE が切れているかは TS が足す) */
+  trouble?: true;
+  /** 一覧の先頭の、受けられていない情報源の 1 行 */
+  receiveGap?: string;
+  /** 何も選んでいないときに dock に出すもの */
+  dockPin?: { href: string; label: string; class: string };
+  /**
+   * 受信の状態の行 (data-list="statusRows"。tpl が relay は中継の源、none は「受信を開始していません」)。
+   * 画面への配信の行 (sseText・sseClass) と読み上げの声の出典 (voiceCredit) は TS が足す
+   */
+  statusRows?: Values[];
+  /** AXIS を受ける設定か */
+  axisOn?: true;
 }
 
 /** 埋め込んだ JSON を読む。無い・読めなければ投げる */
