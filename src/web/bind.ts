@@ -50,6 +50,7 @@ export function bind(el: HTMLElement, v: Values): void {
     for (const pair of (e.dataset.set ?? "").split(/\s+/)) {
       if (!pair) continue;
       const i = pair.indexOf(":");
+      if (i <= 0) continue;
       const name = pair.slice(0, i);
       const x = v[pair.slice(i + 1)];
       if (x === undefined || x === null || x === false) e.removeAttribute(name);

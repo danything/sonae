@@ -156,6 +156,7 @@ public static class PageRoutes
             TyphoonProbability = store.TyphoonProbability,
             ProbabilityArea = assets.ProbabilityArea,
         });
+        // 詳しい内容の slice は await を持たず同期で描き終わるので、ここで待っても塞がない (非同期の部品を入れるなら呼び手ごと async に)
         return detail is null ? "" : Slices.Markup.Render(Slices.Details.Pane.Create(detail)).GetAwaiter().GetResult();
     }
 

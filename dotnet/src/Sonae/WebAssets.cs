@@ -82,6 +82,9 @@ public sealed class WebAssets
         var req = http.Request;
         if (!HttpMethods.IsGet(req.Method) && !HttpMethods.IsHead(req.Method)) return false;
         if (!Files.TryGetValue(req.Path.Value ?? "", out var file)) return false;
+        // 組んだものが欠けていたら、ヘッダーを書く前に知らない道として扱う
+        var info = new FileInfo(file.FullPath);
+        if (!info.Exists) return false;
         var res = http.Response;
         res.ContentType = file.Type;
         res.Headers.LastModified = BuiltAt;
@@ -92,7 +95,6 @@ public sealed class WebAssets
             res.StatusCode = StatusCodes.Status304NotModified;
             return true;
         }
-        var info = new FileInfo(file.FullPath);
         res.ContentLength = info.Length;
         if (!HttpMethods.IsHead(req.Method)) await res.SendFileAsync(file.FullPath, http.RequestAborted);
         return true;

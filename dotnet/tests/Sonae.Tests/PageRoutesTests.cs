@@ -48,7 +48,8 @@ public sealed class PageRoutesTests
                   "preload": ["/_app/immutable/chunk-1.js"],
                   "files": {
                     "/areas/offices.json": { "type": "application/json;charset=utf-8", "etag": "\"1f6a63b4b8671f6a\"" },
-                    "/_app/immutable/main-abc.js": { "type": "text/javascript;charset=utf-8", "etag": "\"aa\"" }
+                    "/_app/immutable/main-abc.js": { "type": "text/javascript;charset=utf-8", "etag": "\"aa\"" },
+                    "/_app/immutable/gone-1.js": { "type": "text/javascript;charset=utf-8", "etag": "\"bb\"" }
                   }
                 }
                 """, TestContext.CancellationToken);
@@ -76,6 +77,15 @@ public sealed class PageRoutesTests
         var r = new HttpRequestMessage(HttpMethod.Get, path);
         foreach (var (k, v) in headers) r.Headers.TryAddWithoutValidation(k, v);
         return await s.Http.SendAsync(r, TestContext.CancellationToken);
+    }
+
+    [TestMethod]
+    public async Task 組んだものに載っていても無いファイルは知らない道と同じ404で頭を付けない()
+    {
+        await using var s = await Start();
+        using var res = await Get(s, "/_app/immutable/gone-1.js");
+        Assert.AreEqual(HttpStatusCode.NotFound, res.StatusCode);
+        Assert.IsNull(Header(res, "etag"));
     }
 
     [TestMethod]

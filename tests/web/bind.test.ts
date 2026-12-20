@@ -51,6 +51,16 @@ describe("bind", () => {
     expect(root.querySelector("ul > template")).not.toBe(null);
   });
 
+  test("data-set の `:` の無い組・名前の無い組は飛ばす", () => {
+    const root = page(`<a data-set="href ::x :y title:t"></a>`);
+    bind(root, { href: "/no", x: "1", y: "2", t: "ok" });
+    const a = root.querySelector("a")!;
+    expect(a.getAttributeNames().filter((n) => n !== "data-set")).toEqual([
+      "title",
+    ]);
+    expect(a.getAttribute("title")).toBe("ok");
+  });
+
   test("値が無ければ空にし、行も消す", () => {
     const root = page(
       `<h2 data-text="title">前</h2><ul data-list="rows"><template><li></li></template><li data-key="#0"></li></ul>`,
