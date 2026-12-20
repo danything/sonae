@@ -17,7 +17,6 @@ import { icon } from "../icon.ts";
 import { computed, effect, onCleanup, type Signal, signal } from "../signal.ts";
 import { trackHere } from "../state/push-client.ts";
 import { type MapCtx, setData } from "./context.ts";
-import { swap } from "./dom.ts";
 
 type Locating = "off" | "waiting" | "on";
 
@@ -174,33 +173,34 @@ export function setupLocate(ctx: MapCtx, el: HTMLButtonElement): Locate {
     }
   });
 
-  const button = take(
-    el,
-    {
-      "aria-pressed": () =>
-        paused.value ? "mixed" : String(locating.value !== "off"),
-      "aria-label": () =>
-        paused.value
-          ? "現在地の表示はオンです (押すと位置を探します)"
-          : locating.value === "off"
-            ? "現在地を表示"
-            : locating.value === "waiting"
-              ? "現在地を探しています (押すとやめる)"
-              : "現在地の表示をやめる",
-      title: () =>
-        paused.value
-          ? "現在地の表示はオンです。押すと位置を探します"
-          : locating.value === "off"
-            ? "現在地を表示"
+  const button = take(el, {
+    "aria-pressed": () =>
+      paused.value ? "mixed" : String(locating.value !== "off"),
+    "aria-label": () =>
+      paused.value
+        ? "現在地の表示はオンです (押すと位置を探します)"
+        : locating.value === "off"
+          ? "現在地を表示"
+          : locating.value === "waiting"
+            ? "現在地を探しています (押すとやめる)"
             : "現在地の表示をやめる",
-      onclick: toggle,
-      disabled: () => !ctx.map.value,
-      "data-locating": () => (paused.value ? "paused" : locating.value),
-    },
-    swap(
-      () => (locating.value === "on" ? "locate-fixed" : "locate"),
-      (name) => icon(name),
-    ),
-  );
+    title: () =>
+      paused.value
+        ? "現在地の表示はオンです。押すと位置を探します"
+        : locating.value === "off"
+          ? "現在地を表示"
+          : "現在地の表示をやめる",
+    onclick: toggle,
+    disabled: () => !ctx.map.value,
+    "data-locating": () => (paused.value ? "paused" : locating.value),
+  });
+  // アイコンは追っている間だけ替える (サーバーが描いた「locate」のアイコンはそのまま使う)
+  let shown = "locate";
+  effect(() => {
+    const name = locating.value === "on" ? "locate-fixed" : "locate";
+    if (name === shown) return;
+    shown = name;
+    button.replaceChildren(icon(name));
+  });
   return { button, note };
 }

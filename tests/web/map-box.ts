@@ -1,6 +1,6 @@
 /**
  * サーバー (Razor の Slices/Map.cshtml) が描く地図の箱を、試験のために HTML にする (型を 2 重に持たないよう、cshtml を読んで
- * Item(...) の呼び出しとアイコンと出典のリンクだけを置き換える)
+ * Item(...) の呼び出しとアイコン (空の svg) と出典のリンクだけを置き換える)
  */
 import { readFileSync } from "node:fs";
 
@@ -21,7 +21,7 @@ export function mapBox(about = "/?about=1"): string {
         .map((m) => item(m[1] ?? "", m[2] ?? "", m[3] !== undefined))
         .join(""),
     )
-    .replace(/@Icons\.Svg\("[^"]+"\)/g, "")
+    .replace(/@Icons\.Svg\("[^"]+"\)/g, "<svg></svg>")
     .replace("@about", about)
     .replace(/@\("([^"]*)"\)/g, "$1");
 }

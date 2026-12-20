@@ -76,7 +76,7 @@ export function styleOf(
 }
 
 /**
- * サーバー (Razor の Slices/Map) が描いた `<template data-part>` を、`cond()` が真の間だけ写して置く (template は外す)。
+ * サーバー (Razor の Slices/Map) が描いた `<template data-part>` を、`cond()` が真の間だけ写して template の直後に置く。
  * `setup` は写した中身に受け手を付ける
  */
 export function part(
@@ -84,7 +84,7 @@ export function part(
   cond: () => unknown,
   setup: (frag: DocumentFragment) => void = () => {},
 ): void {
-  tpl.replaceWith(
+  tpl.after(
     when(cond, () => {
       const f = tpl.content.cloneNode(true) as DocumentFragment;
       setup(f);
