@@ -57,6 +57,8 @@ public static class Sse
         http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
 
         var stop = http.RequestAborted;
+        // 始める前に切れていたら、購読もタイマーも始めずに閉じる
+        if (stop.IsCancellationRequested) return;
         var outbox = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
         void Send(string s) => outbox.Writer.TryWrite(s);
 
@@ -71,17 +73,19 @@ public static class Sse
             Send(EventFrame(e));
         }
 
-        var unsubscribe = o.Subscribe(e =>
-        {
-            lock (sync)
-            {
-                if (live) Deliver(e);
-                else queued.Add(e);
-            }
-        });
+        Action unsubscribe = () => { };
         Action unnotice = () => { };
+        PeriodicTimer? timer = null;
         try
         {
+            unsubscribe = o.Subscribe(e =>
+            {
+                lock (sync)
+                {
+                    if (live) Deliver(e);
+                    else queued.Add(e);
+                }
+            });
             try
             {
                 // 張り直しの間隔の目安 (ミリ秒)。EventSource の既定 (3 秒ほど) より少し長めに
@@ -107,24 +111,34 @@ public static class Sse
             catch (Exception err)
             {
                 log.LogWarning("[sse] 埋め直しに失敗しました: {Error}", err.Message);
-                return;
+                // ここまでに積んだもの (retry) は送ってから閉じる
+                unsubscribe();
+                unsubscribe = () => { };
+                outbox.Writer.TryComplete();
             }
-            if (o.Status is { } status) Send(status());
-            if (o.Notices is { } notices) unnotice = notices(Send);
-
-            using var timer = new PeriodicTimer(o.Ping);
-            var pinging = Task.Run(async () =>
+            if (live)
             {
-                try
+                if (o.Status is { } status) Send(status());
+                // 最初の状況を送る間に切れていたら、ほかの配信も ping のタイマーも始めない
+                if (o.Notices is { } notices && !stop.IsCancellationRequested) unnotice = notices(Send);
+                if (!stop.IsCancellationRequested)
                 {
-                    while (await timer.WaitForNextTickAsync(stop))
+                    timer = new PeriodicTimer(o.Ping);
+                    var ticks = timer;
+                    _ = Task.Run(async () =>
                     {
-                        Send(": ping\n\n");
-                        if (o.Status is { } s) Send(s());
-                    }
+                        try
+                        {
+                            while (await ticks.WaitForNextTickAsync(stop))
+                            {
+                                Send(": ping\n\n");
+                                if (o.Status is { } s) Send(s());
+                            }
+                        }
+                        catch (OperationCanceledException) { }
+                    }, CancellationToken.None);
                 }
-                catch (OperationCanceledException) { }
-            }, CancellationToken.None);
+            }
 
             await res.StartAsync(stop);
             var reader = outbox.Reader;
@@ -144,6 +158,7 @@ public static class Sse
         }
         finally
         {
+            timer?.Dispose();
             outbox.Writer.TryComplete();
             unsubscribe();
             unnotice();
