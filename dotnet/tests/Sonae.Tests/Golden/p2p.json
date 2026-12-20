@@ -1,2912 +1,2580 @@
 {
- "p2p/spec-551": {
-  "input": {
-   "id": "5ee1681202add671a1e1ae39",
-   "code": 551,
-   "time": "2019/08/26 21:04:06.958",
-   "issue": {
-    "source": "気象庁",
-    "time": "2019/08/26 20:57:00",
-    "correct": "None",
-    "type": "DetailScale"
-   },
-   "earthquake": {
-    "domesticTsunami": "None",
-    "foreignTsunami": "Unknown",
-    "hypocenter": {
-     "depth": 50,
-     "latitude": 24.4,
-     "longitude": 125.2,
-     "magnitude": 4,
-     "name": "宮古島近海"
-    },
-    "maxScale": 10,
-    "time": "2019/08/26 20:53:00"
-   },
-   "points": [
-    {
-     "addr": "宮古島市城辺福北",
-     "isArea": false,
-     "pref": "沖縄県",
-     "scale": 10
-    },
-    {
-     "addr": "宮古島市伊良部長浜",
-     "isArea": false,
-     "pref": "沖縄県",
-     "scale": 10
-    }
-   ],
-   "comments": {
-    "freeFormComment": ""
-   }
-  },
-  "output": [
-   {
-    "type": "quake",
-    "status": "normal",
-    "report": {
-     "kind": "detail",
-     "source": "p2p",
-     "infoType": "発表",
-     "reportedAt": "2019-08-26T20:57:00+09:00",
-     "originTime": "2019-08-26T20:53:00+09:00",
-     "hypocenter": {
-      "name": "宮古島近海",
-      "lat": 24.4,
-      "lon": 125.2,
-      "depthKm": 50
-     },
-     "magnitude": 4,
-     "maxInt": "1",
-     "areas": [],
-     "stations": [
-      {
-       "name": "宮古島市城辺福北",
-       "pref": "沖縄県",
-       "int": "1"
+  "p2p/spec-551": {
+    "input": {
+      "id": "5ee1681202add671a1e1ae39",
+      "code": 551,
+      "time": "2019/08/26 21:04:06.958",
+      "issue": {
+        "source": "気象庁",
+        "time": "2019/08/26 20:57:00",
+        "correct": "None",
+        "type": "DetailScale"
       },
-      {
-       "name": "宮古島市伊良部長浜",
-       "pref": "沖縄県",
-       "int": "1"
-      }
-     ],
-     "comments": [
-      "この地震による津波の心配はありません。"
-     ]
-    }
-   }
-  ]
- },
- "p2p/spec-552": {
-  "input": {
-   "code": 552,
-   "cancelled": false,
-   "issue": {
-    "source": "気象庁",
-    "time": "2019/06/18 22:24:00",
-    "type": "Focus"
-   },
-   "areas": [
-    {
-     "grade": "Warning",
-     "immediate": true,
-     "name": "福島県",
-     "firstHeight": {
-      "condition": "津波到達中と推測"
-     },
-     "maxHeight": {
-      "description": "３ｍ",
-      "value": 3
-     }
-    },
-    {
-     "grade": "Watch",
-     "immediate": false,
-     "name": "青森県太平洋沿岸",
-     "firstHeight": {
-      "arrivalTime": "2019/06/18 22:40:00"
-     },
-     "maxHeight": {
-      "description": "１ｍ",
-      "value": 1
-     }
-    }
-   ]
-  },
-  "output": [
-   {
-    "type": "tsunami",
-    "report": {
-     "code": "P2P552",
-     "source": "p2p",
-     "eventIds": [],
-     "status": "normal",
-     "infoType": "発表",
-     "reportedAt": "2019-06-18T22:24:00+09:00",
-     "areas": [
-      {
-       "name": "福島県",
-       "grade": "warning",
-       "kindName": "津波警報",
-       "immediate": true,
-       "condition": "津波到達中と推測",
-       "maxHeightText": "３ｍ"
+      "earthquake": {
+        "domesticTsunami": "None",
+        "foreignTsunami": "Unknown",
+        "hypocenter": {
+          "depth": 50,
+          "latitude": 24.4,
+          "longitude": 125.2,
+          "magnitude": 4,
+          "name": "宮古島近海"
+        },
+        "maxScale": 10,
+        "time": "2019/08/26 20:53:00"
       },
-      {
-       "name": "青森県太平洋沿岸",
-       "grade": "watch",
-       "kindName": "津波注意報",
-       "arrivalTime": "2019-06-18T22:40:00+09:00",
-       "maxHeightText": "１ｍ"
-      }
-     ],
-     "observations": []
-    }
-   }
-  ]
- },
- "p2p/spec-556": {
-  "input": {
-   "code": 556,
-   "cancelled": false,
-   "earthquake": {
-    "condition": "",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "reduceName": "北海道道北",
-     "latitude": 44.9,
-     "longitude": 142.1,
-     "depth": 10,
-     "magnitude": 5.5
-    },
-    "originTime": "2022/08/11 00:53:00",
-    "arrivalTime": "2022/08/11 00:53:10"
-   },
-   "issue": {
-    "time": "2022/08/11 00:53:24",
-    "eventId": "20220811005302",
-    "serial": "1"
-   },
-   "areas": [
-    {
-     "pref": "北海道道北",
-     "name": "上川地方北部",
-     "scaleFrom": 45,
-     "scaleTo": 45,
-     "kindCode": "11",
-     "arrivalTime": null
-    }
-   ]
-  },
-  "output": [
-   {
-    "type": "eew",
-    "report": {
-     "source": "p2p",
-     "eventId": "20220811005302",
-     "serial": 1,
-     "issuedAt": "2022-08-11T00:53:24+09:00",
-     "kind": "warning",
-     "final": false,
-     "cancelled": false,
-     "status": "normal",
-     "assumed": false,
-     "originTime": "2022-08-11T00:53:00+09:00",
-     "hypocenter": {
-      "name": "宗谷地方北部",
-      "lat": 44.9,
-      "lon": 142.1,
-      "depthKm": 10
-     },
-     "magnitude": 5.5,
-     "warnAreas": [
-      "上川地方北部"
-     ],
-     "maxInt": "5-",
-     "areaInts": [
-      {
-       "name": "上川地方北部",
-       "upper": "5-"
-      }
-     ]
-    }
-   }
-  ]
- },
- "p2p/551-no-hypocenter": {
-  "input": {
-   "id": "5ee1681202add671a1e1ae39",
-   "code": 551,
-   "time": "2019/08/26 21:04:06.958",
-   "issue": {
-    "source": "気象庁",
-    "time": "2019/08/26 20:57:00",
-    "correct": "None",
-    "type": "ScalePrompt"
-   },
-   "earthquake": {
-    "domesticTsunami": "None",
-    "foreignTsunami": "Unknown",
-    "hypocenter": {
-     "name": "",
-     "latitude": -200,
-     "longitude": -200,
-     "depth": -1,
-     "magnitude": -1
-    },
-    "maxScale": 45,
-    "time": "2019/08/26 20:53:00"
-   },
-   "points": [
-    {
-     "addr": "沖縄本島地方",
-     "isArea": true,
-     "pref": "沖縄県",
-     "scale": 46
-    }
-   ],
-   "comments": {
-    "freeFormComment": ""
-   }
-  },
-  "output": [
-   {
-    "type": "quake",
-    "status": "normal",
-    "report": {
-     "kind": "scale",
-     "source": "p2p",
-     "infoType": "発表",
-     "reportedAt": "2019-08-26T20:57:00+09:00",
-     "originTime": "2019-08-26T20:53:00+09:00",
-     "maxInt": "5-",
-     "areas": [
-      {
-       "name": "沖縄本島地方",
-       "pref": "沖縄県",
-       "int": "5-?"
-      }
-     ],
-     "stations": [],
-     "comments": [
-      "この地震による津波の心配はありません。"
-     ]
-    }
-   }
-  ]
- },
- "p2p/552-cancelled": {
-  "input": {
-   "code": 552,
-   "cancelled": true,
-   "issue": {
-    "source": "気象庁",
-    "time": "2019/06/18 22:24:00",
-    "type": "Focus"
-   },
-   "areas": [
-    {
-     "grade": "Warning",
-     "immediate": true,
-     "name": "福島県",
-     "firstHeight": {
-      "condition": "津波到達中と推測"
-     },
-     "maxHeight": {
-      "description": "３ｍ",
-      "value": 3
-     }
-    },
-    {
-     "grade": "Watch",
-     "immediate": false,
-     "name": "青森県太平洋沿岸",
-     "firstHeight": {
-      "arrivalTime": "2019/06/18 22:40:00"
-     },
-     "maxHeight": {
-      "description": "１ｍ",
-      "value": 1
-     }
-    }
-   ]
-  },
-  "output": [
-   {
-    "type": "tsunami",
-    "report": {
-     "code": "P2P552",
-     "source": "p2p",
-     "eventIds": [],
-     "status": "normal",
-     "infoType": "発表",
-     "reportedAt": "2019-06-18T22:24:00+09:00",
-     "areas": [],
-     "observations": []
-    }
-   }
-  ]
- },
- "p2p/556-predicted": {
-  "input": {
-   "code": 556,
-   "cancelled": false,
-   "earthquake": {
-    "condition": "",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "reduceName": "北海道道北",
-     "latitude": 44.9,
-     "longitude": 142.1,
-     "depth": 10,
-     "magnitude": 5.5
-    },
-    "originTime": "2022/08/11 00:53:00",
-    "arrivalTime": "2022/08/11 00:53:10"
-   },
-   "issue": {
-    "time": "2022/08/11 00:53:24",
-    "eventId": "20220811005302",
-    "serial": "1"
-   },
-   "areas": [
-    {
-     "pref": "北海道道北",
-     "name": "宗谷地方北部",
-     "scaleFrom": 40,
-     "scaleTo": 45,
-     "kindCode": "10",
-     "arrivalTime": null
-    },
-    {
-     "pref": "北海道道北",
-     "name": "上川地方北部",
-     "scaleFrom": 55,
-     "scaleTo": 99,
-     "kindCode": "10",
-     "arrivalTime": null
-    },
-    {
-     "pref": "北海道道北",
-     "name": "留萌地方中北部",
-     "scaleFrom": -1,
-     "scaleTo": 50,
-     "kindCode": "10",
-     "arrivalTime": null
-    },
-    {
-     "pref": "北海道道北",
-     "name": "網走地方",
-     "scaleFrom": 45,
-     "scaleTo": -1,
-     "kindCode": "10",
-     "arrivalTime": null
-    },
-    {
-     "pref": "北海道道北",
-     "name": "上川地方中部",
-     "scaleFrom": 0,
-     "scaleTo": 0,
-     "kindCode": "10",
-     "arrivalTime": null
-    }
-   ]
-  },
-  "output": [
-   {
-    "type": "eew",
-    "report": {
-     "source": "p2p",
-     "eventId": "20220811005302",
-     "serial": 1,
-     "issuedAt": "2022-08-11T00:53:24+09:00",
-     "kind": "warning",
-     "final": false,
-     "cancelled": false,
-     "status": "normal",
-     "assumed": false,
-     "originTime": "2022-08-11T00:53:00+09:00",
-     "hypocenter": {
-      "name": "宗谷地方北部",
-      "lat": 44.9,
-      "lon": 142.1,
-      "depthKm": 10
-     },
-     "magnitude": 5.5,
-     "warnAreas": [
-      "宗谷地方北部",
-      "上川地方北部",
-      "留萌地方中北部",
-      "網走地方",
-      "上川地方中部"
-     ],
-     "maxInt": "6-",
-     "maxIntOver": true,
-     "areaInts": [
-      {
-       "name": "宗谷地方北部",
-       "upper": "5-",
-       "lower": "4"
-      },
-      {
-       "name": "上川地方北部",
-       "upper": "6-",
-       "over": true
-      },
-      {
-       "name": "留萌地方中北部",
-       "upper": "5+"
-      }
-     ]
-    }
-   }
-  ]
- },
- "p2p/556-no-areas": {
-  "input": {
-   "code": 556,
-   "cancelled": false,
-   "earthquake": {
-    "condition": "",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "reduceName": "北海道道北",
-     "latitude": 44.9,
-     "longitude": 142.1,
-     "depth": 10,
-     "magnitude": 5.5
-    },
-    "originTime": "2022/08/11 00:53:00",
-    "arrivalTime": "2022/08/11 00:53:10"
-   },
-   "issue": {
-    "time": "2022/08/11 00:53:24",
-    "eventId": "20220811005302",
-    "serial": "1"
-   },
-   "areas": []
-  },
-  "output": [
-   {
-    "type": "eew",
-    "report": {
-     "source": "p2p",
-     "eventId": "20220811005302",
-     "serial": 1,
-     "issuedAt": "2022-08-11T00:53:24+09:00",
-     "kind": "warning",
-     "final": false,
-     "cancelled": false,
-     "status": "normal",
-     "assumed": false,
-     "originTime": "2022-08-11T00:53:00+09:00",
-     "hypocenter": {
-      "name": "宗谷地方北部",
-      "lat": 44.9,
-      "lon": 142.1,
-      "depthKm": 10
-     },
-     "magnitude": 5.5,
-     "warnAreas": []
-    }
-   }
-  ]
- },
- "p2p/556-assumed": {
-  "input": {
-   "code": 556,
-   "cancelled": false,
-   "earthquake": {
-    "condition": "仮定震源要素",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "reduceName": "北海道道北",
-     "latitude": 44.9,
-     "longitude": 142.1,
-     "depth": 10,
-     "magnitude": 5.5
-    },
-    "originTime": "2022/08/11 00:53:00",
-    "arrivalTime": "2022/08/11 00:53:10"
-   },
-   "issue": {
-    "time": "2022/08/11 00:53:24",
-    "eventId": "20220811005302",
-    "serial": "1"
-   },
-   "areas": [
-    {
-     "pref": "北海道道北",
-     "name": "上川地方北部",
-     "scaleFrom": 45,
-     "scaleTo": 45,
-     "kindCode": "11",
-     "arrivalTime": null
-    }
-   ]
-  },
-  "output": [
-   {
-    "type": "eew",
-    "report": {
-     "source": "p2p",
-     "eventId": "20220811005302",
-     "serial": 1,
-     "issuedAt": "2022-08-11T00:53:24+09:00",
-     "kind": "warning",
-     "final": false,
-     "cancelled": false,
-     "status": "normal",
-     "assumed": true,
-     "originTime": "2022-08-11T00:53:00+09:00",
-     "hypocenter": {
-      "name": "宗谷地方北部",
-      "lat": 44.9,
-      "lon": 142.1
-     },
-     "warnAreas": [
-      "上川地方北部"
-     ],
-     "maxInt": "5-",
-     "areaInts": [
-      {
-       "name": "上川地方北部",
-       "upper": "5-"
-      }
-     ]
-    }
-   }
-  ]
- },
- "p2p/556-test": {
-  "input": {
-   "code": 556,
-   "cancelled": false,
-   "earthquake": {
-    "condition": "",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "reduceName": "北海道道北",
-     "latitude": 44.9,
-     "longitude": 142.1,
-     "depth": 10,
-     "magnitude": 5.5
-    },
-    "originTime": "2022/08/11 00:53:00",
-    "arrivalTime": "2022/08/11 00:53:10"
-   },
-   "issue": {
-    "time": "2022/08/11 00:53:24",
-    "eventId": "20220811005302",
-    "serial": "1"
-   },
-   "areas": [
-    {
-     "pref": "北海道道北",
-     "name": "上川地方北部",
-     "scaleFrom": 45,
-     "scaleTo": 45,
-     "kindCode": "11",
-     "arrivalTime": null
-    }
-   ],
-   "test": true
-  },
-  "output": [
-   {
-    "type": "eew",
-    "report": {
-     "source": "p2p",
-     "eventId": "20220811005302",
-     "serial": 1,
-     "issuedAt": "2022-08-11T00:53:24+09:00",
-     "kind": "warning",
-     "final": false,
-     "cancelled": false,
-     "status": "test",
-     "assumed": false,
-     "originTime": "2022-08-11T00:53:00+09:00",
-     "hypocenter": {
-      "name": "宗谷地方北部",
-      "lat": 44.9,
-      "lon": 142.1,
-      "depthKm": 10
-     },
-     "magnitude": 5.5,
-     "warnAreas": [
-      "上川地方北部"
-     ],
-     "maxInt": "5-",
-     "areaInts": [
-      {
-       "name": "上川地方北部",
-       "upper": "5-"
-      }
-     ]
-    }
-   }
-  ]
- },
- "p2p/556-serial-number": {
-  "input": {
-   "code": 556,
-   "cancelled": false,
-   "earthquake": {
-    "condition": "",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "reduceName": "北海道道北",
-     "latitude": 44.9,
-     "longitude": 142.1,
-     "depth": 10,
-     "magnitude": 5.5
-    },
-    "originTime": "2022/08/11 00:53:00",
-    "arrivalTime": "2022/08/11 00:53:10"
-   },
-   "issue": {
-    "time": "2022/08/11 00:53:24",
-    "eventId": "20220811005302",
-    "serial": 3
-   },
-   "areas": [
-    {
-     "pref": "北海道道北",
-     "name": "上川地方北部",
-     "scaleFrom": 45,
-     "scaleTo": 45,
-     "kindCode": "11",
-     "arrivalTime": null
-    }
-   ]
-  },
-  "output": [
-   {
-    "type": "eew",
-    "report": {
-     "source": "p2p",
-     "eventId": "20220811005302",
-     "serial": 3,
-     "issuedAt": "2022-08-11T00:53:24+09:00",
-     "kind": "warning",
-     "final": false,
-     "cancelled": false,
-     "status": "normal",
-     "assumed": false,
-     "originTime": "2022-08-11T00:53:00+09:00",
-     "hypocenter": {
-      "name": "宗谷地方北部",
-      "lat": 44.9,
-      "lon": 142.1,
-      "depthKm": 10
-     },
-     "magnitude": 5.5,
-     "warnAreas": [
-      "上川地方北部"
-     ],
-     "maxInt": "5-",
-     "areaInts": [
-      {
-       "name": "上川地方北部",
-       "upper": "5-"
-      }
-     ]
-    }
-   }
-  ]
- },
- "p2p/556-no-serial": {
-  "input": {
-   "code": 556,
-   "cancelled": false,
-   "earthquake": {
-    "condition": "",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "reduceName": "北海道道北",
-     "latitude": 44.9,
-     "longitude": 142.1,
-     "depth": 10,
-     "magnitude": 5.5
-    },
-    "originTime": "2022/08/11 00:53:00",
-    "arrivalTime": "2022/08/11 00:53:10"
-   },
-   "issue": {
-    "time": "2022/08/11 00:53:24",
-    "eventId": "20220811005302"
-   },
-   "areas": [
-    {
-     "pref": "北海道道北",
-     "name": "上川地方北部",
-     "scaleFrom": 45,
-     "scaleTo": 45,
-     "kindCode": "11",
-     "arrivalTime": null
-    }
-   ]
-  },
-  "output": []
- },
- "p2p/561": {
-  "input": {
-   "id": "x",
-   "code": 561,
-   "area": 250
-  },
-  "output": []
- },
- "p2p/554": {
-  "input": {
-   "id": "x",
-   "code": 554,
-   "type": "Full"
-  },
-  "output": []
- },
- "p2p/code-string": {
-  "input": {
-   "id": "5ee1681202add671a1e1ae39",
-   "code": "551",
-   "time": "2019/08/26 21:04:06.958",
-   "issue": {
-    "source": "気象庁",
-    "time": "2019/08/26 20:57:00",
-    "correct": "None",
-    "type": "DetailScale"
-   },
-   "earthquake": {
-    "domesticTsunami": "None",
-    "foreignTsunami": "Unknown",
-    "hypocenter": {
-     "depth": 50,
-     "latitude": 24.4,
-     "longitude": 125.2,
-     "magnitude": 4,
-     "name": "宮古島近海"
-    },
-    "maxScale": 10,
-    "time": "2019/08/26 20:53:00"
-   },
-   "points": [
-    {
-     "addr": "宮古島市城辺福北",
-     "isArea": false,
-     "pref": "沖縄県",
-     "scale": 10
-    },
-    {
-     "addr": "宮古島市伊良部長浜",
-     "isArea": false,
-     "pref": "沖縄県",
-     "scale": 10
-    }
-   ],
-   "comments": {
-    "freeFormComment": ""
-   }
-  },
-  "output": []
- },
- "wolfx/made-heartbeat": {
-  "input": {
-   "type": "heartbeat",
-   "ver": 1,
-   "id": "00000000-0000-0000-0000-000000000000",
-   "timestamp": "1767225600000"
-  },
-  "output": {
-   "type": "heartbeat"
-  }
- },
- "wolfx/made-forecast": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（予報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 1,
-   "AnnouncedTime": "2022/08/11 00:53:20",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.3,
-   "Magnitude": 5.3,
-   "Depth": 10,
-   "MaxIntensity": "4",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "防災科研システム"
-   },
-   "MaxIntChange": {
-    "String": "ほとんど変化なし",
-    "Reason": "不明、未設定時、キャンセル時"
-   },
-   "WarnArea": [],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": false,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 1,
-    "issuedAt": "2022-08-11T00:53:20+09:00",
-    "kind": "forecast",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.3,
-    "warnAreas": [],
-    "areas": [],
-    "maxInt": "4"
-   },
-   "key": "20220811005302-1"
-  }
- },
- "wolfx/made-warning": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（警報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 2,
-   "AnnouncedTime": "2022/08/11 00:53:24",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.5,
-   "Magnitude": 5.5,
-   "Depth": 10,
-   "MaxIntensity": "5弱",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "全点全相"
-   },
-   "MaxIntChange": {
-    "String": "最大予測震度が１．０以上大きくなった",
-    "Reason": "Ｍが変化"
-   },
-   "WarnArea": [
-    {
-     "Chiiki": "上川地方北部",
-     "Shindo1": "5弱",
-     "Shindo2": "4",
-     "Time": "005324",
-     "Type": "警報",
-     "Arrive": "未到達"
-    },
-    {
-     "Chiiki": "宗谷地方北部",
-     "Shindo1": "4",
-     "Shindo2": "3",
-     "Time": "//////",
-     "Type": "予報",
-     "Arrive": "既に到達と予測"
-    }
-   ],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": true,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 2,
-    "issuedAt": "2022-08-11T00:53:24+09:00",
-    "kind": "warning",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.5,
-    "warnAreas": [
-     "上川地方北部"
-    ],
-    "areas": [
-     "上川地方北部",
-     "宗谷地方北部"
-    ],
-    "maxInt": "5-",
-    "areaInts": [
-     {
-      "name": "上川地方北部",
-      "upper": "5-",
-      "lower": "4"
-     },
-     {
-      "name": "宗谷地方北部",
-      "upper": "4",
-      "lower": "3"
-     }
-    ]
-   },
-   "key": "20220811005302-2"
-  }
- },
- "wolfx/predicted": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（警報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 2,
-   "AnnouncedTime": "2022/08/11 00:53:24",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.5,
-   "Magnitude": 5.5,
-   "Depth": 10,
-   "MaxIntensity": "６強以上",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "全点全相"
-   },
-   "MaxIntChange": {
-    "String": "最大予測震度が１．０以上大きくなった",
-    "Reason": "Ｍが変化"
-   },
-   "WarnArea": [
-    {
-     "Chiiki": "A",
-     "Shindo1": "6強以上",
-     "Shindo2": "6強",
-     "Type": "警報"
-    },
-    {
-     "Chiiki": "B",
-     "Shindo1": "5弱",
-     "Shindo2": "5弱",
-     "Type": "警報"
-    },
-    {
-     "Chiiki": "C",
-     "Shindo1": "4",
-     "Shindo2": "不明",
-     "Type": "予報"
-    },
-    {
-     "Chiiki": "D",
-     "Shindo1": "不明",
-     "Shindo2": "不明",
-     "Type": "予報"
-    }
-   ],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": true,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 2,
-    "issuedAt": "2022-08-11T00:53:24+09:00",
-    "kind": "warning",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.5,
-    "warnAreas": [
-     "A",
-     "B"
-    ],
-    "areas": [
-     "A",
-     "B",
-     "C",
-     "D"
-    ],
-    "maxInt": "6+",
-    "maxIntOver": true,
-    "areaInts": [
-     {
-      "name": "A",
-      "upper": "6+",
-      "over": true
-     },
-     {
-      "name": "B",
-      "upper": "5-"
-     },
-     {
-      "name": "C",
-      "upper": "4"
-     }
-    ]
-   },
-   "key": "20220811005302-2"
-  }
- },
- "wolfx/max-unknown": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（予報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 1,
-   "AnnouncedTime": "2022/08/11 00:53:20",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.3,
-   "Magnitude": 5.3,
-   "Depth": 10,
-   "MaxIntensity": "不明",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "防災科研システム"
-   },
-   "MaxIntChange": {
-    "String": "ほとんど変化なし",
-    "Reason": "不明、未設定時、キャンセル時"
-   },
-   "WarnArea": [],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": false,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 1,
-    "issuedAt": "2022-08-11T00:53:20+09:00",
-    "kind": "forecast",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.3,
-    "warnAreas": [],
-    "areas": []
-   },
-   "key": "20220811005302-1"
-  }
- },
- "wolfx/english-types": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（警報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 2,
-   "AnnouncedTime": "2022/08/11 00:53:24",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.5,
-   "Magnitude": 5.5,
-   "Depth": 10,
-   "MaxIntensity": "5弱",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "全点全相"
-   },
-   "MaxIntChange": {
-    "String": "最大予測震度が１．０以上大きくなった",
-    "Reason": "Ｍが変化"
-   },
-   "WarnArea": [
-    {
-     "Chiiki": "上川地方北部",
-     "Shindo1": "5弱",
-     "Shindo2": "4",
-     "Time": "005324",
-     "Type": "Warning",
-     "Arrive": "未到達"
-    },
-    {
-     "Chiiki": "宗谷地方北部",
-     "Shindo1": "4",
-     "Shindo2": "3",
-     "Time": "//////",
-     "Type": "Forecast",
-     "Arrive": "既に到達と予測"
-    }
-   ],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": true,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 2,
-    "issuedAt": "2022-08-11T00:53:24+09:00",
-    "kind": "warning",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.5,
-    "warnAreas": [
-     "上川地方北部"
-    ],
-    "areas": [
-     "上川地方北部",
-     "宗谷地方北部"
-    ],
-    "maxInt": "5-",
-    "areaInts": [
-     {
-      "name": "上川地方北部",
-      "upper": "5-",
-      "lower": "4"
-     },
-     {
-      "name": "宗谷地方北部",
-      "upper": "4",
-      "lower": "3"
-     }
-    ]
-   },
-   "key": "20220811005302-2"
-  }
- },
- "wolfx/forecast-area": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（予報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 1,
-   "AnnouncedTime": "2022/08/11 00:53:20",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.3,
-   "Magnitude": 5.3,
-   "Depth": 10,
-   "MaxIntensity": "4",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "防災科研システム"
-   },
-   "MaxIntChange": {
-    "String": "ほとんど変化なし",
-    "Reason": "不明、未設定時、キャンセル時"
-   },
-   "WarnArea": [
-    {
-     "Chiiki": "宗谷地方北部",
-     "Shindo1": "4",
-     "Shindo2": "3",
-     "Type": "予報"
-    }
-   ],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": false,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 1,
-    "issuedAt": "2022-08-11T00:53:20+09:00",
-    "kind": "forecast",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.3,
-    "warnAreas": [],
-    "areas": [
-     "宗谷地方北部"
-    ],
-    "maxInt": "4",
-    "areaInts": [
-     {
-      "name": "宗谷地方北部",
-      "upper": "4",
-      "lower": "3"
-     }
-    ]
-   },
-   "key": "20220811005302-1"
-  }
- },
- "wolfx/level": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（予報）",
-   "CodeType": "最大予測震度のみの緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 1,
-   "AnnouncedTime": "2022/08/11 00:53:20",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "九州地方",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 0,
-   "Magnitude": 0,
-   "Depth": 10,
-   "MaxIntensity": "4",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "防災科研システム"
-   },
-   "MaxIntChange": {
-    "String": "ほとんど変化なし",
-    "Reason": "不明、未設定時、キャンセル時"
-   },
-   "WarnArea": [],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": false,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 1,
-    "issuedAt": "2022-08-11T00:53:20+09:00",
-    "kind": "forecast",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": true,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "九州地方",
-     "lat": 44.9,
-     "lon": 142.1
-    },
-    "warnAreas": [],
-    "areas": [],
-    "maxInt": "4"
-   },
-   "key": "20220811005302-1"
-  }
- },
- "wolfx/assumed": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（予報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 1,
-   "AnnouncedTime": "2022/08/11 00:53:20",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 1,
-   "Magnitude": 1,
-   "Depth": 10,
-   "MaxIntensity": "4",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "防災科研システム"
-   },
-   "MaxIntChange": {
-    "String": "ほとんど変化なし",
-    "Reason": "不明、未設定時、キャンセル時"
-   },
-   "WarnArea": [],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": true,
-   "isWarn": false,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 1,
-    "issuedAt": "2022-08-11T00:53:20+09:00",
-    "kind": "forecast",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": true,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1
-    },
-    "warnAreas": [],
-    "areas": [],
-    "maxInt": "4"
-   },
-   "key": "20220811005302-1"
-  }
- },
- "wolfx/m0": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（予報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 1,
-   "AnnouncedTime": "2022/08/11 00:53:20",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 0,
-   "Magnitude": 0,
-   "Depth": 10,
-   "MaxIntensity": "4",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "防災科研システム"
-   },
-   "MaxIntChange": {
-    "String": "ほとんど変化なし",
-    "Reason": "不明、未設定時、キャンセル時"
-   },
-   "WarnArea": [],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": false,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 1,
-    "issuedAt": "2022-08-11T00:53:20+09:00",
-    "kind": "forecast",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1
-    },
-    "warnAreas": [],
-    "areas": [],
-    "maxInt": "4"
-   },
-   "key": "20220811005302-1"
-  }
- },
- "wolfx/training-cancel": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（警報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 2,
-   "AnnouncedTime": "2022/08/11 00:53:24",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.5,
-   "Magnitude": 5.5,
-   "Depth": 10,
-   "MaxIntensity": "5弱",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "全点全相"
-   },
-   "MaxIntChange": {
-    "String": "最大予測震度が１．０以上大きくなった",
-    "Reason": "Ｍが変化"
-   },
-   "WarnArea": [
-    {
-     "Chiiki": "上川地方北部",
-     "Shindo1": "5弱",
-     "Shindo2": "4",
-     "Time": "005324",
-     "Type": "警報",
-     "Arrive": "未到達"
-    },
-    {
-     "Chiiki": "宗谷地方北部",
-     "Shindo1": "4",
-     "Shindo2": "3",
-     "Time": "//////",
-     "Type": "予報",
-     "Arrive": "既に到達と予測"
-    }
-   ],
-   "isSea": false,
-   "isTraining": true,
-   "isAssumption": false,
-   "isWarn": true,
-   "isFinal": false,
-   "isCancel": true,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 2,
-    "issuedAt": "2022-08-11T00:53:24+09:00",
-    "kind": "warning",
-    "final": false,
-    "cancelled": true,
-    "status": "training",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.5,
-    "warnAreas": [
-     "上川地方北部"
-    ],
-    "areas": [
-     "上川地方北部",
-     "宗谷地方北部"
-    ],
-    "maxInt": "5-",
-    "areaInts": [
-     {
-      "name": "上川地方北部",
-      "upper": "5-",
-      "lower": "4"
-     },
-     {
-      "name": "宗谷地方北部",
-      "upper": "4",
-      "lower": "3"
-     }
-    ]
-   },
-   "key": "20220811005302-2-cancel"
-  }
- },
- "wolfx/sc_eew": {
-  "input": {
-   "type": "sc_eew",
-   "ID": 1
-  },
-  "output": {
-   "type": "unknown"
-  }
- },
- "wolfx/no-type": {
-  "input": {
-   "Title": "緊急地震速報（予報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Source": "東京",
-    "Status": "通常"
-   },
-   "EventID": "20220811005302",
-   "Serial": 1,
-   "AnnouncedTime": "2022/08/11 00:53:20",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.3,
-   "Magnitude": 5.3,
-   "Depth": 10,
-   "MaxIntensity": "4",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "防災科研システム"
-   },
-   "MaxIntChange": {
-    "String": "ほとんど変化なし",
-    "Reason": "不明、未設定時、キャンセル時"
-   },
-   "WarnArea": [],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": false,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 1,
-    "issuedAt": "2022-08-11T00:53:20+09:00",
-    "kind": "forecast",
-    "final": false,
-    "cancelled": false,
-    "status": "normal",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.3,
-    "warnAreas": [],
-    "areas": [],
-    "maxInt": "4"
-   },
-   "key": "20220811005302-1"
-  }
- },
- "wolfx/issue-training": {
-  "input": {
-   "type": "jma_eew",
-   "Title": "緊急地震速報（予報）",
-   "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
-   "Issue": {
-    "Status": "訓練"
-   },
-   "EventID": "20220811005302",
-   "Serial": 1,
-   "AnnouncedTime": "2022/08/11 00:53:20",
-   "OriginTime": "2022/08/11 00:53:00",
-   "Hypocenter": "宗谷地方北部",
-   "Latitude": 44.9,
-   "Longitude": 142.1,
-   "Magunitude": 5.3,
-   "Magnitude": 5.3,
-   "Depth": 10,
-   "MaxIntensity": "4",
-   "Accuracy": {
-    "Epicenter": "IPF 法（5 点以上）",
-    "Depth": "IPF 法（5 点以上）",
-    "Magnitude": "防災科研システム"
-   },
-   "MaxIntChange": {
-    "String": "ほとんど変化なし",
-    "Reason": "不明、未設定時、キャンセル時"
-   },
-   "WarnArea": [],
-   "isSea": false,
-   "isTraining": false,
-   "isAssumption": false,
-   "isWarn": false,
-   "isFinal": false,
-   "isCancel": false,
-   "OriginalText": "(試験用の作り物。本物の原文は入れない)",
-   "Pond": "0"
-  },
-  "output": {
-   "type": "eew",
-   "report": {
-    "source": "wolfx",
-    "eventId": "20220811005302",
-    "serial": 1,
-    "issuedAt": "2022-08-11T00:53:20+09:00",
-    "kind": "forecast",
-    "final": false,
-    "cancelled": false,
-    "status": "training",
-    "assumed": false,
-    "originTime": "2022-08-11T00:53:00+09:00",
-    "hypocenter": {
-     "name": "宗谷地方北部",
-     "lat": 44.9,
-     "lon": 142.1,
-     "depthKm": 10
-    },
-    "magnitude": 5.3,
-    "warnAreas": [],
-    "areas": [],
-    "maxInt": "4"
-   },
-   "key": "20220811005302-1"
-  }
- },
- "eqlist/made-eqlist": {
-  "input": {
-   "type": "jma_eqlist",
-   "No1": {
-    "Title": "震源・震度情報",
-    "EventID": "20080614084350",
-    "time": "2008/06/14 08:43",
-    "time_full": "2008/06/14 08:43:00",
-    "location": "岩手県内陸南部",
-    "magnitude": "7.0",
-    "shindo": "6+",
-    "depth": "10km",
-    "latitude": "39.0",
-    "longitude": "140.9",
-    "info": "この地震による津波の心配はありません。"
-   },
-   "No2": {
-    "Title": "震度速報",
-    "EventID": "20080614061020",
-    "time": "2008/06/14 06:10",
-    "time_full": "2008/06/14 06:10:00",
-    "location": "",
-    "magnitude": "",
-    "shindo": "3",
-    "depth": "",
-    "latitude": "",
-    "longitude": "",
-    "info": ""
-   },
-   "md5": "made-by-sonae"
-  },
-  "at": "2008-06-14T08:55:00.000Z",
-  "output": [
-   {
-    "key": "eqlist-20080614061020-6c3ac5d89c2ba8e2",
-    "item": {
-     "type": "quake",
-     "eventId": "20080614061020",
-     "status": "normal",
-     "report": {
-      "kind": "scale",
-      "source": "wolfx",
-      "infoType": "発表",
-      "reportedAt": "2008-06-14T08:55:00.000Z",
-      "originTime": "2008-06-14T06:10:00+09:00",
-      "maxInt": "3",
-      "areas": [],
-      "stations": [],
-      "comments": []
-     }
-    }
-   },
-   {
-    "key": "eqlist-20080614084350-2df6af4678acf200",
-    "item": {
-     "type": "quake",
-     "eventId": "20080614084350",
-     "status": "normal",
-     "report": {
-      "kind": "detail",
-      "source": "wolfx",
-      "infoType": "発表",
-      "reportedAt": "2008-06-14T08:55:00.000Z",
-      "originTime": "2008-06-14T08:43:00+09:00",
-      "hypocenter": {
-       "name": "岩手県内陸南部",
-       "lat": 39,
-       "lon": 140.9,
-       "depthKm": 10
-      },
-      "magnitude": 7,
-      "maxInt": "6+",
-      "areas": [],
-      "stations": [],
-      "comments": [
-       "この地震による津波の心配はありません。"
-      ]
-     }
-    }
-   }
-  ]
- },
- "eqlist/made-eqlist-later": {
-  "input": {
-   "type": "jma_eqlist",
-   "No1": {
-    "Title": "震源・震度情報",
-    "EventID": "20080614084350",
-    "time": "2008/06/14 08:43",
-    "time_full": "2008/06/14 08:43:00",
-    "location": "岩手県内陸南部",
-    "magnitude": "7.0",
-    "shindo": "6+",
-    "depth": "10km",
-    "latitude": "39.0",
-    "longitude": "140.9",
-    "info": "この地震による津波の心配はありません。"
-   },
-   "No2": {
-    "Title": "震度速報",
-    "EventID": "20080614061020",
-    "time": "2008/06/14 06:10",
-    "time_full": "2008/06/14 06:10:00",
-    "location": "",
-    "magnitude": "",
-    "shindo": "3",
-    "depth": "",
-    "latitude": "",
-    "longitude": "",
-    "info": ""
-   },
-   "md5": "made-by-sonae"
-  },
-  "at": "2008-06-14T09:00:00.000Z",
-  "output": [
-   {
-    "key": "eqlist-20080614061020-6c3ac5d89c2ba8e2",
-    "item": {
-     "type": "quake",
-     "eventId": "20080614061020",
-     "status": "normal",
-     "report": {
-      "kind": "scale",
-      "source": "wolfx",
-      "infoType": "発表",
-      "reportedAt": "2008-06-14T09:00:00.000Z",
-      "originTime": "2008-06-14T06:10:00+09:00",
-      "maxInt": "3",
-      "areas": [],
-      "stations": [],
-      "comments": []
-     }
-    }
-   },
-   {
-    "key": "eqlist-20080614084350-2df6af4678acf200",
-    "item": {
-     "type": "quake",
-     "eventId": "20080614084350",
-     "status": "normal",
-     "report": {
-      "kind": "detail",
-      "source": "wolfx",
-      "infoType": "発表",
-      "reportedAt": "2008-06-14T09:00:00.000Z",
-      "originTime": "2008-06-14T08:43:00+09:00",
-      "hypocenter": {
-       "name": "岩手県内陸南部",
-       "lat": 39,
-       "lon": 140.9,
-       "depthKm": 10
-      },
-      "magnitude": 7,
-      "maxInt": "6+",
-      "areas": [],
-      "stations": [],
-      "comments": [
-       "この地震による津波の心配はありません。"
-      ]
-     }
-    }
-   }
-  ]
- },
- "eqlist/magnitude-changed": {
-  "input": {
-   "type": "jma_eqlist",
-   "No1": {
-    "Title": "震源・震度情報",
-    "EventID": "20080614084350",
-    "time": "2008/06/14 08:43",
-    "time_full": "2008/06/14 08:43:00",
-    "location": "岩手県内陸南部",
-    "magnitude": "7.2",
-    "shindo": "6+",
-    "depth": "10km",
-    "latitude": "39.0",
-    "longitude": "140.9",
-    "info": "この地震による津波の心配はありません。"
-   },
-   "No2": {
-    "Title": "震度速報",
-    "EventID": "20080614061020",
-    "time": "2008/06/14 06:10",
-    "time_full": "2008/06/14 06:10:00",
-    "location": "",
-    "magnitude": "",
-    "shindo": "3",
-    "depth": "",
-    "latitude": "",
-    "longitude": "",
-    "info": ""
-   },
-   "md5": "made-by-sonae"
-  },
-  "at": "2008-06-14T08:55:00.000Z",
-  "output": [
-   {
-    "key": "eqlist-20080614061020-6c3ac5d89c2ba8e2",
-    "item": {
-     "type": "quake",
-     "eventId": "20080614061020",
-     "status": "normal",
-     "report": {
-      "kind": "scale",
-      "source": "wolfx",
-      "infoType": "発表",
-      "reportedAt": "2008-06-14T08:55:00.000Z",
-      "originTime": "2008-06-14T06:10:00+09:00",
-      "maxInt": "3",
-      "areas": [],
-      "stations": [],
-      "comments": []
-     }
-    }
-   },
-   {
-    "key": "eqlist-20080614084350-b8fed995a9241cb0",
-    "item": {
-     "type": "quake",
-     "eventId": "20080614084350",
-     "status": "normal",
-     "report": {
-      "kind": "detail",
-      "source": "wolfx",
-      "infoType": "発表",
-      "reportedAt": "2008-06-14T08:55:00.000Z",
-      "originTime": "2008-06-14T08:43:00+09:00",
-      "hypocenter": {
-       "name": "岩手県内陸南部",
-       "lat": 39,
-       "lon": 140.9,
-       "depthKm": 10
-      },
-      "magnitude": 7.2,
-      "maxInt": "6+",
-      "areas": [],
-      "stations": [],
-      "comments": [
-       "この地震による津波の心配はありません。"
-      ]
-     }
-    }
-   }
-  ]
- },
- "eqlist/no-time": {
-  "input": {
-   "type": "jma_eqlist",
-   "No1": {
-    "Title": "震度速報"
-   }
-  },
-  "at": "2008-06-14T08:55:00.000Z",
-  "output": []
- },
- "eqlist/odd-values": {
-  "input": {
-   "type": "jma_eqlist",
-   "No3": {
-    "Title": "震源に関する情報",
-    "time": "2008/06/14 08:43",
-    "location": "沖合",
-    "magnitude": 6.5,
-    "shindo": "５－",
-    "depth": "ごく浅い",
-    "latitude": "３９.０",
-    "longitude": "-140.9",
-    "info": "改行\nと\"引用\""
-   },
-   "No4": {
-    "Title": "知らない見出し",
-    "time_full": "2008/06/14 07:00:00",
-    "location": "陸",
-    "magnitude": null,
-    "shindo": "6強",
-    "depth": " 40 KM ",
-    "latitude": "1e3",
-    "longitude": "140"
-   }
-  },
-  "at": "2008-06-14T08:55:00.000Z",
-  "output": [
-   {
-    "key": "eqlist-2008-06-14T07:00:00+09:00-89ff5629eb1b7cd3",
-    "item": {
-     "type": "quake",
-     "status": "normal",
-     "report": {
-      "kind": "other",
-      "source": "wolfx",
-      "infoType": "発表",
-      "reportedAt": "2008-06-14T08:55:00.000Z",
-      "originTime": "2008-06-14T07:00:00+09:00",
-      "hypocenter": {
-       "name": "陸",
-       "depthKm": 40
-      },
-      "maxInt": "6+",
-      "areas": [],
-      "stations": [],
-      "comments": []
-     }
-    }
-   },
-   {
-    "key": "eqlist-2008-06-14T08:43:00+09:00-d6bc3f2d21ab72bd",
-    "item": {
-     "type": "quake",
-     "status": "normal",
-     "report": {
-      "kind": "hypocenter",
-      "source": "wolfx",
-      "infoType": "発表",
-      "reportedAt": "2008-06-14T08:55:00.000Z",
-      "originTime": "2008-06-14T08:43:00+09:00",
-      "hypocenter": {
-       "name": "沖合",
-       "lat": 39,
-       "lon": -140.9,
-       "depthKm": 0
-      },
-      "maxInt": "5-",
-      "areas": [],
-      "stations": [],
-      "comments": [
-       "改行\nと\"引用\""
-      ]
-     }
-    }
-   }
-  ]
- },
- "special/made-special-eq": {
-  "input": {
-   "type": "jma_special_eq",
-   "reports": [
-    {
-     "id": "made-vyse50-0001",
-     "product": "VYSE50",
-     "time": "2020-05-12T07:20:00.000Z",
-     "status": "issued",
-     "issuedAt": "2020-05-12T07:20:33.000Z",
-     "title": "南海トラフ地震臨時情報（調査中）",
-     "eventIds": [
-      "20200512162000"
-     ],
-     "kind": "南海トラフ地震臨時情報",
-     "code": "111",
-     "label": "調査中",
-     "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
-     "appendix": 0
-    },
-    {
-     "id": "made-vyse52-0001",
-     "product": "VYSE52",
-     "time": "2020-05-11T08:00:00.000Z",
-     "status": "issued",
-     "issuedAt": "2020-05-11T08:00:14.000Z",
-     "title": "南海トラフ地震関連解説情報",
-     "eventIds": [
-      "20200511170000"
-     ],
-     "kind": "南海トラフ地震関連解説情報",
-     "code": "200",
-     "label": "定例解説",
-     "text": "　現在のところ、南海トラフ沿いの大規模地震の発生の可能性が平常時と比べて相対的に高まったと考えられる特段の変化は観測されていません。",
-     "next": "次の定例の発表は●月●日の予定です。"
-    },
-    {
-     "id": "made-other",
-     "product": "VXSE53",
-     "time": "2020-05-11T08:00:00.000Z",
-     "status": "issued"
-    }
-   ],
-   "appendices": [
-    "＊＊　（参考）　南海トラフ地震に関連する情報の種類　＊＊"
-   ],
-   "md5": "made"
-  },
-  "output": [
-   {
-    "key": "special-VYSE50-made-vyse50-0001-発表",
-    "item": {
-     "type": "advisory",
-     "advisory": {
-      "id": "VYSE50-20200512162000",
-      "code": "VYSE50",
-      "source": "wolfx",
-      "eventId": "20200512162000",
-      "title": "南海トラフ地震臨時情報（調査中）",
-      "serialName": "調査中",
-      "status": "normal",
-      "infoType": "発表",
-      "reportedAt": "2020-05-12T07:20:00.000Z",
-      "headline": "",
-      "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。"
-     }
-    }
-   },
-   {
-    "key": "special-VYSE52-made-vyse52-0001-発表",
-    "item": {
-     "type": "advisory",
-     "advisory": {
-      "id": "VYSE52-20200511170000",
-      "code": "VYSE52",
-      "source": "wolfx",
-      "eventId": "20200511170000",
-      "title": "南海トラフ地震関連解説情報",
-      "serialName": "定例解説",
-      "status": "normal",
-      "infoType": "発表",
-      "reportedAt": "2020-05-11T08:00:00.000Z",
-      "headline": "",
-      "text": "　現在のところ、南海トラフ沿いの大規模地震の発生の可能性が平常時と比べて相対的に高まったと考えられる特段の変化は観測されていません。",
-      "next": "次の定例の発表は●月●日の予定です。"
-     }
-    }
-   }
-  ]
- },
- "special/cancelled": {
-  "input": {
-   "reports": [
-    {
-     "id": "made-vyse50-0001",
-     "product": "VYSE50",
-     "time": "2020-05-12T07:20:00.000Z",
-     "status": "cancelled",
-     "issuedAt": "2020-05-12T07:20:33.000Z",
-     "title": "南海トラフ地震臨時情報（調査中）",
-     "eventIds": [
-      "20200512162000"
-     ],
-     "kind": "南海トラフ地震臨時情報",
-     "code": "111",
-     "label": "調査中",
-     "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
-     "appendix": 0,
-     "notice": "先ほどの情報を取り消します。"
-    }
-   ]
-  },
-  "output": [
-   {
-    "key": "special-VYSE50-made-vyse50-0001-取消",
-    "item": {
-     "type": "advisory",
-     "advisory": {
-      "id": "VYSE50-20200512162000",
-      "code": "VYSE50",
-      "source": "wolfx",
-      "eventId": "20200512162000",
-      "title": "南海トラフ地震臨時情報（調査中）",
-      "serialName": "調査中",
-      "status": "normal",
-      "infoType": "取消",
-      "reportedAt": "2020-05-12T07:20:00.000Z",
-      "headline": "",
-      "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。\n\n先ほどの情報を取り消します。"
-     }
-    }
-   }
-  ]
- },
- "special/corrected": {
-  "input": {
-   "reports": [
-    {
-     "id": "made-vyse50-0001",
-     "product": "VYSE50",
-     "time": "2020-05-12T07:20:00.000Z",
-     "status": "corrected",
-     "issuedAt": "2020-05-12T07:20:33.000Z",
-     "title": "南海トラフ地震臨時情報（調査中）",
-     "eventIds": [
-      "20200512162000"
-     ],
-     "kind": "南海トラフ地震臨時情報",
-     "code": "111",
-     "label": "調査中",
-     "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
-     "appendix": 0
-    }
-   ]
-  },
-  "output": [
-   {
-    "key": "special-VYSE50-made-vyse50-0001-訂正",
-    "item": {
-     "type": "advisory",
-     "advisory": {
-      "id": "VYSE50-20200512162000",
-      "code": "VYSE50",
-      "source": "wolfx",
-      "eventId": "20200512162000",
-      "title": "南海トラフ地震臨時情報（調査中）",
-      "serialName": "調査中",
-      "status": "normal",
-      "infoType": "訂正",
-      "reportedAt": "2020-05-12T07:20:00.000Z",
-      "headline": "",
-      "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。"
-     }
-    }
-   }
-  ]
- },
- "special/training": {
-  "input": {
-   "reports": [
-    {
-     "id": "made-vyse50-0001",
-     "product": "VYSE50",
-     "time": "2020-05-12T07:20:00.000Z",
-     "status": "issued",
-     "issuedAt": "2020-05-12T07:20:33.000Z",
-     "title": "南海トラフ地震臨時情報（訓練）",
-     "eventIds": [
-      "20200512162000"
-     ],
-     "kind": "南海トラフ地震臨時情報",
-     "code": "111",
-     "label": "調査中",
-     "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
-     "appendix": 0
-    }
-   ]
-  },
-  "output": [
-   {
-    "key": "special-VYSE50-made-vyse50-0001-発表",
-    "item": {
-     "type": "advisory",
-     "advisory": {
-      "id": "VYSE50-20200512162000",
-      "code": "VYSE50",
-      "source": "wolfx",
-      "eventId": "20200512162000",
-      "title": "南海トラフ地震臨時情報（訓練）",
-      "serialName": "調査中",
-      "status": "training",
-      "infoType": "発表",
-      "reportedAt": "2020-05-12T07:20:00.000Z",
-      "headline": "",
-      "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。"
-     }
-    }
-   }
-  ]
- },
- "special/no-time": {
-  "input": {
-   "reports": [
-    {
-     "id": "made-vyse50-0001",
-     "product": "VYSE50",
-     "time": null,
-     "status": "issued",
-     "issuedAt": "2020-05-12T07:20:33.000Z",
-     "title": "南海トラフ地震臨時情報（調査中）",
-     "eventIds": [
-      "20200512162000"
-     ],
-     "kind": "南海トラフ地震臨時情報",
-     "code": "111",
-     "label": "調査中",
-     "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
-     "appendix": 0
-    }
-   ]
-  },
-  "output": []
- },
- "tsunami/made-tsunami": {
-  "input": {
-   "type": "jma_tsunami",
-   "status": "active",
-   "reason": "official_snapshot",
-   "trusted": true,
-   "validUntil": "2011-03-11T05:51:29.000Z",
-   "report": {
-    "id": "made-vtse41-0001",
-    "product": "VTSE41",
-    "time": "2011-03-11T05:49:00.000Z",
-    "status": "issued",
-    "issuedAt": "2011-03-11T05:49:59.000Z",
-    "title": "大津波警報・津波警報・津波注意報・津波予報",
-    "eventIds": [
-     "20110311144640"
-    ]
-   },
-   "areas": [
-    {
-     "code": "210",
-     "name": "岩手県",
-     "level": "major_warning",
-     "kind": "53",
-     "previousKind": "00",
-     "firstWave": {
-      "condition": "津波到達中と推測"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "巨大",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "220",
-     "name": "宮城県",
-     "level": "major_warning",
-     "kind": "53",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:00:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "巨大",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "101",
-     "name": "北海道太平洋沿岸中部",
-     "level": "warning",
-     "kind": "51",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:30:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "高い",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "100",
-     "name": "北海道太平洋沿岸東部",
-     "level": "advisory",
-     "kind": "62",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:30:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "heightCondition": "不明"
-     }
-    }
-   ],
-   "observations": [],
-   "lastKnown": {
-    "areas": [],
-    "observations": [],
-    "text": "(作り物。読まない)"
-   },
-   "comments": {
-    "warning": "(作り物。読まない)"
-   },
-   "md5": "made"
-  },
-  "output": [
-   {
-    "key": "tsunami-made-vtse41-0001-96ad1a760075493b",
-    "item": {
-     "type": "tsunami",
-     "report": {
-      "code": "VTSE41",
-      "source": "wolfx",
-      "eventIds": [
-       "20110311144640"
+      "points": [
+        {
+          "addr": "宮古島市城辺福北",
+          "isArea": false,
+          "pref": "沖縄県",
+          "scale": 10
+        },
+        {
+          "addr": "宮古島市伊良部長浜",
+          "isArea": false,
+          "pref": "沖縄県",
+          "scale": 10
+        }
       ],
-      "status": "normal",
-      "infoType": "発表",
-      "reportedAt": "2011-03-11T05:49:00.000Z",
+      "comments": { "freeFormComment": "" }
+    },
+    "output": [
+      {
+        "type": "quake",
+        "status": "normal",
+        "report": {
+          "kind": "detail",
+          "source": "p2p",
+          "infoType": "発表",
+          "reportedAt": "2019-08-26T20:57:00+09:00",
+          "originTime": "2019-08-26T20:53:00+09:00",
+          "hypocenter": {
+            "name": "宮古島近海",
+            "lat": 24.4,
+            "lon": 125.2,
+            "depthKm": 50
+          },
+          "magnitude": 4,
+          "maxInt": "1",
+          "areas": [],
+          "stations": [
+            { "name": "宮古島市城辺福北", "pref": "沖縄県", "int": "1" },
+            { "name": "宮古島市伊良部長浜", "pref": "沖縄県", "int": "1" }
+          ],
+          "comments": ["この地震による津波の心配はありません。"]
+        }
+      }
+    ]
+  },
+  "p2p/spec-552": {
+    "input": {
+      "code": 552,
+      "cancelled": false,
+      "issue": {
+        "source": "気象庁",
+        "time": "2019/06/18 22:24:00",
+        "type": "Focus"
+      },
       "areas": [
-       {
-        "code": "210",
-        "name": "岩手県",
-        "grade": "major",
-        "kindName": "大津波警報：発表",
-        "condition": "津波到達中と推測",
-        "maxHeightText": "巨大"
-       },
-       {
-        "code": "220",
-        "name": "宮城県",
-        "grade": "major",
-        "kindName": "大津波警報：発表",
-        "arrivalTime": "2011-03-11T06:00:00.000Z",
-        "maxHeightText": "巨大"
-       },
-       {
-        "code": "101",
-        "name": "北海道太平洋沿岸中部",
-        "grade": "warning",
-        "kindName": "津波警報",
-        "arrivalTime": "2011-03-11T06:30:00.000Z",
-        "maxHeightText": "高い"
-       },
-       {
-        "code": "100",
-        "name": "北海道太平洋沿岸東部",
-        "grade": "watch",
-        "kindName": "津波注意報",
-        "arrivalTime": "2011-03-11T06:30:00.000Z"
-       }
-      ],
-      "observations": []
-     }
-    }
-   }
-  ]
- },
- "tsunami/wolfx-state": {
-  "input": {
-   "type": "jma_tsunami",
-   "status": "unknown",
-   "reason": "official_snapshot",
-   "trusted": false,
-   "validUntil": "2011-03-11T05:52:29.000Z",
-   "report": {
-    "id": "made-vtse41-0001",
-    "product": "VTSE41",
-    "time": "2011-03-11T05:49:00.000Z",
-    "status": "issued",
-    "issuedAt": "2011-03-11T05:49:59.000Z",
-    "title": "大津波警報・津波警報・津波注意報・津波予報",
-    "eventIds": [
-     "20110311144640"
+        {
+          "grade": "Warning",
+          "immediate": true,
+          "name": "福島県",
+          "firstHeight": { "condition": "津波到達中と推測" },
+          "maxHeight": { "description": "３ｍ", "value": 3 }
+        },
+        {
+          "grade": "Watch",
+          "immediate": false,
+          "name": "青森県太平洋沿岸",
+          "firstHeight": { "arrivalTime": "2019/06/18 22:40:00" },
+          "maxHeight": { "description": "１ｍ", "value": 1 }
+        }
+      ]
+    },
+    "output": [
+      {
+        "type": "tsunami",
+        "report": {
+          "code": "P2P552",
+          "source": "p2p",
+          "eventIds": [],
+          "status": "normal",
+          "infoType": "発表",
+          "reportedAt": "2019-06-18T22:24:00+09:00",
+          "areas": [
+            {
+              "name": "福島県",
+              "grade": "warning",
+              "kindName": "津波警報",
+              "immediate": true,
+              "condition": "津波到達中と推測",
+              "maxHeightText": "３ｍ"
+            },
+            {
+              "name": "青森県太平洋沿岸",
+              "grade": "watch",
+              "kindName": "津波注意報",
+              "arrivalTime": "2019-06-18T22:40:00+09:00",
+              "maxHeightText": "１ｍ"
+            }
+          ],
+          "observations": []
+        }
+      }
     ]
-   },
-   "areas": [
-    {
-     "code": "210",
-     "name": "岩手県",
-     "level": "major_warning",
-     "kind": "53",
-     "previousKind": "00",
-     "firstWave": {
-      "condition": "津波到達中と推測"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "巨大",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "220",
-     "name": "宮城県",
-     "level": "major_warning",
-     "kind": "53",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:00:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "巨大",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "101",
-     "name": "北海道太平洋沿岸中部",
-     "level": "warning",
-     "kind": "51",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:30:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "高い",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "100",
-     "name": "北海道太平洋沿岸東部",
-     "level": "advisory",
-     "kind": "62",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:30:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "heightCondition": "不明"
-     }
-    }
-   ],
-   "observations": [],
-   "lastKnown": {
-    "areas": [],
-    "observations": [],
-    "text": "(作り物。読まない)"
-   },
-   "comments": {
-    "warning": "(作り物。読まない)"
-   },
-   "md5": "other"
   },
-  "output": [
-   {
-    "key": "tsunami-made-vtse41-0001-96ad1a760075493b",
-    "item": {
-     "type": "tsunami",
-     "report": {
-      "code": "VTSE41",
-      "source": "wolfx",
-      "eventIds": [
-       "20110311144640"
-      ],
-      "status": "normal",
-      "infoType": "発表",
-      "reportedAt": "2011-03-11T05:49:00.000Z",
+  "p2p/spec-556": {
+    "input": {
+      "code": 556,
+      "cancelled": false,
+      "earthquake": {
+        "condition": "",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "reduceName": "北海道道北",
+          "latitude": 44.9,
+          "longitude": 142.1,
+          "depth": 10,
+          "magnitude": 5.5
+        },
+        "originTime": "2022/08/11 00:53:00",
+        "arrivalTime": "2022/08/11 00:53:10"
+      },
+      "issue": {
+        "time": "2022/08/11 00:53:24",
+        "eventId": "20220811005302",
+        "serial": "1"
+      },
       "areas": [
-       {
-        "code": "210",
-        "name": "岩手県",
-        "grade": "major",
-        "kindName": "大津波警報：発表",
-        "condition": "津波到達中と推測",
-        "maxHeightText": "巨大"
-       },
-       {
-        "code": "220",
-        "name": "宮城県",
-        "grade": "major",
-        "kindName": "大津波警報：発表",
-        "arrivalTime": "2011-03-11T06:00:00.000Z",
-        "maxHeightText": "巨大"
-       },
-       {
-        "code": "101",
-        "name": "北海道太平洋沿岸中部",
-        "grade": "warning",
-        "kindName": "津波警報",
-        "arrivalTime": "2011-03-11T06:30:00.000Z",
-        "maxHeightText": "高い"
-       },
-       {
-        "code": "100",
-        "name": "北海道太平洋沿岸東部",
-        "grade": "watch",
-        "kindName": "津波注意報",
-        "arrivalTime": "2011-03-11T06:30:00.000Z"
-       }
+        {
+          "pref": "北海道道北",
+          "name": "上川地方北部",
+          "scaleFrom": 45,
+          "scaleTo": 45,
+          "kindCode": "11",
+          "arrivalTime": null
+        }
+      ]
+    },
+    "output": [
+      {
+        "type": "eew",
+        "report": {
+          "source": "p2p",
+          "eventId": "20220811005302",
+          "serial": 1,
+          "issuedAt": "2022-08-11T00:53:24+09:00",
+          "kind": "warning",
+          "final": false,
+          "cancelled": false,
+          "status": "normal",
+          "assumed": false,
+          "originTime": "2022-08-11T00:53:00+09:00",
+          "hypocenter": {
+            "name": "宗谷地方北部",
+            "lat": 44.9,
+            "lon": 142.1,
+            "depthKm": 10
+          },
+          "magnitude": 5.5,
+          "warnAreas": ["上川地方北部"],
+          "maxInt": "5-",
+          "areaInts": [{ "name": "上川地方北部", "upper": "5-" }]
+        }
+      }
+    ]
+  },
+  "p2p/551-no-hypocenter": {
+    "input": {
+      "id": "5ee1681202add671a1e1ae39",
+      "code": 551,
+      "time": "2019/08/26 21:04:06.958",
+      "issue": {
+        "source": "気象庁",
+        "time": "2019/08/26 20:57:00",
+        "correct": "None",
+        "type": "ScalePrompt"
+      },
+      "earthquake": {
+        "domesticTsunami": "None",
+        "foreignTsunami": "Unknown",
+        "hypocenter": {
+          "name": "",
+          "latitude": -200,
+          "longitude": -200,
+          "depth": -1,
+          "magnitude": -1
+        },
+        "maxScale": 45,
+        "time": "2019/08/26 20:53:00"
+      },
+      "points": [
+        {
+          "addr": "沖縄本島地方",
+          "isArea": true,
+          "pref": "沖縄県",
+          "scale": 46
+        }
       ],
-      "observations": []
-     }
+      "comments": { "freeFormComment": "" }
+    },
+    "output": [
+      {
+        "type": "quake",
+        "status": "normal",
+        "report": {
+          "kind": "scale",
+          "source": "p2p",
+          "infoType": "発表",
+          "reportedAt": "2019-08-26T20:57:00+09:00",
+          "originTime": "2019-08-26T20:53:00+09:00",
+          "maxInt": "5-",
+          "areas": [{ "name": "沖縄本島地方", "pref": "沖縄県", "int": "5-?" }],
+          "stations": [],
+          "comments": ["この地震による津波の心配はありません。"]
+        }
+      }
+    ]
+  },
+  "p2p/552-cancelled": {
+    "input": {
+      "code": 552,
+      "cancelled": true,
+      "issue": {
+        "source": "気象庁",
+        "time": "2019/06/18 22:24:00",
+        "type": "Focus"
+      },
+      "areas": [
+        {
+          "grade": "Warning",
+          "immediate": true,
+          "name": "福島県",
+          "firstHeight": { "condition": "津波到達中と推測" },
+          "maxHeight": { "description": "３ｍ", "value": 3 }
+        },
+        {
+          "grade": "Watch",
+          "immediate": false,
+          "name": "青森県太平洋沿岸",
+          "firstHeight": { "arrivalTime": "2019/06/18 22:40:00" },
+          "maxHeight": { "description": "１ｍ", "value": 1 }
+        }
+      ]
+    },
+    "output": [
+      {
+        "type": "tsunami",
+        "report": {
+          "code": "P2P552",
+          "source": "p2p",
+          "eventIds": [],
+          "status": "normal",
+          "infoType": "発表",
+          "reportedAt": "2019-06-18T22:24:00+09:00",
+          "areas": [],
+          "observations": []
+        }
+      }
+    ]
+  },
+  "p2p/556-predicted": {
+    "input": {
+      "code": 556,
+      "cancelled": false,
+      "earthquake": {
+        "condition": "",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "reduceName": "北海道道北",
+          "latitude": 44.9,
+          "longitude": 142.1,
+          "depth": 10,
+          "magnitude": 5.5
+        },
+        "originTime": "2022/08/11 00:53:00",
+        "arrivalTime": "2022/08/11 00:53:10"
+      },
+      "issue": {
+        "time": "2022/08/11 00:53:24",
+        "eventId": "20220811005302",
+        "serial": "1"
+      },
+      "areas": [
+        {
+          "pref": "北海道道北",
+          "name": "宗谷地方北部",
+          "scaleFrom": 40,
+          "scaleTo": 45,
+          "kindCode": "10",
+          "arrivalTime": null
+        },
+        {
+          "pref": "北海道道北",
+          "name": "上川地方北部",
+          "scaleFrom": 55,
+          "scaleTo": 99,
+          "kindCode": "10",
+          "arrivalTime": null
+        },
+        {
+          "pref": "北海道道北",
+          "name": "留萌地方中北部",
+          "scaleFrom": -1,
+          "scaleTo": 50,
+          "kindCode": "10",
+          "arrivalTime": null
+        },
+        {
+          "pref": "北海道道北",
+          "name": "網走地方",
+          "scaleFrom": 45,
+          "scaleTo": -1,
+          "kindCode": "10",
+          "arrivalTime": null
+        },
+        {
+          "pref": "北海道道北",
+          "name": "上川地方中部",
+          "scaleFrom": 0,
+          "scaleTo": 0,
+          "kindCode": "10",
+          "arrivalTime": null
+        }
+      ]
+    },
+    "output": [
+      {
+        "type": "eew",
+        "report": {
+          "source": "p2p",
+          "eventId": "20220811005302",
+          "serial": 1,
+          "issuedAt": "2022-08-11T00:53:24+09:00",
+          "kind": "warning",
+          "final": false,
+          "cancelled": false,
+          "status": "normal",
+          "assumed": false,
+          "originTime": "2022-08-11T00:53:00+09:00",
+          "hypocenter": {
+            "name": "宗谷地方北部",
+            "lat": 44.9,
+            "lon": 142.1,
+            "depthKm": 10
+          },
+          "magnitude": 5.5,
+          "warnAreas": [
+            "宗谷地方北部",
+            "上川地方北部",
+            "留萌地方中北部",
+            "網走地方",
+            "上川地方中部"
+          ],
+          "maxInt": "6-",
+          "maxIntOver": true,
+          "areaInts": [
+            { "name": "宗谷地方北部", "upper": "5-", "lower": "4" },
+            { "name": "上川地方北部", "upper": "6-", "over": true },
+            { "name": "留萌地方中北部", "upper": "5+" }
+          ]
+        }
+      }
+    ]
+  },
+  "p2p/556-no-areas": {
+    "input": {
+      "code": 556,
+      "cancelled": false,
+      "earthquake": {
+        "condition": "",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "reduceName": "北海道道北",
+          "latitude": 44.9,
+          "longitude": 142.1,
+          "depth": 10,
+          "magnitude": 5.5
+        },
+        "originTime": "2022/08/11 00:53:00",
+        "arrivalTime": "2022/08/11 00:53:10"
+      },
+      "issue": {
+        "time": "2022/08/11 00:53:24",
+        "eventId": "20220811005302",
+        "serial": "1"
+      },
+      "areas": []
+    },
+    "output": [
+      {
+        "type": "eew",
+        "report": {
+          "source": "p2p",
+          "eventId": "20220811005302",
+          "serial": 1,
+          "issuedAt": "2022-08-11T00:53:24+09:00",
+          "kind": "warning",
+          "final": false,
+          "cancelled": false,
+          "status": "normal",
+          "assumed": false,
+          "originTime": "2022-08-11T00:53:00+09:00",
+          "hypocenter": {
+            "name": "宗谷地方北部",
+            "lat": 44.9,
+            "lon": 142.1,
+            "depthKm": 10
+          },
+          "magnitude": 5.5,
+          "warnAreas": []
+        }
+      }
+    ]
+  },
+  "p2p/556-assumed": {
+    "input": {
+      "code": 556,
+      "cancelled": false,
+      "earthquake": {
+        "condition": "仮定震源要素",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "reduceName": "北海道道北",
+          "latitude": 44.9,
+          "longitude": 142.1,
+          "depth": 10,
+          "magnitude": 5.5
+        },
+        "originTime": "2022/08/11 00:53:00",
+        "arrivalTime": "2022/08/11 00:53:10"
+      },
+      "issue": {
+        "time": "2022/08/11 00:53:24",
+        "eventId": "20220811005302",
+        "serial": "1"
+      },
+      "areas": [
+        {
+          "pref": "北海道道北",
+          "name": "上川地方北部",
+          "scaleFrom": 45,
+          "scaleTo": 45,
+          "kindCode": "11",
+          "arrivalTime": null
+        }
+      ]
+    },
+    "output": [
+      {
+        "type": "eew",
+        "report": {
+          "source": "p2p",
+          "eventId": "20220811005302",
+          "serial": 1,
+          "issuedAt": "2022-08-11T00:53:24+09:00",
+          "kind": "warning",
+          "final": false,
+          "cancelled": false,
+          "status": "normal",
+          "assumed": true,
+          "originTime": "2022-08-11T00:53:00+09:00",
+          "hypocenter": { "name": "宗谷地方北部", "lat": 44.9, "lon": 142.1 },
+          "warnAreas": ["上川地方北部"],
+          "maxInt": "5-",
+          "areaInts": [{ "name": "上川地方北部", "upper": "5-" }]
+        }
+      }
+    ]
+  },
+  "p2p/556-test": {
+    "input": {
+      "code": 556,
+      "cancelled": false,
+      "earthquake": {
+        "condition": "",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "reduceName": "北海道道北",
+          "latitude": 44.9,
+          "longitude": 142.1,
+          "depth": 10,
+          "magnitude": 5.5
+        },
+        "originTime": "2022/08/11 00:53:00",
+        "arrivalTime": "2022/08/11 00:53:10"
+      },
+      "issue": {
+        "time": "2022/08/11 00:53:24",
+        "eventId": "20220811005302",
+        "serial": "1"
+      },
+      "areas": [
+        {
+          "pref": "北海道道北",
+          "name": "上川地方北部",
+          "scaleFrom": 45,
+          "scaleTo": 45,
+          "kindCode": "11",
+          "arrivalTime": null
+        }
+      ],
+      "test": true
+    },
+    "output": [
+      {
+        "type": "eew",
+        "report": {
+          "source": "p2p",
+          "eventId": "20220811005302",
+          "serial": 1,
+          "issuedAt": "2022-08-11T00:53:24+09:00",
+          "kind": "warning",
+          "final": false,
+          "cancelled": false,
+          "status": "test",
+          "assumed": false,
+          "originTime": "2022-08-11T00:53:00+09:00",
+          "hypocenter": {
+            "name": "宗谷地方北部",
+            "lat": 44.9,
+            "lon": 142.1,
+            "depthKm": 10
+          },
+          "magnitude": 5.5,
+          "warnAreas": ["上川地方北部"],
+          "maxInt": "5-",
+          "areaInts": [{ "name": "上川地方北部", "upper": "5-" }]
+        }
+      }
+    ]
+  },
+  "p2p/556-serial-number": {
+    "input": {
+      "code": 556,
+      "cancelled": false,
+      "earthquake": {
+        "condition": "",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "reduceName": "北海道道北",
+          "latitude": 44.9,
+          "longitude": 142.1,
+          "depth": 10,
+          "magnitude": 5.5
+        },
+        "originTime": "2022/08/11 00:53:00",
+        "arrivalTime": "2022/08/11 00:53:10"
+      },
+      "issue": {
+        "time": "2022/08/11 00:53:24",
+        "eventId": "20220811005302",
+        "serial": 3
+      },
+      "areas": [
+        {
+          "pref": "北海道道北",
+          "name": "上川地方北部",
+          "scaleFrom": 45,
+          "scaleTo": 45,
+          "kindCode": "11",
+          "arrivalTime": null
+        }
+      ]
+    },
+    "output": [
+      {
+        "type": "eew",
+        "report": {
+          "source": "p2p",
+          "eventId": "20220811005302",
+          "serial": 3,
+          "issuedAt": "2022-08-11T00:53:24+09:00",
+          "kind": "warning",
+          "final": false,
+          "cancelled": false,
+          "status": "normal",
+          "assumed": false,
+          "originTime": "2022-08-11T00:53:00+09:00",
+          "hypocenter": {
+            "name": "宗谷地方北部",
+            "lat": 44.9,
+            "lon": 142.1,
+            "depthKm": 10
+          },
+          "magnitude": 5.5,
+          "warnAreas": ["上川地方北部"],
+          "maxInt": "5-",
+          "areaInts": [{ "name": "上川地方北部", "upper": "5-" }]
+        }
+      }
+    ]
+  },
+  "p2p/556-no-serial": {
+    "input": {
+      "code": 556,
+      "cancelled": false,
+      "earthquake": {
+        "condition": "",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "reduceName": "北海道道北",
+          "latitude": 44.9,
+          "longitude": 142.1,
+          "depth": 10,
+          "magnitude": 5.5
+        },
+        "originTime": "2022/08/11 00:53:00",
+        "arrivalTime": "2022/08/11 00:53:10"
+      },
+      "issue": { "time": "2022/08/11 00:53:24", "eventId": "20220811005302" },
+      "areas": [
+        {
+          "pref": "北海道道北",
+          "name": "上川地方北部",
+          "scaleFrom": 45,
+          "scaleTo": 45,
+          "kindCode": "11",
+          "arrivalTime": null
+        }
+      ]
+    },
+    "output": []
+  },
+  "p2p/561": { "input": { "id": "x", "code": 561, "area": 250 }, "output": [] },
+  "p2p/554": {
+    "input": { "id": "x", "code": 554, "type": "Full" },
+    "output": []
+  },
+  "p2p/code-string": {
+    "input": {
+      "id": "5ee1681202add671a1e1ae39",
+      "code": "551",
+      "time": "2019/08/26 21:04:06.958",
+      "issue": {
+        "source": "気象庁",
+        "time": "2019/08/26 20:57:00",
+        "correct": "None",
+        "type": "DetailScale"
+      },
+      "earthquake": {
+        "domesticTsunami": "None",
+        "foreignTsunami": "Unknown",
+        "hypocenter": {
+          "depth": 50,
+          "latitude": 24.4,
+          "longitude": 125.2,
+          "magnitude": 4,
+          "name": "宮古島近海"
+        },
+        "maxScale": 10,
+        "time": "2019/08/26 20:53:00"
+      },
+      "points": [
+        {
+          "addr": "宮古島市城辺福北",
+          "isArea": false,
+          "pref": "沖縄県",
+          "scale": 10
+        },
+        {
+          "addr": "宮古島市伊良部長浜",
+          "isArea": false,
+          "pref": "沖縄県",
+          "scale": 10
+        }
+      ],
+      "comments": { "freeFormComment": "" }
+    },
+    "output": []
+  },
+  "wolfx/made-heartbeat": {
+    "input": {
+      "type": "heartbeat",
+      "ver": 1,
+      "id": "00000000-0000-0000-0000-000000000000",
+      "timestamp": "1767225600000"
+    },
+    "output": { "type": "heartbeat" }
+  },
+  "wolfx/made-forecast": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（予報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 1,
+      "AnnouncedTime": "2022/08/11 00:53:20",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.3,
+      "Magnitude": 5.3,
+      "Depth": 10,
+      "MaxIntensity": "4",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "防災科研システム"
+      },
+      "MaxIntChange": {
+        "String": "ほとんど変化なし",
+        "Reason": "不明、未設定時、キャンセル時"
+      },
+      "WarnArea": [],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": false,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 1,
+        "issuedAt": "2022-08-11T00:53:20+09:00",
+        "kind": "forecast",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.3,
+        "warnAreas": [],
+        "areas": [],
+        "maxInt": "4"
+      },
+      "key": "20220811005302-1"
     }
-   }
-  ]
- },
- "tsunami/expired": {
-  "input": {
-   "type": "jma_tsunami",
-   "status": "expired",
-   "reason": "official_snapshot",
-   "trusted": true,
-   "validUntil": "2011-03-11T05:51:29.000Z",
-   "report": {
-    "id": "made-vtse41-0001",
-    "product": "VTSE41",
-    "time": "2011-03-11T05:49:00.000Z",
-    "status": "issued",
-    "issuedAt": "2011-03-11T05:49:59.000Z",
-    "title": "大津波警報・津波警報・津波注意報・津波予報",
-    "eventIds": [
-     "20110311144640"
-    ]
-   },
-   "areas": [],
-   "observations": [],
-   "lastKnown": {
-    "areas": [],
-    "observations": [],
-    "text": "(作り物。読まない)"
-   },
-   "comments": {
-    "warning": "(作り物。読まない)"
-   },
-   "md5": "made"
   },
-  "output": []
- },
- "tsunami/cancelled": {
-  "input": {
-   "type": "jma_tsunami",
-   "status": "active",
-   "reason": "official_snapshot",
-   "trusted": true,
-   "validUntil": "2011-03-11T05:51:29.000Z",
-   "report": {
-    "id": "made-vtse41-0001",
-    "product": "VTSE41",
-    "time": "2011-03-11T05:55:00.000Z",
-    "status": "cancelled",
-    "issuedAt": "2011-03-11T05:49:59.000Z",
-    "title": "大津波警報・津波警報・津波注意報・津波予報",
-    "eventIds": [
-     "20110311144640"
-    ]
-   },
-   "areas": [],
-   "observations": [],
-   "lastKnown": {
-    "areas": [],
-    "observations": [],
-    "text": "(作り物。読まない)"
-   },
-   "comments": {
-    "warning": "(作り物。読まない)"
-   },
-   "md5": "made"
-  },
-  "output": [
-   {
-    "key": "tsunami-made-vtse41-0001-3afc599401fbb820",
-    "item": {
-     "type": "tsunami",
-     "report": {
-      "code": "VTSE41",
-      "source": "wolfx",
-      "eventIds": [
-       "20110311144640"
+  "wolfx/made-warning": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（警報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 2,
+      "AnnouncedTime": "2022/08/11 00:53:24",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.5,
+      "Magnitude": 5.5,
+      "Depth": 10,
+      "MaxIntensity": "5弱",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "全点全相"
+      },
+      "MaxIntChange": {
+        "String": "最大予測震度が１．０以上大きくなった",
+        "Reason": "Ｍが変化"
+      },
+      "WarnArea": [
+        {
+          "Chiiki": "上川地方北部",
+          "Shindo1": "5弱",
+          "Shindo2": "4",
+          "Time": "005324",
+          "Type": "警報",
+          "Arrive": "未到達"
+        },
+        {
+          "Chiiki": "宗谷地方北部",
+          "Shindo1": "4",
+          "Shindo2": "3",
+          "Time": "//////",
+          "Type": "予報",
+          "Arrive": "既に到達と予測"
+        }
       ],
-      "status": "normal",
-      "infoType": "取消",
-      "reportedAt": "2011-03-11T05:55:00.000Z",
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": true,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 2,
+        "issuedAt": "2022-08-11T00:53:24+09:00",
+        "kind": "warning",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.5,
+        "warnAreas": ["上川地方北部"],
+        "areas": ["上川地方北部", "宗谷地方北部"],
+        "maxInt": "5-",
+        "areaInts": [
+          { "name": "上川地方北部", "upper": "5-", "lower": "4" },
+          { "name": "宗谷地方北部", "upper": "4", "lower": "3" }
+        ]
+      },
+      "key": "20220811005302-2"
+    }
+  },
+  "wolfx/predicted": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（警報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 2,
+      "AnnouncedTime": "2022/08/11 00:53:24",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.5,
+      "Magnitude": 5.5,
+      "Depth": 10,
+      "MaxIntensity": "６強以上",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "全点全相"
+      },
+      "MaxIntChange": {
+        "String": "最大予測震度が１．０以上大きくなった",
+        "Reason": "Ｍが変化"
+      },
+      "WarnArea": [
+        {
+          "Chiiki": "A",
+          "Shindo1": "6強以上",
+          "Shindo2": "6強",
+          "Type": "警報"
+        },
+        { "Chiiki": "B", "Shindo1": "5弱", "Shindo2": "5弱", "Type": "警報" },
+        { "Chiiki": "C", "Shindo1": "4", "Shindo2": "不明", "Type": "予報" },
+        { "Chiiki": "D", "Shindo1": "不明", "Shindo2": "不明", "Type": "予報" }
+      ],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": true,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 2,
+        "issuedAt": "2022-08-11T00:53:24+09:00",
+        "kind": "warning",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.5,
+        "warnAreas": ["A", "B"],
+        "areas": ["A", "B", "C", "D"],
+        "maxInt": "6+",
+        "maxIntOver": true,
+        "areaInts": [
+          { "name": "A", "upper": "6+", "over": true },
+          { "name": "B", "upper": "5-" },
+          { "name": "C", "upper": "4" }
+        ]
+      },
+      "key": "20220811005302-2"
+    }
+  },
+  "wolfx/max-unknown": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（予報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 1,
+      "AnnouncedTime": "2022/08/11 00:53:20",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.3,
+      "Magnitude": 5.3,
+      "Depth": 10,
+      "MaxIntensity": "不明",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "防災科研システム"
+      },
+      "MaxIntChange": {
+        "String": "ほとんど変化なし",
+        "Reason": "不明、未設定時、キャンセル時"
+      },
+      "WarnArea": [],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": false,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 1,
+        "issuedAt": "2022-08-11T00:53:20+09:00",
+        "kind": "forecast",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.3,
+        "warnAreas": [],
+        "areas": []
+      },
+      "key": "20220811005302-1"
+    }
+  },
+  "wolfx/english-types": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（警報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 2,
+      "AnnouncedTime": "2022/08/11 00:53:24",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.5,
+      "Magnitude": 5.5,
+      "Depth": 10,
+      "MaxIntensity": "5弱",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "全点全相"
+      },
+      "MaxIntChange": {
+        "String": "最大予測震度が１．０以上大きくなった",
+        "Reason": "Ｍが変化"
+      },
+      "WarnArea": [
+        {
+          "Chiiki": "上川地方北部",
+          "Shindo1": "5弱",
+          "Shindo2": "4",
+          "Time": "005324",
+          "Type": "Warning",
+          "Arrive": "未到達"
+        },
+        {
+          "Chiiki": "宗谷地方北部",
+          "Shindo1": "4",
+          "Shindo2": "3",
+          "Time": "//////",
+          "Type": "Forecast",
+          "Arrive": "既に到達と予測"
+        }
+      ],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": true,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 2,
+        "issuedAt": "2022-08-11T00:53:24+09:00",
+        "kind": "warning",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.5,
+        "warnAreas": ["上川地方北部"],
+        "areas": ["上川地方北部", "宗谷地方北部"],
+        "maxInt": "5-",
+        "areaInts": [
+          { "name": "上川地方北部", "upper": "5-", "lower": "4" },
+          { "name": "宗谷地方北部", "upper": "4", "lower": "3" }
+        ]
+      },
+      "key": "20220811005302-2"
+    }
+  },
+  "wolfx/forecast-area": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（予報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 1,
+      "AnnouncedTime": "2022/08/11 00:53:20",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.3,
+      "Magnitude": 5.3,
+      "Depth": 10,
+      "MaxIntensity": "4",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "防災科研システム"
+      },
+      "MaxIntChange": {
+        "String": "ほとんど変化なし",
+        "Reason": "不明、未設定時、キャンセル時"
+      },
+      "WarnArea": [
+        {
+          "Chiiki": "宗谷地方北部",
+          "Shindo1": "4",
+          "Shindo2": "3",
+          "Type": "予報"
+        }
+      ],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": false,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 1,
+        "issuedAt": "2022-08-11T00:53:20+09:00",
+        "kind": "forecast",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.3,
+        "warnAreas": [],
+        "areas": ["宗谷地方北部"],
+        "maxInt": "4",
+        "areaInts": [{ "name": "宗谷地方北部", "upper": "4", "lower": "3" }]
+      },
+      "key": "20220811005302-1"
+    }
+  },
+  "wolfx/level": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（予報）",
+      "CodeType": "最大予測震度のみの緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 1,
+      "AnnouncedTime": "2022/08/11 00:53:20",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "九州地方",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 0,
+      "Magnitude": 0,
+      "Depth": 10,
+      "MaxIntensity": "4",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "防災科研システム"
+      },
+      "MaxIntChange": {
+        "String": "ほとんど変化なし",
+        "Reason": "不明、未設定時、キャンセル時"
+      },
+      "WarnArea": [],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": false,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 1,
+        "issuedAt": "2022-08-11T00:53:20+09:00",
+        "kind": "forecast",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": true,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": { "name": "九州地方", "lat": 44.9, "lon": 142.1 },
+        "warnAreas": [],
+        "areas": [],
+        "maxInt": "4"
+      },
+      "key": "20220811005302-1"
+    }
+  },
+  "wolfx/assumed": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（予報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 1,
+      "AnnouncedTime": "2022/08/11 00:53:20",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 1,
+      "Magnitude": 1,
+      "Depth": 10,
+      "MaxIntensity": "4",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "防災科研システム"
+      },
+      "MaxIntChange": {
+        "String": "ほとんど変化なし",
+        "Reason": "不明、未設定時、キャンセル時"
+      },
+      "WarnArea": [],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": true,
+      "isWarn": false,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 1,
+        "issuedAt": "2022-08-11T00:53:20+09:00",
+        "kind": "forecast",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": true,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": { "name": "宗谷地方北部", "lat": 44.9, "lon": 142.1 },
+        "warnAreas": [],
+        "areas": [],
+        "maxInt": "4"
+      },
+      "key": "20220811005302-1"
+    }
+  },
+  "wolfx/m0": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（予報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 1,
+      "AnnouncedTime": "2022/08/11 00:53:20",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 0,
+      "Magnitude": 0,
+      "Depth": 10,
+      "MaxIntensity": "4",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "防災科研システム"
+      },
+      "MaxIntChange": {
+        "String": "ほとんど変化なし",
+        "Reason": "不明、未設定時、キャンセル時"
+      },
+      "WarnArea": [],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": false,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 1,
+        "issuedAt": "2022-08-11T00:53:20+09:00",
+        "kind": "forecast",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": { "name": "宗谷地方北部", "lat": 44.9, "lon": 142.1 },
+        "warnAreas": [],
+        "areas": [],
+        "maxInt": "4"
+      },
+      "key": "20220811005302-1"
+    }
+  },
+  "wolfx/training-cancel": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（警報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 2,
+      "AnnouncedTime": "2022/08/11 00:53:24",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.5,
+      "Magnitude": 5.5,
+      "Depth": 10,
+      "MaxIntensity": "5弱",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "全点全相"
+      },
+      "MaxIntChange": {
+        "String": "最大予測震度が１．０以上大きくなった",
+        "Reason": "Ｍが変化"
+      },
+      "WarnArea": [
+        {
+          "Chiiki": "上川地方北部",
+          "Shindo1": "5弱",
+          "Shindo2": "4",
+          "Time": "005324",
+          "Type": "警報",
+          "Arrive": "未到達"
+        },
+        {
+          "Chiiki": "宗谷地方北部",
+          "Shindo1": "4",
+          "Shindo2": "3",
+          "Time": "//////",
+          "Type": "予報",
+          "Arrive": "既に到達と予測"
+        }
+      ],
+      "isSea": false,
+      "isTraining": true,
+      "isAssumption": false,
+      "isWarn": true,
+      "isFinal": false,
+      "isCancel": true,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 2,
+        "issuedAt": "2022-08-11T00:53:24+09:00",
+        "kind": "warning",
+        "final": false,
+        "cancelled": true,
+        "status": "training",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.5,
+        "warnAreas": ["上川地方北部"],
+        "areas": ["上川地方北部", "宗谷地方北部"],
+        "maxInt": "5-",
+        "areaInts": [
+          { "name": "上川地方北部", "upper": "5-", "lower": "4" },
+          { "name": "宗谷地方北部", "upper": "4", "lower": "3" }
+        ]
+      },
+      "key": "20220811005302-2-cancel"
+    }
+  },
+  "wolfx/sc_eew": {
+    "input": { "type": "sc_eew", "ID": 1 },
+    "output": { "type": "unknown" }
+  },
+  "wolfx/no-type": {
+    "input": {
+      "Title": "緊急地震速報（予報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Source": "東京", "Status": "通常" },
+      "EventID": "20220811005302",
+      "Serial": 1,
+      "AnnouncedTime": "2022/08/11 00:53:20",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.3,
+      "Magnitude": 5.3,
+      "Depth": 10,
+      "MaxIntensity": "4",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "防災科研システム"
+      },
+      "MaxIntChange": {
+        "String": "ほとんど変化なし",
+        "Reason": "不明、未設定時、キャンセル時"
+      },
+      "WarnArea": [],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": false,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 1,
+        "issuedAt": "2022-08-11T00:53:20+09:00",
+        "kind": "forecast",
+        "final": false,
+        "cancelled": false,
+        "status": "normal",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.3,
+        "warnAreas": [],
+        "areas": [],
+        "maxInt": "4"
+      },
+      "key": "20220811005302-1"
+    }
+  },
+  "wolfx/issue-training": {
+    "input": {
+      "type": "jma_eew",
+      "Title": "緊急地震速報（予報）",
+      "CodeType": "Ｍ、最大予測震度及び主要動到達予測時刻の緊急地震速報",
+      "Issue": { "Status": "訓練" },
+      "EventID": "20220811005302",
+      "Serial": 1,
+      "AnnouncedTime": "2022/08/11 00:53:20",
+      "OriginTime": "2022/08/11 00:53:00",
+      "Hypocenter": "宗谷地方北部",
+      "Latitude": 44.9,
+      "Longitude": 142.1,
+      "Magunitude": 5.3,
+      "Magnitude": 5.3,
+      "Depth": 10,
+      "MaxIntensity": "4",
+      "Accuracy": {
+        "Epicenter": "IPF 法（5 点以上）",
+        "Depth": "IPF 法（5 点以上）",
+        "Magnitude": "防災科研システム"
+      },
+      "MaxIntChange": {
+        "String": "ほとんど変化なし",
+        "Reason": "不明、未設定時、キャンセル時"
+      },
+      "WarnArea": [],
+      "isSea": false,
+      "isTraining": false,
+      "isAssumption": false,
+      "isWarn": false,
+      "isFinal": false,
+      "isCancel": false,
+      "OriginalText": "(試験用の作り物。本物の原文は入れない)",
+      "Pond": "0"
+    },
+    "output": {
+      "type": "eew",
+      "report": {
+        "source": "wolfx",
+        "eventId": "20220811005302",
+        "serial": 1,
+        "issuedAt": "2022-08-11T00:53:20+09:00",
+        "kind": "forecast",
+        "final": false,
+        "cancelled": false,
+        "status": "training",
+        "assumed": false,
+        "originTime": "2022-08-11T00:53:00+09:00",
+        "hypocenter": {
+          "name": "宗谷地方北部",
+          "lat": 44.9,
+          "lon": 142.1,
+          "depthKm": 10
+        },
+        "magnitude": 5.3,
+        "warnAreas": [],
+        "areas": [],
+        "maxInt": "4"
+      },
+      "key": "20220811005302-1"
+    }
+  },
+  "eqlist/made-eqlist": {
+    "input": {
+      "type": "jma_eqlist",
+      "No1": {
+        "Title": "震源・震度情報",
+        "EventID": "20080614084350",
+        "time": "2008/06/14 08:43",
+        "time_full": "2008/06/14 08:43:00",
+        "location": "岩手県内陸南部",
+        "magnitude": "7.0",
+        "shindo": "6+",
+        "depth": "10km",
+        "latitude": "39.0",
+        "longitude": "140.9",
+        "info": "この地震による津波の心配はありません。"
+      },
+      "No2": {
+        "Title": "震度速報",
+        "EventID": "20080614061020",
+        "time": "2008/06/14 06:10",
+        "time_full": "2008/06/14 06:10:00",
+        "location": "",
+        "magnitude": "",
+        "shindo": "3",
+        "depth": "",
+        "latitude": "",
+        "longitude": "",
+        "info": ""
+      },
+      "md5": "made-by-sonae"
+    },
+    "at": "2008-06-14T08:55:00.000Z",
+    "output": [
+      {
+        "key": "eqlist-20080614061020-6c3ac5d89c2ba8e2",
+        "item": {
+          "type": "quake",
+          "eventId": "20080614061020",
+          "status": "normal",
+          "report": {
+            "kind": "scale",
+            "source": "wolfx",
+            "infoType": "発表",
+            "reportedAt": "2008-06-14T08:55:00.000Z",
+            "originTime": "2008-06-14T06:10:00+09:00",
+            "maxInt": "3",
+            "areas": [],
+            "stations": [],
+            "comments": []
+          }
+        }
+      },
+      {
+        "key": "eqlist-20080614084350-2df6af4678acf200",
+        "item": {
+          "type": "quake",
+          "eventId": "20080614084350",
+          "status": "normal",
+          "report": {
+            "kind": "detail",
+            "source": "wolfx",
+            "infoType": "発表",
+            "reportedAt": "2008-06-14T08:55:00.000Z",
+            "originTime": "2008-06-14T08:43:00+09:00",
+            "hypocenter": {
+              "name": "岩手県内陸南部",
+              "lat": 39,
+              "lon": 140.9,
+              "depthKm": 10
+            },
+            "magnitude": 7,
+            "maxInt": "6+",
+            "areas": [],
+            "stations": [],
+            "comments": ["この地震による津波の心配はありません。"]
+          }
+        }
+      }
+    ]
+  },
+  "eqlist/made-eqlist-later": {
+    "input": {
+      "type": "jma_eqlist",
+      "No1": {
+        "Title": "震源・震度情報",
+        "EventID": "20080614084350",
+        "time": "2008/06/14 08:43",
+        "time_full": "2008/06/14 08:43:00",
+        "location": "岩手県内陸南部",
+        "magnitude": "7.0",
+        "shindo": "6+",
+        "depth": "10km",
+        "latitude": "39.0",
+        "longitude": "140.9",
+        "info": "この地震による津波の心配はありません。"
+      },
+      "No2": {
+        "Title": "震度速報",
+        "EventID": "20080614061020",
+        "time": "2008/06/14 06:10",
+        "time_full": "2008/06/14 06:10:00",
+        "location": "",
+        "magnitude": "",
+        "shindo": "3",
+        "depth": "",
+        "latitude": "",
+        "longitude": "",
+        "info": ""
+      },
+      "md5": "made-by-sonae"
+    },
+    "at": "2008-06-14T09:00:00.000Z",
+    "output": [
+      {
+        "key": "eqlist-20080614061020-6c3ac5d89c2ba8e2",
+        "item": {
+          "type": "quake",
+          "eventId": "20080614061020",
+          "status": "normal",
+          "report": {
+            "kind": "scale",
+            "source": "wolfx",
+            "infoType": "発表",
+            "reportedAt": "2008-06-14T09:00:00.000Z",
+            "originTime": "2008-06-14T06:10:00+09:00",
+            "maxInt": "3",
+            "areas": [],
+            "stations": [],
+            "comments": []
+          }
+        }
+      },
+      {
+        "key": "eqlist-20080614084350-2df6af4678acf200",
+        "item": {
+          "type": "quake",
+          "eventId": "20080614084350",
+          "status": "normal",
+          "report": {
+            "kind": "detail",
+            "source": "wolfx",
+            "infoType": "発表",
+            "reportedAt": "2008-06-14T09:00:00.000Z",
+            "originTime": "2008-06-14T08:43:00+09:00",
+            "hypocenter": {
+              "name": "岩手県内陸南部",
+              "lat": 39,
+              "lon": 140.9,
+              "depthKm": 10
+            },
+            "magnitude": 7,
+            "maxInt": "6+",
+            "areas": [],
+            "stations": [],
+            "comments": ["この地震による津波の心配はありません。"]
+          }
+        }
+      }
+    ]
+  },
+  "eqlist/magnitude-changed": {
+    "input": {
+      "type": "jma_eqlist",
+      "No1": {
+        "Title": "震源・震度情報",
+        "EventID": "20080614084350",
+        "time": "2008/06/14 08:43",
+        "time_full": "2008/06/14 08:43:00",
+        "location": "岩手県内陸南部",
+        "magnitude": "7.2",
+        "shindo": "6+",
+        "depth": "10km",
+        "latitude": "39.0",
+        "longitude": "140.9",
+        "info": "この地震による津波の心配はありません。"
+      },
+      "No2": {
+        "Title": "震度速報",
+        "EventID": "20080614061020",
+        "time": "2008/06/14 06:10",
+        "time_full": "2008/06/14 06:10:00",
+        "location": "",
+        "magnitude": "",
+        "shindo": "3",
+        "depth": "",
+        "latitude": "",
+        "longitude": "",
+        "info": ""
+      },
+      "md5": "made-by-sonae"
+    },
+    "at": "2008-06-14T08:55:00.000Z",
+    "output": [
+      {
+        "key": "eqlist-20080614061020-6c3ac5d89c2ba8e2",
+        "item": {
+          "type": "quake",
+          "eventId": "20080614061020",
+          "status": "normal",
+          "report": {
+            "kind": "scale",
+            "source": "wolfx",
+            "infoType": "発表",
+            "reportedAt": "2008-06-14T08:55:00.000Z",
+            "originTime": "2008-06-14T06:10:00+09:00",
+            "maxInt": "3",
+            "areas": [],
+            "stations": [],
+            "comments": []
+          }
+        }
+      },
+      {
+        "key": "eqlist-20080614084350-b8fed995a9241cb0",
+        "item": {
+          "type": "quake",
+          "eventId": "20080614084350",
+          "status": "normal",
+          "report": {
+            "kind": "detail",
+            "source": "wolfx",
+            "infoType": "発表",
+            "reportedAt": "2008-06-14T08:55:00.000Z",
+            "originTime": "2008-06-14T08:43:00+09:00",
+            "hypocenter": {
+              "name": "岩手県内陸南部",
+              "lat": 39,
+              "lon": 140.9,
+              "depthKm": 10
+            },
+            "magnitude": 7.2,
+            "maxInt": "6+",
+            "areas": [],
+            "stations": [],
+            "comments": ["この地震による津波の心配はありません。"]
+          }
+        }
+      }
+    ]
+  },
+  "eqlist/no-time": {
+    "input": { "type": "jma_eqlist", "No1": { "Title": "震度速報" } },
+    "at": "2008-06-14T08:55:00.000Z",
+    "output": []
+  },
+  "eqlist/odd-values": {
+    "input": {
+      "type": "jma_eqlist",
+      "No3": {
+        "Title": "震源に関する情報",
+        "time": "2008/06/14 08:43",
+        "location": "沖合",
+        "magnitude": 6.5,
+        "shindo": "５－",
+        "depth": "ごく浅い",
+        "latitude": "３９.０",
+        "longitude": "-140.9",
+        "info": "改行\nと\"引用\""
+      },
+      "No4": {
+        "Title": "知らない見出し",
+        "time_full": "2008/06/14 07:00:00",
+        "location": "陸",
+        "magnitude": null,
+        "shindo": "6強",
+        "depth": " 40 KM ",
+        "latitude": "1e3",
+        "longitude": "140"
+      }
+    },
+    "at": "2008-06-14T08:55:00.000Z",
+    "output": [
+      {
+        "key": "eqlist-2008-06-14T07:00:00+09:00-89ff5629eb1b7cd3",
+        "item": {
+          "type": "quake",
+          "status": "normal",
+          "report": {
+            "kind": "other",
+            "source": "wolfx",
+            "infoType": "発表",
+            "reportedAt": "2008-06-14T08:55:00.000Z",
+            "originTime": "2008-06-14T07:00:00+09:00",
+            "hypocenter": { "name": "陸", "depthKm": 40 },
+            "maxInt": "6+",
+            "areas": [],
+            "stations": [],
+            "comments": []
+          }
+        }
+      },
+      {
+        "key": "eqlist-2008-06-14T08:43:00+09:00-d6bc3f2d21ab72bd",
+        "item": {
+          "type": "quake",
+          "status": "normal",
+          "report": {
+            "kind": "hypocenter",
+            "source": "wolfx",
+            "infoType": "発表",
+            "reportedAt": "2008-06-14T08:55:00.000Z",
+            "originTime": "2008-06-14T08:43:00+09:00",
+            "hypocenter": {
+              "name": "沖合",
+              "lat": 39,
+              "lon": -140.9,
+              "depthKm": 0
+            },
+            "maxInt": "5-",
+            "areas": [],
+            "stations": [],
+            "comments": ["改行\nと\"引用\""]
+          }
+        }
+      }
+    ]
+  },
+  "special/made-special-eq": {
+    "input": {
+      "type": "jma_special_eq",
+      "reports": [
+        {
+          "id": "made-vyse50-0001",
+          "product": "VYSE50",
+          "time": "2020-05-12T07:20:00.000Z",
+          "status": "issued",
+          "issuedAt": "2020-05-12T07:20:33.000Z",
+          "title": "南海トラフ地震臨時情報（調査中）",
+          "eventIds": ["20200512162000"],
+          "kind": "南海トラフ地震臨時情報",
+          "code": "111",
+          "label": "調査中",
+          "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
+          "appendix": 0
+        },
+        {
+          "id": "made-vyse52-0001",
+          "product": "VYSE52",
+          "time": "2020-05-11T08:00:00.000Z",
+          "status": "issued",
+          "issuedAt": "2020-05-11T08:00:14.000Z",
+          "title": "南海トラフ地震関連解説情報",
+          "eventIds": ["20200511170000"],
+          "kind": "南海トラフ地震関連解説情報",
+          "code": "200",
+          "label": "定例解説",
+          "text": "　現在のところ、南海トラフ沿いの大規模地震の発生の可能性が平常時と比べて相対的に高まったと考えられる特段の変化は観測されていません。",
+          "next": "次の定例の発表は●月●日の予定です。"
+        },
+        {
+          "id": "made-other",
+          "product": "VXSE53",
+          "time": "2020-05-11T08:00:00.000Z",
+          "status": "issued"
+        }
+      ],
+      "appendices": [
+        "＊＊　（参考）　南海トラフ地震に関連する情報の種類　＊＊"
+      ],
+      "md5": "made"
+    },
+    "output": [
+      {
+        "key": "special-VYSE50-made-vyse50-0001-発表",
+        "item": {
+          "type": "advisory",
+          "advisory": {
+            "id": "VYSE50-20200512162000",
+            "code": "VYSE50",
+            "source": "wolfx",
+            "eventId": "20200512162000",
+            "title": "南海トラフ地震臨時情報（調査中）",
+            "serialName": "調査中",
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2020-05-12T07:20:00.000Z",
+            "headline": "",
+            "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。"
+          }
+        }
+      },
+      {
+        "key": "special-VYSE52-made-vyse52-0001-発表",
+        "item": {
+          "type": "advisory",
+          "advisory": {
+            "id": "VYSE52-20200511170000",
+            "code": "VYSE52",
+            "source": "wolfx",
+            "eventId": "20200511170000",
+            "title": "南海トラフ地震関連解説情報",
+            "serialName": "定例解説",
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2020-05-11T08:00:00.000Z",
+            "headline": "",
+            "text": "　現在のところ、南海トラフ沿いの大規模地震の発生の可能性が平常時と比べて相対的に高まったと考えられる特段の変化は観測されていません。",
+            "next": "次の定例の発表は●月●日の予定です。"
+          }
+        }
+      }
+    ]
+  },
+  "special/cancelled": {
+    "input": {
+      "reports": [
+        {
+          "id": "made-vyse50-0001",
+          "product": "VYSE50",
+          "time": "2020-05-12T07:20:00.000Z",
+          "status": "cancelled",
+          "issuedAt": "2020-05-12T07:20:33.000Z",
+          "title": "南海トラフ地震臨時情報（調査中）",
+          "eventIds": ["20200512162000"],
+          "kind": "南海トラフ地震臨時情報",
+          "code": "111",
+          "label": "調査中",
+          "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
+          "appendix": 0,
+          "notice": "先ほどの情報を取り消します。"
+        }
+      ]
+    },
+    "output": [
+      {
+        "key": "special-VYSE50-made-vyse50-0001-取消",
+        "item": {
+          "type": "advisory",
+          "advisory": {
+            "id": "VYSE50-20200512162000",
+            "code": "VYSE50",
+            "source": "wolfx",
+            "eventId": "20200512162000",
+            "title": "南海トラフ地震臨時情報（調査中）",
+            "serialName": "調査中",
+            "status": "normal",
+            "infoType": "取消",
+            "reportedAt": "2020-05-12T07:20:00.000Z",
+            "headline": "",
+            "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。\n\n先ほどの情報を取り消します。"
+          }
+        }
+      }
+    ]
+  },
+  "special/corrected": {
+    "input": {
+      "reports": [
+        {
+          "id": "made-vyse50-0001",
+          "product": "VYSE50",
+          "time": "2020-05-12T07:20:00.000Z",
+          "status": "corrected",
+          "issuedAt": "2020-05-12T07:20:33.000Z",
+          "title": "南海トラフ地震臨時情報（調査中）",
+          "eventIds": ["20200512162000"],
+          "kind": "南海トラフ地震臨時情報",
+          "code": "111",
+          "label": "調査中",
+          "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
+          "appendix": 0
+        }
+      ]
+    },
+    "output": [
+      {
+        "key": "special-VYSE50-made-vyse50-0001-訂正",
+        "item": {
+          "type": "advisory",
+          "advisory": {
+            "id": "VYSE50-20200512162000",
+            "code": "VYSE50",
+            "source": "wolfx",
+            "eventId": "20200512162000",
+            "title": "南海トラフ地震臨時情報（調査中）",
+            "serialName": "調査中",
+            "status": "normal",
+            "infoType": "訂正",
+            "reportedAt": "2020-05-12T07:20:00.000Z",
+            "headline": "",
+            "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。"
+          }
+        }
+      }
+    ]
+  },
+  "special/training": {
+    "input": {
+      "reports": [
+        {
+          "id": "made-vyse50-0001",
+          "product": "VYSE50",
+          "time": "2020-05-12T07:20:00.000Z",
+          "status": "issued",
+          "issuedAt": "2020-05-12T07:20:33.000Z",
+          "title": "南海トラフ地震臨時情報（訓練）",
+          "eventIds": ["20200512162000"],
+          "kind": "南海トラフ地震臨時情報",
+          "code": "111",
+          "label": "調査中",
+          "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
+          "appendix": 0
+        }
+      ]
+    },
+    "output": [
+      {
+        "key": "special-VYSE50-made-vyse50-0001-発表",
+        "item": {
+          "type": "advisory",
+          "advisory": {
+            "id": "VYSE50-20200512162000",
+            "code": "VYSE50",
+            "source": "wolfx",
+            "eventId": "20200512162000",
+            "title": "南海トラフ地震臨時情報（訓練）",
+            "serialName": "調査中",
+            "status": "training",
+            "infoType": "発表",
+            "reportedAt": "2020-05-12T07:20:00.000Z",
+            "headline": "",
+            "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。"
+          }
+        }
+      }
+    ]
+  },
+  "special/no-time": {
+    "input": {
+      "reports": [
+        {
+          "id": "made-vyse50-0001",
+          "product": "VYSE50",
+          "time": null,
+          "status": "issued",
+          "issuedAt": "2020-05-12T07:20:33.000Z",
+          "title": "南海トラフ地震臨時情報（調査中）",
+          "eventIds": ["20200512162000"],
+          "kind": "南海トラフ地震臨時情報",
+          "code": "111",
+          "label": "調査中",
+          "text": "　●月●日●●時●●分頃に●●●●●●を震源とするマグニチュード●．●（速報値）の地震が発生しました。\n　気象庁では、今回発生した地震と南海トラフ地震との関連性についての調査を開始しました。このため、●日●●時●●分から南海トラフ沿いの地震に関する評価検討会を開催します。\n\n　南海トラフ地震で被害が想定される地域の方は、個々の状況に応じて、身の安全を守る行動を取ってください。",
+          "appendix": 0
+        }
+      ]
+    },
+    "output": []
+  },
+  "tsunami/made-tsunami": {
+    "input": {
+      "type": "jma_tsunami",
+      "status": "active",
+      "reason": "official_snapshot",
+      "trusted": true,
+      "validUntil": "2011-03-11T05:51:29.000Z",
+      "report": {
+        "id": "made-vtse41-0001",
+        "product": "VTSE41",
+        "time": "2011-03-11T05:49:00.000Z",
+        "status": "issued",
+        "issuedAt": "2011-03-11T05:49:59.000Z",
+        "title": "大津波警報・津波警報・津波注意報・津波予報",
+        "eventIds": ["20110311144640"]
+      },
+      "areas": [
+        {
+          "code": "210",
+          "name": "岩手県",
+          "level": "major_warning",
+          "kind": "53",
+          "previousKind": "00",
+          "firstWave": { "condition": "津波到達中と推測" },
+          "maxWave": {
+            "height": null,
+            "text": "巨大",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "220",
+          "name": "宮城県",
+          "level": "major_warning",
+          "kind": "53",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:00:00.000Z" },
+          "maxWave": {
+            "height": null,
+            "text": "巨大",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "101",
+          "name": "北海道太平洋沿岸中部",
+          "level": "warning",
+          "kind": "51",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:30:00.000Z" },
+          "maxWave": {
+            "height": null,
+            "text": "高い",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "100",
+          "name": "北海道太平洋沿岸東部",
+          "level": "advisory",
+          "kind": "62",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:30:00.000Z" },
+          "maxWave": { "height": null, "heightCondition": "不明" }
+        }
+      ],
+      "observations": [],
+      "lastKnown": {
+        "areas": [],
+        "observations": [],
+        "text": "(作り物。読まない)"
+      },
+      "comments": { "warning": "(作り物。読まない)" },
+      "md5": "made"
+    },
+    "output": [
+      {
+        "key": "tsunami-made-vtse41-0001-96ad1a760075493b",
+        "item": {
+          "type": "tsunami",
+          "report": {
+            "code": "VTSE41",
+            "source": "wolfx",
+            "eventIds": ["20110311144640"],
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2011-03-11T05:49:00.000Z",
+            "areas": [
+              {
+                "code": "210",
+                "name": "岩手県",
+                "grade": "major",
+                "kindName": "大津波警報：発表",
+                "condition": "津波到達中と推測",
+                "maxHeightText": "巨大"
+              },
+              {
+                "code": "220",
+                "name": "宮城県",
+                "grade": "major",
+                "kindName": "大津波警報：発表",
+                "arrivalTime": "2011-03-11T06:00:00.000Z",
+                "maxHeightText": "巨大"
+              },
+              {
+                "code": "101",
+                "name": "北海道太平洋沿岸中部",
+                "grade": "warning",
+                "kindName": "津波警報",
+                "arrivalTime": "2011-03-11T06:30:00.000Z",
+                "maxHeightText": "高い"
+              },
+              {
+                "code": "100",
+                "name": "北海道太平洋沿岸東部",
+                "grade": "watch",
+                "kindName": "津波注意報",
+                "arrivalTime": "2011-03-11T06:30:00.000Z"
+              }
+            ],
+            "observations": []
+          }
+        }
+      }
+    ]
+  },
+  "tsunami/wolfx-state": {
+    "input": {
+      "type": "jma_tsunami",
+      "status": "unknown",
+      "reason": "official_snapshot",
+      "trusted": false,
+      "validUntil": "2011-03-11T05:52:29.000Z",
+      "report": {
+        "id": "made-vtse41-0001",
+        "product": "VTSE41",
+        "time": "2011-03-11T05:49:00.000Z",
+        "status": "issued",
+        "issuedAt": "2011-03-11T05:49:59.000Z",
+        "title": "大津波警報・津波警報・津波注意報・津波予報",
+        "eventIds": ["20110311144640"]
+      },
+      "areas": [
+        {
+          "code": "210",
+          "name": "岩手県",
+          "level": "major_warning",
+          "kind": "53",
+          "previousKind": "00",
+          "firstWave": { "condition": "津波到達中と推測" },
+          "maxWave": {
+            "height": null,
+            "text": "巨大",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "220",
+          "name": "宮城県",
+          "level": "major_warning",
+          "kind": "53",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:00:00.000Z" },
+          "maxWave": {
+            "height": null,
+            "text": "巨大",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "101",
+          "name": "北海道太平洋沿岸中部",
+          "level": "warning",
+          "kind": "51",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:30:00.000Z" },
+          "maxWave": {
+            "height": null,
+            "text": "高い",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "100",
+          "name": "北海道太平洋沿岸東部",
+          "level": "advisory",
+          "kind": "62",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:30:00.000Z" },
+          "maxWave": { "height": null, "heightCondition": "不明" }
+        }
+      ],
+      "observations": [],
+      "lastKnown": {
+        "areas": [],
+        "observations": [],
+        "text": "(作り物。読まない)"
+      },
+      "comments": { "warning": "(作り物。読まない)" },
+      "md5": "other"
+    },
+    "output": [
+      {
+        "key": "tsunami-made-vtse41-0001-96ad1a760075493b",
+        "item": {
+          "type": "tsunami",
+          "report": {
+            "code": "VTSE41",
+            "source": "wolfx",
+            "eventIds": ["20110311144640"],
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2011-03-11T05:49:00.000Z",
+            "areas": [
+              {
+                "code": "210",
+                "name": "岩手県",
+                "grade": "major",
+                "kindName": "大津波警報：発表",
+                "condition": "津波到達中と推測",
+                "maxHeightText": "巨大"
+              },
+              {
+                "code": "220",
+                "name": "宮城県",
+                "grade": "major",
+                "kindName": "大津波警報：発表",
+                "arrivalTime": "2011-03-11T06:00:00.000Z",
+                "maxHeightText": "巨大"
+              },
+              {
+                "code": "101",
+                "name": "北海道太平洋沿岸中部",
+                "grade": "warning",
+                "kindName": "津波警報",
+                "arrivalTime": "2011-03-11T06:30:00.000Z",
+                "maxHeightText": "高い"
+              },
+              {
+                "code": "100",
+                "name": "北海道太平洋沿岸東部",
+                "grade": "watch",
+                "kindName": "津波注意報",
+                "arrivalTime": "2011-03-11T06:30:00.000Z"
+              }
+            ],
+            "observations": []
+          }
+        }
+      }
+    ]
+  },
+  "tsunami/expired": {
+    "input": {
+      "type": "jma_tsunami",
+      "status": "expired",
+      "reason": "official_snapshot",
+      "trusted": true,
+      "validUntil": "2011-03-11T05:51:29.000Z",
+      "report": {
+        "id": "made-vtse41-0001",
+        "product": "VTSE41",
+        "time": "2011-03-11T05:49:00.000Z",
+        "status": "issued",
+        "issuedAt": "2011-03-11T05:49:59.000Z",
+        "title": "大津波警報・津波警報・津波注意報・津波予報",
+        "eventIds": ["20110311144640"]
+      },
       "areas": [],
-      "observations": []
-     }
-    }
-   }
-  ]
- },
- "tsunami/vtse51": {
-  "input": {
-   "type": "jma_tsunami",
-   "status": "active",
-   "reason": "official_snapshot",
-   "trusted": true,
-   "validUntil": "2011-03-11T05:51:29.000Z",
-   "report": {
-    "id": "made-vtse41-0001",
-    "product": "VTSE51",
-    "time": "2011-03-11T05:49:00.000Z",
-    "status": "issued",
-    "issuedAt": "2011-03-11T05:49:59.000Z",
-    "title": "大津波警報・津波警報・津波注意報・津波予報",
-    "eventIds": [
-     "20110311144640"
+      "observations": [],
+      "lastKnown": {
+        "areas": [],
+        "observations": [],
+        "text": "(作り物。読まない)"
+      },
+      "comments": { "warning": "(作り物。読まない)" },
+      "md5": "made"
+    },
+    "output": []
+  },
+  "tsunami/cancelled": {
+    "input": {
+      "type": "jma_tsunami",
+      "status": "active",
+      "reason": "official_snapshot",
+      "trusted": true,
+      "validUntil": "2011-03-11T05:51:29.000Z",
+      "report": {
+        "id": "made-vtse41-0001",
+        "product": "VTSE41",
+        "time": "2011-03-11T05:55:00.000Z",
+        "status": "cancelled",
+        "issuedAt": "2011-03-11T05:49:59.000Z",
+        "title": "大津波警報・津波警報・津波注意報・津波予報",
+        "eventIds": ["20110311144640"]
+      },
+      "areas": [],
+      "observations": [],
+      "lastKnown": {
+        "areas": [],
+        "observations": [],
+        "text": "(作り物。読まない)"
+      },
+      "comments": { "warning": "(作り物。読まない)" },
+      "md5": "made"
+    },
+    "output": [
+      {
+        "key": "tsunami-made-vtse41-0001-3afc599401fbb820",
+        "item": {
+          "type": "tsunami",
+          "report": {
+            "code": "VTSE41",
+            "source": "wolfx",
+            "eventIds": ["20110311144640"],
+            "status": "normal",
+            "infoType": "取消",
+            "reportedAt": "2011-03-11T05:55:00.000Z",
+            "areas": [],
+            "observations": []
+          }
+        }
+      }
     ]
-   },
-   "areas": [
-    {
-     "code": "210",
-     "name": "岩手県",
-     "level": "major_warning",
-     "kind": "53",
-     "previousKind": "00",
-     "firstWave": {
-      "condition": "津波到達中と推測"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "巨大",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "220",
-     "name": "宮城県",
-     "level": "major_warning",
-     "kind": "53",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:00:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "巨大",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "101",
-     "name": "北海道太平洋沿岸中部",
-     "level": "warning",
-     "kind": "51",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:30:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "text": "高い",
-      "heightCondition": "不明"
-     }
-    },
-    {
-     "code": "100",
-     "name": "北海道太平洋沿岸東部",
-     "level": "advisory",
-     "kind": "62",
-     "previousKind": "00",
-     "firstWave": {
-      "time": "2011-03-11T06:30:00.000Z"
-     },
-     "maxWave": {
-      "height": null,
-      "heightCondition": "不明"
-     }
-    }
-   ],
-   "observations": [],
-   "lastKnown": {
-    "areas": [],
-    "observations": [],
-    "text": "(作り物。読まない)"
-   },
-   "comments": {
-    "warning": "(作り物。読まない)"
-   },
-   "md5": "made"
   },
-  "output": []
- },
- "tsunami/no-report": {
-  "input": {
-   "status": "uninitialized",
-   "report": null,
-   "areas": []
-  },
-  "output": []
- },
- "tsunami/unknown-kind": {
-  "input": {
-   "type": "jma_tsunami",
-   "status": "active",
-   "reason": "official_snapshot",
-   "trusted": true,
-   "validUntil": "2011-03-11T05:51:29.000Z",
-   "report": {
-    "id": "made-vtse41-0001",
-    "product": "VTSE41",
-    "time": "2011-03-11T05:49:00.000Z",
-    "status": "issued",
-    "issuedAt": "2011-03-11T05:49:59.000Z",
-    "title": "津波予報（訓練）",
-    "eventIds": [
-     "20110311144640"
-    ]
-   },
-   "areas": [
-    {
-     "code": "100",
-     "name": "北海道太平洋沿岸東部",
-     "level": "forecast",
-     "kind": "99"
-    }
-   ],
-   "observations": [],
-   "lastKnown": {
-    "areas": [],
-    "observations": [],
-    "text": "(作り物。読まない)"
-   },
-   "comments": {
-    "warning": "(作り物。読まない)"
-   },
-   "md5": "made"
-  },
-  "output": [
-   {
-    "key": "tsunami-made-vtse41-0001-f03ee44f20825546",
-    "item": {
-     "type": "tsunami",
-     "report": {
-      "code": "VTSE41",
-      "source": "wolfx",
-      "eventIds": [
-       "20110311144640"
-      ],
-      "status": "training",
-      "infoType": "発表",
-      "reportedAt": "2011-03-11T05:49:00.000Z",
+  "tsunami/vtse51": {
+    "input": {
+      "type": "jma_tsunami",
+      "status": "active",
+      "reason": "official_snapshot",
+      "trusted": true,
+      "validUntil": "2011-03-11T05:51:29.000Z",
+      "report": {
+        "id": "made-vtse41-0001",
+        "product": "VTSE51",
+        "time": "2011-03-11T05:49:00.000Z",
+        "status": "issued",
+        "issuedAt": "2011-03-11T05:49:59.000Z",
+        "title": "大津波警報・津波警報・津波注意報・津波予報",
+        "eventIds": ["20110311144640"]
+      },
       "areas": [
-       {
-        "code": "100",
-        "name": "北海道太平洋沿岸東部",
-        "grade": "forecast",
-        "kindName": "津波予報"
-       }
+        {
+          "code": "210",
+          "name": "岩手県",
+          "level": "major_warning",
+          "kind": "53",
+          "previousKind": "00",
+          "firstWave": { "condition": "津波到達中と推測" },
+          "maxWave": {
+            "height": null,
+            "text": "巨大",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "220",
+          "name": "宮城県",
+          "level": "major_warning",
+          "kind": "53",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:00:00.000Z" },
+          "maxWave": {
+            "height": null,
+            "text": "巨大",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "101",
+          "name": "北海道太平洋沿岸中部",
+          "level": "warning",
+          "kind": "51",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:30:00.000Z" },
+          "maxWave": {
+            "height": null,
+            "text": "高い",
+            "heightCondition": "不明"
+          }
+        },
+        {
+          "code": "100",
+          "name": "北海道太平洋沿岸東部",
+          "level": "advisory",
+          "kind": "62",
+          "previousKind": "00",
+          "firstWave": { "time": "2011-03-11T06:30:00.000Z" },
+          "maxWave": { "height": null, "heightCondition": "不明" }
+        }
       ],
-      "observations": []
-     }
-    }
-   }
-  ]
- },
- "shindo": {
-  "0": null,
-  "5弱": "5-",
-  "５－": "5-",
-  "6強": "6+",
-  "5+": "5+",
-  "不明": null,
-  "": null,
-  " ７ ": "7",
-  "5ー": "5-",
-  "5−": "5-"
- },
- "body": {
-  "input": "{\"b\":1,\"10\":2,\"2\":3,\"a\":[1.0,1e21,1e-7,123456789012345680000,0.1,-0,5e-324,1.5e300],\"s\":\"\\u3042\\u0001\\n\\\"\\\\\\/\\ud800\",\"b\":4}",
-  "output": "{\"2\":3,\"10\":2,\"b\":4,\"a\":[1,1e+21,1e-7,123456789012345680000,0.1,0,5e-324,1.5e+300],\"s\":\"あ\\u0001\\n\\\"\\\\/\\ud800\"}"
- },
- "hash": {
-  "": "409638ee2bde459",
-  "あ": "f50b650239ae4c61",
-  "あa0": "618cbd8678c1bc04",
-  "あa0あ": "2fd2c7c9be3acc3b",
-  "あa0あa0あ": "bb739b219d32b61f",
-  "あa0あa0あa": "3f81b00d510d0f37",
-  "あa0あa0あa0あa0あa0": "8f4b4a226093821e",
-  "あa0あa0あa0あa0あa0あ": "da538f39e68db465",
-  "あa0あa0あa0あa0あa0あa": "1fb6c3985f9928cd",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あ": "d0740e57a1cac627",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa": "5b728d7bbb8b2f27",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0": "4c8fdc4fbdf4e9fe",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa": "e5e228bdbe946af3",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0": "4118ef71ca9ac2c0",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あ": "6b5650b379919bdd",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa": "41cc853289c266a0",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0": "a1b630f6f4a58f18",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あ": "534e4187a6f4124d",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あ": "a6bd9933fc7487ac",
-  "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0": "494709c1276beae8"
- }
+      "observations": [],
+      "lastKnown": {
+        "areas": [],
+        "observations": [],
+        "text": "(作り物。読まない)"
+      },
+      "comments": { "warning": "(作り物。読まない)" },
+      "md5": "made"
+    },
+    "output": []
+  },
+  "tsunami/no-report": {
+    "input": { "status": "uninitialized", "report": null, "areas": [] },
+    "output": []
+  },
+  "tsunami/unknown-kind": {
+    "input": {
+      "type": "jma_tsunami",
+      "status": "active",
+      "reason": "official_snapshot",
+      "trusted": true,
+      "validUntil": "2011-03-11T05:51:29.000Z",
+      "report": {
+        "id": "made-vtse41-0001",
+        "product": "VTSE41",
+        "time": "2011-03-11T05:49:00.000Z",
+        "status": "issued",
+        "issuedAt": "2011-03-11T05:49:59.000Z",
+        "title": "津波予報（訓練）",
+        "eventIds": ["20110311144640"]
+      },
+      "areas": [
+        {
+          "code": "100",
+          "name": "北海道太平洋沿岸東部",
+          "level": "forecast",
+          "kind": "99"
+        }
+      ],
+      "observations": [],
+      "lastKnown": {
+        "areas": [],
+        "observations": [],
+        "text": "(作り物。読まない)"
+      },
+      "comments": { "warning": "(作り物。読まない)" },
+      "md5": "made"
+    },
+    "output": [
+      {
+        "key": "tsunami-made-vtse41-0001-f03ee44f20825546",
+        "item": {
+          "type": "tsunami",
+          "report": {
+            "code": "VTSE41",
+            "source": "wolfx",
+            "eventIds": ["20110311144640"],
+            "status": "training",
+            "infoType": "発表",
+            "reportedAt": "2011-03-11T05:49:00.000Z",
+            "areas": [
+              {
+                "code": "100",
+                "name": "北海道太平洋沿岸東部",
+                "grade": "forecast",
+                "kindName": "津波予報"
+              }
+            ],
+            "observations": []
+          }
+        }
+      }
+    ]
+  },
+  "shindo": {
+    "0": null,
+    "5弱": "5-",
+    "５－": "5-",
+    "6強": "6+",
+    "5+": "5+",
+    "不明": null,
+    "": null,
+    " ７ ": "7",
+    "5ー": "5-",
+    "5−": "5-"
+  },
+  "body": {
+    "input": "{\"b\":1,\"10\":2,\"2\":3,\"a\":[1.0,1e21,1e-7,123456789012345680000,0.1,-0,5e-324,1.5e300],\"s\":\"\\u3042\\u0001\\n\\\"\\\\\\/\\ud800\",\"b\":4}",
+    "output": "{\"2\":3,\"10\":2,\"b\":4,\"a\":[1,1e+21,1e-7,123456789012345680000,0.1,0,5e-324,1.5e+300],\"s\":\"あ\\u0001\\n\\\"\\\\/\\ud800\"}"
+  },
+  "hash": {
+    "": "409638ee2bde459",
+    "あ": "f50b650239ae4c61",
+    "あa0": "618cbd8678c1bc04",
+    "あa0あ": "2fd2c7c9be3acc3b",
+    "あa0あa0あ": "bb739b219d32b61f",
+    "あa0あa0あa": "3f81b00d510d0f37",
+    "あa0あa0あa0あa0あa0": "8f4b4a226093821e",
+    "あa0あa0あa0あa0あa0あ": "da538f39e68db465",
+    "あa0あa0あa0あa0あa0あa": "1fb6c3985f9928cd",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あ": "d0740e57a1cac627",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa": "5b728d7bbb8b2f27",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0": "4c8fdc4fbdf4e9fe",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa": "e5e228bdbe946af3",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0": "4118ef71ca9ac2c0",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あ": "6b5650b379919bdd",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa": "41cc853289c266a0",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0": "a1b630f6f4a58f18",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あ": "534e4187a6f4124d",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あ": "a6bd9933fc7487ac",
+    "あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0あa0": "494709c1276beae8"
+  }
 }
