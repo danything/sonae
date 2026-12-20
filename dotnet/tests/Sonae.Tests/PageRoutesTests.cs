@@ -167,8 +167,22 @@ public sealed class PageRoutesTests
         var view = doc.RootElement.GetProperty("view");
         Assert.AreEqual(0, view.GetProperty("timeline").GetArrayLength());
         Assert.AreEqual(0, view.GetProperty("counts").GetProperty("all").GetInt32());
-        Assert.AreEqual("", doc.RootElement.GetProperty("detail").GetString());
         Assert.AreEqual(JsonValueKind.Null, doc.RootElement.GetProperty("quake").ValueKind);
+        using var none = JsonDocument.Parse(await (await Get(s, "/api/page?view=1")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+        Assert.AreEqual("", none.RootElement.GetProperty("detail").GetString());
+    }
+
+    [TestMethod]
+    public async Task 選んだものの詳しい内容は画面にもview1にも同じHTMLで描く()
+    {
+        await using var s = await Start();
+        // 無いものを選んだ: 帯と「この情報はありません」。戻る先は選んだものを外したリンク
+        using var doc = JsonDocument.Parse(await (await Get(s, "/api/page?q=x&about=1&view=1")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+        var detail = doc.RootElement.GetProperty("detail").GetString()!;
+        Assert.StartsWith("<div class=\"detail-bar c-detail-bar\"><a class=\"button ghost small\" href=\"/?about=1\" data-testid=\"back\">", detail);
+        Assert.Contains("<p class=\"bold\">この情報はありません</p>", detail);
+        var html = await (await Get(s, "/?q=x&about=1", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
+        Assert.Contains(detail, html);
     }
 
     [TestMethod]
