@@ -4,7 +4,7 @@ WORKDIR /usr/src/app
 # 手元の開発 (compose.yml)。型の検査 (bun check) は .svelte の変換に本物の node が要る
 # (oven/bun の node は bun の別名)。配信用のイメージには入らない
 FROM base AS dev
-COPY --from=node:26.15.1-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e /usr/local/bin/node /usr/local/bin/node
 RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
 
 FROM base AS builder
