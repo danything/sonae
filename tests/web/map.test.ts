@@ -9,9 +9,6 @@ import { useDom } from "./dom.ts";
 
 useDom();
 
-// build.ts が埋める worker の URL (試験では仮の値)
-(globalThis as { MAPLIBRE_WORKER_URL?: string }).MAPLIBRE_WORKER_URL =
-  "/worker.js";
 let M: typeof QuakeMap;
 beforeAll(async () => {
   M = await import("../../src/web/map/quake-map.ts");

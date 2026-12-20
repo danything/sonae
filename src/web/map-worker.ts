@@ -4,4 +4,6 @@
  */
 declare const MAPLIBRE_WORKER_URL: string;
 
-export const workerUrl: string = MAPLIBRE_WORKER_URL;
+// 束ねずに読む試験では埋まらないので空にする
+export const workerUrl: string =
+  typeof MAPLIBRE_WORKER_URL === "string" ? MAPLIBRE_WORKER_URL : "";

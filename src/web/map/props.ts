@@ -1,5 +1,5 @@
 /**
- * 地図の部品が受けるもの (+page.svelte が QuakeMap.svelte に渡していたものと同じ形。page/ext.ts の MapProps も同じ)
+ * 地図の部品が受けるもの (+page.svelte が QuakeMap.svelte に渡していたものと同じ形)
  */
 import type {
   Eew,

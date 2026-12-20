@@ -3,8 +3,8 @@
  * 全部重ねる (オン・オフは無い)。カメラは飛ばさない (jumpTo)。MapLibre は止まっている間は描かないので、開いているだけで
  * CPU は使わない。
  *
- * 画面 (page) は `map(el, props)` で描き、返す `update(props)` で受けたものを替え、`dispose()` で止める
- * (page/ext.ts の `MapHandle`)。`el` (地図の枠 `.map-pane`) の頭に `display: contents` の `.c-map` の箱を 1 つ足し、
+ * 画面 (page) は `map(el, props)` で描き、返す `update(props)` で受けたものを替え、`dispose()` で止める。
+ * `el` (地図の枠 `.map-pane`) の頭に `display: contents` の `.c-map` の箱を 1 つ足し、
  * その中に `.map-box` (か、地図を出せないときの一言) を描く。`el` のほかの子 (左下の小さな強震モニタの枠) には触らない
  */
 import type { Map as MapLibreMap } from "maplibre-gl";

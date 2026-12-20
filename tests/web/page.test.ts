@@ -6,6 +6,7 @@ import type { App } from "../../src/web/app.ts";
 import type { PageData } from "../../src/web/boot.ts";
 import { h } from "../../src/web/h.ts";
 import { show, when } from "../../src/web/page/dom.ts";
+import { deps as mapDeps } from "../../src/web/map/quake-map.ts";
 import { mount as mountPage } from "../../src/web/page/index.ts";
 import { calendar } from "../../src/web/parts/calendar.ts";
 import { row } from "../../src/web/parts/row.ts";
@@ -19,6 +20,8 @@ import { eew, quake } from "../events.ts";
 import { useDom } from "./dom.ts";
 
 useDom();
+// 地図は map.test.ts で見る。ここでは描けない地図 (一言だけ) にして、ほかの試験が差し替えた MapLibre を使わない
+mapDeps.webgl = () => false;
 
 // 外へは読みに行かない (市町村の表・強震モニタの画像など)
 const realFetch = globalThis.fetch;
