@@ -419,9 +419,14 @@ public sealed class Voicevox
         var sp = speaker.ToString(CultureInfo.InvariantCulture);
         var q = YoutubeSource.Form([("speaker", sp), ("text", text)]);
         string query;
+        // TS は読んだ JSON を JSON.stringify で書き直して送る (詰めて、数は JS の書き方)
         using (var res = await Call($"/audio_query?{q}", HttpMethod.Post))
-            query = await res.Content.ReadAsStringAsync();
-        using var synth = await Call($"/synthesis?speaker={sp}", HttpMethod.Post, new StringContent(query, Encoding.UTF8, "application/json"));
+        using (var doc = JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync()))
+            query = JsJson.Stringify(doc.RootElement);
+        // 型は TS と同じく charset を付けない
+        using var content = new StringContent(query, Encoding.UTF8);
+        content.Headers.ContentType = new("application/json");
+        using var synth = await Call($"/synthesis?speaker={sp}", HttpMethod.Post, content);
         return await synth.Content.ReadAsByteArrayAsync();
     }
 

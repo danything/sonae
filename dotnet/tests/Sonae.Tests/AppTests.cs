@@ -97,6 +97,15 @@ public sealed class AppTests
         var api = await s.Http.SendAsync(Req("/relay/gsi/x", accept: "*/*"), TestContext.CancellationToken);
         Assert.AreEqual(HttpStatusCode.Unauthorized, api.StatusCode);
         Assert.AreEqual("login required", await api.Content.ReadAsStringAsync(TestContext.CancellationToken));
+        // Bun の new Response(文字) と同じ: 長さを付け、HEAD では型も長さも付けない
+        static string? Raw(HttpResponseMessage res, string name) =>
+            res.Content.Headers.NonValidated.TryGetValues(name, out var v) ? string.Join(", ", v) : null;
+        Assert.AreEqual("14", Raw(api, "content-length"));
+        Assert.StartsWith("text/plain;", Raw(api, "content-type") ?? "");
+        var head = await s.Http.SendAsync(Req("/relay/gsi/x", "HEAD"), TestContext.CancellationToken);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, head.StatusCode);
+        Assert.IsNull(Raw(head, "content-length"));
+        Assert.IsNull(Raw(head, "content-type"));
         Assert.AreEqual("DENY", Header(api, "x-frame-options"));
         Assert.AreEqual(HttpStatusCode.Unauthorized, (await s.Http.SendAsync(Req("/x", "POST", "text/html", json: true), TestContext.CancellationToken)).StatusCode);
         Assert.AreEqual(HttpStatusCode.Found, (await s.Http.SendAsync(Req("/x", accept: "text/html", cookie: "__Host-sonae_session=nope"), TestContext.CancellationToken)).StatusCode);

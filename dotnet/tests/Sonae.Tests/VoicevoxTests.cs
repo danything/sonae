@@ -11,6 +11,8 @@ namespace Sonae.Tests;
 sealed class FakeEngine(bool down = false) : HttpMessageHandler
 {
     public readonly List<string> Synth = [];
+    /// <summary>最後に受けた /synthesis の本文と型</summary>
+    public (string Body, string? Type) LastSynthesis;
     public readonly Dictionary<string, (string Surface, string Pronunciation, int Accent)> Dict = [];
     int n;
 
@@ -48,7 +50,8 @@ sealed class FakeEngine(bool down = false) : HttpMessageHandler
                     Dict[wid] = (Q("surface"), Q("pronunciation"), int.Parse(Q("accent_type"), System.Globalization.CultureInfo.InvariantCulture));
                     return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(wid) };
                 case "POST /audio_query":
-                    return Json(new JsonObject { ["text"] = Q("text"), ["speaker"] = Q("speaker") }.ToJsonString());
+                    // エンジンの答えは空白と 1.0 の入った JSON (TS は JSON.stringify で詰めて送り返す)
+                    return Json($$"""{"text": {{JsonValue.Create(Q("text")).ToJsonString(Model.Json.Options)}}, "speaker": "{{Q("speaker")}}", "speedScale": 1.0}""");
             }
             if (request.Method == HttpMethod.Put && url.AbsolutePath.StartsWith("/user_dict_word/", StringComparison.Ordinal))
             {
@@ -58,7 +61,9 @@ sealed class FakeEngine(bool down = false) : HttpMessageHandler
         }
         if (request.Method == HttpMethod.Post && url.AbsolutePath == "/synthesis")
         {
-            var body = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!;
+            var raw = await request.Content!.ReadAsStringAsync(cancellationToken);
+            lock (this) LastSynthesis = (raw, request.Content.Headers.ContentType?.ToString());
+            var body = JsonNode.Parse(raw)!;
             var s = $"{(string)body["speaker"]!}:{(string)body["text"]!}";
             lock (this) Synth.Add(s);
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Encoding.UTF8.GetBytes(s)) };
@@ -154,6 +159,9 @@ public sealed class VoicevoxTests
         Assert.AreSequenceEqual(new[] { "21:強い揺れに警戒が必要な地域は、宮崎県南部平野部です。", "21:震源は日向灘です。" }, e.Made[before..]);
         Assert.IsTrue(v.IsAllowed("震源は日向灘です。"));
         Assert.AreEqual("21:震源は日向灘です。", Encoding.UTF8.GetString(await v.Audio(v.Speaker, "震源は日向灘です。")));
+        // audio_query の答えは JSON.stringify と同じく詰めて送り返し、型に charset を付けない (TS と同じ)
+        Assert.AreEqual("""{"text":"震源は日向灘です。","speaker":"21","speedScale":1}""", e.LastSynthesis.Body);
+        Assert.AreEqual("application/json", e.LastSynthesis.Type);
         // 同じ文は合成し直さない (持っている音を返す)
         Assert.HasCount(before + 2, e.Made);
         Assert.IsFalse(v.IsAllowed("勝手な文です。"));

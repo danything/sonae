@@ -17,6 +17,7 @@ sealed class FakeIdp : HttpMessageHandler
     public readonly RSA Key = RSA.Create(2048);
     public readonly List<string> Calls = [];
     public readonly List<string> TokenForms = [];
+    public readonly List<string?> TokenTypes = [];
     /// <summary>token が返す id_token の中身 (nonce は Nonce で足す)</summary>
     public JsonObject Claims = [];
     public string? Nonce;
@@ -66,6 +67,7 @@ sealed class FakeIdp : HttpMessageHandler
         if (url == $"{Issuer}/token")
         {
             TokenForms.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+            TokenTypes.Add(request.Content.Headers.ContentType?.ToString());
             var claims = (JsonObject)Claims.DeepClone();
             if (Nonce is not null) claims["nonce"] = Nonce;
             return Json(new JsonObject { ["id_token"] = IdToken(claims) });
@@ -334,6 +336,8 @@ public sealed class OidcTests
         Assert.AreEqual("c1", form["code"]);
         Assert.AreEqual("https://s.example/auth/callback", form["redirect_uri"]);
         Assert.AreEqual("shhh", form["client_secret"]);
+        // 型は TS と同じく charset を付けない
+        Assert.AreEqual("application/x-www-form-urlencoded", s.Idp.TokenTypes.Single());
         Assert.AreEqual(pending.Verifier, form["code_verifier"]);
 
         var session = cookies[1]["__Host-sonae_session=".Length..cookies[1].IndexOf(';', StringComparison.Ordinal)];

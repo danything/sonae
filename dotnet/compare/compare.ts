@@ -10,12 +10,7 @@ if (!a || !b || !proxyA || !proxyB) {
   process.exit(2);
 }
 
-interface Req {
-  name: string;
-  path: string;
-  method?: string;
-  headers?: Record<string, string>;
-}
+import { counts, diffOf, type Req, send, waitProxy, waitReady } from "./lib.ts";
 
 const BBOX =
   "15028131.257091936,4383204.9499851465,15654303.392804097,5009377.085697311";
@@ -238,87 +233,245 @@ const REQS: Req[] = [
     path: "/nope.png",
     headers: { "sec-fetch-dest": "image" },
   },
+  // 3 本目: 鍵も設定も無いとき (信頼するネットワークの人として)
+  ...stage3(),
 ];
+
+/** 3 本目の道 (Web Push・Webhook・読み上げ・ログイン・残りの /api)。鍵・VOICEVOX・OIDC の無いときの答え */
+function stage3(): Req[] {
+  const j = { "content-type": "application/json" };
+  const aj = { accept: "application/json" };
+  const r: Req[] = [];
+  // GET・HEAD・使えないメソッド (405) を、JSON を受ける要求と画面の要求で
+  const each = (path: string, bad = "POST") =>
+    r.push(
+      { name: `${path}`, path },
+      { name: `${path} HEAD`, path, method: "HEAD" },
+      { name: `${path} ${bad} (405)`, path, method: bad },
+      { name: `${path} ${bad} (405、JSON)`, path, method: bad, headers: aj },
+      { name: `${path} OPTIONS`, path, method: "OPTIONS" },
+    );
+  each("/api/push", "POST");
+  r.push(
+    {
+      name: "push の PUT (鍵が無いので 404)",
+      path: "/api/push",
+      method: "PUT",
+      headers: { ...j, ...aj },
+      body: "{}",
+    },
+    {
+      name: "push の PUT (鍵が無いので 404、画面)",
+      path: "/api/push",
+      method: "PUT",
+      headers: { ...j, ...html },
+      body: "{}",
+    },
+    {
+      name: "push の DELETE (鍵が無いので 404)",
+      path: "/api/push",
+      method: "DELETE",
+      headers: j,
+      body: '{"endpoint":"x"}',
+    },
+    {
+      name: "push の PUT (フォームは CSRF で断る)",
+      path: "/api/push",
+      method: "PUT",
+      headers: { "content-type": "text/plain" },
+      body: "{}",
+    },
+    {
+      name: "push/test (鍵が無いので 404)",
+      path: "/api/push/test",
+      method: "POST",
+      headers: { ...j, ...aj },
+      body: "{}",
+    },
+    { name: "push/test の GET (405)", path: "/api/push/test" },
+    { name: "push/test の HEAD (405)", path: "/api/push/test", method: "HEAD" },
+  );
+  each("/api/webhooks", "PATCH");
+  r.push(
+    {
+      name: "webhooks の POST (JSON でないので 415)",
+      path: "/api/webhooks",
+      method: "POST",
+      headers: aj,
+      body: "{}",
+    },
+    {
+      name: "webhooks の POST (JSON でないので 415、画面)",
+      path: "/api/webhooks",
+      method: "POST",
+      headers: { ...html, "content-type": "application/xml" },
+      body: "{}",
+    },
+    {
+      name: "webhooks の POST (読めない JSON)",
+      path: "/api/webhooks",
+      method: "POST",
+      headers: j,
+      body: "{",
+    },
+    {
+      name: "webhooks の POST (配列は断る)",
+      path: "/api/webhooks",
+      method: "POST",
+      headers: j,
+      body: "[]",
+    },
+    {
+      name: "webhooks の POST (URL でない)",
+      path: "/api/webhooks",
+      method: "POST",
+      headers: { ...j, ...aj },
+      body: '{"url":"ftp://x"}',
+    },
+    {
+      name: "webhooks の POST (足す)",
+      path: "/api/webhooks",
+      method: "POST",
+      headers: j,
+      body: '{"url":"  https://hook.test/ok?token=secret  ","prefs":{"quake":"nearby"}}',
+    },
+    {
+      name: "webhooks の POST (Discord)",
+      path: "/api/webhooks",
+      method: "POST",
+      headers: { "content-type": "application/json; charset=utf-8" },
+      body: '{"url":"https://discord.com/api/webhooks/1/abc"}',
+    },
+    { name: "webhooks の一覧", path: "/api/webhooks" },
+    {
+      name: "webhooks の PUT (条件)",
+      path: "/api/webhooks",
+      method: "PUT",
+      headers: j,
+      body: '{"prefs":{"eew":"off"}}',
+    },
+    {
+      name: "webhooks/test (無い id)",
+      path: "/api/webhooks/test",
+      method: "POST",
+      headers: j,
+      body: '{"id":99}',
+    },
+    {
+      name: "webhooks/test (送る)",
+      path: "/api/webhooks/test",
+      method: "POST",
+      headers: j,
+      body: '{"id":1}',
+    },
+    {
+      name: "webhooks/test (Discord に送る)",
+      path: "/api/webhooks/test",
+      method: "POST",
+      headers: j,
+      body: '{"id":2}',
+    },
+    { name: "webhooks の一覧 (送った後)", path: "/api/webhooks" },
+    {
+      name: "webhooks の DELETE (id が文字)",
+      path: "/api/webhooks",
+      method: "DELETE",
+      headers: j,
+      body: '{"id":"1"}',
+    },
+    {
+      name: "webhooks の DELETE",
+      path: "/api/webhooks",
+      method: "DELETE",
+      headers: j,
+      body: '{"id":1}',
+    },
+    {
+      name: "webhooks の DELETE (もう無い)",
+      path: "/api/webhooks",
+      method: "DELETE",
+      headers: j,
+      body: '{"id":1}',
+    },
+    {
+      name: "webhooks/test の GET (405)",
+      path: "/api/webhooks/test",
+      headers: aj,
+    },
+  );
+  each("/api/speech", "DELETE");
+  r.push(
+    {
+      name: "speech の POST (VOICEVOX が無いので 503)",
+      path: "/api/speech",
+      method: "POST",
+      headers: { ...j, ...aj },
+      body: '{"text":"a"}',
+    },
+    {
+      name: "speech の PUT (JSON でないので 415)",
+      path: "/api/speech",
+      method: "PUT",
+      body: '{"voice":3}',
+    },
+    {
+      name: "speech の PUT (VOICEVOX が無いので 404)",
+      path: "/api/speech",
+      method: "PUT",
+      headers: j,
+      body: '{"voice":3}',
+    },
+  );
+  for (const p of [
+    "/api/livecams",
+    "/api/marine",
+    "/api/roads",
+    "/api/tide?station=0001",
+    "/api/tide",
+  ])
+    each(p);
+  for (const [p, ok, bad] of [
+    ["/api/volcano-ash", "VFVO53-abc", "VFVO52-abc"],
+    ["/api/typhoon-probability", "typhoon-TC2601", "typhoon-TC"],
+    ["/api/typhoon-track", "typhoon-TC2601", "typhoon-x"],
+  ] as const) {
+    const q = p === "/api/volcano-ash" ? "id" : "series";
+    each(`${p}?${q}=${ok}`);
+    r.push(
+      { name: `${p} (形が違う)`, path: `${p}?${q}=${bad}`, headers: aj },
+      {
+        name: `${p} (形が違う、画面)`,
+        path: `${p}?${q}=${bad}`,
+        headers: html,
+      },
+      { name: `${p} (無い)`, path: p },
+      {
+        name: `${p} HEAD (形が違う)`,
+        path: `${p}?${q}=${bad}`,
+        method: "HEAD",
+      },
+    );
+  }
+  // ログイン (OIDC が無いとき)
+  each("/auth/login");
+  each("/auth/callback?state=x&code=y");
+  r.push(
+    { name: "logout の GET (405)", path: "/auth/logout" },
+    { name: "logout の GET (405、JSON)", path: "/auth/logout", headers: aj },
+    { name: "logout の HEAD (405)", path: "/auth/logout", method: "HEAD" },
+    { name: "logout", path: "/auth/logout", method: "POST" },
+    {
+      name: "logout (Cookie つき)",
+      path: "/auth/logout",
+      method: "POST",
+      headers: { cookie: "__Host-sonae_session=abc; sonae_session=def" },
+    },
+  );
+  return r;
+}
 
 /** 移す間はわざと違うもの。理由と一緒に出す */
 const KNOWN: Record<string, string> = {};
-
-/** 比べないヘッダー (毎回変わる・接続の持ち方) */
-const SKIP = new Set(["date", "connection", "keep-alive", "transfer-encoding"]);
-
-interface Got {
-  status: number;
-  headers: [string, string][];
-  body: string;
-}
-
-/** 残りの秒数 (max-age・retry-after) は A と B に送る時刻がずれるので、10 秒までの差は同じとみなす */
-function closeEnough(x?: string, y?: string) {
-  const mx = x?.match(/^(.*?)(\d+)$/);
-  const my = y?.match(/^(.*?)(\d+)$/);
-  return (
-    !!mx &&
-    !!my &&
-    mx[1] === my[1] &&
-    Math.abs(Number(mx[2]) - Number(my[2])) <= 10
-  );
-}
-
-async function send(base: string, r: Req): Promise<Got> {
-  const headers = new Headers(r.headers);
-  // 自分のオリジン (Host はコンテナの名前、PROTOCOL_HEADER が無いので https)
-  if (headers.get("origin") === "https://SELF")
-    headers.set("origin", `https://${new URL(base).host}`);
-  const res = await fetch(base + r.path, {
-    method: r.method ?? "GET",
-    headers,
-    redirect: "manual",
-    decompress: false,
-  } as RequestInit);
-  const buf = new Uint8Array(await res.arrayBuffer());
-  const hs = [...res.headers.entries()]
-    .filter(([k]) => !SKIP.has(k))
-    .map(([k, v]): [string, string] => [
-      k,
-      k === "x-relay-fetched-at"
-        ? Number.isFinite(Date.parse(v))
-          ? "<時刻>"
-          : v
-        : v,
-    ])
-    .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0));
-  return {
-    status: res.status,
-    headers: hs,
-    body: Buffer.from(buf).toString("base64"),
-  };
-}
-
-async function waitReady(base: string) {
-  for (let i = 0; i < 120; i++) {
-    try {
-      if ((await fetch(`${base}/health`)).ok) return;
-    } catch {
-      // 起きるまで待つ
-    }
-    await Bun.sleep(500);
-  }
-  throw new Error(`${base} が起きません`);
-}
-
-/** 配信元のまねが受けられるようになるまで待つ (起きる前に送ると、両方とも取れずに比べる意味が無くなる) */
-async function waitProxy(proxy: string) {
-  for (let i = 0; i < 120; i++) {
-    try {
-      if ((await fetch("http://counts.test/", { proxy } as RequestInit)).ok)
-        return;
-    } catch {
-      // 起きるまで待つ
-    }
-    await Bun.sleep(500);
-  }
-  throw new Error(`${proxy} が起きません`);
-}
 
 await Promise.all([
   waitReady(a),
@@ -330,22 +483,7 @@ let diffs = 0;
 let same = 0;
 for (const r of REQS) {
   const [x, y] = [await send(a, r), await send(b, r)];
-  const out: string[] = [];
-  if (x.status !== y.status) out.push(`  状態: A ${x.status} / B ${y.status}`);
-  const hx = new Map(x.headers);
-  const hy = new Map(y.headers);
-  for (const k of new Set([...hx.keys(), ...hy.keys()]))
-    if (hx.get(k) !== hy.get(k) && !closeEnough(hx.get(k), hy.get(k)))
-      out.push(
-        `  ${k}: A ${JSON.stringify(hx.get(k))} / B ${JSON.stringify(hy.get(k))}`,
-      );
-  if (x.body !== y.body) {
-    const show = (s: string) =>
-      Buffer.from(s, "base64").toString("utf8").slice(0, 160);
-    out.push(
-      `  本文: A ${JSON.stringify(show(x.body))} / B ${JSON.stringify(show(y.body))}`,
-    );
-  }
+  const out = diffOf(x, y);
   if (out.length === 0) {
     same++;
     continue;
@@ -362,17 +500,9 @@ for (const r of REQS) {
   );
 }
 
-// 配信元のまねが受けた要求 (J-SHIS のお知らせは裏で取るので並びは問わない。数と中身を比べる)
+// 配信元のまねが受けた要求 (J-SHIS のお知らせと Webhook は裏で送るので並びは問わない。数と中身を比べる)
 await Bun.sleep(500);
-const counts = async (proxy: string) =>
-  (
-    (await (
-      await fetch("http://counts.test/", { proxy } as RequestInit)
-    ).json()) as Record<string, unknown>[]
-  )
-    .map((c) => JSON.stringify(c))
-    .sort();
-const [ca, cb] = [await counts(proxyA), await counts(proxyB)];
+const [ca, cb] = [(await counts(proxyA)).sort(), (await counts(proxyB)).sort()];
 const only = (p: string[], q: string[]) => p.filter((x) => !q.includes(x));
 if (JSON.stringify(ca) === JSON.stringify(cb))
   console.log(`配信元への要求: ${ca.length} 本とも同じ`);

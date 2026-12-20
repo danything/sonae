@@ -171,7 +171,9 @@ public sealed partial class Oidc(Settings settings, HttpClient http, Func<long>?
             ("client_id", settings.OidcClientId),
             ("client_secret", settings.OidcClientSecret),
             ("code_verifier", verifier),
-        ]), Encoding.UTF8, "application/x-www-form-urlencoded");
+        ]), Encoding.UTF8);
+        // TS の URLSearchParams と同じく charset を付けない
+        body.Headers.ContentType = new("application/x-www-form-urlencoded");
         using var res = await http.PostAsync(doc.TokenEndpoint, body, cts.Token);
         JsonElement json;
         try

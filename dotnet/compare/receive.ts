@@ -9,6 +9,41 @@ if (!a || !b || !proxyA || !proxyB) {
   process.exit(2);
 }
 
+import { subscription, subscriptionKeys, waitReady } from "./lib.ts";
+
+// 受けた報を Broker が Web Push と Webhook へ送るよう、起きたらすぐに購読と Webhook を足す
+// (ws.ts が今の時刻の地震を後から送る。信頼するネットワークの人として)
+{
+  const keys = await subscriptionKeys(proxyA);
+  await Promise.all(
+    [a, b].map(async (base) => {
+      await waitReady(base);
+      const put = async (path: string, method: string, body: unknown) => {
+        const res = await fetch(base + path, {
+          method,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok)
+          throw new Error(`${base}${path}: ${res.status} ${await res.text()}`);
+      };
+      await put("/api/push", "PUT", {
+        subscription: subscription(keys, "receive-1"),
+        prefs: { quake: "everywhere", quakeMin: "1", eew: "everywhere" },
+        label: "受信",
+      });
+      await put("/api/webhooks", "POST", {
+        url: "https://hook.test/receive",
+        prefs: { quake: "everywhere", quakeMin: "1" },
+      });
+      await put("/api/webhooks", "POST", {
+        url: "https://discord.com/api/webhooks/2/receive",
+        prefs: { quake: "nearby", home: { pref: "47", name: "沖縄県" } },
+      });
+    }),
+  );
+}
+
 interface Got {
   events: { type: string; data: unknown }[];
   status: Record<string, unknown>[];
@@ -87,10 +122,14 @@ for (const deadline = Date.now() + 240_000; ;) {
     if (Date.now() > deadline) throw e;
     continue;
   }
-  const polled = (await Promise.all([proxyA, proxyB].map(counts))).every((cs) =>
-    cs.some(
-      (c) => c.includes("eqvol.xml") && c.includes('"inm":"\\"feed1\\""'),
-    ),
+  const polled = (await Promise.all([proxyA, proxyB].map(counts))).every(
+    (cs) =>
+      cs.some(
+        (c) => c.includes("eqvol.xml") && c.includes('"inm":"\\"feed1\\""'),
+      ) &&
+      // 今の時刻の地震 (ws.ts) を Web Push と Webhook へ送り終えた
+      cs.some((c) => c.includes("receive-1")) &&
+      cs.some((c) => c.includes("hook.test/receive")),
   );
   const now = `${x.events.length}/${y.events.length}`;
   same = now === prev ? same + 1 : 0;

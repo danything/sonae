@@ -91,10 +91,12 @@ public static partial class ApiRoutes
     {
         var res = http.Response;
         res.StatusCode = status;
+        // HEAD では、Bun は型も長さも付けない
+        if (HttpMethods.IsHead(http.Request.Method)) return Task.CompletedTask;
         res.ContentType = "text/plain;charset=utf-8";
         var bytes = Encoding.UTF8.GetBytes(text);
         res.ContentLength = bytes.Length;
-        return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : res.Body.WriteAsync(bytes).AsTask();
+        return res.Body.WriteAsync(bytes).AsTask();
     }
 
     /// <summary>url.searchParams.get(name)</summary>

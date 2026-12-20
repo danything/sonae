@@ -156,20 +156,25 @@ public static partial class PushRoutes
         if (Negotiate(App.HeaderOf(http.Request)("accept") is { Length: > 0 } a ? a : "text/html") == "application/json")
         {
             res.ContentType = "application/json;charset=utf-8";
-            return Json(http, w =>
+            var sent = Json(http, w =>
             {
                 w.WriteStartObject();
                 w.WriteNumber("status", status);
                 w.WriteString("message", message);
                 w.WriteEndObject();
             }, status, ("content-type", "application/json;charset=utf-8"));
+            // HEAD では、Bun は Response.json に Content-Length を付けない (json() と違い、長さを書いていない)
+            if (HttpMethods.IsHead(http.Request.Method)) res.ContentLength = null;
+            return sent;
         }
         var page = ErrorPage.Replace("%sveltekit.status%", status.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("%sveltekit.error.message%", message.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal), StringComparison.Ordinal);
         var bytes = Encoding.UTF8.GetBytes(page);
         res.ContentType = "text/html; charset=utf-8";
+        // HEAD では、Bun は new Response(文字) に Content-Length を付けない
+        if (HttpMethods.IsHead(http.Request.Method)) return Task.CompletedTask;
         res.ContentLength = bytes.Length;
-        return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : res.Body.WriteAsync(bytes).AsTask();
+        return res.Body.WriteAsync(bytes).AsTask();
     }
 
     /// <summary>SvelteKit の negotiate (Accept から application/json と text/html のどちらを選ぶか。どちらも合わなければ null)</summary>

@@ -175,8 +175,8 @@ public sealed class ApiRoutesTests
         Assert.AreEqual("""{"enabled":false,"cams":{}}""", live.Body);
         var marine = await Send(s, Req("/api/marine"));
         Assert.AreEqual("private, max-age=3600", Header(marine.Res, "cache-control"));
-        // キーの並びは見ない (JSON として同じ)
-        Assert.IsTrue(System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse("""{"enabled":false,"fetchedAt":{},"data":{"type":"FeatureCollection","features":[]}}"""), System.Text.Json.Nodes.JsonNode.Parse(marine.Body)), marine.Body);
+        // キーの並びも TS と同じ (type が先。突き合わせで見つけた)
+        Assert.AreEqual("""{"enabled":false,"fetchedAt":{},"data":{"type":"FeatureCollection","features":[]}}""", marine.Body);
         var roads = await Send(s, Req("/api/roads"));
         Assert.AreEqual("private, max-age=300", Header(roads.Res, "cache-control"));
         Assert.AreEqual("""{"enabled":false,"data":{"type":"FeatureCollection","features":[]}}""", roads.Body);
@@ -198,6 +198,14 @@ public sealed class ApiRoutesTests
             var r = await Send(s, Req(bad, accept: "application/json"));
             Assert.AreEqual(HttpStatusCode.BadRequest, r.Status, bad);
             Assert.AreEqual("""{"status":400,"message":"id が正しくありません"}""", r.Body);
+        }
+        // HEAD のエラーは、Bun と同じく Content-Length を付けない (JSON でも画面でも)
+        foreach (var accept in new[] { "application/json", "text/html" })
+        {
+            var head = await Send(s, Req("/api/volcano-ash?id=x", "HEAD", accept: accept));
+            Assert.AreEqual(HttpStatusCode.BadRequest, head.Status);
+            Assert.IsNull(Header(head.Res, "content-length"), accept);
+            Assert.IsNotNull(head.Type, accept);
         }
         var ash = await Send(s, Req("/api/volcano-ash?id=VFVO53-20261114090000_306"));
         Assert.AreEqual("""{"ash":null}""", ash.Body);

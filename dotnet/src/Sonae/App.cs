@@ -239,7 +239,8 @@ public static class App
     internal static Task Text(HttpContext http, int status, string text, params (string, string)[] headers)
     {
         http.Response.StatusCode = status;
-        http.Response.ContentType = "application/octet-stream";
+        // HEAD では、Bun は自分で決めた型を付けない (text() が書く Content-Length は残る)
+        if (!HttpMethods.IsHead(http.Request.Method)) http.Response.ContentType = "application/octet-stream";
         foreach (var (k, v) in headers) http.Response.Headers[k] = v;
         return Write(http, text);
     }
@@ -249,7 +250,8 @@ public static class App
     {
         http.Response.StatusCode = status;
         http.Response.ContentType = "text/plain; charset=utf-8";
-        return Write(http, text);
+        // HEAD では、Bun は new Response(文字) に Content-Length を付けない
+        return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : Write(http, text);
     }
 
     /// <summary>
@@ -347,9 +349,11 @@ public static class App
         var wantsHtml = header("accept")?.Contains("text/html", StringComparison.Ordinal) == true;
         if (req.Method != "GET" || !wantsHtml)
         {
+            // Bun の new Response(文字): 型と長さは Bun が付け、HEAD ではどちらも付けない
             res.StatusCode = 401;
+            if (HttpMethods.IsHead(req.Method)) return;
             res.ContentType = "text/plain;charset=utf-8";
-            await res.WriteAsync("login required");
+            await Write(http, "login required");
             return;
         }
         redirected = true;

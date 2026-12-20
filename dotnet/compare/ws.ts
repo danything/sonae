@@ -17,6 +17,35 @@ export async function p2pMessages() {
   ];
 }
 
+/** P2P の時刻の形 (日本時間の "2019/06/18 22:24:30.000") */
+const p2pTime = (ms: number) =>
+  new Date(ms + 9 * 3_600_000)
+    .toISOString()
+    .replace("T", " ")
+    .replace("Z", "")
+    .replaceAll("-", "/");
+
+/**
+ * 今の時刻の地震 (551 の例の時刻と強さを替えたもの)。Broker が Web Push と Webhook へ送る本文を比べるため。
+ * 時刻は起きたときに 1 回だけ決め、A と B に同じものを送る
+ */
+const STARTED = Date.now();
+export async function freshQuake() {
+  const q = await json("p2p/spec-551.json");
+  const at = p2pTime(STARTED - 120_000);
+  return {
+    ...q,
+    id: "made-551-now",
+    time: p2pTime(STARTED - 60_000),
+    issue: { ...q.issue, time: at.slice(0, 19) },
+    earthquake: { ...q.earthquake, time: at.slice(0, 19), maxScale: 50 },
+    points: q.points.map((p: { scale: number }, i: number) => ({
+      ...p,
+      scale: i === 0 ? 50 : p.scale,
+    })),
+  };
+}
+
 const wolfx: Record<string, string> = {
   query_jmaeqlist: "wolfx/made-eqlist.json",
   query_jmaspecialeq: "wolfx/made-special-eq.json",
@@ -50,6 +79,11 @@ if (import.meta.main)
             const [q, , e] = await p2pMessages();
             send(e);
             send(q);
+            // 今の時刻の地震は、receive.ts が購読と Webhook を足し終えた後に送る
+            await Bun.sleep(
+              Math.max(0, ws.data.at + LATER_MS + 10_000 - Date.now()),
+            );
+            send(await freshQuake());
             break;
           }
           case "/all_eew":

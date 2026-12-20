@@ -10,7 +10,7 @@
 #
 # 続けて、受信を入れた A と B を起こし直し、tests/fixtures の電文を受けさせて /api/stream を突き合わせる (receive.ts)。
 # WebSocket のまね (ws.ts) とまねの mitmdump は固定のアドレスに置く (A は hosts で WebSocket の配信元をそこに向ける)
-set -eu
+set -euf
 D=${DOCKER:-docker}
 A_IMAGE=${A_IMAGE:-ghcr.io/danything/sonae:ae3dd93695b8b519b205d0335cb6b6dfa5506d97}
 : "${B_IMAGE:?B_IMAGE を指定する}"
@@ -89,15 +89,32 @@ $D run --rm --memory 1g --network "$net" -v "$dir:/compare:ro" "$BUN_IMAGE" \
 if [ "$status" -ne 0 ] || [ -n "${SHOW_LOGS:-}" ]; then logs 30; fi
 sizes
 
-# 受信の突き合わせ。鍵の要る情報源 (CWA・AXIS・海しる・YouTube) は鍵を渡さず off、まねの無いものも off にする
+# 試しの VAPID の鍵 (この突き合わせの間だけ使う。出さない)
+vapid=$($D run --rm --memory 1g "$BUN_IMAGE" bun -e 'const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))')
+push="-e VAPID_PRIVATE_JWK=$vapid -e VAPID_SUBJECT=mailto:compare@example.com"
+reset() {
+  for p in "$pa" "$pb"; do
+    $D run --rm --memory 1g --network "$net" "$BUN_IMAGE" bun -e "await fetch('http://counts.test/', { method: 'DELETE', proxy: 'http://$p:8080' })"
+  done
+}
+
+# 鍵と設定を入れた突き合わせ (keys.ts)。ログインは OIDC (まねの IdP) で通す。信頼するネットワークは入れない
+echo "--- 鍵あり"
+$D rm -f "$va" "$vb" >/dev/null
+reset
+start "-e NO_PROXY= -e SONAE_RECEIVE=off $push -e OIDC_ISSUER=https://idp.test/ -e OIDC_CLIENT_ID=sonae -e OIDC_CLIENT_SECRET=compare-secret -e VOICEVOX_URL=https://voicevox.test -e MSIL_API_KEY=compare -e PUBLIC_URL=https://sonae.test"
+$D run --rm --memory 1g --network "$net" -v "$dir:/compare:ro" "$BUN_IMAGE" \
+  bun /compare/keys.ts "http://$va:3000" "http://$vb:3000" "http://$pa:8080" "http://$pb:8080" || status=$?
+if [ "$status" -ne 0 ] || [ -n "${SHOW_LOGS:-}" ]; then logs 40; fi
+
+# 受信を入れた突き合わせ。鍵の要る情報源 (CWA・AXIS・海しる・YouTube) は鍵を渡さず off、まねの無いものも off にする。
+# 受けた報を Broker が Web Push と Webhook へ送る (receive.ts が購読と Webhook を足す)
 echo "--- 受信"
 $D rm -f "$va" "$vb" >/dev/null
-for p in "$pa" "$pb"; do
-  $D run --rm --memory 1g --network "$net" "$BUN_IMAGE" bun -e "await fetch('http://counts.test/', { method: 'DELETE', proxy: 'http://$p:8080' })"
-done
+reset
 $D run -d --memory 1g --name "$ws" --network "$net" --ip 10.231.153.252 -v "$dir:/compare:ro" -v "$fix:/fixtures:ro" \
   "$BUN_IMAGE" bun /compare/ws.ts /fixtures >/dev/null
-start "$envs -e SONAE_TREM=off -e SONAE_SEISJS=off -e SONAE_TIDE_PROBE=off -e SONAE_ROAD_DISCOVER=off" \
+start "$envs $push -e SONAE_TREM=off -e SONAE_SEISJS=off -e SONAE_TIDE_PROBE=off -e SONAE_ROAD_DISCOVER=off" \
   "-v $dir/hosts:/etc/hosts:ro"
 $D run --rm --memory 1g --network "$net" -v "$dir:/compare:ro" "$BUN_IMAGE" \
   bun /compare/receive.ts "http://$va:3000" "http://$vb:3000" "http://$pa:8080" "http://$pb:8080" || status=$?
