@@ -11,3 +11,6 @@ compose.override.yml
 # .NET のビルドの出力
 bin/
 obj/
+
+# 画面の突き合わせ (dotnet/compare/ui/run.sh) の結果
+/dotnet/compare/ui/out/
