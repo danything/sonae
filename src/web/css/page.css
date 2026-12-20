@@ -168,6 +168,10 @@
 .c-shell .list-bar .icon {
   flex-shrink: 0;
 }
+/* スマホの形はチップを dock に出すので、列の上は出さない (shell.css の navbar と同じ。ここで並びの後に置く) */
+:where(html[data-phone]) .c-shell .list-bar {
+  display: none;
+}
 .menu.cal-menu {
   width: 18rem;
 }
@@ -249,10 +253,10 @@
   left: var(--so-dock-inset);
   bottom: calc(var(--map-bottom) + var(--so-space-2));
 }
-.c-shell .foot {
+.c-shell .list-pane > .foot {
   margin-top: var(--so-space-4);
 }
-.c-shell .foot p {
+.c-shell .list-pane > .foot p {
   margin: 0 0 var(--so-space-2);
   padding: 0 var(--so-space-3);
 }

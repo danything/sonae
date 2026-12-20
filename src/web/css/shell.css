@@ -108,7 +108,6 @@
     --kmoni-mini-w: 5.5rem;
   }
 }
-:where(html[data-phone]) .c-shell .navbar,
-:where(html[data-phone]) .c-shell .list-bar {
+:where(html[data-phone]) .c-shell .navbar {
   display: none;
 }
