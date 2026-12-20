@@ -51,8 +51,8 @@ public static class App
             AllowAutoRedirect = false,
             UseCookies = false,
         });
-        // 情報源から取る HTTP (Bun の fetch と同じく、圧縮を開き、転送を追う)。接続は 5 分で作り直して DNS の変化を拾う
-        builder.Services.AddHttpClient("source").ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        // 情報源から取る HTTP (Bun の fetch と同じく、圧縮を開き、転送を追い、Accept が無ければ */* を送る)。接続は 5 分で作り直して DNS の変化を拾う
+        builder.Services.AddHttpClient("source", c => c.DefaultRequestHeaders.Accept.ParseAdd("*/*")).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             AutomaticDecompression = System.Net.DecompressionMethods.All,
