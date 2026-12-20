@@ -1,0 +1,39 @@
+/* 震度と長周期地震動階級のラベル (Intensity.svelte・LgClass.svelte の <style>。parts/labels.ts) */
+.c-intensity.int {
+  display: inline-flex;
+  min-width: 2.6em;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: var(--so-radius-sm);
+  padding: 0 0.35em;
+  font-weight: var(--so-weight-bold);
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.c-intensity.sm {
+  font-size: var(--so-text-xs);
+}
+.c-intensity.lg {
+  min-width: 3.2em;
+  font-size: var(--so-text-xl);
+}
+.c-intensity.none {
+  color: var(--so-muted);
+}
+
+.c-lg.lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: var(--so-radius-sm);
+  padding: 0 0.35em;
+  font-size: var(--so-text-xs);
+  font-weight: var(--so-weight-bold);
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.c-lg.none {
+  color: var(--so-muted);
+}

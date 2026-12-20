@@ -1,0 +1,19 @@
+/* いま出ている津波 (TsunamiSummary.svelte の <style>。parts/tsunami-summary.ts) */
+.c-tsunami-summary.tsunami {
+  color: inherit;
+  text-decoration: none;
+}
+a.c-tsunami-summary.tsunami:hover {
+  background: var(--so-item-hover);
+}
+.c-tsunami-summary .body {
+  display: grid;
+  gap: var(--so-space-1);
+  min-width: 0;
+}
+.c-tsunami-summary .group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--so-space-1) var(--so-space-2);
+}

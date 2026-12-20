@@ -1,0 +1,259 @@
+/*
+ * 詳しい内容 (src/lib/components/detail/*.svelte の <style>。src/web/detail/*.ts)。部品ごとに根の `.c-<部品>` を頭に付ける
+ */
+
+/* ---- 上の 1 行 (DetailBar) ---- */
+.c-detail-bar.detail-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--so-space-3));
+}
+:where(html:not([data-phone])) .c-detail-bar .to-map {
+  display: none;
+}
+
+/* ---- 緊急地震速報 (EewDetail) ---- */
+/*
+ * 訓練・試験の印。ページの中の通知と同じ淡い面で、地は塗らない (状態の赤は本物の警報だけ)。
+ * 注意の色のアイコンと、詳しい内容の見出しより大きい字で、本物と取り違えないようにする
+ */
+.c-eew .drill {
+  align-items: center;
+}
+.c-eew .drill > svg {
+  color: var(--so-warn-text);
+}
+.c-eew .drill p {
+  margin: 0;
+}
+.c-eew .drill-label {
+  color: var(--so-warn-text);
+  font-size: var(--so-text-xl);
+  font-weight: var(--so-weight-bold);
+  line-height: 1.2;
+}
+/*
+ * いま出ている緊急地震速報の箱。警報だけは状態の赤で塗る (docs/design.md の 6.2。どこを見ていても一目で分かるように)。
+ * 予報と取消は塗らず、淡い面に注意の色の見出し (ページの中の通知と同じ)
+ */
+.c-eew .eew-now {
+  padding: var(--so-space-3) var(--so-space-4);
+  border-radius: var(--so-item-radius);
+  /* 出るときに一度だけ、上から滑り込む (transform と opacity だけ) */
+  animation: c-eew-enter var(--so-duration-enter) var(--so-ease-spring) both;
+}
+.c-eew .eew-now p {
+  margin: 0 0 var(--so-space-1);
+  color: inherit;
+}
+.c-eew .eew-now p:last-child {
+  margin-bottom: 0;
+}
+.c-eew .eew-now .tag {
+  color: inherit;
+}
+.c-eew .warning {
+  background: var(--so-rec);
+  color: #fff;
+}
+.c-eew .forecast,
+.c-eew .cancelled {
+  background: var(--so-subtle);
+  color: var(--so-fg);
+}
+.c-eew .forecast .now-title {
+  color: var(--so-warn-text);
+}
+.c-eew .now-title {
+  margin: 0 0 var(--so-space-1);
+  color: inherit;
+  font-size: var(--so-text-lg);
+  font-weight: var(--so-weight-bold);
+}
+/* 警報は、決めた回数だけ脈打って止まる (常時は回さない。動きを減らす設定では止まる) */
+.c-eew .warning .now-title {
+  --so-pulse-opacity: 0.55;
+  --so-pulse-scale: 1.01;
+  animation: var(--so-pulse);
+}
+/* 最大予測震度は、警報の地域と同じ太さで、少し大きく */
+.c-eew .max {
+  font-size: var(--so-text-lg);
+  font-weight: var(--so-weight-bold);
+}
+/*
+ * 地域ごとの予測震度。範囲ごとに 1 行 (印を付けない並び)。Blades の ul・li の字の色と印を、
+ * 箱の字の色 (警報の赤の上は白) と印なしで打ち消す
+ */
+.c-eew .predicted {
+  margin: 0 0 var(--so-space-1);
+  padding: 0;
+  color: inherit;
+  font-size: var(--so-text-sm);
+}
+.c-eew .predicted li {
+  list-style: none;
+}
+/* 範囲の名前 (「震度5弱から5強程度」) は途中で折り返さない */
+.c-eew .predicted .label {
+  white-space: nowrap;
+}
+.c-eew .predicted:last-child {
+  margin-bottom: 0;
+}
+.c-eew .predicted li + li {
+  margin-top: var(--so-space-1);
+}
+.c-eew .areas {
+  font-size: var(--so-text-base);
+  font-weight: var(--so-weight-bold);
+}
+.c-eew .label {
+  margin-right: var(--so-space-2);
+  font-size: var(--so-text-xs);
+  font-weight: var(--so-weight);
+  opacity: 0.85;
+}
+/* 窓を開くボタンだが、箱の字の色 (警報は状態の赤の上の字) のまま、下線のリンクの姿で置く */
+.c-eew .kmoni {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  font-weight: var(--so-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.c-eew .facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--so-space-2) var(--so-space-4);
+  margin: 0;
+}
+.c-eew .facts dt {
+  color: var(--so-muted);
+  font-size: var(--so-text-sm);
+  font-weight: var(--so-weight);
+}
+.c-eew .facts dd {
+  margin: 0;
+}
+@keyframes c-eew-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+/* ---- 地震 (QuakeDetail) ---- */
+.c-quake .head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--so-space-3);
+}
+.c-quake .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--so-space-1);
+  margin-top: var(--so-space-1);
+}
+.c-quake .ints {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--so-space-2) var(--so-space-3);
+  margin: var(--so-space-2) 0 0;
+}
+.c-quake .ints dt,
+.c-quake .ints dd {
+  margin: 0;
+}
+.c-quake .sub {
+  margin: var(--so-space-3) 0 0;
+  font-size: var(--so-text-base);
+  font-weight: var(--so-weight-bold);
+}
+.c-quake .reports {
+  margin: var(--so-space-2) 0 0;
+  padding-left: var(--so-space-5);
+}
+.c-quake .lp-link {
+  margin-top: var(--so-space-2);
+}
+.c-quake .ext {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--so-space-1);
+}
+.c-quake .gone {
+  color: var(--so-muted);
+  text-decoration: line-through;
+}
+
+/* ---- 台風の予報と確率 (TyphoonSection) ---- */
+.c-typhoon table {
+  margin-top: var(--so-space-1);
+}
+.c-typhoon td,
+.c-typhoon th {
+  padding-block: var(--so-space-1);
+}
+.c-typhoon .num {
+  text-align: end;
+}
+.c-typhoon .nowrap {
+  white-space: nowrap;
+}
+
+/* ---- 気象の報 (WeatherDetail) ---- */
+.c-weather .station {
+  margin: var(--so-space-3) 0 0;
+}
+.c-weather table {
+  margin-top: var(--so-space-1);
+}
+.c-weather td,
+.c-weather th {
+  /* 7 行が 3 つの観測所ぶん並ぶので、行を詰める */
+  padding-block: var(--so-space-1);
+}
+/* 水位の小数点をそろえる */
+.c-weather .num {
+  text-align: end;
+}
+
+/* ---- 火山 (VolcanoDetail) ---- */
+.c-volcano .volcano {
+  display: flex;
+  align-items: baseline;
+  gap: var(--so-space-2);
+}
+.c-volcano .volcano > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- 海外の地震 (ForeignDetail) ---- */
+.c-foreign .plain li {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- 気象警報・注意報 (WarningDetail) ---- */
+.c-warning .kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--so-space-1);
+}
+
+/* ---- 早期注意情報 (OutlookSection) ---- */
+.c-outlook .facts dd {
+  display: flex;
+  flex-direction: column;
+}
