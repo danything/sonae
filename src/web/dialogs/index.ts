@@ -31,6 +31,8 @@ export function mount(el: HTMLElement, app: App): () => void {
     effect(() => {
       aboutOpen.value = router.url.value.searchParams.has("about");
     });
+    // サーバー (About.cshtml) が閉じた形の「出典と注意」を描いている。TS が描き直すので外す (配線の組が bind に移すまで)
+    el.querySelector(":scope > dialog.c-about")?.remove();
     // 部品はそれぞれの root を持つので、止めるのはここで束ねる
     onCleanup(
       mountAbout(el, {

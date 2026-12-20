@@ -1,5 +1,22 @@
 @inherits RazorSlice<PageModel>
 @*
-  地図の上の dock (Page の data-slot="dock" の中身。出す種類と、地図に出しているもの)。
-  まだ描かない (TS が描く)。ヘッダーと dock と about の組が埋める
+  スマホの形の下のタブのすぐ上の操作の 1 行 (Page の data-slot="dock" の中身。+page.svelte の dock の、開いたときの形)。
+  一覧のタブ (選んだもので開いたとき) は種類で絞るチップ、地図のタブは命に関わるいま出ているもの (View.DockPin)、無ければ選び方の案内。
+  受信の注意の印はブラウザがつながってから TS が出す。タブを替えたときの形も TS (src/web/page/phone.ts)
 *@
+@{
+    var v = Model.View;
+}
+@if (v is null) { return; }
+@if (v.Tab == "list")
+{
+@await RenderPartialAsync(Chips.Create(new ChipsSlot(v, "scroll")))
+}
+else if (v.DockPin is { } pin)
+{
+<a class="@pin.Class" href="@pin.Href" data-testid="dock-pin">@Markup.Icon("triangle-alert", 1)<span class="truncate">@pin.Label</span></a>
+}
+else
+{
+<span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span>
+}

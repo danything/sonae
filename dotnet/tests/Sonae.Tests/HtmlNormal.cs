@@ -31,6 +31,29 @@ public static partial class HtmlNormal
     [GeneratedRegex(@"\s+")]
     private static partial Regex Space();
 
+    [GeneratedRegex(@" id=""((menu|places)-[^""]*?)(?:-trigger|-box)?""")]
+    private static partial Regex AutoId();
+
+    /// <summary>
+    /// 自動で振る id (メニューの menu-*・検索の候補の places-*。A は Svelte の uid、B は部品ごとの名前) を、出た順の番号 (menu-#1 など) に
+    /// 置き換える。その id を指すもの (aria-controls・popovertarget・anchor-name の --menu-* など) も同じに (ui.ts の autoIds)
+    /// </summary>
+    static string AutoIds(string dom)
+    {
+        var map = new Dictionary<string, string>();
+        var count = new Dictionary<string, int>();
+        foreach (Match m in AutoId().Matches(dom))
+        {
+            var (id, kind) = (m.Groups[1].Value, m.Groups[2].Value);
+            if (map.ContainsKey(id)) continue;
+            count[kind] = count.GetValueOrDefault(kind) + 1;
+            map[id] = $"{kind}-#{count[kind]}";
+        }
+        if (map.Count == 0) return dom;
+        var keys = string.Join("|", map.Keys.OrderByDescending(k => k.Length).Select(Regex.Escape));
+        return Regex.Replace(dom, $@"(^|[^\w-]|--)({keys})(?![A-Za-z0-9_])", m => m.Groups[1].Value + map[m.Groups[2].Value], RegexOptions.Multiline);
+    }
+
     public static string Of(string html)
     {
         html = Comment().Replace(html, "");
@@ -92,7 +115,7 @@ public static partial class HtmlNormal
             if (!bare) depth++;
         }
         if (template == 0) Text(html[at..]);
-        return string.Join("\n", lines);
+        return AutoIds(string.Join("\n", lines));
 
         void Text(string raw)
         {

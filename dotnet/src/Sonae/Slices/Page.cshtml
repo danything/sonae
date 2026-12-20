@@ -91,26 +91,26 @@
     else
     {
       var user = Model.User;
-      <div class="shell c-shell" data-view="map" data-reset="false" data-testid="shell" data-mount="page">
+      <div class="shell c-shell" data-view="@(Model.View?.Tab ?? "map")" data-reset="false" data-testid="shell" data-mount="page">
         <a class="skip" href="#list">一覧へ移動</a>
-        <!-- 広い形のヘッダー (スマホの形では出さない)。検索欄・受信の注意の印は「一覧と枠」の部品が描く -->
+        <!-- 広い形のヘッダー (スマホの形では出さない)。検索欄は Header.cshtml、受信の注意の印はブラウザがつながってから TS が描く -->
         <header class="navbar">
           <a class="logo" href="/" aria-label="sonae (一覧へ)"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"></rect><path d="M4 17h5l3-7 4 13 3-9 2 3h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg> <span>sonae</span></a>
           <div class="header-search" data-slot="search">@await RenderPartialAsync(Header.Create(Model))</div>
           <nav class="actions" aria-label="メニュー">
-            <a class="button ghost small" href="/?about=1">出典と注意</a>
+            <a class="button ghost small" href="@(Model.View?.AboutHref ?? "/?about=1")">出典と注意</a>
             @if (user is not null)
             {
             <button type="button" class="ghost small" aria-haspopup="dialog" data-testid="push-open" data-dialog-open="push">通知</button>
             }
-            <button type="button" class="ghost small" popovertarget="menu-user" data-testid="user-menu">@(user?.Name ?? "メニュー")</button>
-            <div id="menu-user" class="menu" popover="manual" data-menu data-align="end" data-mount="theme">
+            <button type="button" class="ghost small" id="menu-user-trigger" popovertarget="menu-user" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-user" style="anchor-name: --menu-user" data-testid="user-menu">@(user?.Name ?? "メニュー")</button>
+            <div id="menu-user" class="menu" popover="manual" role="menu" aria-labelledby="menu-user-trigger" tabindex="-1" style="position-anchor: --menu-user" data-side="bottom" data-menu data-align="end" data-mount="theme">
               <button type="button" role="menuitem" class="menu-item" aria-haspopup="dialog" data-testid="kmoni" data-dialog-open="kmoni">強震モニタ</button>
               <div class="menu-gap"></div>
               <p class="menu-head">テーマ</p>
-              <button type="button" role="menuitemradio" class="menu-item" data-theme-mode="dark">暗い</button>
-              <button type="button" role="menuitemradio" class="menu-item" data-theme-mode="light">明るい</button>
-              <button type="button" role="menuitemradio" class="menu-item" data-theme-mode="system">端末に合わせる</button>
+              <button type="button" role="menuitemradio" class="menu-item" aria-checked="false" data-theme-mode="dark">暗い</button>
+              <button type="button" role="menuitemradio" class="menu-item" aria-checked="false" data-theme-mode="light">明るい</button>
+              <button type="button" role="menuitemradio" class="menu-item" aria-checked="true" data-theme-mode="system">端末に合わせる</button>
               @if (user is not null && user.Subject is not ("dev" or "trusted-network"))
               {
               <div class="menu-gap"></div>

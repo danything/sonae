@@ -159,7 +159,7 @@ public sealed class PageRoutesTests
         await using var s = await Start();
         var html = await (await Get(s, "/", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
         // 中身をまだ TS が描く枠は、Razor の slice を呼んでも空 (空白も書かない)
-        foreach (var slot in new[] { "data-slot=\"search\"></div>", "data-slot=\"list\"></div>", "data-slot=\"dock\"></div>", "data-slot=\"tabbar\"></nav>", "data-mount=\"dialogs\"></div>" })
+        foreach (var slot in new[] { "data-slot=\"list\"></div>" })
             Assert.Contains(slot, html);
         using var plain = JsonDocument.Parse(await (await Get(s, "/api/page?view=2")).Content.ReadAsStringAsync(TestContext.CancellationToken));
         Assert.IsFalse(plain.RootElement.TryGetProperty("view", out _));
@@ -169,6 +169,28 @@ public sealed class PageRoutesTests
         Assert.AreEqual(0, view.GetProperty("counts").GetProperty("all").GetInt32());
         Assert.AreEqual("", doc.RootElement.GetProperty("detail").GetString());
         Assert.AreEqual(JsonValueKind.Null, doc.RootElement.GetProperty("quake").ValueKind);
+    }
+
+    [TestMethod]
+    public async Task ヘッダーとdockと下のタブと出典と注意はサーバーが描く()
+    {
+        await using var s = await Start();
+        var top = await (await Get(s, "/", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
+        Assert.Contains("data-view=\"map\"", top);
+        Assert.Contains("data-testid=\"dock-hint\"", top);
+        Assert.Contains("aria-current=\"page\" data-testid=\"tab-map\"", top);
+        Assert.Contains("aria-labelledby=\"about-title\"", top);
+        Assert.Contains("受信を開始していません", top);
+        // 選んだもので開いたら一覧のタブ。dock は種類のチップ。「出典と注意」は今の query に about=1
+        var sel = await (await Get(s, "/?q=x", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
+        Assert.Contains("data-view=\"list\"", sel);
+        Assert.Contains("class=\"chips scroll\"", sel);
+        Assert.Contains("href=\"/?q=x&amp;about=1\"", sel);
+        Assert.Contains("aria-current=\"page\" data-testid=\"tab-list\"", sel);
+        using var doc = JsonDocument.Parse(await (await Get(s, "/api/page?q=x&view=1")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+        var view = doc.RootElement.GetProperty("view");
+        Assert.AreEqual("list", view.GetProperty("tab").GetString());
+        Assert.AreEqual("/?q=x&about=1", view.GetProperty("aboutHref").GetString());
     }
 
     [TestMethod]

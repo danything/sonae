@@ -35,6 +35,8 @@ const toList = (p: Page) => () => {
 
 /** `dock` は `[data-slot="dock"]` (サーバーが描いた枠) */
 export function mountDock(dock: HTMLElement, p: Page): void {
+  // サーバー (Dock.cshtml) が開いたときの形を描いている。TS が描き直すので外す (配線の組が bind に移すまで)
+  dock.replaceChildren();
   const eewTone = (red: boolean) => (red ? " eew-warning" : " eew-forecast");
   when(
     dock,
@@ -133,6 +135,8 @@ export function mountDock(dock: HTMLElement, p: Page): void {
 
 /** `bar` は `[data-slot="tabbar"]` (サーバーが描いた `<nav class="tabbar">`) */
 export function mountTabbar(bar: HTMLElement, p: Page): void {
+  // サーバー (Tabbar.cshtml) が開いたときの形を描いている。TS が描き直すので外す (配線の組が bind に移すまで)
+  bar.replaceChildren();
   const tab = (name: "map" | "list", label: string, ic: "map" | "list") =>
     h(
       "button",

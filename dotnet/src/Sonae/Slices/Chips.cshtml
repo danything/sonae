@@ -1,0 +1,10 @@
+@inherits RazorSlice<ChipsSlot>
+@*
+  種類で絞るチップ (+page.svelte の kindChips)。「すべて」か 1 つの種類を出す。出す種類は端末に覚えるので、サーバーは「すべて」で描き、
+  TS が覚えたものに直す。Where は置く所のクラス (dock は "scroll")
+*@
+@{
+    var counts = Model.View.Counts;
+}
+<div class="chips @Model.Where" role="group" aria-label="出す種類"><button type="button" class="chip" aria-pressed="true" data-testid="filter-all">すべて <span class="num">@counts.GetValueOrDefault("all")</span></button>@foreach (var (kind, _) in Sonae.Model.Format.Kinds)
+{<button type="button" class="chip" aria-pressed="false" data-testid="filter-@kind">@Sonae.Model.Format.KindLabel(kind) <span class="num">@counts.GetValueOrDefault(kind)</span></button>}</div>

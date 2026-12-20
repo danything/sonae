@@ -1,0 +1,27 @@
+@inherits RazorSlice<List<StatusRow>?>
+@*
+  受信の状態 (StatusList.svelte を写したもの。押せない並び)。画面への配信 (SSE) と、情報源ごとの受信 (無ければ「受信を開始していません」)、
+  まだ誰も読んでいないものを除いた中継の源。行は data-list="statusRows" (Views.cs の StatusRows)。
+  画面への配信の行はブラウザがつながっているかで決まるので、サーバーは「再接続しています」(Bun 版の SSR と同じ) で描き、
+  TS が sseText・sseClass を入れる
+*@
+@{
+    void Source(StatusRow? r)
+    {
+        <div class="side-item static" title="@r?.Title" @Markup.Attr("data-key", r?.Key) data-set="title:title"><dt><span data-text="label">@r?.Label</span> <template data-if="via"@Markup.On(r?.Via is not null)><span class="via" data-text="via"></span></template>@if (r?.Via is not null) {<span class="via" data-text="via">@r.Via</span>}</dt><dd class="@r?.Class" data-set="class:class" data-text="text">@r?.Text</dd></div>
+    }
+    void RelayRow(StatusRow? r)
+    {
+        <div class="side-item static" data-testid="relay-status" @Markup.Attr("data-key", r?.Key) data-tpl="relay"><dt><span data-text="label">@r?.Label</span> <span class="via">@Sonae.Model.Format.RelayVia</span></dt><dd class="@r?.Class" data-set="class:class" data-text="text">@r?.Text</dd></div>
+    }
+    void None(StatusRow? r)
+    {
+        <div class="side-item static" @Markup.Attr("data-key", r?.Key) data-tpl="none"><dt class="muted">受信を開始していません</dt></div>
+    }
+}
+<dl class="side-list status c-status" data-testid="status" data-list="statusRows"><div class="side-item static"><dt>画面への配信 <span class="via">SSE</span></dt><dd class="side-sub bad" data-set="class:sseClass" data-text="sseText">再接続しています</dd></div><template>@{ Source(null); }</template><template data-tpl="relay">@{ RelayRow(null); }</template><template data-tpl="none">@{ None(null); }</template>@foreach (var r in Model ?? [])
+{
+    if (r.Tpl == "relay") RelayRow(r);
+    else if (r.Tpl == "none") None(r);
+    else Source(r);
+}</dl>

@@ -17,7 +17,8 @@ export function mountHeader(shell: HTMLElement, p: Page): void {
   const header = shell.querySelector<HTMLElement>(".navbar");
   const search = shell.querySelector<HTMLElement>('[data-slot="search"]');
   if (search)
-    search.append(
+    // サーバー (Header.cshtml) が打つ前の形を描いている。候補を出す欄に置き換える (配線の組が bind に移すまで)
+    search.replaceChildren(
       searchField({ value: p.query, onplace: (place) => p.pickPlace(place) }),
     );
 
