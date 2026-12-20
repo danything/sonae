@@ -136,13 +136,10 @@ public static class PageRoutes
     internal static string Detail(PageRead page, Store store)
     {
         var v = page.View;
-        bool Active(Eew e) => v.Eews.Any(x => x.EventId == e.EventId && x.Status == "normal" && v.Now - Sources.Time.Parse(x.UpdatedAt) < EewShowMs);
+        bool Active(Eew e) => v.Eews.Any(x => x.EventId == e.EventId && x.Status == "normal" && v.Now - Sources.Time.Parse(x.UpdatedAt) < Views.EewShowMs);
         var detail = Views.Detail(v, DetailSources(store, Active));
         return detail is null ? "" : Slices.Markup.Render(Slices.Details.Pane.Create(detail)).GetAwaiter().GetResult();
     }
-
-    /// <summary>緊急地震速報を「いま出ている」とする時間 (src/lib/eew.ts の EEW_SHOW_MS)</summary>
-    const double EewShowMs = 3 * 60_000;
 
     /// <summary>詳しい内容の材料のうち、Store から引くもの (Data の引き当てと同じ)</summary>
     internal static DetailSources DetailSources(Store store, Func<Eew, bool> active) => new()

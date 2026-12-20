@@ -299,19 +299,6 @@ public static partial class Views
     static RowView WithVolcano(RowView r, int? level, string label) =>
         r with { Level = label, LevelStyle = Style(level is { } l && VolcanoColors.TryGetValue(l, out var c) ? c : new Paint("rgb(200 200 203)", "#000")) };
 
-    static string VolcanoLabel(string code) => code switch
-    {
-        "VFVO50" => "噴火警報・予報",
-        "VFVO51" => "火山の状況に関する解説情報",
-        "VFVO52" => "噴火に関する火山観測報",
-        "VFVO53" => "降灰予報 (定時)",
-        "VFVO54" => "降灰予報 (速報)",
-        "VFVO55" => "降灰予報 (詳細)",
-        "VFVO56" => "噴火速報",
-        "VFVO60" => "推定噴煙流向報",
-        _ => "",
-    };
-
     static string Angle(string s) => s.Replace('＜', ' ').Replace('＞', ' ');
 
     static string OneLine(string s) => Sources.ForeignJs.Trim(Spaces().Replace(s, " "));

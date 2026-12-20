@@ -60,7 +60,8 @@ public static partial class Views
     const double Week = 7 * 24 * 60 * 60_000;
     const double Day = 24 * 60 * 60_000;
     const int VolcanoResidential = 4;
-    const double EewShowMs = 3 * 60_000;
+    /// <summary>緊急地震速報を「いま出ている」とする時間 (src/lib/eew.ts の EEW_SHOW_MS。PageRoutes.Detail も使う)</summary>
+    internal const double EewShowMs = 3 * 60_000;
 
     /// <summary>一覧の列の値を足す。days は一覧の日と、その日の行の数 (新しい順)</summary>
     static PageView WithList(PageView v, ViewInput d, (string Kind, string Id)? selected, List<Eew> eews, List<OfficeWarnings> offices,
