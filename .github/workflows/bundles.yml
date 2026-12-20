@@ -3,14 +3,11 @@ name: Bundles
 # **Mac と Windows でそのまま動かす本体の配布物を組む** (release.yml と installers.yml が呼ぶ)。
 # Native AOT は OS をまたいで組めないので、Mac の 2 つは Mac のランナー (x64 も arm64 のランナーで組める) で、
 # Windows は Windows のランナーで publish する。束ねる (.github/bundle.sh) のは Linux で 1 回。
+# 組むのは呼んだ run のコミット (リリースのときはタグのコミット)。
 # 出すもの: artifact `bundles` (sonae-<バージョン>-<darwin-arm64・darwin-x64・windows-x64>.<tar.gz・zip> と .sha256)
 on:
   workflow_call:
     inputs:
-      ref:
-        description: "組むコミット (空なら呼んだもの)"
-        type: string
-        default: ""
       tag:
         description: "配布物の名前に入れるバージョン (v1.2.3。CI は dev)"
         type: string
@@ -32,7 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
@@ -52,7 +48,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:

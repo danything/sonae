@@ -57,7 +57,8 @@ assets=dotnet/src/Sonae/obj/project.assets.json
 packages=$(jq -r '.packageFolders | keys[0]' "$assets")
 {
   jq -r '.libraries[] | select(.type == "package") | .path' "$assets"
-  jq -r '.project.frameworks[].downloadDependencies[]? | "\(.name | ascii_downcase)/\(.version | ltrimstr("[") | rtrimstr("]"))"' "$assets"
+  # version は "[11.0.1]" か "[11.0.1, 11.0.1]" の形
+  jq -r '.project.frameworks[].downloadDependencies[]? | "\(.name | ascii_downcase)/\(.version | ltrimstr("[") | rtrimstr("]") | split(",")[0] | gsub(" "; ""))"' "$assets"
 } | sort -u | while read -r path; do
   dir="$packages$path"
   # downloadDependencies には、この rid で取らないパックも載る
@@ -72,6 +73,10 @@ packages=$(jq -r '.packageFolders | keys[0]' "$assets")
     done
 done
 cat "$d/licenses/nuget/nuget.txt"
+# 本体に入る .NET・ASP.NET Core のパックと AOT のコンパイラのものが載ったか (取りこぼしても restore は通るので、ここで見る)
+for want in microsoft.netcore.app.runtime microsoft.aspnetcore.app.runtime runtime.$rid.microsoft.dotnet.ilcompiler; do
+  grep -q "^$want" "$d/licenses/nuget/nuget.txt" || { echo "nuget.txt に $want がありません" >&2; exit 1; }
+done
 
 # VOICEVOX の配布物の名前と sha256 (GitHub の API の digest)。1 つのもの (.vvpp) か、分けたもの (.001.vvppp, .002.vvppp …)
 api="https://api.github.com/repos/VOICEVOX/voicevox_engine/releases/tags/$vv_version"

@@ -183,14 +183,16 @@ for (const result of [main, css, serviceWorker])
 const notices: string[] = [];
 for (const dir of [...used].sort()) {
   const pkg = await Bun.file(join(dir, "package.json")).json();
-  const texts = (await readdir(dir)).filter((n) =>
-    /^(licen[cs]e|notice|copying)/i.test(n),
-  );
+  const texts = (await readdir(dir, { withFileTypes: true }))
+    .filter((e) => e.isFile() && /^(licen[cs]e|notice|copying)/i.test(e.name))
+    .map((e) => e.name);
   // 文を同梱していないパッケージ (pmtiles など) は、名前とライセンスの種類だけを npm.txt に残す
   const to = join(out, "licenses", pkg.name);
   await mkdir(to, { recursive: true });
   for (const name of texts) await copyFile(join(dir, name), join(to, name));
-  notices.push(`${pkg.name} ${pkg.version} ${pkg.license}`);
+  notices.push(
+    `${pkg.name} ${pkg.version} ${pkg.license ?? "(package.json に無い。文を見る)"}`,
+  );
 }
 await Bun.write(join(out, "licenses/npm.txt"), `${notices.join("\n")}\n`);
 

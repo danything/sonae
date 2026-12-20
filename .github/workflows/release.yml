@@ -131,7 +131,6 @@ jobs:
     if: needs.bundle-tag.outputs.ok == 'true'
     uses: ./.github/workflows/bundles.yml
     with:
-      ref: ${{ github.event.release.tag_name }}
       tag: ${{ github.event.release.tag_name }}
 
   attach:
