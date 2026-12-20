@@ -230,7 +230,19 @@ const domOf = (page: Page) =>
       if (tag === "script" || tag === "style" || tag === "noscript") return;
       const attrs: string[] = [];
       for (const a of n.attributes) {
+        // 描き方の印の属性 (SvelteKit の data-sveltekit-*、.NET 版の部品の data-mount と router の data-reset)
+        if (
+          /^data-sveltekit-/.test(a.name) ||
+          a.name === "data-mount" ||
+          a.name === "data-reset"
+        )
+          continue;
         let v = a.value;
+        // style は書き方 (末尾の ; や空白) が違っても同じなので、ブラウザが組み直した形で比べる
+        if (a.name === "style" && "style" in n)
+          v = (n as HTMLElement).style.cssText;
+        // 空の style (style="") は無いのと同じ
+        if (a.name === "style" && !v) continue;
         if (a.name === "class") {
           v = v
             .split(/\s+/)
@@ -398,31 +410,111 @@ function pixels(a: Buffer, b: Buffer, file: string): number {
   return n;
 }
 
-/** 行の違い。共通の頭と尾を除いた真ん中を、短く出す (行の数と最初の 6 行ずつ) */
-function lines(a: string, b: string, file: string): string | null {
+/**
+ * 行の違い (Myers の差分)。かたまり (hunk) ごとに、A の何行目か・消えた行・足された行を返す。
+ * 違いが多すぎる (編集の数が MAX_EDIT を超える) ときは、共通の頭と尾を除いた真ん中を 1 つのかたまりにする
+ */
+const MAX_EDIT = 2_000;
+interface Hunk {
+  at: number;
+  del: string[];
+  add: string[];
+}
+function hunks(x: string[], y: string[]): Hunk[] {
+  const n = x.length;
+  const m = y.length;
+  const off = n + m;
+  const trace: Int32Array[] = [];
+  const v = new Int32Array(2 * off + 2);
+  let found = -1;
+  for (let d = 0; d <= Math.min(off, MAX_EDIT) && found < 0; d++) {
+    trace.push(v.slice());
+    for (let k = -d; k <= d; k += 2) {
+      let i =
+        k === -d || (k !== d && v[off + k - 1]! < v[off + k + 1]!)
+          ? v[off + k + 1]!
+          : v[off + k - 1]! + 1;
+      let j = i - k;
+      while (i < n && j < m && x[i] === y[j]) {
+        i++;
+        j++;
+      }
+      v[off + k] = i;
+      if (i >= n && j >= m) {
+        found = d;
+        break;
+      }
+    }
+  }
+  if (found < 0) {
+    let s = 0;
+    while (s < n && s < m && x[s] === y[s]) s++;
+    let e = 0;
+    while (e < n - s && e < m - s && x[n - 1 - e] === y[m - 1 - e]) e++;
+    return [{ at: s, del: x.slice(s, n - e), add: y.slice(s, m - e) }];
+  }
+  // 後ろからたどって、1 行ずつの「同じ・消す・足す」を並べる
+  const ops: ("=" | "-" | "+")[] = [];
+  let i = n;
+  let j = m;
+  for (let d = found; d > 0; d--) {
+    const pv = trace[d]!;
+    const k = i - j;
+    const down = k === -d || (k !== d && pv[off + k - 1]! < pv[off + k + 1]!);
+    const pk = down ? k + 1 : k - 1;
+    const pi = pv[off + pk]!;
+    const pj = pi - pk;
+    while (i > pi && j > pj) {
+      ops.push("=");
+      i--;
+      j--;
+    }
+    ops.push(down ? "+" : "-");
+    i = pi;
+    j = pj;
+  }
+  for (; i > 0; i--) ops.push("=");
+  ops.reverse();
+  const out: Hunk[] = [];
+  let open: Hunk | null = null;
+  let xi = 0;
+  let yi = 0;
+  for (const o of ops) {
+    if (o === "=") {
+      open = null;
+      xi++;
+      yi++;
+      continue;
+    }
+    if (!open) out.push((open = { at: xi, del: [], add: [] }));
+    if (o === "-") open.del.push(x[xi++]!);
+    else open.add.push(y[yi++]!);
+  }
+  return out;
+}
+
+/** 行の違いを短く出す (かたまりの数と、初めの 3 つを 4 行ずつ)。全文は <file>.a.txt と .b.txt に書く */
+function lines(
+  a: string,
+  b: string,
+  file: string,
+): { n: number; text: string } | null {
   if (a === b) return null;
-  const x = a.split("\n");
-  const y = b.split("\n");
-  let s = 0;
-  while (s < x.length && s < y.length && x[s] === y[s]) s++;
-  let e = 0;
-  while (
-    e < x.length - s &&
-    e < y.length - s &&
-    x[x.length - 1 - e] === y[y.length - 1 - e]
-  )
-    e++;
-  const mx = x.slice(s, x.length - e);
-  const my = y.slice(s, y.length - e);
   writeFileSync(`${file}.a.txt`, a);
   writeFileSync(`${file}.b.txt`, b);
+  const hs = hunks(a.split("\n"), b.split("\n"));
   const cut = (l: string[]) =>
-    l.slice(0, 6).map((t) => (t.length > 160 ? t.slice(0, 160) + "…" : t));
-  return [
-    `  ${s + 1} 行目から A ${mx.length} 行 / B ${my.length} 行`,
-    ...cut(mx).map((t) => `  - ${t}`),
-    ...cut(my).map((t) => `  + ${t}`),
-  ].join("\n");
+    l.slice(0, 4).map((t) => (t.length > 160 ? t.slice(0, 160) + "…" : t));
+  const out = [
+    `  ${hs.length} か所 (A ${hs.reduce((s, h) => s + h.del.length, 0)} 行 / B ${hs.reduce((s, h) => s + h.add.length, 0)} 行)`,
+  ];
+  for (const h of hs.slice(0, 3))
+    out.push(
+      `  @ ${h.at + 1} 行目 (-${h.del.length} +${h.add.length})`,
+      ...cut(h.del).map((t) => `  - ${t}`),
+      ...cut(h.add).map((t) => `  + ${t}`),
+    );
+  return { n: hs.length, text: out.join("\n") };
 }
 
 // 両方が起きるまで待つ
@@ -438,12 +530,14 @@ for (const base of [baseA, baseB])
   }
 
 const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
-const summary: string[] = [];
+const notes: string[] = [];
+const rows: string[] = [];
+const details: string[] = [];
 let total = 0;
 let bad = 0;
 const skipped = URLS.filter(([, p]) => !p).map(([n]) => n);
 if (skipped.length)
-  summary.push(`DB に無いので飛ばした URL: ${skipped.join(", ")}`);
+  notes.push(`DB に無いので飛ばした URL: ${skipped.join(", ")}`);
 
 for (const vp of Object.keys(VIEWPORTS) as Vp[])
   for (const scheme of ["light", "dark"] as const) {
@@ -470,47 +564,63 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
       try {
         x = await run(baseA, vp, scheme, t.path, t.act);
       } catch (e) {
-        summary.push(`${name}: A で開けない (${String(e).split("\n")[0]})`);
+        details.push(`${name}: A で開けない (${String(e).split("\n")[0]})`);
         bad++;
         continue;
       }
       try {
         y = await run(baseB, vp, scheme, t.path, t.act);
       } catch (e) {
-        summary.push(`${name}: B で開けない (${String(e).split("\n")[0]})`);
+        details.push(`${name}: B で開けない (${String(e).split("\n")[0]})`);
         bad++;
         continue;
       }
+      // 表の 1 行 (画素の数・DOM などはかたまりの数。0 は同じ) と、違いの詳しいところ
+      const cell: Record<string, string> = {};
       const found: string[] = [];
+      const px = (n: number) => (n < 0 ? "大きさ" : String(n));
       if (x.dcl && y.dcl) {
         total++;
         const n = pixels(x.dcl, y.dcl, `${file}.dcl`);
-        if (n !== 0)
-          found.push(`DOMContentLoaded の画素 ${n < 0 ? "大きさが違う" : n}`);
+        cell.dcl = px(n);
+        if (n !== 0) found.push(`DOMContentLoaded の画素 ${px(n)}`);
       }
       total++;
       const n = pixels(x.shot.png, y.shot.png, file);
-      if (n !== 0) found.push(`画素 ${n < 0 ? "大きさが違う" : n}`);
+      cell.px = px(n);
+      if (n !== 0) found.push(`画素 ${px(n)}`);
       for (const [k, label] of [
         ["dom", "DOM"],
         ["aria", "ariaSnapshot"],
         ["style", "computed style"],
       ] as const) {
         const d = lines(x.shot[k], y.shot[k], `${file}.${k}`);
-        if (d) found.push(`${label}\n${d}`);
+        cell[k] = String(d?.n ?? 0);
+        if (d) found.push(`${label}\n${d.text}`);
       }
+      rows.push(
+        [name, cell.px, cell.dcl ?? "", cell.dom, cell.aria, cell.style].join(
+          "\t",
+        ),
+      );
       if (found.length) {
         bad++;
-        summary.push(`${name}: ${found.join("\n  ")}`);
+        details.push(`${name}: ${found.join("\n  ")}`);
       }
       console.log(`${name}: ${found.length ? "違う" : "同じ"}`);
     }
   }
 await browser.close();
 
-summary.unshift(
+const report = [
   `画面の突き合わせ: スクリーンショット ${total} 枚、違う場合 ${bad} 件 (時刻は ${cases.now} に止めた)`,
-);
-writeFileSync(`${out}/summary.txt`, summary.join("\n") + "\n");
-console.log(summary.join("\n"));
+  ...notes,
+  "",
+  "場合\t画素\tDCL の画素\tDOM\taria\tstyle (DOM・aria・style は違うかたまりの数)",
+  ...rows,
+  "",
+  ...details,
+].join("\n");
+writeFileSync(`${out}/summary.txt`, report + "\n");
+console.log(report.split("\n\n").slice(0, 2).join("\n\n"));
 process.exit(bad ? 1 : 0);
