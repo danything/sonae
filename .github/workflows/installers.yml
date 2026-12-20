@@ -14,15 +14,15 @@ on:
       - install.sh
       - install.ps1
       - compose.prod.yml
-      - dotnet/Dockerfile
-      - dotnet/global.json
-      - dotnet/src/Sonae/Sonae.csproj
-      - dotnet/src/Sonae/Program.cs
-      - dotnet/src/Sonae/Settings.cs
+      - Dockerfile
+      - global.json
+      - src/Sonae/Sonae.csproj
+      - src/Sonae/Program.cs
+      - src/Sonae/Settings.cs
       - src/web/build.ts
       # 誰を通すか (インストーラが書く TRUSTED_NETWORKS の既定と組みで確かめる)
-      - dotnet/src/Sonae/Trust.cs
-      - dotnet/src/Sonae/Address.cs
+      - src/Sonae/Trust.cs
+      - src/Sonae/Address.cs
       - .github/bundle.sh
       - .github/workflows/bundles.yml
       - .github/workflows/installers.yml
@@ -89,7 +89,7 @@ jobs:
       # このコミットの sonae を組んで使う (main の latest には、まだこの変更が入っていない)
       - name: Build the image
         if: env.RELEASE == ''
-        run: docker build -t sonae:ci -f dotnet/Dockerfile .
+        run: docker build -t sonae:ci .
       - name: install.sh end to end
         env:
           SONAE_VERSION: main

@@ -52,8 +52,8 @@ cp LICENSE "$d/licenses/sonae-LICENSE"
 
 # NuGet のパッケージ (.NET の実行環境と ASP.NET Core は AOT で本体に入るパック) のライセンスの文と一覧。
 # 同じ rid で restore して、project.assets.json に載ったパッケージと、AOT が取るパック (downloadDependencies) を見る
-dotnet restore dotnet/src/Sonae/Sonae.csproj -r "$rid" > /dev/null
-assets=dotnet/src/Sonae/obj/project.assets.json
+dotnet restore src/Sonae/Sonae.csproj -r "$rid" > /dev/null
+assets=src/Sonae/obj/project.assets.json
 packages=$(jq -r '.packageFolders | keys[0]' "$assets")
 {
   jq -r '.libraries[] | select(.type == "package") | .path' "$assets"

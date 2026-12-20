@@ -644,7 +644,7 @@ mac_register_server() {
       echo "export ${kv%%=*}=$(quote "${kv#*=}")"
     done
     if [ -x "$server/bin/sonae" ]; then
-      # 若い世代の GC の目安 (dotnet/Dockerfile と同じ)
+      # 若い世代の GC の目安 (Dockerfile と同じ)
       echo "export DOTNET_GCgen0size=0x400000"
       echo "cd $(quote "$server") || exit 1"
       echo "exec $(quote "$server/bin/sonae")"

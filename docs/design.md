@@ -337,7 +337,7 @@ ProjectBS には問い合わせない (2026-11-16 に調べ直した。外部向
 ## 2. 全体の構成
 
 ```
-            ┌──────────── サーバー (Bun 1 プロセス、SvelteKit + adapter-bun) ────────────┐
+            ┌──────────── サーバー (1 プロセス、ASP.NET Core の Native AOT) ──────────────┐
 気象庁 Atom ─┤ jmaSource ────┐                                                              │
 P2P ws ──────┤ p2pSource ────┼─▶ 正規化 ─▶ 重複の除去・新旧の判定 ─▶ SQLite ─▶ Broker ─┬─▶ SSE ─────▶ ブラウザ
 Wolfx ws ────┤ wolfxSource ──┘                                                       ├─▶ Pusher ─▶ Web Push
@@ -347,14 +347,14 @@ Wolfx ws ────┤ wolfxSource ──┘                                  
 
 図は地震の主な 3 つの情報源だけを描いた。ほかの情報源 (2.1) も同じ形で正規化に渡す。観測点のいまの揺れ (TREM-RTS・SeisJS) だけは DB と Broker を通さず、メモリに持って SSE に渡す (2.9・2.10)。
 
-- **1 つのプロセスで受信も配信もする。** SvelteKit の `init` (hooks.server.ts の `ServerInit`) で受信を起こす。
+- **1 つのプロセスで受信も配信もする。** 起動したときに受信を起こす (`src/Sonae/Program.cs`)。
   受信を別のプロセスに分けないのは、家族の数人に配るだけで分ける利点が無く、Wolfx の「接続を再利用し、不要な重複接続を避ける」・P2P の「IP ごとに 2 接続」を守るのも 1 プロセスのほうが確か。
 - **レプリカは 1 つ、入れ替えは Recreate。** 2 つ立つと情報源への接続が倍になり、Push も二重に出る。入れ替えの数秒は受けられないが、戻ったときに履歴の API で埋める (下)。
-- 依存は増やさない: XML は Bun 組み込みの `Bun.XML.parse` (1.4.4 の型定義で確かめた。外部の DTD や実体を読まないので XXE の心配が無い)、WebSocket の受信は Bun の `WebSocket`、DB は `bun:sqlite`。
-- **.NET 版 (`dotnet/`。Bun 版と並ぶ間)。** サーバーは ASP.NET Core、画面は RazorSlices (`dotnet/src/Sonae/Slices/`) が一覧・詳しい内容・ヘッダー・dock を描き、JS 無しでも全部見える。
+- 依存は増やさない: XML は .NET の `XmlReader` (外部の DTD や実体を読まない。`XmlResolver = null`)、WebSocket の受信は `ClientWebSocket`、DB は `Microsoft.Data.Sqlite`。
+- **サーバーは ASP.NET Core (`src/Sonae/`)、画面は RazorSlices (`src/Sonae/Slices/`) が一覧・詳しい内容・ヘッダー・dock を描き、JS 無しでも全部見える。** 2026-12 に Bun (SvelteKit) 版から移した (#667・#670・#671・#673・#674 と、Bun 版を消した 6 本目)。
   値は `Views.cs` が作る (字の整形もサーバー)。画面の TS (`src/web/`) は描き直さず、`/api/page?…&view=1` の値を `bind.ts` で入れ (`data-text`・`data-set`・`data-list` と `<template>`)、
   詳しい内容は返った HTML に差し替える。端末に覚えるもの (出す種類・検索の言葉・住んでいる地域) は `view=1` の query で渡す。
-  SSE は中身を Bun 版と同じにし、画面では「替わった」合図として `view=1` を読み直す。地図と強震モニタは TS のまま。突き合わせは `dotnet/compare/` (golden と画面)。
+  SSE の中身は Bun 版と同じで、画面では「替わった」合図として `view=1` を読み直す。地図と強震モニタは TS のまま。試験の golden (`tests/Sonae.Tests/Golden/`) は Bun 版の出力を写して固めたもの。
 
 ### 2.1 受信 (情報源ごとのアダプター)
 
@@ -735,7 +735,7 @@ devDependencies に入れ、Vite がサーバーに束ねる。テスト (`tests
   - Web Push の `Topic` に tag の SHA-256 の先頭 32 字を付ける。配信サービスがまだ届けていない前の通知は、続報で置き換わる。
   - 起動したときに長期フィードで埋めた昔の電文を鳴らさないよう、事象の時刻から緊急地震速報は 3 分・地震と記録的短時間大雨情報・竜巻注意情報・気象防災速報は 1 時間・津波・お知らせ・火山・気象警報は 6 時間を過ぎたものは送らない。有効期限の過ぎた竜巻注意情報も送らない。
 - **送り方:** 緊急地震速報と津波、噴火速報と噴火警報 (居住地域)、気象の危険警報・特別警報と記録的短時間大雨情報・竜巻注意情報・気象防災速報 (線状降水帯・短時間大雪) は `Urgency: high`。`TTL` は緊急地震速報 120 秒 (遅れて届いても意味が無い)、地震情報と記録的短時間大雨情報・竜巻注意情報・気象防災速報 1 時間、津波・お知らせ・火山・気象警報 6 時間。緊急地震速報の警報と津波警報以上、噴火速報と噴火警報 (居住地域)、気象の危険警報・特別警報は、閉じるまで残す (`requireInteraction`)。
-- **Service Worker** (`src/service-worker/`、SvelteKit が自動で登録): 通知を出し、押されたらその事象の画面 (1 つの画面でその件を選んだ URL。`/?q=<id>` など。[ui.md](ui.md) の「URL」) を開く。開いている画面があればそれを移して前に出す。このサイトの中のパスしか開かない。画面やデータの控え (オフライン) はしない (古い地震情報を出さないため)。型は WebWorker の型で、`bun run check` が別に見る。
+- **Service Worker** (`src/service-worker/`、画面 (`Page.cshtml`) が登録): 通知を出し、押されたらその事象の画面 (1 つの画面でその件を選んだ URL。`/?q=<id>` など。[ui.md](ui.md) の「URL」) を開く。開いている画面があればそれを移して前に出す。このサイトの中のパスしか開かない。画面やデータの控え (オフライン) はしない (古い地震情報を出さないため)。型は WebWorker の型で、`bun run check` が別に見る。
 - **iPhone・iPad:** ホーム画面に追加した Web アプリ (iOS 16.4 以降) でだけ Web Push が届く。そのための Web アプリのマニフェスト (`static/manifest.webmanifest`。明るいテーマでは地の色だけが違う `manifest-light.webmanifest`) を置き、ダイアログで案内する。
 - **使えないブラウザ:** 機能が無い・届かない宛先を返す (Android の Edge は `permanently-removed.invalid`)・登録が例外で止まる、のどれでも、ダイアログに何ができないかと代わりの方法 (ほかのブラウザ・開いている間の通知と音) を出し、黙って押せないままにしない。決めるのは機能の有無と宛先で、ブラウザの名前は文に添えるだけ (`#lib/push-support.ts`。[push.md](push.md) の「使えないブラウザ」)。
 - **ホーム画面のアイコン:** iOS と Android のホーム画面は SVG のアイコンを使わないので、`static/favicon.svg` から PNG を作って `static/icons/` に置く (192・512・maskable の 512 をマニフェストに、180 の `apple-touch-icon.png` を `app.html` の `<link rel="apple-touch-icon">` に)。白い地に印を置き、maskable は印を安全な円 (直径 80%) に収まる 55% にする。作り方はホストに何も入れず、コンテナの rsvg-convert で描く。`favicon.svg` を変えたら、次のコマンドで作り直してコミットする。
@@ -1446,7 +1446,7 @@ Leaflet の 1.9 は 3 年以上出ておらず、2.0 はまだ beta。
 - **アダプター:** 情報源のサーバーを立てない。`fetch` と WebSocket を差し替えて、304・切断・張り直し・heartbeat の途絶を試す。
 - **中継 (`tests/relay.test.ts`):** 配信元のまねの `fetch` と時計を渡し、配信元が落ちた・混んだ場面 (5xx・429・時間切れ・つながらない) を作る。古いものを取った時刻つきで返すこと、源ごとの長さを過ぎたら返さないこと、続けて失敗したら源ごと控えること、源の様子と知らせ、上限を超えたときに捨てる順を試す。画面が組む中継の URL がどれも許可の表に通ることは `tests/relay-urls.test.ts` が確かめる (中継で読む層や URL を足したら、そこにも足す)。
 - **E2E (後で):** Playwright で、ログインを飛ばした画面に SSE で fixture を流し、表示と通知の判定を見る。GPU を切った CPU の測定もここで。
-- **CI:** `bun run lint` (bun lint・`bun fmt --check`)・`bun run check` (bun check。.svelte は contentMappers で見る)・`bun test tests`・`bun run build` (Svelte の警告も含め、警告で失敗)・Docker のビルドと起動して `/health` を見る。chart は `chart.yml` (8 章)、インストーラは `installers.yml` (インストーラと配布物に関わるファイルと、誰を通すかのコード (`Trust.cs`・`Address.cs`) を変えたときと、手で回したときだけ。各 OS で入れて、上げ直して、外すまで)。火山の表の作り直しは `map-data.yml` (1 日 1 回。[map.md](map.md) の「火山の表を作り直す」)、区域の GIS データの取り込みは `jma-gis.yml` (週 1 回。[map.md](map.md) の「GIS データの更新を取り込む」)。
+- **CI:** 画面の TS は `bun run lint` (bun lint・`bun fmt --check`)・`bun run check` (bun check)・`bun test tests`・`bun run build` (`src/web/build.ts`)。サーバーは `dotnet format`・`dotnet build` (警告もエラー)・`tests/Sonae.Tests` (MSTest)・Docker のビルド (AOT の publish) と、起動して `/health` を見る (`docker-build-check.yml`)。chart は `chart.yml` (8 章)、インストーラは `installers.yml` (インストーラと配布物に関わるファイルと、誰を通すかのコード (`Trust.cs`・`Address.cs`) を変えたときと、手で回したときだけ。各 OS で入れて、上げ直して、外すまで)。火山の表の作り直しは `map-data.yml` (1 日 1 回。[map.md](map.md) の「火山の表を作り直す」)、区域の GIS データの取り込みは `jma-gis.yml` (週 1 回。[map.md](map.md) の「GIS データの更新を取り込む」)。
 
 ## 8. 家のクラスタへの載せ方
 
@@ -1460,7 +1460,7 @@ Leaflet の 1.9 は 3 年以上出ておらず、2.0 はまだ beta。
 - 外向きの NetworkPolicy は ashi と同じ形 (kube-dns と、プライベートでないアドレス全部)。クラスタに既定で閉じるポリシーは無いので、これが無くても外へは出られる。家の LAN とクラスタの中を閉じるために置く。DNS の Pod のラベルはクラスタで違うので、chart の既定では出さない。
 - イメージ: main にマージすると `docker-publish.yml` が `ghcr.io/danything/sonae:<sha>` と `latest` を作り、`deploy/application.yaml` の `image.tag` を差し替えるコミットを、`check`・`build` の status を付けて main に push する (PR は作らない。GITHUB_TOKEN で作った PR はすぐにマージすると pull_request の run が「workflow file issue」で落ちるため)。**イメージの中身に関わらないものだけを変えたマージでは組まず、差し替えもしない** (`paths-ignore` の `docs/`・`tests/`・`tools/`・`charts/`・`deploy/`・`.github/`・直下の `*.md` など)。入れ替えは Recreate で、そのたびに数秒〜十数秒つながらないため。並べるのはビルドが読まないと言い切れるものだけで、分からないものは組む側に倒す。タグのコミットにイメージが無ければ、`release.yml` は中身を変えた最後のコミットのものを使う (同じ除外の一覧を持つ)。
 - chart: PR と main で `chart.yml` が `helm lint` と `helm template` (chart の既定値・外向きの宛先を足した値・家の値・Ingress あり VOICEVOX 無し) を回す。リリースを作ると `release.yml` が chart を `oci://ghcr.io/danything/charts/sonae` に出す。
-- 実行のイメージは `dotnet/Dockerfile` の Native AOT の実行ファイル 1 つと画面のファイル (`/usr/local/share/sonae`) を、シェルの無い chiseled (`runtime-deps`。uid 1000) に載せたもの。Mac と Windows の配布物も同じ本体を各 OS のランナーで組む (`bundles.yml`)。
+- 実行のイメージは `Dockerfile` の Native AOT の実行ファイル 1 つと画面のファイル (`/usr/local/share/sonae`) を、シェルの無い chiseled (`runtime-deps`。uid 1000) に載せたもの。Mac と Windows の配布物も同じ本体を各 OS のランナーで組む (`bundles.yml`)。
 - **リリースの前に、この順で済ませる** (denpa の docs/development.md の「リリース」と同じ。持ち主の決定、2026-11-16)。
   1. **矛盾と圧縮を点検して直す。** 前のリリースからの差分だけでなく、**毎回あらためて全体を**読む。docs・CSS とそのコメント・コード・chart を通して、今のコードやこの文書と食い違う説明を直し、使っていないもの・同じことを何か所にも書いたもの・回りくどい書き方を縮める。範囲ごとに PR に分けて出す。
   2. **画面を変えたなら、README と docs の画像を撮り直す** (試験用のデータを入れ、明るいテーマで撮る。撮り方は #542 の PR を見る)。

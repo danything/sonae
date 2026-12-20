@@ -365,7 +365,7 @@ function Register-Server([string]$EnvFile) {
         SHUTDOWN_TIMEOUT = '5'
     }
     if (Test-Path -LiteralPath "$server\bin\sonae.exe") {
-        # 若い世代の GC の目安 (dotnet/Dockerfile と同じ)
+        # 若い世代の GC の目安 (Dockerfile と同じ)
         $vars.DOTNET_GCgen0size = '0x400000'
         $dir, $run = $server, "`"$server\bin\sonae.exe`""
     } else {

@@ -56,7 +56,7 @@ export function generate(set: IconSet = lucide as IconSet): string {
   return `// bun src/web/gen-icons.ts が書き出したもの。手で直さない\nexport const ICONS = {\n${rows.join("\n")}\n} as const;\n\nexport type IconName = keyof typeof ICONS;\n`;
 }
 
-/** 同じ表の C# 版 (Razor の slice が描く。dotnet/src/Sonae/Slices/Icons.gen.cs) */
+/** 同じ表の C# 版 (Razor の slice が描く。src/Sonae/Slices/Icons.gen.cs) */
 export function generateCs(set: IconSet = lucide as IconSet): string {
   const rows = NAMES.map((n) => {
     const { body, viewBox } = iconOf(set, n);
@@ -69,7 +69,7 @@ if (import.meta.main) {
   const out = new URL("./icons.gen.ts", import.meta.url);
   await Bun.write(out, generate());
   await Bun.write(
-    new URL("../../dotnet/src/Sonae/Slices/Icons.gen.cs", import.meta.url),
+    new URL("../Sonae/Slices/Icons.gen.cs", import.meta.url),
     generateCs(),
   );
   console.log(`書き出しました: ${NAMES.length} 個`);

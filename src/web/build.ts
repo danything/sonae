@@ -1,5 +1,5 @@
 /**
- * 画面を組む (Bun.build)。.NET の実行イメージに入れるもの (dotnet/Dockerfile の web の段)・Mac と Windows の配布物 (.github/bundle.sh) と、手元で確かめるもの。
+ * 画面を組む (Bun.build)。.NET の実行イメージに入れるもの (Dockerfile の web の段)・Mac と Windows の配布物 (.github/bundle.sh) と、手元で確かめるもの。
  *
  *   bun src/web/build.ts [出力先 (既定 dist/web)]
  *

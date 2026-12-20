@@ -13,9 +13,9 @@ concurrency:
 permissions:
   contents: read
 
-# 警告もエラーも落とす: bun lint は correctness を error に、型の検査は bun check、
-# ビルドは vite.config.ts で警告 (Svelte の警告も) を失敗に
 jobs:
+  # 画面 (src/web・src/lib・src/service-worker) と道具 (tools) の TS。警告もエラーも落とす:
+  # bun lint は correctness を error に、型の検査は bun check、組むのは src/web/build.ts
   check:
     runs-on: ubuntu-latest
     steps:
@@ -27,24 +27,19 @@ jobs:
       - run: bun run lint
       - run: bun run check
       - run: bun test tests
-      # .NET 版の試験が比べる答え (golden) が、Bun 版の読み手の出力と食い違っていないか
-      - run: sh dotnet/compare/golden/run.sh && git diff --exit-code dotnet/tests/Sonae.Tests/Golden
       - run: bun run build
 
-  # .NET (Native AOT) 版のサーバー (dotnet/。本番のイメージは同じ dotnet/Dockerfile で組む)。整形と analyzer・ビルド (警告もエラー)・MSTest・
-  # AOT の publish (トリムと AOT の警告もエラー) と、Bun 版の本番のイメージとの突き合わせ (配信元のまねで、外へはつながない)
+  # サーバー (src/Sonae。本番のイメージは同じ Dockerfile で組む)。整形と analyzer・ビルド (警告もエラー)・MSTest・
+  # AOT の publish (トリムと AOT の警告もエラー)
   dotnet:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
-          global-json-file: dotnet/global.json
-      - run: dotnet restore dotnet/Sonae.slnx
-      - run: dotnet format dotnet/Sonae.slnx --verify-no-changes --no-restore
-      - run: dotnet build dotnet/Sonae.slnx --no-restore
-      - run: dotnet run --project dotnet/tests/Sonae.Tests --no-build
-      - run: docker build -t sonae-b -f dotnet/Dockerfile .
-      - run: sh dotnet/compare/run.sh
-        env:
-          B_IMAGE: sonae-b
+          global-json-file: global.json
+      - run: dotnet restore Sonae.slnx
+      - run: dotnet format Sonae.slnx --verify-no-changes --no-restore
+      - run: dotnet build Sonae.slnx --no-restore
+      - run: dotnet run --project tests/Sonae.Tests --no-build
+      - run: docker build -t sonae .

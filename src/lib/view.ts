@@ -127,7 +127,7 @@ export function pickOnly(
 
 /**
  * 前の画面の URL を、1 つの画面の URL に読み替える。読み替えるものが無ければ null。
- * 共有したリンクとブックマークを生かすため (hooks.server.ts が 301 で送る)
+ * 共有したリンクとブックマークを生かすため (サーバーが 301 で送る)
  */
 export function legacyRedirect(url: URL): string | null {
   const path = url.pathname.replace(/\/+$/, "") || "/";

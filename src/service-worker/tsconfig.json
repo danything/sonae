@@ -1,5 +1,6 @@
 {
-  "extends": "$app/tsconfig/service-worker",
-  "compilerOptions": { "noUncheckedIndexedAccess": true },
-  "include": ["."]
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ESNext", "WebWorker"], "types": [] },
+  "include": ["."],
+  "exclude": []
 }

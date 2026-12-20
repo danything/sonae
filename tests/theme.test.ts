@@ -7,7 +7,7 @@ const read = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 describe("テーマの既定は端末に合わせる", () => {
-  const html = read("src/app.html");
+  const html = read("src/Sonae/Slices/Page.cshtml");
 
   test("<html> に決めたテーマを書かない (描く前のスクリプトが付ける)", () => {
     expect(html).toMatch(/<html lang="ja">/);
@@ -42,8 +42,8 @@ describe("マニフェストの地の色", () => {
     expect(strip(light)).toEqual(strip(dark));
   });
 
-  test("app.html の描く前のスクリプトも同じ置き換えをする", () => {
-    const html = read("src/app.html");
+  test("Page.cshtml の描く前のスクリプトも同じ置き換えをする", () => {
+    const html = read("src/Sonae/Slices/Page.cshtml");
     expect(html).toContain("/manifest(-light)?\\.webmanifest$/");
     expect(html).toContain(
       'dark ? "manifest.webmanifest" : "manifest-light.webmanifest"',

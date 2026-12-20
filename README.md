@@ -125,19 +125,17 @@ chart はリリースのたびに `oci://ghcr.io/danything/charts/sonae` に出�
 
 ## 開発
 
-依存はホストに入れず、コンテナの中で動かす。
+依存はホストに入れず、コンテナの中で動かす。サーバーは .NET (Native AOT、`src/Sonae`)、画面は RazorSlices と TypeScript (`src/web`)。
 
 ```sh
-docker compose up            # https://sonae.localhost (genkan 経由)。VOICEVOX のエンジンも一緒に起きる
-docker compose run --rm sonae bun run lint    # bun lint・整形の確認 (bun fmt --check)
-docker compose run --rm sonae bun run check   # 型 (bun check。.svelte は contentMappers で見る)
-docker compose run --rm sonae bun test tests
-docker compose run --rm sonae bun run build
+docker compose up --build    # https://sonae.localhost (genkan 経由)。VOICEVOX のエンジンも一緒に起きる
+# サーバーの整形・ビルド・試験
+docker run --rm -v "$PWD:/w" -w /w mcr.microsoft.com/dotnet/sdk:11.0 sh -c 'dotnet format Sonae.slnx --verify-no-changes && dotnet build Sonae.slnx && dotnet run --project tests/Sonae.Tests --no-build'
+# 画面の TS: lint と整形の確認・型 (bun check)・試験・組む
+docker run --rm -v "$PWD:/w" -w /w oven/bun:1.5.0 sh -c 'bun i && bun run lint && bun run check && bun test tests && bun run build'
 ```
 
-docker の代わりに `wslc-compose` でもよい。
-
-移している途中の .NET 版は `dotnet/` にある (作りは [docs/design.md](docs/design.md) の 2 章)。
+docker の代わりに `wslc` と `wslc-compose` でもよい。
 
 手元ではログインを飛ばす (`AUTH_DISABLED=1`、compose.yml)。本番のログインの設定は [docs/entra.md](docs/entra.md)。
 Web Push は VAPID の鍵が無ければ切って動く。鍵の作り方と入れ方は [docs/push.md](docs/push.md)。

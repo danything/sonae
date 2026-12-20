@@ -1,3 +1,0 @@
-# 受信の突き合わせで A (Bun) の /etc/hosts にする。WebSocket の配信元を A のまね (mitmdump の reverse の口) に向ける
-127.0.0.1 localhost
-10.231.153.250 api.p2pquake.net ws-api.wolfx.jp www.seismicportal.eu

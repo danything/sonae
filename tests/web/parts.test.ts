@@ -69,7 +69,7 @@ describe("icon", () => {
   test("Icons.gen.cs (Razor の slice の表) も gen-icons.ts の出力と同じ", async () => {
     expect(
       await Bun.file(
-        new URL("../../dotnet/src/Sonae/Slices/Icons.gen.cs", import.meta.url),
+        new URL("../../src/Sonae/Slices/Icons.gen.cs", import.meta.url),
       ).text(),
     ).toBe(generateCs());
   });

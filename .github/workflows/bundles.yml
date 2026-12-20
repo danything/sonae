@@ -32,9 +32,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
-          global-json-file: dotnet/global.json
-      # イメージ (dotnet/Dockerfile) と同じ publish
-      - run: dotnet publish dotnet/src/Sonae/Sonae.csproj -c Release -r ${{ matrix.rid }} -p:CopyOutputSymbolsToPublishDirectory=false -o publish
+          global-json-file: global.json
+      # イメージ (Dockerfile) と同じ publish
+      - run: dotnet publish src/Sonae/Sonae.csproj -c Release -r ${{ matrix.rid }} -p:CopyOutputSymbolsToPublishDirectory=false -o publish
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: publish-${{ matrix.rid }}
@@ -55,7 +55,7 @@ jobs:
       # bundle.sh が NuGet のライセンスを見るのに restore する
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
-          global-json-file: dotnet/global.json
+          global-json-file: global.json
       - run: bun i --frozen-lockfile
       - run: bun src/web/build.ts "$RUNNER_TEMP/web"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8

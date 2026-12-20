@@ -1,18 +1,14 @@
 /.git
 /node_modules
-/.svelte-kit/
-/build/
+/dist/
 /tests
 /data/
 /docs
 /deploy
+/tools
 .env*
 /.github
 /README.md
 compose*.yml
-# .NET 版 (dotnet/Dockerfile も文脈は直下) はソースだけを入れる
-/dotnet/compare
-/dotnet/tests
-/dotnet/**/bin/
-/dotnet/**/obj/
-/dist/
+**/bin/
+**/obj/

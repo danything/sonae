@@ -1,34 +1,57 @@
-# Bun 版。本番のイメージと配布物は .NET 版 (dotnet/Dockerfile) に移った。ここは手元の開発 (compose.yml の dev) のためだけに残す
-# (Bun 版を消すときに一緒に消す)
-FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS base
-WORKDIR /usr/src/app
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+# サーバー (.NET の Native AOT)。本番のイメージ (docker-publish.yml) はこれで組む。ビルドの文脈はリポジトリの直下。
+# 入れないものは .dockerignore
+#
+#   docker build -t sonae .
+#
+# 試験は tests/ (fixtures と Sonae.Tests) なので、イメージの外で動かす (CI の dotnet の job)
 
-# 手元の開発 (compose.yml)。型の検査 (bun check) は .svelte の変換に本物の node が要る
-# (oven/bun の node は bun の別名)。配信用のイメージには入らない
-FROM base AS dev
-COPY --from=node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e /usr/local/bin/node /usr/local/bin/node
-RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
+ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:dcff5b9a2df3503e29e1c906b9ae75644083efc2d4ee723070320a59c7d153f9
+ARG BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
+ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute-chiseled@sha256:35afbb04b2c3bef1648e794eec329de7124c1bc492fcfd3e600dbd704e5e8f90
 
-FROM base AS builder
-ENV NODE_ENV=production
+# 画面 (src/web) を Bun で組む (TS と CSS を束ねて圧縮・Service Worker・static/)。出力の JS と CSS はどの CPU でも同じ。
+# 実行イメージには出力 (/web) だけを入れ、Bun は入れない
+FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS web
+WORKDIR /src
 COPY package.json bun.lock ./
 RUN bun i --frozen-lockfile
-COPY . .
-RUN COMPILE=1 bun run build
+COPY src/app.css src/
+COPY src/lib/ src/lib/
+COPY src/service-worker/ src/service-worker/
+COPY src/web/ src/web/
+COPY static/ static/
+RUN bun src/web/build.ts /web
 
-# 配信用の distroless にはシェルが無いので、ボリューム (PVC) を重ねる /data はここで作り、持ち主ごと写す
-FROM base AS rootfs
-RUN mkdir -p /rootfs/data && chown 1000:1000 /rootfs/data
+# AOT は動かす CPU と同じ CPU で組む
+FROM ${SDK_IMAGE} AS build
+WORKDIR /src
+COPY global.json Directory.Build.props ./
+COPY src/Sonae/Sonae.csproj src/Sonae/
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+      amd64|"") echo linux-x64 ;; \
+      arm64) echo linux-arm64 ;; \
+      *) echo "対応していない TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac > /rid \
+ && dotnet restore src/Sonae/Sonae.csproj -r "$(cat /rid)"
+COPY src/Sonae/ src/Sonae/
+RUN dotnet publish src/Sonae/Sonae.csproj -c Release --no-restore -r "$(cat /rid)" -p:CopyOutputSymbolsToPublishDirectory=false -o /out/app
+# 実行の段にはシェルが無いので、PVC を被せる /data はここで作って持ち主ごと写す
+RUN mkdir -p /out/data
 
-# 配信用は 1 つの実行ファイル (`bun build --compile --trim`。画面のファイルも中に埋め込む) と
-# glibc だけの distroless。Bun の実行環境も node_modules も載せない。新しく足す依存も devDependencies に。
-# uid 1000 で動かし、書けるのは /data だけ
-FROM gcr.io/distroless/base-nossl-debian13:latest@sha256:aab9cf53da97798026be648b5437aedac7ea65ef03cdc43b2a5f362e07f4f603
-ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo
-COPY --from=rootfs /rootfs/ /
-COPY --from=builder /usr/src/app/build/server /usr/local/bin/sonae
+# シェルもパッケージマネージャも無い chiseled。AOT の実行ファイルは .NET の実行環境が要らないので runtime-deps。
+# uid は 1000:1000 (Bun 版のころの PVC をそのまま書ける)。
+# DOTNET_GCgen0size: 若い世代の GC の目安を 4MB に (既定は CPU のキャッシュの大きさで決まり、受信の後に 10MB ほど多く持つ)。
+# AOT ではこの値をビルドに焼けないので環境変数で渡す
+FROM ${RUNTIME_IMAGE}
+ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo ASPNETCORE_HTTP_PORTS= DOTNET_GCgen0size=0x400000
+COPY --from=build --chown=1000:1000 /out/data /data
+COPY --from=build /out/app/Sonae /usr/local/bin/sonae
+COPY --from=build /out/app/*.so /usr/local/bin/
+# 画面のファイル (実行ファイルの隣の ../share/sonae を読む)
+COPY --from=web /web/ /usr/local/share/sonae/
 USER 1000:1000
 VOLUME /data
 EXPOSE 3000
-# HEALTHCHECK は書かない (シェルも curl も無い)。死活の確認は k8s のプローブ (/health) でする。
 ENTRYPOINT ["/usr/local/bin/sonae"]
