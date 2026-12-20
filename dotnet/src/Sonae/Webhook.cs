@@ -35,8 +35,12 @@ public sealed partial class Webhooks
         raw.Length <= MaxUrl && Uri.TryCreate(raw, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" && u.Host.Length > 0;
 
     /// <summary>画面と記録に出す送り先。ホストだけ (パスとクエリ、ユーザー情報は秘密を含みうる)</summary>
-    public static string HostOf(string url) =>
-        WebUrl.Origin(url) is { } o ? o[(o.IndexOf("://", StringComparison.Ordinal) + 3)..] : "(読めない URL)";
+    public static string HostOf(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return "(読めない URL)";
+        var host = u.HostNameType == UriHostNameType.IPv6 ? $"[{u.IdnHost.Trim('[', ']')}]" : u.IdnHost;
+        return u.IsDefaultPort || u.Port < 0 ? host : $"{host}:{u.Port.ToString(CultureInfo.InvariantCulture)}";
+    }
 
     [GeneratedRegex(@"^(?:(?:ptb|canary)\.)?discord(?:app)?\.com\z")]
     private static partial Regex DiscordHost();

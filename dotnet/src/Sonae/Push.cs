@@ -35,12 +35,38 @@ public static class WebPush
 
     internal static bool IsB64Url(string s) => s.Length > 0 && s.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
-    /// <summary>base64url を読む (Buffer.from(s, "base64url") と同じく、半端な最後の 1 字は捨てる)</summary>
+    /// <summary>
+    /// base64url を読む (Buffer.from(s, "base64url") と同じく、= で止め、ほかの字は飛ばし、半端な最後のビットは捨てる。
+    /// .NET の Convert は余りのビットが 0 でないと断るので、自分で読む)
+    /// </summary>
     public static byte[] FromB64Url(string s)
     {
-        if (s.Length % 4 == 1) s = s[..^1];
-        var b = s.Replace('-', '+').Replace('_', '/');
-        return Convert.FromBase64String(b.PadRight(b.Length + (4 - b.Length % 4) % 4, '='));
+        var bytes = new List<byte>(s.Length * 3 / 4);
+        int acc = 0, bits = 0;
+        foreach (var c in s)
+        {
+            int v = c switch
+            {
+                >= 'A' and <= 'Z' => c - 'A',
+                >= 'a' and <= 'z' => c - 'a' + 26,
+                >= '0' and <= '9' => c - '0' + 52,
+                '-' or '+' => 62,
+                '_' or '/' => 63,
+                '=' => -2,
+                _ => -1,
+            };
+            if (v == -2) break;
+            if (v < 0) continue;
+            acc = (acc << 6) | v;
+            bits += 6;
+            if (bits >= 8)
+            {
+                bits -= 8;
+                bytes.Add((byte)(acc >> bits));
+                acc &= (1 << bits) - 1;
+            }
+        }
+        return [.. bytes];
     }
 
     public static string B64Url(ReadOnlySpan<byte> bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -302,6 +328,7 @@ public sealed class Pusher
             req.Headers.TryAddWithoutValidation("urgency", urgency);
             if (topic is { Length: > 0 }) req.Headers.TryAddWithoutValidation("topic", topic);
             req.Content.Headers.ContentEncoding.Add("aes128gcm");
+            req.Content.Headers.ContentLength = body.Length;
             req.Content.Headers.ContentType = new("application/octet-stream");
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             // 受け付けた配信サービスの外へ転送させない (転送は追わず、失敗として扱う。HttpClient の側で切ってある)
