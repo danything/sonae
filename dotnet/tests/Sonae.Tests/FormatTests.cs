@@ -2,9 +2,9 @@ using Sonae.Model;
 
 namespace Sonae.Tests;
 
-/// <summary>src/lib/model.ts の関数のうち、Fns.cs に移したもの (tests/model.test.ts と、関数の決まりの意図)</summary>
+/// <summary>src/lib/model.ts・format.ts・view.ts の関数のうち、Format.cs に移したもの (tests/*.test.ts と、関数の決まりの意図)</summary>
 [TestClass]
-public sealed class FnsTests
+public sealed class FormatTests
 {
     [TestMethod]
     public void 震度は5弱と字で書く()

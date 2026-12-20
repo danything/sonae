@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Sonae.Model;
 using Sonae.Sources;
+using static Sonae.Model.Format;
 
 namespace Sonae;
 
@@ -93,31 +94,7 @@ public static partial class Notify
     /// <summary>噴火警報 (居住地域) の段</summary>
     const int VolcanoResidential = 4;
 
-    // --- 画面と同じ書き方 (src/lib/format.ts・model.ts・view.ts から、通知に使う所だけ) ---
-
-    static readonly string[] TsunamiOrder = ["major", "warning", "watch", "forecast", "none"];
-
-    static string TsunamiGradeLabel(string g) => g switch
-    {
-        "major" => "大津波警報",
-        "warning" => "津波警報",
-        "watch" => "津波注意報",
-        "forecast" => "津波予報 (若干の海面変動)",
-        "none" => "解除・なし",
-        _ => "undefined",
-    };
-
-    static string TsunamiTop(Tsunami t) => TsunamiOrder.FirstOrDefault(g => g != "none" && t.Areas.Any(a => a.Grade == g)) ?? "none";
-
-    static string WarningLevelLabel(long l) => l switch
-    {
-        5 => "特別警報",
-        4 => "危険警報",
-        3 => "警報",
-        2 => "注意報",
-        0 => "発表なし",
-        _ => "undefined",
-    };
+    // --- 画面と同じ書き方は Model/Format.cs (画面と共用)。ここには通知だけが使うもの ---
 
     static readonly Dictionary<string, string> WarningPhenomenon = new()
     {
@@ -131,67 +108,8 @@ public static partial class Notify
     };
     static string Phenomenon(string code) => WarningPhenomenon.GetValueOrDefault(code, "undefined");
 
-    static readonly Dictionary<string, string> WeatherInfoLabel = new()
-    {
-        ["rain"] = "記録的短時間大雨情報",
-        ["bosai"] = "気象防災速報",
-        ["tornado"] = "竜巻注意情報",
-        ["flood"] = "指定河川洪水予報",
-        ["heat"] = "熱中症警戒アラート",
-        ["typhoon"] = "台風情報",
-        ["commentary"] = "気象解説情報",
-        ["tide"] = "気象解説情報 (潮位)",
-        ["climate"] = "天候情報",
-        ["earlyClimate"] = "早期天候情報",
-    };
-
-    static bool IsUrgentAdvisory(Advisory a) => a.Code is "VYSE50" or "VYSE51" or "VYSE60";
-
-    /// <summary>「11/13 08:43」(日本時間。読めなければ「—」)</summary>
-    internal static string Jst(string? iso)
-    {
-        var ms = iso is null ? double.NaN : Time.Parse(iso);
-        if (!double.IsFinite(ms)) return "—";
-        var t = DateTimeOffset.FromUnixTimeMilliseconds((long)ms).ToOffset(Time.Jst);
-        return t.ToString("M/d HH:mm", CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>日本時間の暦日 (YYYY-MM-DD)</summary>
-    public static string JstDate(double ms) =>
-        DateTimeOffset.FromUnixTimeMilliseconds((long)ms).ToOffset(Time.Jst).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-    /// <summary>「レベル３大雨警報」の全角の数字を半角に</summary>
-    static string KindText(string name) => string.Create(name.Length, name, (span, s) =>
-    {
-        for (var i = 0; i < s.Length; i++) span[i] = s[i] is >= '０' and <= '９' ? (char)(s[i] - 0xfee0) : s[i];
-    });
-
-    static string MagnitudeText(MaybeNull? magnitude, string? text) =>
-        magnitude?.Value is { } m ? $"M{ForeignJs.ToFixed(m, 1)}" : text ?? "—";
-
-    const string PlaceUnknown = "震源は調査中";
-
-    static string QuakeName(Quake q) => q.Hypocenter?.Name ?? (q.Areas.Count > 0 ? $"{q.Areas[0].Name} など" : PlaceUnknown);
-
-    /// <summary>「最大予測震度 5弱程度」。無ければ空</summary>
-    static string EewMaxIntLine(Eew e) =>
-        e.MaxInt is null ? "" : $"最大予測震度 {Intensity.Label(e.MaxInt)}程度{(e.MaxIntOver == true ? "以上" : "")}";
-
-    const string OfficePrefix = "office-";
-
-    static readonly Dictionary<string, string> SelectKeys = new()
-    {
-        ["quake"] = "q",
-        ["tsunami"] = "t",
-        ["eew"] = "e",
-        ["volcano"] = "v",
-        ["weather"] = "w",
-        ["info"] = "i",
-        ["foreign"] = "f",
-    };
-
     /// <summary>押したときに開く所 (その件を選んだ 1 つの画面の URL。view.ts の selectHref に空の条件を渡したもの)</summary>
-    static string SelectHref(string kind, string id) => $"/?{SelectKeys[kind]}={WebUrl.FormEncode(id)}";
+    static string SelectHref(string kind, string id) => Format.SelectHref([], kind, id);
 
     [GeneratedRegex(ForeignJs.Space + "+")]
     private static partial Regex Spaces();
@@ -344,7 +262,7 @@ public static partial class Notify
 
     static Notice TsunamiNotice(Tsunami t, NoticeEvent ev)
     {
-        var top = TsunamiTop(t);
+        var top = Tsunamis.Top(t);
         var tag = $"tsunami:{t.Id}";
         var url = SelectHref("tsunami", t.Id);
         var at = Time.Parse(t.IssuedAt);
@@ -375,7 +293,7 @@ public static partial class Notify
             At = at,
             Event = ev,
             Level = Rank(top),
-            Title = TsunamiGradeLabel(top),
+            Title = Tsunamis.GradeLabel(top),
             Body = Clip($"{shown}{more}"),
             Sticky = top is "major" or "warning",
             Closing = false,
@@ -513,7 +431,7 @@ public static partial class Notify
             {
                 Tag = $"warning:{home.Code}:{w.Code}",
                 Level = level,
-                Title = level > 0 ? $"{home.Name}に{(kinds.Count > 0 ? kinds[0] : WarningLevelLabel(level))}" : $"{home.Name}の{phenomenon}の警報・注意報の解除",
+                Title = level > 0 ? $"{home.Name}に{(kinds.Count > 0 ? kinds[0] : Weathers.LevelLabel((int)level))}" : $"{home.Name}の{phenomenon}の警報・注意報の解除",
                 Body = Clip(body),
                 Url = url,
                 Urgency = level >= 4 ? "high" : "normal",
@@ -563,8 +481,8 @@ public static partial class Notify
         var keys = new[] { home.Code, home.Ichiji, home.Office }.Where(k => k is { Length: > 0 }).ToList();
         if (!i.Areas.Any(a => keys.Contains(a.Code))) return null;
         var label = i.Kind == "bosai" && i.KindName is { Length: > 0 }
-            ? $"{WeatherInfoLabel["bosai"]} ({i.KindName})"
-            : WeatherInfoLabel.GetValueOrDefault(i.Kind, "undefined");
+            ? $"{Weathers.InfoLabel("bosai")} ({i.KindName})"
+            : Weathers.InfoLabel(i.Kind);
         return n with
         {
             Tag = $"weather:{i.Series}",
@@ -647,7 +565,7 @@ public static partial class Notify
                 n = TsunamiNotice(x, ev);
                 (cancelled, updatedAt) = (x.Cancelled, x.UpdatedAt);
                 break;
-            case Advisory x when x.Status == "normal" && IsUrgentAdvisory(x):
+            case Advisory x when x.Status == "normal" && Advisories.IsUrgent(x):
                 n = AdvisoryNotice(x, ev);
                 (cancelled, updatedAt) = (x.Cancelled, x.UpdatedAt);
                 break;
