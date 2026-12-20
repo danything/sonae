@@ -50,17 +50,30 @@ export interface PageView extends Values {
   timeline: Values[];
   /** 種類ごとの数と、すべて (all) */
   counts: Record<string, number>;
+  // ---- 一覧の列 (Views.List.cs・Slices/List.cshtml) ----
+  /** 一覧の箱の aria-label (選んでいれば「詳しい内容」) */
+  paneLabel: string;
+  /** 何も選んでいない (一覧を出す) なら true */
+  listing?: true;
+  /** 「出典と注意」を開くリンク */
+  aboutHref: string;
+  /** 種類で絞るチップ (key・label・count・pressed・testid) */
+  chips: Values[];
+  /** 一覧の先頭に貼るもの (tpl: eew・tsunami・special・volcano・info)。無ければ無い */
+  pinned?: Values[];
+  /** スマホの形の dock に、何も選んでいないときに貼るもの (pinFirst) */
+  dockPin?: { href: string; label: string; red?: true };
+  /** 一覧が空なら true と、そのときの文 */
+  empty?: true;
+  emptyTitle?: string;
+  emptyNote?: string;
   // ---- ヘッダー・dock・下のタブ・「出典と注意」(Views.Header.cs) ----
   /** 初めのタブ (選んだもので開いたら list) */
   tab?: "map" | "list";
-  /** 「出典と注意」を開くリンク */
-  aboutHref?: string;
   /** 情報源か中継が取れていない (SSE が切れているかは TS が足す) */
   trouble?: true;
-  /** 一覧の先頭の、受けられていない情報源の 1 行 */
-  receiveGap?: string;
-  /** 何も選んでいないときに dock に出すもの */
-  dockPin?: { href: string; label: string; class: string };
+  /** 一覧の先頭の、受けられていない情報源の 1 行 (文全体) */
+  receiveGapLine?: string;
   /**
    * 受信の状態の行 (data-list="statusRows"。tpl が relay は中継の源、none は「受信を開始していません」)。
    * 画面への配信の行 (sseText・sseClass) と読み上げの声の出典 (voiceCredit) は TS が足す

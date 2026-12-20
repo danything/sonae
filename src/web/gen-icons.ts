@@ -56,15 +56,13 @@ export function generate(set: IconSet = lucide as IconSet): string {
   return `// bun src/web/gen-icons.ts が書き出したもの。手で直さない\nexport const ICONS = {\n${rows.join("\n")}\n} as const;\n\nexport type IconName = keyof typeof ICONS;\n`;
 }
 
-/** 同じ表の C# 版 (Razor の slice が描くアイコン。dotnet/src/Sonae/Slices/Icons.gen.cs) */
+/** 同じ表の C# 版 (Razor の slice が描く。dotnet/src/Sonae/Slices/Icons.gen.cs) */
 export function generateCs(set: IconSet = lucide as IconSet): string {
-  // C# の逐語的文字列 (@"…") は " を "" と書く
-  const cs = (s: string) => `@"${s.replaceAll('"', '""')}"`;
   const rows = NAMES.map((n) => {
     const { body, viewBox } = iconOf(set, n);
-    return `        [${cs(n)}] = (${cs(viewBox)}, ${cs(body)}),`;
+    return `        [${JSON.stringify(n)}] = (${JSON.stringify(viewBox)}, ${JSON.stringify(body)}),`;
   });
-  return `// bun src/web/gen-icons.ts が書き出したもの。手で直さない\nnamespace Sonae.Slices;\n\npublic static class Icons\n{\n    public static readonly Dictionary<string, (string ViewBox, string Body)> All = new()\n    {\n${rows.join("\n")}\n    };\n}\n`;
+  return `// bun src/web/gen-icons.ts が書き出したもの。手で直さない\nnamespace Sonae.Slices;\n\npublic static partial class Icons\n{\n    static readonly Dictionary<string, (string ViewBox, string Body)> All = new()\n    {\n${rows.join("\n")}\n    };\n}\n`;
 }
 
 if (import.meta.main) {

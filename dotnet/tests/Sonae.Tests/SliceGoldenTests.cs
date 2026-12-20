@@ -13,6 +13,10 @@ public sealed class SliceGoldenTests
 
     public static IEnumerable<object[]> Rows => Golden.Names(Group).Where(n => ((string)n[0]).StartsWith("row/", StringComparison.Ordinal));
 
+    public static IEnumerable<object[]> Lists => Golden.Names(Group).Where(n => ((string)n[0]).StartsWith("list/", StringComparison.Ordinal));
+
+    public static IEnumerable<object[]> Calendars => Golden.Names(Group).Where(n => ((string)n[0]).StartsWith("calendar/", StringComparison.Ordinal));
+
     static readonly Dictionary<string, PageView> Cache = [];
     static readonly Lock Gate = new();
 
@@ -42,6 +46,44 @@ public sealed class SliceGoldenTests
         var key = rest[(i + 1)..];
         var row = ViewOf(rest[..i]).Timeline.SelectMany(t => t.Rows ?? []).Last(r => r.Key == key); // 同じ鍵の行が 2 つある場合 (訓練の重ね) は、golden と同じく後のもの
         AssertSameHtml(name, await Markup.Render(Row.Create(new RowSlot(row))));
+    }
+
+    /// <summary>Svelte の自動の id (menu-s1・places-s2) を、slice の決まった id に置き換える</summary>
+    static string Ids(string html) =>
+        System.Text.RegularExpressions.Regex.Replace(
+            System.Text.RegularExpressions.Regex.Replace(html, "menu-s[0-9]+", "menu-cal"), "places-s[0-9]+", "places-list");
+
+    [TestMethod]
+    [DynamicData(nameof(Lists))]
+    public async Task 一覧の列をBun版と同じに描く(string name)
+    {
+        var expected = Ids((string)Golden.Expected(Group, name)!);
+        var model = new PageModel(new WebAssets(), null, "{}") { View = ViewOf(name["list/".Length..]) };
+        var actual = await Markup.Render(List.Create(model));
+        // golden は list-col の箱ごと描くので、中身だけを比べる
+        const string Col = "<div class=\"list-col\">";
+        var inner = expected[(expected.IndexOf(Col, StringComparison.Ordinal) + Col.Length)..expected.LastIndexOf("</div>", StringComparison.Ordinal)];
+        Assert.AreEqual(HtmlNormal.Of(inner), HtmlNormal.Of(actual), $"{name}\n実際の HTML: {actual}");
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Calendars))]
+    public async Task カレンダーの初めの姿をBun版と同じに描く(string name)
+    {
+        var calendar = ViewOf(name["calendar/".Length..]).Calendar;
+        Assert.IsNotNull(calendar);
+        AssertSameHtml(name, await Markup.Render(Calendar.Create(calendar)));
+    }
+
+    [TestMethod]
+    public async Task 一覧の列の型は値を持たない()
+    {
+        var html = await Markup.Render(List.Create(new PageModel(new WebAssets(), null, "{}") { View = ViewOf("weather-all") }));
+        // 型 (<template>) の中には字も data-key も無い。値は template の外にだけ
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(html, "<template[^>]*>(.*?)</template>", System.Text.RegularExpressions.RegexOptions.Singleline))
+            Assert.DoesNotContain("data-key", m.Groups[1].Value, m.Value);
+        Assert.Contains("data-list=\"timeline\"", html);
+        Assert.Contains("<template data-if=\"listing\" data-on>", html);
     }
 
     [TestMethod]

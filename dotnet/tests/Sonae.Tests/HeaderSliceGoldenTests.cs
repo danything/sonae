@@ -26,7 +26,7 @@ public sealed class HeaderSliceGoldenTests
 
     [TestMethod]
     public async Task 検索欄をBun版と同じに描く() =>
-        AssertSameHtml("search/h", await Markup.Render(Search.Create("h")));
+        AssertSameHtml("search/h", await Markup.Render(SearchField.Create("places-h")));
 
     [TestMethod]
     [DynamicData(nameof(Docks))]

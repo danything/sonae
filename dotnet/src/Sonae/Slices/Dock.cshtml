@@ -1,7 +1,8 @@
 @inherits RazorSlice<PageModel>
 @*
   スマホの形の下のタブのすぐ上の操作の 1 行 (Page の data-slot="dock" の中身。+page.svelte の dock の、開いたときの形)。
-  一覧のタブ (選んだもので開いたとき) は種類で絞るチップ、地図のタブは命に関わるいま出ているもの (View.DockPin)、無ければ選び方の案内。
+  一覧のタブ (選んだもので開いたとき) は種類で絞るチップ、地図のタブは命に関わるいま出ているもの (View.DockPin。いま出ている
+  緊急地震速報は Bun 版の SSR と同じく view=1 のときだけ)、無ければ選び方の案内。
   受信の注意の印はブラウザがつながってから TS が出す。タブを替えたときの形も TS (src/web/page/phone.ts)
 *@
 @{
@@ -10,11 +11,11 @@
 @if (v is null) { return; }
 @if (v.Tab == "list")
 {
-@await RenderPartialAsync(Chips.Create(new ChipsSlot(v, "scroll")))
+@await RenderPartialAsync(Chips.Create(new ChipsSlot("scroll", v.Chips)))
 }
 else if (v.DockPin is { } pin)
 {
-<a class="@pin.Class" href="@pin.Href" data-testid="dock-pin">@Markup.Icon("triangle-alert", 1)<span class="truncate">@pin.Label</span></a>
+<a class="dock-quake dock-selected @(pin.Red == true ? "eew-warning" : "eew-forecast")" href="@pin.Href" data-testid="dock-pin">@Icons.Svg("triangle-alert", 1)<span class="truncate">@pin.Label</span></a>
 }
 else
 {

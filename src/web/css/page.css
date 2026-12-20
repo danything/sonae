@@ -185,7 +185,9 @@
   padding: 0 var(--so-space-3) var(--so-space-4);
   outline: none;
 }
-.c-shell .list-pane > .day-head:first-of-type {
+.c-shell .list-pane > .day-head:first-of-type,
+/* サーバーが描いた一覧は bind の入れ物 (display: contents の箱) の中 */
+.c-shell .list-pane > [data-list="timeline"] > .day-head:first-of-type {
   margin-top: 0;
 }
 .c-shell .alerts-in-list {

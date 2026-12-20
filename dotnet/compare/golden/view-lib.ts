@@ -75,6 +75,7 @@ interface Reads {
   eews: Eew[];
   advisories: Advisory[];
   volcanoes: Volcano[];
+  volcanoLevels: Volcano[];
   longPeriods: LongPeriod[];
   currentWarnings: WeatherWarning[];
   weatherInfos: WeatherInfo[];
@@ -95,6 +96,10 @@ export interface ViewCase {
   /** 受信の状態 (Store の golden に無いので場合で渡す。無ければ受信を始めていない) */
   statuses?: SourceStatus[];
   relay?: RelayStatus[];
+  /** 画面が開いた後 (`view=1`) の値か。いま出ている緊急地震速報は、そのときだけ一覧の先頭に貼る (Bun 版は browser のときだけ) */
+  live?: boolean;
+  /** 最初の警報の各市町村等の最初の種類を特別警報 (レベル 5) にした写しで作る (Store の golden に特別警報が無いため) */
+  special?: boolean;
 }
 
 /** 場合の一覧 (Store の golden のうち報の並びと観測点を省いていない (light でない) ものを、選択なしで。いくつかは選んだ・ほかの query 付きで) */
@@ -132,6 +137,24 @@ export function viewCases(): Record<string, ViewCase> {
     statuses: SAMPLE_STATUSES,
     relay: SAMPLE_RELAY,
   };
+  // 一覧の先頭に貼るもの: いま出ている緊急地震速報 (画面が開いた後だけ)・お知らせ (1 週間)・特別警報
+  out["eew/serial@live"] = {
+    store: "eew/serial",
+    query: "",
+    now: store["eew/serial"]?.reads.eews[0]?.updatedAt ?? "",
+    live: true,
+  };
+  out["advisory/kinds@reported"] = {
+    store: "advisory/kinds",
+    query: "",
+    now: store["advisory/kinds"]?.reads.advisories[0]?.reportedAt ?? "",
+  };
+  out["weather-all@special"] = {
+    store: "weather-all",
+    query: "",
+    now: "2026-11-13T00:00:00.000Z",
+    special: true,
+  };
   return out;
 }
 
@@ -156,7 +179,18 @@ export function inputs(c: ViewCase) {
   const now = Date.parse(c.now);
   const warnings = r.currentWarnings
     .filter((w) => w.areas.length > 0)
-    .map((w) => ({ ...w, released: [] }));
+    .map((w, i) =>
+      c.special && i === 0
+        ? {
+            ...w,
+            released: [],
+            areas: w.areas.map((a) => ({
+              ...a,
+              kinds: a.kinds.map((k, j) => (j === 0 ? { ...k, level: 5 } : k)),
+            })),
+          }
+        : { ...w, released: [] },
+    );
   // 訓練・試験を出していないとき (既定): 履歴と SSE の分を重ねる。golden では両方とも Store の eews
   const history = r.eews;
   const eews = [
@@ -473,10 +507,6 @@ export function view(c: ViewCase) {
   return {
     timeline: timelineItems,
     counts,
-    ...headerView(
-      { ...inputs(c), eews: r.eews, tsunamis: r.tsunamis },
-      c.statuses ?? [],
-      c.relay ?? [],
-    ),
+    ...headerView(inputs(c), c.statuses ?? [], c.relay ?? []),
   };
 }

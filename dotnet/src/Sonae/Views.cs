@@ -31,6 +31,12 @@ public sealed record ViewInput
     public IReadOnlyList<SourceStatus> Statuses { get; init; } = [];
     /// <summary>中継の源の様子</summary>
     public IReadOnlyList<RelayStatus> Relay { get; init; } = [];
+    /// <summary>警戒レベルの出ている火山 (Store の VolcanoLevels。一覧の先頭に噴火警報を貼る)</summary>
+    public IReadOnlyList<Volcano> VolcanoLevels { get; init; } = [];
+    /// <summary>画面が開いた後 (`view=1`) の値か。いま出ている緊急地震速報は、そのときだけ一覧の先頭に貼る (Bun 版は browser のときだけ)</summary>
+    public bool Live { get; init; }
+    /// <summary>選んだものの時刻 (一覧の材料に無いとき。PageRoutes が Store から引く)。カレンダーの選んだ日</summary>
+    public string? PickedAt { get; init; }
 }
 
 /// <summary>画面の値 (`/api/page?view=1` の view)。足すときは TS の golden (dotnet/compare/golden/view.ts) も同じに足す</summary>
@@ -41,17 +47,34 @@ public sealed record PageView
     /// <summary>種類ごとの数 (チップ)。all は「すべて」</summary>
     public required Dictionary<string, int> Counts { get; init; }
 
+    // ---- 一覧の列 (Views.List.cs・Slices/List.cshtml) ----
+    /// <summary>一覧の箱の aria-label (選んでいれば「詳しい内容」)</summary>
+    public string PaneLabel { get; init; } = "一覧";
+    /// <summary>何も選んでいない (一覧を出す) なら true。選んでいれば null</summary>
+    public bool? Listing { get; init; }
+    /// <summary>「出典と注意」を開くリンク (いまの query に about=1)</summary>
+    public string AboutHref { get; init; } = "/?about=1";
+    /// <summary>種類で絞るチップ (「すべて」と各種類)</summary>
+    public List<ChipView> Chips { get; init; } = [];
+    /// <summary>一覧の先頭に貼るもの。無ければ null (入れ物ごと置かない)</summary>
+    public List<PinnedItem>? Pinned { get; init; }
+    /// <summary>スマホの形の dock に、何も選んでいないときに貼るもの (pinFirst)</summary>
+    public DockPin? DockPin { get; init; }
+    /// <summary>一覧が空なら true と、そのときの文</summary>
+    public bool? Empty { get; init; }
+    public string? EmptyTitle { get; init; }
+    public string? EmptyNote { get; init; }
+    /// <summary>カレンダーの初めの姿 (TS が描き直すので JSON には出さない)</summary>
+    [JsonIgnore]
+    public CalendarView? Calendar { get; init; }
+
     // ---- ヘッダー・dock・下のタブ・「出典と注意」(Views.Header.cs) ----
     /// <summary>初めのタブ (スマホの形)。選んだもので開いたら "list"、ほかは "map"</summary>
     public string? Tab { get; init; }
-    /// <summary>「出典と注意」を開くリンク (いまの query に about=1)</summary>
-    public string? AboutHref { get; init; }
     /// <summary>受信の問題 (情報源か中継が取れていない)。無ければ null。画面への配信 (SSE) が切れているかは TS が足す</summary>
     public bool? Trouble { get; init; }
-    /// <summary>一覧の先頭の、受けられていない情報源の 1 行。無ければ null</summary>
-    public string? ReceiveGap { get; init; }
-    /// <summary>何も選んでいないときに dock に出す、命に関わるいま出ているもの。無ければ null</summary>
-    public PinView? DockPin { get; init; }
+    /// <summary>一覧の先頭の、受けられていない情報源の 1 行 (List.cshtml の data-if="receiveGapLine"。文全体)。無ければ null</summary>
+    public string? ReceiveGapLine { get; init; }
     /// <summary>
     /// 受信の状態の行 (data-list="statusRows")。情報源 (無ければ「受信を開始していません」の tpl = "none" の 1 行) の後に、
     /// まだ誰も読んでいないものを除いた中継の源 (tpl = "relay")
@@ -60,9 +83,6 @@ public sealed record PageView
     /// <summary>AXIS を受ける設定か (注意文と出典を足す)。でなければ null</summary>
     public bool? AxisOn { get; init; }
 }
-
-/// <summary>dock の 1 行のリンク (view.ts の pinFirst)。Class は `dock-quake dock-selected eew-warning` など</summary>
-public sealed record PinView(string Href, string Label, string Class);
 
 /// <summary>受信の状態の 1 行 (StatusList.svelte)。Via が null ならつなぎ方を出さない。Title は最後の誤り</summary>
 public sealed record StatusRow
@@ -244,8 +264,10 @@ public static partial class Views
         Add("info", d.Advisories, a => a.ReportedAt, InfoRow);
 
         var timeline = new List<TimelineItem>();
+        var days = new List<(string Day, int Rows)>();
         foreach (var (day, group) in GroupByDay(NewestFirst(items, x => x.At), x => x.At))
         {
+            days.Add((day, group.Count));
             timeline.Add(new TimelineItem { Key = $"day:{day}", Tpl = "day", Id = $"day-{day}", Label = DayLabel(day) });
             timeline.Add(new TimelineItem { Key = $"rows:{day}", Rows = [.. group.Select(x => x.Row())] });
         }
@@ -261,7 +283,8 @@ public static partial class Views
             ["info"] = d.Advisories.Count,
         };
         counts["all"] = counts.Values.Sum() - weathers.Count(FarNote);
-        return WithHeader(new PageView { Timeline = timeline, Counts = counts }, d, selected is not null, offices);
+
+        return WithHeader(WithList(new PageView { Timeline = timeline, Counts = counts }, d, selected, eews, offices, days), d, selected is not null);
     }
 
     static RowView WithIntensity(RowView r, string? i) =>

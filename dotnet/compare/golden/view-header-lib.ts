@@ -1,7 +1,6 @@
 // 画面の値のうち、ヘッダー・dock・下のタブ・「出典と注意」の受信の状態の分 (Views.Header.cs と同じ形)。
 // +page.svelte の trouble・receiveGap・aboutHref・dockPin と、StatusList.svelte の行を TS の lib 関数で作る。
 // 受信の状態は Store の golden に無いので、場合 (ViewCase) の statuses・relay で渡す (SAMPLE_STATUSES など)
-import { activeEews } from "../../../src/lib/eew.ts";
 import {
   receiveGapText,
   SOURCE_LABEL,
@@ -9,26 +8,14 @@ import {
   sourceStateText,
   transportText,
 } from "../../../src/lib/format.ts";
-import {
-  type Eew,
-  isTsunamiActive,
-  isTsunamiWarning,
-  type OfficeWarnings,
-  type SourceStatus,
-  type Tsunami,
-} from "../../../src/lib/model.ts";
+import type { SourceStatus } from "../../../src/lib/model.ts";
 import {
   RELAY_LABEL,
   relayInTrouble,
   relayStateText,
 } from "../../../src/lib/relay-view.ts";
 import type { RelayStatus } from "../../../src/lib/relay.ts";
-import {
-  pinFirst,
-  readView,
-  selectHref,
-  viewHref,
-} from "../../../src/lib/view.ts";
+import { readView } from "../../../src/lib/view.ts";
 
 /** 受信の状態の見本 (受信中・オフ・待機中・再接続中・通行止めの自動の発見・AXIS・取得の間隔) */
 export const SAMPLE_STATUSES: SourceStatus[] = [
@@ -148,38 +135,19 @@ export function statusRows(
   ];
 }
 
-/** ヘッダー・dock・about の値 (Views.Header.cs の WithHeader と同じ並び) */
+/** ヘッダー・dock・about の値 (Views.Header.cs の WithHeader と同じ。「出典と注意」のリンクと dock に貼るものは list-lib.ts) */
 export function headerView(
-  m: {
-    params: URLSearchParams;
-    now: number;
-    eews: Eew[];
-    tsunamis: Tsunami[];
-    offices: OfficeWarnings[];
-  },
+  m: { params: URLSearchParams; now: number },
   statuses: SourceStatus[],
   relay: RelayStatus[],
 ) {
-  const selected = readView(m.params).selected;
-  const pin = pinFirst(
-    activeEews(m.eews, m.now).filter((e) => !e.cancelled),
-    m.tsunamis
-      .filter((t) => isTsunamiActive(t, m.now))
-      .filter(isTsunamiWarning),
-    m.offices.filter((o) => o.top === 5).map((o) => o.office),
-  );
-  const trouble = statuses.some(sourceInTrouble) || relay.some(relayInTrouble);
+  const gap = receiveGapText(statuses, m.now);
   return {
-    tab: selected ? "list" : "map",
-    aboutHref: viewHref(m.params, { about: "1" }),
-    trouble: trouble || undefined,
-    receiveGap: receiveGapText(statuses, m.now),
-    dockPin: pin
-      ? {
-          href: selectHref(m.params, pin.kind, pin.id),
-          label: pin.label,
-          class: `dock-quake dock-selected ${pin.red ? "eew-warning" : "eew-forecast"}`,
-        }
+    tab: readView(m.params).selected ? "list" : "map",
+    trouble:
+      statuses.some(sourceInTrouble) || relay.some(relayInTrouble) || undefined,
+    receiveGapLine: gap
+      ? `${gap}。この源の情報は、そのときまでに受けたものです。`
       : undefined,
     statusRows: statusRows(statuses, relay),
     axisOn:

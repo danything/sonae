@@ -158,9 +158,10 @@ public sealed class PageRoutesTests
     {
         await using var s = await Start();
         var html = await (await Get(s, "/", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
-        // 中身をまだ TS が描く枠は、Razor の slice を呼んでも空 (空白も書かない)
-        foreach (var slot in new[] { "data-slot=\"list\"></div>" })
-            Assert.Contains(slot, html);
+        // 中身をまだ TS が描く枠 (詳しい内容) を除き、Razor が描く
+        // 一覧の列は Razor が描く (空の DB なので、チップと空のときの文)
+        Assert.Contains("<span data-text=\"label\">すべて</span> <span class=\"num\" data-text=\"count\">0</span>", html);
+        Assert.Contains("まだ情報を受けていません", html);
         using var plain = JsonDocument.Parse(await (await Get(s, "/api/page?view=2")).Content.ReadAsStringAsync(TestContext.CancellationToken));
         Assert.IsFalse(plain.RootElement.TryGetProperty("view", out _));
         using var doc = JsonDocument.Parse(await (await Get(s, "/api/page?q=x&view=1")).Content.ReadAsStringAsync(TestContext.CancellationToken));

@@ -6,7 +6,8 @@ namespace Sonae.Tests;
 /// <summary>
 /// HTML の断片を比べられる形にする (画面の突き合わせ dotnet/compare/ui/ui.ts の DOM の正規化と同じ決まり)。
 /// 描き方の印 (コメント・Svelte の svelte-* と .NET 版の c-* のクラス・bind の印・&lt;template&gt;) を外し、属性とクラスを並べ、
-/// style を「名前: 値」の並びに、字は実体参照を戻して空白を詰める (空白だけの字は消す)。属性の無い &lt;span data-text&gt; は包みとして外す。
+/// style を「名前: 値」の並びに、字は実体参照を戻して空白を詰める (空白だけの字は消す)。属性の無い &lt;span data-text&gt; と
+/// `display: contents` だけの &lt;div&gt; は包みとして外す。
 /// 1 行に 1 つ、深さで字下げする
 /// </summary>
 public static partial class HtmlNormal
@@ -107,7 +108,8 @@ public static partial class HtmlNormal
                 attrs.Add($"{name}=\"{value}\"");
             }
             attrs.Sort(StringComparer.Ordinal);
-            var bare = tag == "span" && text && attrs.Count == 0;
+            // 見た目に効かない包み (.NET 版の一覧の data-list の入れ物の `display: contents` の箱) も外す (ui.ts の domOf と同じ)
+            var bare = (tag == "span" && text && attrs.Count == 0) || (tag == "div" && attrs is ["style=\"display: contents;\""]);
             var self = Void.Contains(tag) || m.Groups[4].Value == "/";
             if (!bare) lines.Add($"{new string(' ', depth * 2)}<{tag}{(attrs.Count > 0 ? " " + string.Join(" ", attrs) : "")}>");
             if (self) continue;

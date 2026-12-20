@@ -1,0 +1,24 @@
+@inherits RazorSlice<TsunamiSlot>
+@*
+  いま出ている津波の要約 (Bun 版の TsunamiSummary.svelte)。一覧の先頭 (押すとその津波を選ぶリンク) と、津波の詳しい内容 (Href が null の section) に出す。
+  Model.Item が null なら型 (bind の印だけ。リンクの形)
+*@
+@{
+    var t = Model.Item;
+    void Group(GradeGroup? g)
+    {
+        <p class="group small" @Markup.Attr("data-key", g?.Key)><span class="level-label" style="@g?.Style" data-set="style:style" data-text="label">@g?.Label</span> <span><span data-text="names">@g?.Names</span></span></p>
+    }
+    void Body()
+    {
+        <div class="body" data-list="groups"><p class="bold" data-text="title">@t?.Title</p> <p class="small muted" data-text="issued">@t?.Issued</p> <template>@{ Group(null); }</template>@foreach (var g in t?.Groups ?? []) { Group(g); }</div>
+    }
+}
+@if (t is not null && t.Href is null)
+{
+<section class="notice warning tsunami c-tsunami-summary" aria-label="津波">@Icons.Svg("triangle-alert") @{ Body(); }</section>
+}
+else
+{
+<a class="notice warning tsunami c-tsunami-summary" href="@t?.Href" aria-label="津波" @Markup.Attr("data-key", t?.Key)@Markup.Attr("data-tpl", t is null ? null : "tsunami") data-set="href:href">@Icons.Svg("triangle-alert") @{ Body(); }</a>
+}

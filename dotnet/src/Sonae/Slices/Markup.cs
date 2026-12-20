@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Html;
 using RazorSlices;
-using Sonae.Model;
 
 namespace Sonae.Slices;
 
@@ -16,17 +15,6 @@ public static class Markup
 
     /// <summary>`&lt;template data-if&gt;` の中身を直後に置いた印 (bind.ts の data-on)</summary>
     public static HtmlString On(bool on) => on ? new(" data-on") : HtmlString.Empty;
-
-    /// <summary>
-    /// アイコン 1 つ (src/web/icon.ts と Icon.svelte と同じ形)。`size` は大きさ (rem)。中身は生成した決まった字だけ (Icons.gen.cs。
-    /// 足すときは src/web/gen-icons.ts の NAMES)
-    /// </summary>
-    public static HtmlString Icon(string name, double size = 1.25)
-    {
-        var (viewBox, body) = Icons.All[name];
-        var rem = $"{Json.NumberText(size)}rem";
-        return new($"<svg viewBox=\"{viewBox}\" width=\"{rem}\" height=\"{rem}\" style=\"flex-shrink: 0\" aria-hidden=\"true\">{body}</svg>");
-    }
 
     /// <summary>slice を HTML の文字列にする (`/api/page?view=1` の detail と、試験)</summary>
     public static async Task<string> Render(RazorSlice slice)
