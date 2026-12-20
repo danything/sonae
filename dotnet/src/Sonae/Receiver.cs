@@ -7,7 +7,7 @@ namespace Sonae;
 /// 受信 (docs/design.md の 2 章)。1 つのプロセスで受信も配信もする (Wolfx の「不要な重複接続を避ける」と
 /// P2P の「IP ごとに 2 接続まで」を守るため、レプリカは 1 つ)
 /// </summary>
-public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http) : ISourceContext
+public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http, Notifiers notifiers, Speech speech) : ISourceContext
 {
     /// <summary>台湾の観測点のいまの揺れ (TREM-RTS)。メモリだけに持ち、開いている画面に配る (DB にも Broker にも入れない。docs/design.md の 2.9)</summary>
     public RtsBoard Rts { get; } = new();
@@ -39,6 +39,8 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     readonly List<ISource> sources = [];
     readonly List<SourceStatus> off = [];
     CancellationTokenSource? running;
+    /// <summary>Web Push・Webhook で知らせるのを止める</summary>
+    Action? unnotify;
 
     public void Emit(Incoming m)
     {
@@ -171,7 +173,17 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                 }
             }, CancellationToken.None);
         }
-        // 古い原文を捨てる (1 時間ごと)
+        // 受けたものを Web Push (鍵が無ければ何もしない) と Webhook (Discord・Slack など) でも知らせる
+        var unpush = notifiers.Start(broker);
+        // 読み上げの音を前もって作る (VOICEVOX が無ければ何もしない)
+        var voice = speech.Voice;
+        var unvoice = voice is null ? null : broker.Subscribe(voice.Handle);
+        unnotify = () =>
+        {
+            unpush();
+            unvoice?.Invoke();
+        };
+        // 古い原文と、Web Push・Webhook の送った控えを捨てる (1 時間ごと)
         _ = Task.Run(async () =>
         {
             using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
@@ -182,6 +194,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                     try
                     {
                         store.Prune();
+                        notifiers.Prune();
                     }
                     catch (Exception err)
                     {
@@ -200,5 +213,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     {
         running?.Cancel();
         running = null;
+        unnotify?.Invoke();
+        unnotify = null;
     }
 }

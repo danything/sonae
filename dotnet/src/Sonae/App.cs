@@ -61,6 +61,9 @@ public static class App
         builder.Services.AddSingleton(sp => new Store(sp.GetRequiredService<Database>()));
         builder.Services.AddSingleton<Broker>();
         builder.Services.AddSingleton<Receiver>();
+        PushRoutes.AddNotify(builder.Services);
+        ApiRoutes.AddApi(builder.Services);
+        AuthRoutes.AddAuth(builder.Services);
         builder.Services.AddSingleton(sp => new Relay(
             RelaySources.All,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("upstream"),
@@ -145,6 +148,9 @@ public static class App
         });
         app.MapMethods("/api/stream", ["GET", "HEAD"], StreamEndpoint);
         app.MapMethods("/relay/{source}/{**path}", ["GET", "HEAD"], RelayEndpoint);
+        PushRoutes.Map(app);
+        ApiRoutes.Map(app);
+        AuthRoutes.Map(app);
         foreach (var pattern in new[] { "/health", "/privacy", "/relay/{source}/{**path}", "/api/stream" })
             app.MapMethods(pattern, ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"], (HttpContext http) =>
                 Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "GET, HEAD")));
@@ -190,6 +196,10 @@ public static class App
             log.LogWarning("PUBLIC_URL が空です。ログインの戻り先を要求の Host から組みます (本番では sonae を開く URL (例: https://sonae.example.com) を入れてください)");
         if (settings.PublicUrlBroken)
             log.LogWarning("PUBLIC_URL ({Url}) を URL として読めません。ログインできず、Webhook の本文にも URL を付けません (例: https://sonae.example.com)", settings.PublicUrl);
+        // VOICEVOX には受信を止めていてもつなぐ (「試しに鳴らす」で読み上げられるように)
+        var speech = app.Services.GetRequiredService<Speech>();
+        app.Lifetime.ApplicationStarted.Register(speech.Start);
+        app.Lifetime.ApplicationStopping.Register(speech.Stop);
         if (settings.ReceiveOff)
         {
             log.LogWarning("SONAE_RECEIVE=off なので、情報源につながりません");
@@ -226,20 +236,22 @@ public static class App
     }
 
     /// <summary>SvelteKit の text()。本文をバイトにして渡すので、Bun は型を application/octet-stream にする</summary>
-    static Task Text(HttpContext http, int status, string text, params (string, string)[] headers)
+    internal static Task Text(HttpContext http, int status, string text, params (string, string)[] headers)
     {
         http.Response.StatusCode = status;
-        http.Response.ContentType = "application/octet-stream";
+        // HEAD では、Bun は自分で決めた型を付けない (text() が書く Content-Length は残る)
+        if (!HttpMethods.IsHead(http.Request.Method)) http.Response.ContentType = "application/octet-stream";
         foreach (var (k, v) in headers) http.Response.Headers[k] = v;
         return Write(http, text);
     }
 
     /// <summary>文字だけの応答。日本語の理由が文字化けしないよう charset を付ける (request.ts の plain)</summary>
-    static Task Plain(HttpContext http, int status, string text)
+    internal static Task Plain(HttpContext http, int status, string text)
     {
         http.Response.StatusCode = status;
         http.Response.ContentType = "text/plain; charset=utf-8";
-        return Write(http, text);
+        // HEAD では、Bun は new Response(文字) に Content-Length を付けない
+        return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : Write(http, text);
     }
 
     /// <summary>
@@ -337,9 +349,11 @@ public static class App
         var wantsHtml = header("accept")?.Contains("text/html", StringComparison.Ordinal) == true;
         if (req.Method != "GET" || !wantsHtml)
         {
+            // Bun の new Response(文字): 型と長さは Bun が付け、HEAD ではどちらも付けない
             res.StatusCode = 401;
+            if (HttpMethods.IsHead(req.Method)) return;
             res.ContentType = "text/plain;charset=utf-8";
-            await res.WriteAsync("login required");
+            await Write(http, "login required");
             return;
         }
         redirected = true;
@@ -354,9 +368,10 @@ public static class App
     /// <summary>
     /// SSE (docs/design.md の 2.3)。Last-Event-ID (張り直したとき) か ?after= (最初の接続) より後を DB から送ってから、
     /// 生の配信に移る。30 秒ごとに : ping と情報源の状況 (event: status) と中継の源の様子 (event: relay、2.14) を送る。
-    /// 中継の源の様子は、変わったときにも送る。どれも番号を付けず、埋め直しもしない (いまの値だけ)
+    /// 中継の源の様子は、変わったときにも送る。読み上げの声 (event: voice、{ voice }) は、つないだときと替わったときに送る (2.4)。
+    /// どれも番号を付けず、埋め直しもしない (いまの値だけ)
     /// </summary>
-    static Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, ILoggerFactory logs)
+    static Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, Speech speech, ILoggerFactory logs)
     {
         if (HttpMethods.IsHead(http.Request.Method))
         {
@@ -379,6 +394,13 @@ public static class App
             Notices = send =>
             {
                 var stops = new List<Action> { relay.OnChange(() => send(RelayFrame())) };
+                // 読み上げの声は、つないだときと替わったときに送る (2.4)
+                if (speech.Voice is { } voice)
+                {
+                    static string VoiceFrame(int id) => Sse.Frame($"{{\"voice\":{id.ToString(CultureInfo.InvariantCulture)}}}", "voice");
+                    send(VoiceFrame(voice.Speaker));
+                    stops.Add(voice.OnVoice(id => send(VoiceFrame(id))));
+                }
                 // 観測点の表といまの揺れは、つないだときと替わったときに送る (2.9・2.10)
                 foreach (var board in new[] { receiver.Rts, receiver.Seis })
                 {

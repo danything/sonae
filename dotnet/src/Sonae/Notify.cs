@@ -1,0 +1,767 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Sonae.Model;
+using Sonae.Sources;
+
+namespace Sonae;
+
+// 受けたイベントから、通知の中身と「誰に・鳴らすか」を決める (src/lib/notify.ts のうちサーバーが使う所。docs/design.md の 2.4)。
+// 画面だけが使うもの (hereNoticeFor・homeNote・scopeText など) は移さない (画面は TypeScript のまま)。
+// 送ることはしない (Push.cs・Webhook.cs)。時刻と前に送ったものを引数で受ける、副作用の無い関数だけ
+
+/// <summary>通知のもとのイベント (型と、読んだ中身)</summary>
+public sealed record NoticeEvent(string Type, object Data);
+
+/// <summary>1 つのイベントから作る通知。送り先ごとに <see cref="Notify.Matches"/> で絞り、<see cref="Notify.DecideDaily"/> で鳴らすかを決める</summary>
+public sealed record Notice
+{
+    /// <summary>事象の id。同じ事象の続報は、この tag で前の通知を置き換える</summary>
+    public required string Tag { get; init; }
+    /// <summary>重さ。前に送ったときより大きくなったら鳴らし直す</summary>
+    public required long Level { get; init; }
+    public required string Title { get; init; }
+    public required string Body { get; init; }
+    public required string Url { get; init; }
+    /// <summary>high / normal</summary>
+    public required string Urgency { get; init; }
+    /// <summary>配信サービスが預かる秒数</summary>
+    public required int Ttl { get; init; }
+    public required bool Sticky { get; init; }
+    /// <summary>取消・解除。前に知らせた購読にだけ、通知を置き換えに行く</summary>
+    public required bool Closing { get; init; }
+    /// <summary>事象の時刻 (ミリ秒)</summary>
+    public required double At { get; init; }
+    /// <summary>続報を送り直すかを見る値。無ければ見出しと本文</summary>
+    public string? ChangeKey { get; init; }
+    /// <summary>住んでいる地域でなく、府県予報区ごとに知らせる気象の通知</summary>
+    public bool? Special { get; init; }
+    /// <summary>気象警報・注意報の通知で、住んでいる地域に当たる市町村等</summary>
+    public WarningArea? Area { get; init; }
+    /// <summary>現在地の通知 (開いている画面だけが作る。サーバーは作らない)</summary>
+    public bool? Here { get; init; }
+    public required NoticeEvent Event { get; init; }
+}
+
+/// <summary>同じ事象で前に鳴らしたもの (push_log・webhook_log の 1 行)</summary>
+public sealed record Sent(long Level, string Digest);
+
+/// <summary>鳴らすか。送るなら鳴らし直すか。注意報だけの通知を数えたら、その日 (Day)</summary>
+public sealed record Plan(bool Send, bool Renotify = false, string? Day = null)
+{
+    public static readonly Plan No = new(false);
+}
+
+/// <summary>サーバーが送り、Service Worker が受けて出す中身 (src/lib/push.ts の PushPayload)</summary>
+public sealed record PushPayload(string Title, string Body, string Tag, string Url, bool Renotify, bool Sticky, double Timestamp);
+
+public static partial class Notify
+{
+    /// <summary>送るのをやめる古さ (ミリ秒)</summary>
+    static readonly Dictionary<string, double> FreshMs = new()
+    {
+        ["eew"] = 3 * 60_000,
+        ["quake"] = 60 * 60_000,
+        ["tsunami"] = 6 * 60 * 60_000,
+        ["advisory"] = 6 * 60 * 60_000,
+        ["volcano"] = 6 * 60 * 60_000,
+        ["warning"] = 6 * 60 * 60_000,
+        ["weather"] = 60 * 60_000,
+    };
+
+    const int TtlEew = 120;
+    const int TtlQuake = 60 * 60;
+    const int TtlLong = 6 * 60 * 60;
+    const int TtlWeather = 60 * 60;
+
+    const int BodyMax = 300;
+    static string Clip(string s) => s.Length > BodyMax ? $"{s[..(BodyMax - 1)]}…" : s;
+
+    static readonly Dictionary<string, int> GradeRank = new()
+    {
+        ["none"] = 0,
+        ["forecast"] = 1,
+        ["watch"] = 2,
+        ["warning"] = 3,
+        ["major"] = 4,
+    };
+    static int Rank(string grade) => GradeRank.GetValueOrDefault(grade);
+
+    /// <summary>地震の「全国」で、住んでいる地域と現在地はこの震度から知らせる</summary>
+    const string QuakeLocalFloor = "3";
+    /// <summary>気象の「全国」: どこに出ても府県予報区ごとに知らせる段 (危険警報)。ほかの範囲は特別警報 (5) だけ</summary>
+    const int WeatherWideEverywhere = 4;
+    /// <summary>噴火警報 (居住地域) の段</summary>
+    const int VolcanoResidential = 4;
+
+    // --- 画面と同じ書き方 (src/lib/format.ts・model.ts・view.ts から、通知に使う所だけ) ---
+
+    static readonly string[] TsunamiOrder = ["major", "warning", "watch", "forecast", "none"];
+
+    static string TsunamiGradeLabel(string g) => g switch
+    {
+        "major" => "大津波警報",
+        "warning" => "津波警報",
+        "watch" => "津波注意報",
+        "forecast" => "津波予報 (若干の海面変動)",
+        "none" => "解除・なし",
+        _ => "undefined",
+    };
+
+    static string TsunamiTop(Tsunami t) => TsunamiOrder.FirstOrDefault(g => g != "none" && t.Areas.Any(a => a.Grade == g)) ?? "none";
+
+    static string WarningLevelLabel(long l) => l switch
+    {
+        5 => "特別警報",
+        4 => "危険警報",
+        3 => "警報",
+        2 => "注意報",
+        0 => "発表なし",
+        _ => "undefined",
+    };
+
+    static readonly Dictionary<string, string> WarningPhenomenon = new()
+    {
+        ["VPWW55"] = "大雨",
+        ["VPWW56"] = "土砂災害",
+        ["VPWW57"] = "高潮",
+        ["VPWW58"] = "暴風",
+        ["VPWW59"] = "波浪",
+        ["VPWW60"] = "大雪",
+        ["VPWW61"] = "その他の注意報",
+    };
+    static string Phenomenon(string code) => WarningPhenomenon.GetValueOrDefault(code, "undefined");
+
+    static readonly Dictionary<string, string> WeatherInfoLabel = new()
+    {
+        ["rain"] = "記録的短時間大雨情報",
+        ["bosai"] = "気象防災速報",
+        ["tornado"] = "竜巻注意情報",
+        ["flood"] = "指定河川洪水予報",
+        ["heat"] = "熱中症警戒アラート",
+        ["typhoon"] = "台風情報",
+        ["commentary"] = "気象解説情報",
+        ["tide"] = "気象解説情報 (潮位)",
+        ["climate"] = "天候情報",
+        ["earlyClimate"] = "早期天候情報",
+    };
+
+    static bool IsUrgentAdvisory(Advisory a) => a.Code is "VYSE50" or "VYSE51" or "VYSE60";
+
+    /// <summary>「11/13 08:43」(日本時間。読めなければ「—」)</summary>
+    internal static string Jst(string? iso)
+    {
+        var ms = iso is null ? double.NaN : Time.Parse(iso);
+        if (!double.IsFinite(ms)) return "—";
+        var t = DateTimeOffset.FromUnixTimeMilliseconds((long)ms).ToOffset(Time.Jst);
+        return t.ToString("M/d HH:mm", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>日本時間の暦日 (YYYY-MM-DD)</summary>
+    public static string JstDate(double ms) =>
+        DateTimeOffset.FromUnixTimeMilliseconds((long)ms).ToOffset(Time.Jst).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>「レベル３大雨警報」の全角の数字を半角に</summary>
+    static string KindText(string name) => string.Create(name.Length, name, (span, s) =>
+    {
+        for (var i = 0; i < s.Length; i++) span[i] = s[i] is >= '０' and <= '９' ? (char)(s[i] - 0xfee0) : s[i];
+    });
+
+    static string MagnitudeText(MaybeNull? magnitude, string? text) =>
+        magnitude?.Value is { } m ? $"M{ForeignJs.ToFixed(m, 1)}" : text ?? "—";
+
+    const string PlaceUnknown = "震源は調査中";
+
+    static string QuakeName(Quake q) => q.Hypocenter?.Name ?? (q.Areas.Count > 0 ? $"{q.Areas[0].Name} など" : PlaceUnknown);
+
+    /// <summary>「最大予測震度 5弱程度」。無ければ空</summary>
+    static string EewMaxIntLine(Eew e) =>
+        e.MaxInt is null ? "" : $"最大予測震度 {Intensity.Label(e.MaxInt)}程度{(e.MaxIntOver == true ? "以上" : "")}";
+
+    const string OfficePrefix = "office-";
+
+    static readonly Dictionary<string, string> SelectKeys = new()
+    {
+        ["quake"] = "q",
+        ["tsunami"] = "t",
+        ["eew"] = "e",
+        ["volcano"] = "v",
+        ["weather"] = "w",
+        ["info"] = "i",
+        ["foreign"] = "f",
+    };
+
+    /// <summary>押したときに開く所 (その件を選んだ 1 つの画面の URL。view.ts の selectHref に空の条件を渡したもの)</summary>
+    static string SelectHref(string kind, string id) => $"/?{SelectKeys[kind]}={WebUrl.FormEncode(id)}";
+
+    [GeneratedRegex(ForeignJs.Space + "+")]
+    private static partial Regex Spaces();
+
+    [GeneratedRegex("\n" + ForeignJs.Space + "*\n")]
+    private static partial Regex Paragraph();
+
+    [GeneratedRegex("[＜＞]")]
+    private static partial Regex AngleBrackets();
+
+    static string OneLine(string s) => ForeignJs.Trim(Spaces().Replace(s, " "));
+
+    // --- 範囲 ---
+
+    /// <summary>住んでいる地域と、開いている画面の現在地 (どちらも無いことがある)</summary>
+    static List<Home> PlacesOf(PushPrefs prefs, Home? here) => [.. new[] { prefs.Home, here }.OfType<Home>()];
+
+    /// <summary>住んでいる地域と現在地の沿岸の予報区に出ている、いちばん高い区分の重さ。津波予報区を持たない前の形はどこでも当たる</summary>
+    static int NearbyTsunamiRank(Tsunami t, List<Home> places)
+    {
+        var top = 0;
+        foreach (var a in t.Areas)
+        {
+            var hit = places.Any(p => p.Tsunami is null || p.Tsunami.Any(x => a.Code is { Length: > 0 } code ? x.Code == code : x.Name == a.Name));
+            if (hit) top = Math.Max(top, Rank(a.Grade));
+        }
+        return top;
+    }
+
+    /// <summary>緊急地震速報の「住んでいる地域と現在地」。地域の無い予報は全国と同じく知らせる (安全側)</summary>
+    static bool EewNearby(Eew e, List<Home> places)
+    {
+        List<string> listed = [.. e.WarnAreas, .. e.Areas ?? []];
+        if (e.Kind == "forecast" && listed.Count == 0) return true;
+        return places.Any(p => p.Quake is not null && listed.Contains(p.Quake.Name));
+    }
+
+    static bool VolcanoNearby(Volcano v, List<Home> places) => (v.CityCodes ?? []).Any(c => places.Any(p => p.Code == c));
+
+    static bool HeavyAshNearby(Volcano v, List<Home> places) =>
+        (v.Ash ?? []).Where(Volcanoes.IsHeavyAsh).Any(a => a.CityCodes.Any(c => places.Any(p => p.Code == c)));
+
+    static bool IsHeavyAshForecast(Volcano v) => v.Code is "VFVO54" or "VFVO55" && (v.Ash ?? []).Any(Volcanoes.IsHeavyAsh);
+
+    // --- 種類ごとの通知 ---
+
+    static Notice EewNotice(Eew e, NoticeEvent ev)
+    {
+        var place = e.Hypocenter?.Name;
+        var tag = $"eew:{e.EventId}";
+        var url = SelectHref("eew", e.EventId);
+        var at = Time.Parse(e.IssuedAt);
+        if (e.Cancelled)
+            return new Notice
+            {
+                Tag = tag,
+                Url = url,
+                Urgency = "high",
+                Ttl = TtlEew,
+                At = at,
+                Event = ev,
+                Level = 0,
+                Title = "緊急地震速報 (取消)",
+                Body = "先ほどの緊急地震速報は取り消されました。",
+                Sticky = false,
+                Closing = true,
+            };
+        // 最大予測震度は気象庁の値をそのまま書く。値が変わっても鳴らし直さない (changeKey に入れない)
+        var max = EewMaxIntLine(e);
+        if (e.Kind == "warning")
+        {
+            var areas = e.WarnAreas.Count > 0 ? $"\n{string.Join('・', e.WarnAreas)}" : "";
+            var sorted = e.WarnAreas.ToList();
+            sorted.Sort(string.CompareOrdinal);
+            return new Notice
+            {
+                Tag = tag,
+                Url = url,
+                Urgency = "high",
+                Ttl = TtlEew,
+                At = at,
+                Event = ev,
+                Level = 2,
+                Title = "緊急地震速報 (警報) 強い揺れに警戒",
+                ChangeKey = $"warning:{string.Join(',', sorted)}",
+                Body = Clip($"{(place is { Length: > 0 } ? $"{place}で地震。" : "")}強い揺れに警戒してください。{(max.Length > 0 ? $"{max}。" : "")}{areas}"),
+                Sticky = true,
+                Closing = false,
+            };
+        }
+        var m = e.Magnitude is { } mag ? $" {MagnitudeText(mag, null)}" : "";
+        return new Notice
+        {
+            Tag = tag,
+            Url = url,
+            Urgency = "high",
+            Ttl = TtlEew,
+            At = at,
+            Event = ev,
+            Level = 1,
+            Title = "緊急地震速報 (予報)",
+            ChangeKey = "forecast",
+            Body = $"{place ?? PlaceUnknown}{m}{(e.Assumed ? " (仮定震源)" : "")}{(max.Length > 0 ? $"・{max}" : "")}",
+            Sticky = false,
+            Closing = false,
+        };
+    }
+
+    static Notice QuakeNotice(Quake q, NoticeEvent ev)
+    {
+        var latest = q.Reports.Count > 0 ? q.Reports[^1] : null;
+        var at = Time.Parse(q.OriginTime ?? latest?.TargetTime ?? latest?.ReportedAt ?? q.UpdatedAt);
+        var tag = $"quake:{q.Id}";
+        var url = SelectHref("quake", q.Id);
+        if (q.Cancelled)
+            return new Notice
+            {
+                Tag = tag,
+                Url = url,
+                Urgency = "normal",
+                Ttl = TtlQuake,
+                At = at,
+                Sticky = false,
+                Event = ev,
+                Level = 0,
+                Title = "地震情報 (取消)",
+                Body = "先ほどの地震情報は取り消されました。",
+                Closing = true,
+            };
+        var hasMax = q.MaxInt is { Length: > 0 };
+        var max = hasMax ? $"最大震度{Intensity.Label(q.MaxInt!)} " : "";
+        var when = q.OriginTime is { Length: > 0 } ? $"{Jst(q.OriginTime)} 頃 " : "";
+        var mag = MagnitudeText(q.Magnitude, q.MagnitudeText);
+        var body = ForeignJs.Trim($"{when}{(mag == "—" ? "" : mag)}");
+        return new Notice
+        {
+            Tag = tag,
+            Url = url,
+            Urgency = "normal",
+            Ttl = TtlQuake,
+            At = at,
+            Sticky = false,
+            Event = ev,
+            Level = hasMax ? Intensity.Rank(q.MaxInt!) + 1 : 0,
+            Title = $"{max}{QuakeName(q)}",
+            Body = Clip(body.Length > 0 ? body : "震度速報"),
+            Closing = false,
+        };
+    }
+
+    static Notice TsunamiNotice(Tsunami t, NoticeEvent ev)
+    {
+        var top = TsunamiTop(t);
+        var tag = $"tsunami:{t.Id}";
+        var url = SelectHref("tsunami", t.Id);
+        var at = Time.Parse(t.IssuedAt);
+        if (t.Ended || t.Cancelled || top == "none")
+            return new Notice
+            {
+                Tag = tag,
+                Url = url,
+                Urgency = "high",
+                Ttl = TtlLong,
+                At = at,
+                Event = ev,
+                Level = 0,
+                Title = t.Cancelled ? "津波の情報 (取消)" : "津波の警報・注意報の解除",
+                Body = t.Cancelled ? "先ほどの津波の情報は取り消されました。" : "津波の警報・注意報はすべて解除されました。",
+                Sticky = false,
+                Closing = true,
+            };
+        var names = t.Areas.Where(a => a.Grade == top).Select(a => a.Name).ToList();
+        var shown = string.Join('・', names.Take(6));
+        var more = names.Count > 6 ? $" ほか {names.Count - 6} 区域" : "";
+        return new Notice
+        {
+            Tag = tag,
+            Url = url,
+            Urgency = "high",
+            Ttl = TtlLong,
+            At = at,
+            Event = ev,
+            Level = Rank(top),
+            Title = TsunamiGradeLabel(top),
+            Body = Clip($"{shown}{more}"),
+            Sticky = top is "major" or "warning",
+            Closing = false,
+        };
+    }
+
+    static Notice AdvisoryNotice(Advisory a, NoticeEvent ev)
+    {
+        var reported = Time.Parse(a.ReportedAt);
+        // Wolfx の予備 (見出しが無い) は、本文の最初の段落を電文の文のまま使う
+        var body = a.Cancelled
+            ? "先ほどの情報は取り消されました。"
+            : a.Headline.Length > 0 ? a.Headline : ForeignJs.Trim(Paragraph().Split(ForeignJs.Trim(a.Text))[0]);
+        return new Notice
+        {
+            Tag = $"advisory:{a.Id}",
+            // 報が新しくなるたびに鳴らす (調査中 → 巨大地震注意 など)
+            Level = double.IsFinite(reported) ? (long)reported : 0,
+            Title = a.Cancelled ? $"{a.Title} (取消)" : a.SerialName is { Length: > 0 } s ? $"{a.Title} ({s})" : a.Title,
+            Body = Clip(body),
+            Url = SelectHref("info", a.Id),
+            Urgency = "normal",
+            Ttl = TtlLong,
+            Sticky = false,
+            Closing = a.Cancelled,
+            At = reported,
+            Event = ev,
+        };
+    }
+
+    static string VolcanoKey(Volcano v)
+    {
+        var codes = string.Join(',', v.Volcanoes.Select(a => a.Code));
+        return codes.Length > 0 ? codes : v.EventId;
+    }
+
+    /// <summary>火山。噴火速報は報ごとに、噴火警報・予報は火山ごとに tag を分ける。噴火速報はいちばん重い 9</summary>
+    static Notice VolcanoNotice(Volcano v, NoticeEvent ev)
+    {
+        var flash = v.Code == "VFVO56";
+        var names = string.Join('・', v.Volcanoes.Select(a => a.Name));
+        var top = Volcanoes.Top(v);
+        var ended = v.Warning?.Code == "04";
+        return new Notice
+        {
+            Tag = flash ? $"volcano:flash:{v.EventId}" : $"volcano:{VolcanoKey(v)}",
+            Level = v.Cancelled ? 0 : flash ? 9 : top,
+            Title = v.Cancelled ? $"{v.Title} (取消)" : flash ? $"噴火速報 {names}" : v.Title,
+            Body = Clip(v.Cancelled ? "先ほどの火山の情報は取り消されました。" : OneLine(AngleBrackets().Replace(v.Headline, " "))),
+            Url = SelectHref("volcano", v.Id),
+            Urgency = flash || top >= VolcanoResidential ? "high" : "normal",
+            Ttl = TtlLong,
+            Sticky = !v.Cancelled && (flash || top >= VolcanoResidential),
+            Closing = v.Cancelled || ended,
+            At = Time.Parse(v.EventTime ?? v.ReportedAt),
+            Event = ev,
+        };
+    }
+
+    /// <summary>降灰予報 (速報・詳細) の「多量の降灰」。噴火ごとに tag を分ける</summary>
+    static Notice AshNotice(Volcano v, NoticeEvent ev) => new()
+    {
+        Tag = $"volcano:ash:{VolcanoKey(v)}:{v.EventTime ?? v.ReportedAt}",
+        Level = v.Cancelled ? 0 : 1,
+        Title = v.Cancelled ? $"{v.Title} (取消)" : v.Title,
+        Body = Clip(v.Cancelled ? "先ほどの火山の情報は取り消されました。" : OneLine(v.Headline)),
+        Url = SelectHref("volcano", v.Id),
+        Urgency = "normal",
+        Ttl = TtlLong,
+        Sticky = false,
+        Closing = v.Cancelled,
+        At = Time.Parse(v.ReportedAt),
+        Event = ev,
+    };
+
+    /// <summary>気象の通知の元。中身は購読ごとに <see cref="NoticeFor"/> で作る</summary>
+    static Notice WeatherBase(NoticeEvent ev, double at, int ttl) => new()
+    {
+        Tag = "",
+        Level = 0,
+        Title = "",
+        Body = "",
+        Url = "/",
+        Urgency = "normal",
+        Ttl = ttl,
+        Sticky = false,
+        Closing = false,
+        At = at,
+        Event = ev,
+    };
+
+    /// <summary>どこに出ても府県予報区ごとに知らせる段。「全国」なら危険警報から、ほかは特別警報だけ</summary>
+    static int WideLevelOf(PushPrefs prefs) => prefs.Weather == "everywhere" ? WeatherWideEverywhere : 5;
+
+    static string WideTag(WeatherWarning w) => $"warning:special:{w.Office.Code}:{w.Code}";
+
+    /// <summary>府県予報区ごとに知らせる段が、その府県予報区のどの市町村等からも無くなったことを伝える通知 (閉じる通知)。まだ出ていれば null</summary>
+    static Notice? WideEndFor(Notice n, WeatherWarning w, PushPrefs prefs)
+    {
+        var wide = WideLevelOf(prefs);
+        if (w.Areas.Any(a => Warnings.AreaLevel(a) >= wide)) return null;
+        var what = wide >= 5 ? "特別警報" : "危険警報・特別警報";
+        var below = wide >= 5 ? "危険警報" : "警報";
+        return n with
+        {
+            Tag = WideTag(w),
+            Level = 0,
+            Title = $"{w.Office.Name}の{Phenomenon(w.Code)}の{what}は終わりました",
+            Body = $"どの市町村も{below}以下になりました。",
+            Url = SelectHref("weather", $"{OfficePrefix}{w.Office.Code}"),
+            Urgency = "normal",
+            Sticky = false,
+            Closing = true,
+            Special = true,
+        };
+    }
+
+    /// <summary>気象警報・注意報の通知。住んでいる地域の段か、どこかの特別警報か</summary>
+    static Notice? WarningFor(Notice n, WeatherWarning w, PushPrefs prefs)
+    {
+        var url = SelectHref("weather", $"{OfficePrefix}{w.Office.Code}");
+        var home = prefs.Home;
+        var mine = home is null ? null : w.Areas.FirstOrDefault(a => a.Code == home.Code);
+        var released = home is null ? null : w.Released.FirstOrDefault(a => a.Code == home.Code);
+        var phenomenon = Phenomenon(w.Code);
+        Notice? homeNotice = null;
+        if (home is not null && (mine is not null || released is not null))
+        {
+            long level = mine is null ? 0 : Warnings.AreaLevel(mine);
+            var kinds = (mine?.Kinds ?? []).OrderByDescending(k => k.Level).Select(k => KindText(k.Name)).ToList();
+            var body = level > 0
+                ? string.Join('\n', new[] { string.Join('・', kinds), w.Headline }.Where(s => s.Length > 0))
+                : string.Join('・', released?.Kinds.Select(k => $"{KindText(k.Name)}は解除") ?? []);
+            homeNotice = n with
+            {
+                Tag = $"warning:{home.Code}:{w.Code}",
+                Level = level,
+                Title = level > 0 ? $"{home.Name}に{(kinds.Count > 0 ? kinds[0] : WarningLevelLabel(level))}" : $"{home.Name}の{phenomenon}の警報・注意報の解除",
+                Body = Clip(body),
+                Url = url,
+                Urgency = level >= 4 ? "high" : "normal",
+                Sticky = level >= 4,
+                Closing = level == 0,
+                Area = mine ?? n.Area,
+            };
+        }
+        var wide = WideLevelOf(prefs);
+        var special = w.Areas.Where(a => Warnings.AreaLevel(a) >= wide).ToList();
+        var homeLevel = homeNotice?.Level ?? 0;
+        // 同じ府県予報区のほかの市町村等にその段が出ているときは、そちらを先に言う
+        if (special.Count == 0) return homeNotice;
+        var top = special.Max(Warnings.AreaLevel);
+        if (homeLevel >= top) return homeNotice;
+        var names = special.SelectMany(a => a.Kinds.Where(k => k.Level >= wide).Select(k => KindText(k.Name))).Distinct().ToList();
+        var cities = special.Select(a => a.Name).ToList();
+        var where = $"{string.Join('・', cities.Take(8))}{(cities.Count > 8 ? $" ほか {cities.Count - 8} 市町村" : "")}";
+        var sp = n with
+        {
+            Tag = WideTag(w),
+            Level = top,
+            Title = $"{w.Office.Name}に{string.Join('・', names)}",
+            Body = Clip(where),
+            Url = url,
+            Urgency = "high",
+            Sticky = true,
+            Closing = false,
+            Special = true,
+        };
+        if (homeNotice is null) return sp;
+        // 住んでいる地域がこの府県予報区にあるときは、住んでいる地域の tag のまま特別警報を言い、住んでいる地域の状態も添える
+        var state = homeLevel > 0 ? string.Join('・', mine?.Kinds.Select(k => KindText(k.Name)) ?? []) : $"{phenomenon}の警報・注意報は解除";
+        return sp with
+        {
+            Area = homeNotice.Area ?? sp.Area,
+            Tag = homeNotice.Tag,
+            Body = Clip($"{where}\n{home?.Name}: {state}"),
+        };
+    }
+
+    /// <summary>記録的短時間大雨情報・竜巻注意情報・府県気象防災速報。住んでいる地域が対象のときだけ</summary>
+    static Notice? WeatherInfoFor(Notice n, WeatherInfo i, PushPrefs prefs)
+    {
+        var home = prefs.Home;
+        if (home is null) return null;
+        var keys = new[] { home.Code, home.Ichiji, home.Office }.Where(k => k is { Length: > 0 }).ToList();
+        if (!i.Areas.Any(a => keys.Contains(a.Code))) return null;
+        var label = i.Kind == "bosai" && i.KindName is { Length: > 0 }
+            ? $"{WeatherInfoLabel["bosai"]} ({i.KindName})"
+            : WeatherInfoLabel.GetValueOrDefault(i.Kind, "undefined");
+        return n with
+        {
+            Tag = $"weather:{i.Series}",
+            Level = i.Cancelled ? 0 : 3,
+            Title = i.Cancelled ? $"{label} (取消)" : $"{label} {home.Name}",
+            Body = Clip(i.Cancelled ? "先ほどの情報は取り消されました。" : OneLine(i.Headline)),
+            Url = SelectHref("weather", i.Id),
+            Urgency = "high",
+            Closing = i.Cancelled,
+        };
+    }
+
+    /// <summary>
+    /// 購読の条件に合わせて通知の中身を決める。気象は住んでいる地域で中身が変わるので、ここで作る。
+    /// 津波の「住んでいる地域と現在地」は、重さをそこの予報区の区分にする (大津波警報はどこに出ても、その重さ)
+    /// </summary>
+    public static Notice? NoticeFor(Notice n, PushPrefs prefs, Home? here = null)
+    {
+        var e = n.Event;
+        if (e.Data is WeatherWarning w) return WarningFor(n, w, prefs);
+        if (e.Data is WeatherInfo i) return WeatherInfoFor(n, i, prefs);
+        if (e.Data is Tsunami t && prefs.Tsunami == "nearby" && !n.Closing)
+        {
+            long near = NearbyTsunamiRank(t, PlacesOf(prefs, here));
+            var level = n.Level == GradeRank["major"] ? n.Level : Math.Min(near, n.Level);
+            // 重さも中身の値に入れる (住んでいる地域の区分だけが上がったときに鳴らし直すため)
+            return n with { Level = level, ChangeKey = $"{ContentOf(n)}\nnearby:{Json.NumberText(level)}" };
+        }
+        return n;
+    }
+
+    /// <summary>購読の条件で作る通知の全部。気象警報・注意報では、府県予報区ごとに知らせる段が終わったことを伝える通知を足す</summary>
+    public static List<Notice> NoticesFor(Notice n, PushPrefs prefs, Home? here = null)
+    {
+        var m = NoticeFor(n, prefs, here);
+        var list = m is null ? new List<Notice>() : [m];
+        if (n.Event.Data is WeatherWarning w && WideEndFor(n, w, prefs) is { } end) list.Add(end);
+        return list;
+    }
+
+    /// <summary>イベントの中身を型に読む。知らない種類は null</summary>
+    public static NoticeEvent? Read(SonaeEvent e)
+    {
+        object? data = e.Type switch
+        {
+            "eew" => Json.Read<Eew>(e.Data),
+            "quake" => Json.Read<Quake>(e.Data),
+            "tsunami" => Json.Read<Tsunami>(e.Data),
+            "advisory" => Json.Read<Advisory>(e.Data),
+            "volcano" => Json.Read<Volcano>(e.Data),
+            "warning" => Json.Read<WeatherWarning>(e.Data),
+            "weather" => Json.Read<WeatherInfo>(e.Data),
+            _ => null,
+        };
+        return data is null ? null : new NoticeEvent(e.Type, data);
+    }
+
+    /// <summary>
+    /// イベントから通知を作る。知らせないもの (訓練・試験・遠地地震・定例のお知らせ・古すぎるもの・海外の地震・
+    /// 長周期地震動・早期注意情報) は null。気象の通知は、購読ごとに <see cref="NoticeFor"/> で中身を決める
+    /// </summary>
+    public static Notice? NoticeOf(SonaeEvent e, double now) => Read(e) is { } ev ? NoticeOf(ev, now) : null;
+
+    public static Notice? NoticeOf(NoticeEvent ev, double now)
+    {
+        Notice n;
+        bool cancelled;
+        string? updatedAt;
+        switch (ev.Data)
+        {
+            case Eew x when x.Status == "normal":
+                n = EewNotice(x, ev);
+                (cancelled, updatedAt) = (x.Cancelled, x.UpdatedAt);
+                break;
+            case Quake x when x.Status == "normal" && !x.Foreign:
+                n = QuakeNotice(x, ev);
+                (cancelled, updatedAt) = (x.Cancelled, x.UpdatedAt);
+                break;
+            case Tsunami x when x.Status == "normal":
+                n = TsunamiNotice(x, ev);
+                (cancelled, updatedAt) = (x.Cancelled, x.UpdatedAt);
+                break;
+            case Advisory x when x.Status == "normal" && IsUrgentAdvisory(x):
+                n = AdvisoryNotice(x, ev);
+                (cancelled, updatedAt) = (x.Cancelled, x.UpdatedAt);
+                break;
+            // 知らせるのは噴火警報・予報と噴火速報と、「多量の降灰」のある降灰予報 (速報・詳細) だけ
+            case Volcano x when x.Status == "normal" && (x.Code is "VFVO50" or "VFVO56" || IsHeavyAshForecast(x)):
+                n = x.Code is "VFVO50" or "VFVO56" ? VolcanoNotice(x, ev) : AshNotice(x, ev);
+                (cancelled, updatedAt) = (x.Cancelled, x.UpdatedAt);
+                break;
+            case WeatherWarning x when x.Status == "normal":
+                n = WeatherBase(ev, Time.Parse(x.ReportedAt), TtlLong);
+                (cancelled, updatedAt) = (false, x.UpdatedAt);
+                break;
+            // 知らせるのは記録的短時間大雨情報・竜巻注意情報と、府県気象防災速報の線状降水帯・短時間大雪だけ。有効期限の過ぎたものは知らせない
+            case WeatherInfo x when x.Status == "normal" && (x.Kind is "rain" or "tornado" || Warnings.IsNotifiedBosai(x)) && !Warnings.IsExpired(x, now):
+                n = WeatherBase(ev, Time.Parse(x.ReportedAt), TtlWeather);
+                (cancelled, updatedAt) = (x.Cancelled, x.UpdatedAt);
+                break;
+            default:
+                return null;
+        }
+        // 取消は原報の時刻のままなので、古さは取消を受けた時刻で見る
+        var freshAt = cancelled ? Time.Parse(updatedAt) : n.At;
+        if (!double.IsFinite(n.At) || !double.IsFinite(freshAt) || now - freshAt > FreshMs[ev.Type]) return null;
+        return n;
+    }
+
+    /// <summary>この購読の条件に合うか (取消・解除は合わない。前に送った購読にだけ送る)</summary>
+    public static bool Matches(Notice n, PushPrefs prefs, Home? here = null)
+    {
+        if (n.Closing) return false;
+        var places = PlacesOf(prefs, here);
+        switch (n.Event.Data)
+        {
+            case Eew e:
+                if (prefs.Eew == "off") return false;
+                return prefs.Eew == "everywhere" || EewNearby(e, places);
+            case Quake q:
+                {
+                    if (prefs.Quake == "off") return false;
+                    var min = PushPrefsJson.QuakeMinOf(prefs.Quake, prefs.QuakeMin);
+                    if (prefs.Quake == "everywhere" && q.MaxInt is { Length: > 0 } maxInt && Intensity.Rank(maxInt) >= Intensity.Rank(min)) return true;
+                    // 住んでいる地域と現在地は選んだ震度から。「全国」なら、選んだ震度が高くても震度 3 から
+                    var local = prefs.Quake == "everywhere" && Intensity.Rank(QuakeLocalFloor) < Intensity.Rank(min) ? QuakeLocalFloor : min;
+                    // P2P の震度速報には地域のコードが無いので、名前でも見る
+                    return places.Any(p => p.Quake is { } area && q.Areas.Any(a =>
+                        (a.Code == area.Code || (a.Code is not { Length: > 0 } && a.Name == area.Name)) && Intensity.Rank(a.Int) >= Intensity.Rank(local)));
+                }
+            case Tsunami:
+                // 大津波警報はどの範囲でも (「知らせない」でも) 知らせる。ほかは津波注意報以上
+                if (n.Level >= GradeRank["major"]) return true;
+                return prefs.Tsunami != "off" && n.Level >= GradeRank["watch"];
+            case Advisory:
+                // 南海トラフ地震臨時情報等はいつも知らせる
+                return true;
+            case Volcano v:
+                {
+                    // 降灰予報は、住んでいる地域か現在地に「多量の降灰」が予想されるときだけ
+                    if (v.Code is "VFVO54" or "VFVO55") return prefs.Volcano != "off" && HeavyAshNearby(v, places);
+                    // 噴火警報 (居住地域) は特別警報なので、どこに出ても、「知らせない」でも知らせる
+                    if (v.Code != "VFVO56" && n.Level >= VolcanoResidential) return true;
+                    if (prefs.Volcano == "off") return false;
+                    var near = VolcanoNearby(v, places);
+                    if (v.Code == "VFVO56") return prefs.Volcano == "everywhere" || near;
+                    // 火口周辺警報 (レベル 2・3) は、住んでいる地域か現在地が対象のときだけ
+                    return near && n.Level >= 2;
+                }
+            case WeatherWarning:
+                // 特別警報はどこに出ても知らせる。府県予報区ごとの通知は「全国」なら危険警報から。ほかは住んでいる地域の注意報以上
+                if (n.Level >= 5) return true;
+                if (n.Special == true) return prefs.Weather == "everywhere";
+                if (prefs.Weather == "off") return false;
+                return n.Level >= 2;
+            case WeatherInfo:
+                return prefs.Weather != "off";
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>中身が変わったかを見るための元の字 (サーバーはこれの SHA-256 を digest として持つ)</summary>
+    public static string ContentOf(Notice n) => n.ChangeKey ?? $"{n.Title}\n{n.Body}";
+
+    /// <summary>
+    /// 鳴らすかどうか。初めては条件に合えば鳴らす。前に送ったものは、中身が同じなら送らず、
+    /// 重さが上がって条件に合えば鳴らし直し、それ以外は同じ tag で鳴らさずに置き換える
+    /// </summary>
+    public static Plan Decide(Notice n, PushPrefs prefs, Sent? prev, string digest, Home? here = null)
+    {
+        var ok = Matches(n, prefs, here);
+        if (prev is null) return ok ? new Plan(true, true) : Plan.No;
+        if (prev.Digest == digest) return Plan.No;
+        return new Plan(true, ok && n.Level > prev.Level);
+    }
+
+    /// <summary>注意報だけの通知 (気象警報・注意報の通知で、いちばん高い段が注意報のもの)。1 日 1 回まで知らせる</summary>
+    public static bool IsAdvisoryOnly(Notice n) => n.Event.Data is WeatherWarning && !n.Closing && n.Level == 2;
+
+    /// <summary>注意報だけの通知を数える控えの tag (住んでいる地域と現在地は別に数える)</summary>
+    public static string AdvisoryQuotaTag(Notice n) => n.Here == true ? "quota:advisory:here" : "quota:advisory";
+
+    /// <summary>
+    /// <see cref="Decide"/> に、注意報だけの通知の 1 日 1 回の決まりを足したもの。新しく知らせるときだけ数え、
+    /// 控えの日が今日なら送らない。送るなら日 (Day) を返すので、呼ぶ側が控えをその日に書き直す
+    /// </summary>
+    public static Plan DecideDaily(Notice n, PushPrefs prefs, Sent? prev, string digest, Home? here, Sent? quota, double now)
+    {
+        var p = Decide(n, prefs, prev, digest, here);
+        if (!p.Send || !IsAdvisoryOnly(n) || (prev is not null && !p.Renotify)) return p;
+        // 日本時間の暦日で区切る
+        var day = JstDate(now);
+        if (quota?.Digest == day) return Plan.No;
+        return p with { Day = day };
+    }
+
+    /// <summary>通知に出す中身 (Web Push・Webhook・開いている画面で同じ)</summary>
+    public static PushPayload PayloadOf(Notice n, bool renotify) => new(n.Title, n.Body, n.Tag, n.Url, renotify, n.Sticky, n.At);
+}

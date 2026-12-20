@@ -35,22 +35,26 @@ public sealed record MarinePoint
 
 public sealed record MarineGeometry(double[] Coordinates)
 {
+    [JsonPropertyOrder(-1)]
     public string Type { get; init; } = "Point";
 }
 
 public sealed record MarineFeature(MarineGeometry Geometry, MarinePoint Properties)
 {
+    [JsonPropertyOrder(-1)]
     public string Type { get; init; } = "Feature";
 }
 
 public sealed record MarineCollection(List<MarineFeature> Features)
 {
+    [JsonPropertyOrder(-1)]
     public string Type { get; init; } = "FeatureCollection";
 }
 
 /// <summary>置いてある点 (形は確かめずに、置いたまま渡す)</summary>
 public sealed record StoredCollection(List<JsonElement> Features)
 {
+    [JsonPropertyOrder(-1)]
     public string Type { get; init; } = "FeatureCollection";
 }
 

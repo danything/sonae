@@ -1,0 +1,308 @@
+using System.Net;
+using Sonae.Model;
+using static Sonae.Tests.PushKit;
+
+namespace Sonae.Tests;
+
+/// <summary>Web Push の送り手と判定 (tests/push.test.ts の意図。判定の細かい所は NotifyGoldenTests が Bun 版と比べる)</summary>
+[TestClass]
+public sealed class PushTests
+{
+    public TestContext TestContext { get; set; } = null!;
+
+    static PushPrefs Prefs(PushPrefs? p = null) => p ?? PushPrefs.Default;
+
+    static Plan PlanOf(Notice n, PushPrefs p, Sent? prev) => Notify.Decide(n, p, prev, SentLog.DigestOf(n));
+
+    static Sent SentOf(Notice n) => new(n.Level, SentLog.DigestOf(n));
+
+    static Notice NoticeOf(SonaeEvent e) => Notify.NoticeOf(e, Now) ?? throw new InvalidOperationException("通知が無い");
+
+    static List<Sent> Log(NotifyKit.TempDb kit) =>
+        kit.Db.Use(c => Sql.Rows(c, "SELECT level, digest FROM push_log", r => new Sent(r.GetInt64(0), r.GetString(1))));
+
+    [TestMethod]
+    public void 初めては鳴らし同じ中身は送らず重さが上がれば鳴らし直しほかは黙って置き換える()
+    {
+        var p = Prefs();
+        var first = NoticeOf(Quake());
+        Assert.AreEqual(new Plan(true, true), PlanOf(first, p, null));
+        Assert.AreEqual(Plan.No, PlanOf(first, p, SentOf(first)));
+        var up = NoticeOf(Quake(q => q with { MaxInt = "5+" }));
+        Assert.AreEqual(new Plan(true, true), PlanOf(up, p, SentOf(first)));
+        var same = NoticeOf(Quake(q => q with { Magnitude = 5.3 }));
+        Assert.AreEqual(new Plan(true, false), PlanOf(same, p, SentOf(first)));
+    }
+
+    [TestMethod]
+    public void 緊急地震速報は報ごとにMが変わっても送り直さず警報の地域が増えたら置き換える()
+    {
+        var p = Prefs();
+        var first = NoticeOf(Eew());
+        var sent = SentOf(first);
+        Assert.AreEqual(Plan.No, PlanOf(NoticeOf(Eew(e => e with { Serial = 2, Magnitude = 5.2 })), p, sent));
+        var warn = NoticeOf(Eew(e => e with { Serial = 3, Kind = "warning", WarnAreas = ["茨城県南部"] }));
+        Assert.AreEqual(new Plan(true, true), PlanOf(warn, p, sent));
+        var warned = SentOf(warn);
+        var more = NoticeOf(Eew(e => e with { Serial = 4, Kind = "warning", WarnAreas = ["茨城県南部", "千葉県北西部"] }));
+        Assert.AreEqual(new Plan(true, false), PlanOf(more, p, warned));
+        var cancel = NoticeOf(Eew(e => e with { Serial = 5, Cancelled = true }));
+        Assert.AreEqual(new Plan(true, false), PlanOf(cancel, p, warned));
+    }
+
+    [TestMethod]
+    public void 訓練試験遠地地震古いものは知らせない()
+    {
+        Assert.IsNull(Notify.NoticeOf(Quake(q => q with { Status = "training" }), Now));
+        Assert.IsNull(Notify.NoticeOf(Quake(q => q with { Foreign = true }), Now));
+        Assert.IsNull(Notify.NoticeOf(Quake(), Now + 2 * 60 * 60_000));
+        Assert.IsNull(Notify.NoticeOf(Eew(), Now + 10 * 60_000));
+        Assert.IsNotNull(Notify.NoticeOf(Tsunami(), Now));
+    }
+
+    [TestMethod]
+    public void 震源が決まった続報は同じtagで鳴らさずに置き換える()
+    {
+        var p = Prefs();
+        var first = NoticeOf(Quake(q => q with { Hypocenter = null, Magnitude = null, OriginTime = null }));
+        Assert.AreEqual("最大震度4 千葉県北西部 など", first.Title);
+        var next = NoticeOf(Quake());
+        Assert.AreEqual(first.Tag, next.Tag);
+        Assert.AreEqual("最大震度4 千葉県北西部", next.Title);
+        Assert.AreEqual("11/14 09:05 頃 M5.1", next.Body);
+        Assert.AreEqual(new Plan(true, false), PlanOf(next, p, SentOf(first)));
+    }
+
+    [TestMethod]
+    public void VAPIDの鍵が無ければ機能を切り読めなければ理由を付けて切る()
+    {
+        Assert.AreEqual((null, null), WebPush.FromEnv(_ => null));
+        var jwk = Sonae.Vapid.NewPrivateJwk();
+        var (vapid, _) = WebPush.FromEnv(n => n switch { "VAPID_PRIVATE_JWK" => jwk, "PUBLIC_URL" => "https://s.example/", _ => null });
+        Assert.IsNotNull(vapid);
+        Assert.AreEqual("https://s.example", vapid.Subject);
+        var pub = WebPush.FromB64Url(vapid.PublicKey);
+        Assert.HasCount(65, pub);
+        Assert.AreEqual(4, pub[0]);
+        Assert.Contains("JSON", WebPush.FromEnv(n => n == "VAPID_PRIVATE_JWK" ? "{" : "https://s.example").Problem!);
+        Assert.Contains("P-256", WebPush.FromEnv(n => n == "VAPID_PRIVATE_JWK" ? """{"kty":"RSA"}""" : "https://s.example").Problem!);
+        Assert.Contains("VAPID_SUBJECT", WebPush.FromEnv(n => n == "VAPID_PRIVATE_JWK" ? jwk : null).Problem!);
+    }
+
+    static (NotifyKit.TempDb Kit, Pusher Pusher, FakeHttp Http) Setup(Func<string, HttpStatusCode> status)
+    {
+        var kit = new NotifyKit.TempDb();
+        var fake = new FakeHttp(status);
+        return (kit, new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(fake), () => Now), fake);
+    }
+
+    [TestMethod]
+    public async Task 条件に合う購読にだけ送り続報は控えで鳴らし直さない()
+    {
+        var (kit, pusher, http) = Setup(_ => HttpStatusCode.Created);
+        using var _ = kit;
+        var a = Subscription("https://fcm.googleapis.com/fcm/send/a");
+        var b = Subscription("https://updates.push.services.mozilla.com/wpush/v2/b");
+        pusher.Save("me", a, Prefs(), "Chrome");
+        // 住んでいる地域 (東京都２３区) で震度 3 以上のときだけ
+        pusher.Save("me", b, PushPrefs.Default with { Quake = "nearby", Home = Tokyo }, "Firefox");
+        var first = Quake(q => q with { Areas = [new AreaIntensity { Code = "341", Name = "千葉県北西部", Int = "4" }] });
+
+        Assert.AreSequenceEqual(new[] { "ok" }, await pusher.HandleAsync(first));
+        Assert.HasCount(1, http.Calls);
+        Assert.AreEqual(a.Endpoint, http.Calls[0].Url);
+        var h = http.Calls[0].Headers;
+        Assert.AreEqual("3600", h["ttl"]);
+        Assert.AreEqual("normal", h["urgency"]);
+        Assert.MatchesRegex("^[0-9a-f]{32}$", h["topic"]);
+        Assert.AreEqual("aes128gcm", h["content-encoding"]);
+        Assert.StartsWith("vapid t=", h["authorization"]);
+
+        // 同じ中身の続報は送らない
+        Assert.IsEmpty(await pusher.HandleAsync(first));
+        // 震度 5 強に上がり、東京都２３区も震度 3 になったら、両方に送る
+        Assert.AreSequenceEqual(new[] { "ok", "ok" }, await pusher.HandleAsync(Quake(q => q with { MaxInt = "5+" })));
+    }
+
+    [TestMethod]
+    public async Task 購読が切れた404と410は消しほかの失敗は控えを消して次に送り直す()
+    {
+        var (kit, pusher, _) = Setup(url => url.EndsWith("/gone", StringComparison.Ordinal) ? HttpStatusCode.Gone
+            : url.EndsWith("/missing", StringComparison.Ordinal) ? HttpStatusCode.NotFound : HttpStatusCode.InternalServerError);
+        using var _k = kit;
+        foreach (var tail in new[] { "gone", "missing", "flaky" })
+            pusher.Save("me", Subscription($"https://fcm.googleapis.com/fcm/send/{tail}"), Prefs(), tail);
+        Assert.AreSequenceEqual(new[] { "error", "gone", "gone" }, (await pusher.HandleAsync(Quake())).Order().ToArray());
+        Assert.AreSequenceEqual(new[] { "flaky" }, pusher.List("me").Select(s => s.Label).ToArray());
+        Assert.IsEmpty(Log(kit));
+    }
+
+    [TestMethod]
+    public void 登録は1人20まで解除は自分のものだけ()
+    {
+        var (kit, pusher, _) = Setup(_ => HttpStatusCode.Created);
+        using var _k = kit;
+        var s = Subscription("https://fcm.googleapis.com/fcm/send/0");
+        for (var i = 0; i < 20; i++)
+            Assert.AreEqual("ok", pusher.Save("me", s with { Endpoint = $"https://fcm.googleapis.com/fcm/send/{i}" }, Prefs(), ""));
+        Assert.AreEqual("full", pusher.Save("me", s with { Endpoint = "https://fcm.googleapis.com/fcm/send/x" }, Prefs(), ""));
+        // 持っているものの更新はできる
+        Assert.AreEqual("ok", pusher.Save("me", s, Prefs(), "新しい名前"));
+        Assert.IsFalse(pusher.Remove("you", "https://fcm.googleapis.com/fcm/send/0"));
+        Assert.IsTrue(pusher.Remove("me", "https://fcm.googleapis.com/fcm/send/0"));
+    }
+
+    [TestMethod]
+    public async Task 前に届いた事象の続報が送れなかったら控えを戻し持ち主が替わったら控えを捨てる()
+    {
+        var status = HttpStatusCode.Created;
+        var (kit, pusher, _) = Setup(_ => status);
+        using var _k = kit;
+        var sub = Subscription("https://fcm.googleapis.com/fcm/send/z");
+        pusher.Save("me", sub, Prefs(), "");
+        Assert.AreSequenceEqual(new[] { "ok" }, await pusher.HandleAsync(Quake()));
+        var before = Log(kit);
+        Assert.HasCount(1, before);
+
+        status = HttpStatusCode.InternalServerError;
+        Assert.AreSequenceEqual(new[] { "error" }, await pusher.HandleAsync(Quake(q => q with { Magnitude = 5.4 })));
+        Assert.AreSequenceEqual(before.ToArray(), Log(kit).ToArray());
+        // 転送 (3xx) は追わず、失敗として扱う
+        status = HttpStatusCode.TemporaryRedirect;
+        Assert.AreSequenceEqual(new[] { "error" }, await pusher.HandleAsync(Quake(q => q with { Magnitude = 5.5 })));
+
+        pusher.Save("you", sub, Prefs(), "");
+        Assert.IsEmpty(Log(kit));
+    }
+
+    /// <summary>返事を後から決められる HTTP。呼ばれた順に返事の口を持つ</summary>
+    sealed class Held
+    {
+        readonly List<TaskCompletionSource<HttpStatusCode>> waiting = [];
+
+        public FakeHttp Http { get; }
+
+        public Held() => Http = new FakeHttp(async _ =>
+        {
+            var t = new TaskCompletionSource<HttpStatusCode>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (waiting) waiting.Add(t);
+            return new HttpResponseMessage(await t.Task);
+        });
+
+        public async Task Called(int n, CancellationToken ct)
+        {
+            for (var i = 0; i < 400; i++)
+            {
+                lock (waiting) if (waiting.Count >= n) return;
+                await Task.Delay(5, ct);
+            }
+            throw new InvalidOperationException($"{n} 回呼ばれていない");
+        }
+
+        public void Reply(int i, HttpStatusCode s)
+        {
+            lock (waiting) waiting[i].SetResult(s);
+        }
+    }
+
+    (NotifyKit.TempDb Kit, Pusher Pusher, Held Held) SetupHeld()
+    {
+        var kit = new NotifyKit.TempDb();
+        var held = new Held();
+        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(held.Http), () => Now);
+        pusher.Save("me", Subscription("https://fcm.googleapis.com/fcm/send/held"), Prefs(), "");
+        return (kit, pusher, held);
+    }
+
+    [TestMethod]
+    public async Task 初めての通知が失敗しても送っている間に来た続報の控えを消さない()
+    {
+        var ct = TestContext.CancellationToken;
+        var (kit, pusher, held) = SetupHeld();
+        using var _k = kit;
+        var first = pusher.HandleAsync(Quake());
+        await held.Called(1, ct);
+        // 重さが上がった続報は、初めての通知が届く前でも鳴らし直す
+        var next = pusher.HandleAsync(Quake(q => q with { MaxInt = "5-" }));
+        await held.Called(2, ct);
+        held.Reply(0, HttpStatusCode.InternalServerError);
+        held.Reply(1, HttpStatusCode.Created);
+        Assert.AreSequenceEqual(new[] { "error" }, await first);
+        Assert.AreSequenceEqual(new[] { "ok" }, await next);
+        Assert.AreSequenceEqual(new[] { SentOf(NoticeOf(Quake(q => q with { MaxInt = "5-" }))) }, Log(kit).ToArray());
+        Assert.IsEmpty(await pusher.HandleAsync(Quake(q => q with { MaxInt = "5-" })));
+    }
+
+    [TestMethod]
+    public async Task 前の続報が失敗しても次の続報の控えを前に戻さない()
+    {
+        var ct = TestContext.CancellationToken;
+        var (kit, pusher, held) = SetupHeld();
+        using var _k = kit;
+        var first = pusher.HandleAsync(Quake());
+        await held.Called(1, ct);
+        held.Reply(0, HttpStatusCode.Created);
+        Assert.AreSequenceEqual(new[] { "ok" }, await first);
+        var update1 = pusher.HandleAsync(Quake(q => q with { Magnitude = 5.3 }));
+        await held.Called(2, ct);
+        var update2 = pusher.HandleAsync(Quake(q => q with { Magnitude = 5.4 }));
+        await held.Called(3, ct);
+        held.Reply(1, HttpStatusCode.InternalServerError);
+        held.Reply(2, HttpStatusCode.Created);
+        Assert.AreSequenceEqual(new[] { "error" }, await update1);
+        Assert.AreSequenceEqual(new[] { "ok" }, await update2);
+        Assert.AreSequenceEqual(new[] { SentOf(NoticeOf(Quake(q => q with { Magnitude = 5.4 }))) }, Log(kit).ToArray());
+    }
+
+    [TestMethod]
+    public async Task 初めての通知も続報も失敗したら控えを消して次の続報を初めてとして鳴らす()
+    {
+        var ct = TestContext.CancellationToken;
+        var (kit, pusher, held) = SetupHeld();
+        using var _k = kit;
+        var first = pusher.HandleAsync(Quake());
+        await held.Called(1, ct);
+        var next = pusher.HandleAsync(Quake(q => q with { Magnitude = 5.3 }));
+        await held.Called(2, ct);
+        held.Reply(1, HttpStatusCode.InternalServerError);
+        Assert.AreSequenceEqual(new[] { "error" }, await next);
+        held.Reply(0, HttpStatusCode.InternalServerError);
+        Assert.AreSequenceEqual(new[] { "error" }, await first);
+        Assert.IsEmpty(Log(kit));
+        var again = pusher.HandleAsync(Quake(q => q with { Magnitude = 5.4 }));
+        await held.Called(3, ct);
+        held.Reply(2, HttpStatusCode.Created);
+        Assert.AreSequenceEqual(new[] { "ok" }, await again);
+        Assert.AreSequenceEqual(new[] { SentOf(NoticeOf(Quake(q => q with { Magnitude = 5.4 }))) }, Log(kit).ToArray());
+    }
+
+    [TestMethod]
+    public void 試しの通知は窓の中でmax回まで超えたら待つ秒数を返し人ごとに数える()
+    {
+        long t = 0;
+        var limit = new RateLimit(2, 60_000, () => t);
+        Assert.AreEqual(0, limit.Take("me"));
+        t = 10_000;
+        Assert.AreEqual(0, limit.Take("me"));
+        t = 20_000;
+        Assert.AreEqual(40, limit.Take("me"));
+        Assert.AreEqual(0, limit.Take("you"));
+        t = 60_000;
+        Assert.AreEqual(0, limit.Take("me"));
+    }
+
+    [TestMethod]
+    public void 古い控えを30日で捨てる()
+    {
+        var now = Now;
+        using var kit = new NotifyKit.TempDb();
+        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(new FakeHttp(_ => HttpStatusCode.Created)), () => now);
+        var sub = Subscription("https://fcm.googleapis.com/fcm/send/p");
+        pusher.Save("me", sub, Prefs(), "");
+        var log = new SentLog("push_log");
+        kit.Db.Use(c => log.Mark(c, sub.Endpoint, "old", new Sent(1, "x"), now - 31L * 24 * 60 * 60_000));
+        kit.Db.Use(c => log.Mark(c, sub.Endpoint, "new", new Sent(1, "x"), now - 29L * 24 * 60 * 60_000));
+        Assert.AreEqual(1, pusher.Prune());
+        Assert.HasCount(1, Log(kit));
+    }
+}

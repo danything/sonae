@@ -1,0 +1,466 @@
+{
+  "send": {
+    "env": {
+      "VAPID_PRIVATE_JWK": "{\"crv\":\"P-256\",\"d\":\"BX8OBpir4vFGx0-jpwXwUC0iPTqQDBIr-3FK64cRwaI\",\"ext\":true,\"key_ops\":[\"sign\"],\"kty\":\"EC\",\"x\":\"gkc0-YfE3eXtA7_9tfbmGHfKSx5yYDexbW0P73k2mCo\",\"y\":\"ivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM\"}",
+      "VAPID_SUBJECT": "mailto:a@example.com"
+    },
+    "now": 1794615000000,
+    "publicKey": "BIJHNPmHxN3l7QO__bX25hh3yksecmA3sW1tD-95NpgqivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM",
+    "ua": {
+      "d": "_mq-YylkmsuNq7Z6epoZvSuj7drT8nxBK5LvZBoMEBg",
+      "x": "MQkEujjybW-BTGcr9KR9T1lo6tduOlTS1gCGaMQi50E",
+      "y": "7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+      "public": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+      "auth": "quzeRREQcuEmTEHJ_0SSMg"
+    },
+    "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+    "payload": {
+      "title": "緊急地震速報 (警報) 強い揺れに警戒",
+      "body": "茨城県南部で地震。強い揺れに警戒してください。\n茨城県南部・千葉県北西部 \"引用\" <&>",
+      "tag": "eew:1",
+      "url": "/?e=1",
+      "renotify": true,
+      "sticky": true,
+      "timestamp": 1794615000000
+    },
+    "payloadJson": "{\"title\":\"緊急地震速報 (警報) 強い揺れに警戒\",\"body\":\"茨城県南部で地震。強い揺れに警戒してください。\\n茨城県南部・千葉県北西部 \\\"引用\\\" <&>\",\"tag\":\"eew:1\",\"url\":\"/?e=1\",\"renotify\":true,\"sticky\":true,\"timestamp\":1794615000000}",
+    "result": "ok",
+    "sent": {
+      "headers": {
+        "authorization": "vapid t=eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiJ9.eyJpYXQiOjE3OTc3MzUyNTYsImF1ZCI6Imh0dHBzOi8vZmNtLmdvb2dsZWFwaXMuY29tIiwiZXhwIjoxNzk3Nzc4NDU2LCJzdWIiOiJtYWlsdG86YUBleGFtcGxlLmNvbSJ9.5c9sFhqRug69kKKsIeTJCcdiudFYuRpyBhbAsGI31wJLzUKDqtbTv4ju3E15YX097g6kAxklozHj4-JF5TGIgw, k=BIJHNPmHxN3l7QO__bX25hh3yksecmA3sW1tD-95NpgqivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM",
+        "content-encoding": "aes128gcm",
+        "content-length": "4096",
+        "content-type": "application/octet-stream",
+        "topic": "0123456789abcdef0123456789abcdef",
+        "ttl": "120",
+        "urgency": "high"
+      },
+      "body": "QVRamXGI3WfUOzJIC-wn6gAAEABBBIqYQLSB10jaLgqPRLMTzWQeYmR8W-JqOZ0zRACI9ZGftKK7thFlwZdZqVJEnQGkbZxylFegpphat_9pZ30mazx3kl3vEZ41QAbz1dTtV3-ovQnK-h0ZaAl1q96L_LKah2R5_vIqAl6dZtnyUerWiRFMTIgGOrODd2cQvFujN302pj9oat6H3jn43UoFMRiCH7eRw7G_BARwHJvdWOtATiO1-l8dMIjIehQLTdKromBhafWPmQ_lPQyniGEZr0wCbEhH6RdAzRE5QTbcMvSk_p0kdgg1hNMDG1xtij6Iq3XnMIUxPakLwEHNRvBc3J2ur1Gtb_M55mS2nNZHx8vW8jY1pOKgHt4laa38M5PiTKEVgfVifKmNvq06SeRwOxf4Jn7_6BdzSFDSUxbWVHRSLiXA7v48vlt8lqiw9Bd6QarNHLArzInieX_h5jWC-wYkZSGSA78KeTsv-ohiRfqE8wnVwqQF4izM7BfARm1GU-h5VFcwrlMdd8PQbksfG4iQ6xrT35kBsIBxAXFnzS17bp50YxEKIjmThqD_snlpJrp6P02ObRMLthdfbsK-AAU684xcHa6j2XbprywVKyeDco6-N8tJpTczmiz8bfZAnB62IqpUpENwNEVKnQV5yaEMU4TUVwd7tZKyVmGd4TBH3pSRQCRsIhE3YpdWSBniJHcTlAx__Vvb5cJoZegoyy00BhtF0qTyKHHM6wUtC8M8T7-y91BYYpJy1qwGgwp8A28xo4nbd5t7qsaVnCMzoy_LfWnJhb2guahLmTOsJUdMpTDa7BSFx484iZg09FziqbNmVwmUVC_sOtvzvD5RVhZLzU1oSxgAKD9Z4myLD1AWNEkTh10ilJwF3HbqbL77PsZ3eLx4IfHj0TV6e2MrFP5_lU6luOGRnGWF6TNlgzCiX60uQzPSBYkUYIsZfPo3uTVsjWvH_7_QBJniPT90KT_Zx18wTQZc11hehjT8DeS0qQVdsaIpGHV7c_NUz5U8vNAUsqp-Kvqzw_80QRZQw0yf8wltCx9K-WQnkBSmBrt9EmxOIJi9AcIz-6p_s4QdCgiEHxlN1cEavxCAq8vtN_A3QL_W3yAzxNEBKaiTOPZxxHa8h0xewMf5mUIWsjUSY6uonHB6-rOnYuE-5HI62f2OTyx4rYfKOgDNGshzccrrWDN8qvBjQg-kE3pWqMPQesU1QYrI8SELkueFGilGilJGvU1P5W8naKEINPqOym_hXvcTNaWG2rAKMF7WMYOrDVEjb7j0jr2bq0wnXZuLWkR-xyf9R2Pkl5l-lHOnyVxCO02nlcp8g8MBfjVf82r6KvxvG4jyRq1Gr-uquQ1RqeRPlylTLbXQ0uxfQ_K0OiTTWSSf5_0c6oHeookUO_ZUFyZkdhrI4shCxkdWPRe1O2QeeyfZjDmQE1HKaM9HXSOnTm5gaD-WyON6fJbWq2WLecqWlzgTMd3jb-CRsFCmIHIUQjMLZp9RGBGRtZx9rppffdQmLwoC2H4pbWFC93hu9wsDzFEI134ynXFzIVGRev0-j0srpmNU_88C6SGc2LdN2y3uUi0aEdE-_O5Q5Gzn38ij4uLGSQg2wEK-sHA_W7a92JLrRnKspKBd9rphuQRYo3wn4FcsPnBJiWS9B7h1q_XKBeDL0NY--Mu1xEgzgKFTwX8qd8zuow4DwP3zqYawBtcq8Fic6bvE85TK_KS3EpeAZgq4V-TvkX-_SbAvhY1jJcfAZkqAmIsAInqLKvf5hc_-QweohG8A71trDCJJtRcWYKqF-vilqkmB0j6ria6rp2sSTvpsf6Qj4SfvPgi8Fs_9NqcFMgA5nJxLBjvNfDwpRvDz7h4VTBuEVXCl0Q5vY_rTXl3RyVwI3WGse9BP5A7KRKSYEMwhz7iCXBB_0PawsQrA2b8jspSgmRBTMmW9WS75bP8jinNgCKTNfZdInN_hCsJwkoYrwOglMtgRTNZ34SX7sxDHZcb8grqxnUkEqS0-Sfq71pGlSyFyye5GSKGKAY4VFUVlli88v_99L6wBnV8WeHxTC1LOtv5ypJa9H8Ib4knrIl11gMl4Wh3J1-9OcCSYUxsJgLtQ7eVswq8BgT2DZLV6ODmEsQBN2lzuzZ2TFcWLoHGfdP1c7Q_ayqLK7BVo2lleYVNCwNHrIaF4T5khG4byx6yNMrYcaIXZFRoLTI0_ayJ-BxBroPVCbS6RQV34WL9KemD-F_oZZXCOZ-tnL15avfBSeSHlKGTIl_Q4qxe6j8MjGlVTCkzfY7IiMUVukuujw5Luh1o1vpkqlWwACEQipGqmwO-G7KIk7LHth5bW1jmUqtLEhVVL8_FzH3L7cb4x7g8WwBZMRcZJD_ReaHeUmACeY2rYQ3Oa4UbCCpA-Gq-IhubivSy_P7GhK6mwoxP9laLwFNaEw4CXKQ5DF7lA9ipkWMUVc4VMq7i3ENiakcbM_eOc1KRvXoMUUQPlYHRNKKWKsrN9CWlfUXAZicx_5RvqgI-1LAbMt5SFX1u1b8gcJq9CesOSZZwGqdNT2l26zLOReO3cLz27hxaK0eOm9SFzCVLn2fosKRVPlViCqf9p-quntVHD94YBumLppHc_vJjSmgUcbFwppZknjHDpWSbJ8N5SHW7b_ofTInxctyXrZWyT-ejbGjdce4PolENaUpQT8E34rME-RBr5Y3xwMWomvn7sYSwWj7IjzBTJdb-BDqaToFO5Iej4eEotS2AgFhe6J4iMwjE_vbsFQM1wi3EPLBwPAeGmHA3uuw2FyhbMPekmWra5Aa_QrNoDTMQOi3jyp1ur36RJzC_0aEXStquCfU7tkDTFna_pUbo8oxPxj055cbxXYesjF0ReGQBM0Bi3nC3GKtot9UETg65UYuuUjLwKMRMtQ-wtHxZutzB0hJLhbuyShrzVDPczKjjt-wiywR9rDVHcurhaIishgWeQAiCPtubIbnfst051H-19JU1Wndrnnm681hdgyABoKk7CxDgIbHjB9DAq09j1Cg14osf8icfdeTXtS6Jamxl4o7u2WWPpr1c4_lF-T7y6t4z498P15Nu_ZM9-u2PoL7fuuFTLNhp4GOJZuc931hG1srdDFmiAgUKh7xQhcE6OcnfLxMWKiOtzWaexJVBYgE4reaEWe6ztovYhl1536NgHEEUoZL1hpSjOpeGb89L8sD58cOPw_RoU_n8-Su6yzvRssSgAwaKrd6-701fGm5C8QXohYp7_BI7eVCFbmllrX8vmvBkgKdjaQXQd5G4Oc7y1CDicA-EVWhMgKeRA7aLFMB4bfR94kg2pxbPt-QAdesURINySrAKP9I5a_4fHLmGS8uRx13IbJkBtEV0OXq5kzDG3rd1K2jGUowWFT3u8Qu-PDCQFZ9texcL2ePNxgzDhz3_oc1ttN6tQxdt_kGiOtHZTQUgdNR1GvZs4kwEBVlxIZMGsgmwq6z2S76jUK7Xz0TGmsdHHWGIb4xU0ku-bLLStMq2OqUrOQhYW8_m0ClRXJIm8s_Qf10rWhGGXZo_9o3_pei8L2lb7FZWEzn4ZrivnBzjtZaQaVx-EFqNxFfegiFZ1khiQy9Mfc5QVcmIkLOqyXgAtKrqIKIjbOznYDs_fB4QgoKH2lrWHHL0njd1kta3ZoCAznMz0oob0N4r0vEWYHzUFpKnQj5iNkbT0UtiuTzUKpfGXUVanMwBJwKzZCKy4fQVTqQbZKd3xX8CdDM3EooWVle6IQylEYz4Pj_bxewZj6EeriDmZNVxQws-XIV6MHNXzW8Al90uvMckvNILw5Q_9Eg72OgBXiXClq8qbPraC3CxgJgDPUWe7ead38uP1IWH1qnqzasgHLuBuK2mi1_QfrwZE6glUftYVRIG_tU6rIafQnwkikWkiA8rPenRwvujQKxaNyZpATVpNsnSeunVgisCtZ2yJNeeHFWXfcETCa794MdeMtbifMA-2Z2S6RjtkxkfkQnSEIQNVrQHEOvYbZCUz97JhvWkmJANpccNgDE6eJve5wOg0pgW_PuEbaleYYp19U7gBeyyw0ympebX5zosImXiyA4dUHFVRmP2R1JwcHzMZxMAviUDsB3PqUifqToP24CWIWMvDs-Q5bqyl3XEp6U9mn5hggBQ0EHFyR37XyLDGjX5H7-8C02t_KUF5CJFIGcqfbtqQoZNJFnqVZjd57npYaxO0U6mvT2FZyMLT7l0vJjS8X6Mrl0tHYYsVB7zoJL3IduoD7THRkRMyso61SLEcF2kF1Fac3PrSHLvSIe19XNa5sqBzz539dwiZBnEmzQnl5uL3W_5MQ7V28XOjLo3lgHhuQvC4GsUOc5XGhiA_J4jGWIT9eaqv21CCo4461GVXDCLqFmIwCO3GUHZkyVyHhc1Lbbhe_LO45qQXmvByS6V3nrFwPW_TItOuFmueYk40CNj2PE538psjLJrKbl6UGr2BB8K677ZQ__N5UsUemtaaWNtVWU27vzyVVMGDfqISto--M_RMDmjOS3E0ztSOaII5c6cdNinjvPaZXnqE6yt3AO-lV8iMG00CWdh4PqM8-BFHY4-kwsCnKqgxzZdFsxjEoyjUmUkF_asxzgWh9-Gur0a5C_lesijFKdee44XjPSj2YfZpEE8gmi-AiJW2d-QGDHTtrFM40A7Ps5V6-spvVM6YwCvriXYr6kAbdOiMEnLR1OOjZihqCWm4Zq9dnYSUFSEoQfE768wIlIhIvfP2CkPg3B0v2fAlwcWM1-s6Mp6id7mi24_zhMeQyUDyWlatf2gTITfMo0LXgu9gfytVGfVNHa1XQ-BZEiESpAovAUJuFMPSJDeL5EMj78WkGEmHeIzV-RNtNIVpcSpVycCFrne5fobLKdhmSMbaR4QIVAX00wiL73oaLNTAZ12H92LYqJAJj0qo5xgUshK4FIxLAgx4f-t2Ks4lQ-D0CuZhDZMxOpmLdx6RRXYuCgYJVpOtLanVozPFuLxTeIZ3CQPWqKHwWGw1J2GyirouxL4s-2qYakgEfg9wK61gEDWT9oznsAM8dIDGUzZx-Nz3Z8q6_2E-dxHlVdeEWuiLBUikcNz9CGrJeGiMbwtLcumHQQRlSgAYRZXGuq-PhV6xEXuBCQzYBqtCClSjNriC45qlHnRE2E-5CjvcDhiieEuXsMmhy1V6UkEnSJoDRrW6gens4cmaKzbCRP63NitFj_72UB8inzQWDXa5zoDN7cdg_WnTh-rFQWUb-wfc5CIeRDC5asC4obh0RMw30ATQfvW-b9h7np4bMOnfS8782ooOrF07g4uNEzfXS8NeQCBvYFaJo7wqNS5xYjqt4jVci27KP0oxefJ5rHwMp320Wm6TxOEOvx1NnenNZ-1ubMxdQFjmkYcicUrXpVU1TZrnFUn0BXa954osb99x7BQlk6eDqBWL0XwYEwLcES6lmecGokY59ZaYGioFFrC7wIq76LpaimEaLg"
+    }
+  },
+  "vapid": [
+    { "env": {}, "vapid": null, "problem": null },
+    { "env": { "VAPID_PRIVATE_JWK": "  " }, "vapid": null, "problem": null },
+    {
+      "env": { "VAPID_PRIVATE_JWK": "{", "PUBLIC_URL": "https://s.example" },
+      "vapid": null,
+      "problem": "VAPID_PRIVATE_JWK が JSON として読めません"
+    },
+    {
+      "env": {
+        "VAPID_PRIVATE_JWK": "{\"kty\":\"RSA\"}",
+        "PUBLIC_URL": "https://s.example"
+      },
+      "vapid": null,
+      "problem": "VAPID_PRIVATE_JWK が P-256 の秘密鍵 (kty EC・crv P-256・x・y・d) ではありません"
+    },
+    {
+      "env": { "VAPID_PRIVATE_JWK": "1", "PUBLIC_URL": "https://s.example" },
+      "vapid": null,
+      "problem": "VAPID_PRIVATE_JWK が P-256 の秘密鍵 (kty EC・crv P-256・x・y・d) ではありません"
+    },
+    {
+      "env": {
+        "VAPID_PRIVATE_JWK": "{\"crv\":\"P-256\",\"d\":\"BX8OBpir4vFGx0-jpwXwUC0iPTqQDBIr-3FK64cRwaIA\",\"ext\":true,\"key_ops\":[\"sign\"],\"kty\":\"EC\",\"x\":\"gkc0-YfE3eXtA7_9tfbmGHfKSx5yYDexbW0P73k2mCo\",\"y\":\"ivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM\"}",
+        "PUBLIC_URL": "https://s.example"
+      },
+      "vapid": null,
+      "problem": "VAPID_PRIVATE_JWK が P-256 の秘密鍵 (kty EC・crv P-256・x・y・d) ではありません"
+    },
+    {
+      "env": {
+        "VAPID_PRIVATE_JWK": "{\"crv\":\"P-256\",\"d\":\"BX8OBpir4vFGx0-jpwXwUC0iPTqQDBIr-3FK64cRwaI\",\"ext\":true,\"key_ops\":[\"sign\"],\"kty\":\"EC\",\"x\":\"a+b\",\"y\":\"ivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM\"}",
+        "PUBLIC_URL": "https://s.example"
+      },
+      "vapid": null,
+      "problem": "VAPID_PRIVATE_JWK が P-256 の秘密鍵 (kty EC・crv P-256・x・y・d) ではありません"
+    },
+    {
+      "env": {
+        "VAPID_PRIVATE_JWK": "{\"crv\":\"P-256\",\"d\":\"BX8OBpir4vFGx0-jpwXwUC0iPTqQDBIr-3FK64cRwaI\",\"ext\":true,\"key_ops\":[\"sign\"],\"kty\":\"EC\",\"x\":\"gkc0-YfE3eXtA7_9tfbmGHfKSx5yYDexbW0P73k2mCo\",\"y\":\"ivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM\"}"
+      },
+      "vapid": null,
+      "problem": "VAPID_SUBJECT (無ければ PUBLIC_URL) に https の URL か mailto: を入れてください"
+    },
+    {
+      "env": {
+        "VAPID_PRIVATE_JWK": "{\"crv\":\"P-256\",\"d\":\"BX8OBpir4vFGx0-jpwXwUC0iPTqQDBIr-3FK64cRwaI\",\"ext\":true,\"key_ops\":[\"sign\"],\"kty\":\"EC\",\"x\":\"gkc0-YfE3eXtA7_9tfbmGHfKSx5yYDexbW0P73k2mCo\",\"y\":\"ivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM\"}",
+        "PUBLIC_URL": "http://s.example"
+      },
+      "vapid": null,
+      "problem": "VAPID_SUBJECT (無ければ PUBLIC_URL) に https の URL か mailto: を入れてください"
+    },
+    {
+      "env": {
+        "VAPID_PRIVATE_JWK": "{\"crv\":\"P-256\",\"d\":\"BX8OBpir4vFGx0-jpwXwUC0iPTqQDBIr-3FK64cRwaI\",\"ext\":true,\"key_ops\":[\"sign\"],\"kty\":\"EC\",\"x\":\"gkc0-YfE3eXtA7_9tfbmGHfKSx5yYDexbW0P73k2mCo\",\"y\":\"ivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM\"}",
+        "PUBLIC_URL": "https://s.example///"
+      },
+      "vapid": {
+        "publicKey": "BIJHNPmHxN3l7QO__bX25hh3yksecmA3sW1tD-95NpgqivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM",
+        "subject": "https://s.example"
+      },
+      "problem": null
+    },
+    {
+      "env": {
+        "VAPID_PRIVATE_JWK": " {\"crv\":\"P-256\",\"d\":\"BX8OBpir4vFGx0-jpwXwUC0iPTqQDBIr-3FK64cRwaI\",\"ext\":true,\"key_ops\":[\"sign\"],\"kty\":\"EC\",\"x\":\"gkc0-YfE3eXtA7_9tfbmGHfKSx5yYDexbW0P73k2mCo\",\"y\":\"ivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM\"} ",
+        "VAPID_SUBJECT": " ",
+        "PUBLIC_URL": " https://s.example/x/ "
+      },
+      "vapid": {
+        "publicKey": "BIJHNPmHxN3l7QO__bX25hh3yksecmA3sW1tD-95NpgqivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM",
+        "subject": "https://s.example/x"
+      },
+      "problem": null
+    },
+    {
+      "env": {
+        "VAPID_PRIVATE_JWK": "{\"crv\":\"P-256\",\"d\":\"BX8OBpir4vFGx0-jpwXwUC0iPTqQDBIr-3FK64cRwaI\",\"ext\":true,\"key_ops\":[\"sign\"],\"kty\":\"EC\",\"x\":\"gkc0-YfE3eXtA7_9tfbmGHfKSx5yYDexbW0P73k2mCo\",\"y\":\"ivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM\"}",
+        "VAPID_SUBJECT": "mailto:a@example.com",
+        "PUBLIC_URL": "https://s.example"
+      },
+      "vapid": {
+        "publicKey": "BIJHNPmHxN3l7QO__bX25hh3yksecmA3sW1tD-95NpgqivihCE1ih2TNvutpiLEu5yXuVOBMbhtsmcH4xowjBQM",
+        "subject": "mailto:a@example.com"
+      },
+      "problem": null
+    }
+  ],
+  "subscriptions": [
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+        "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+        "auth": "quzeRREQcuEmTEHJ_0SSMg"
+      }
+    },
+    {
+      "input": {
+        "endpoint": "https://web.push.apple.com/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": {
+        "endpoint": "https://web.push.apple.com/x",
+        "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+        "auth": "quzeRREQcuEmTEHJ_0SSMg"
+      }
+    },
+    {
+      "input": {
+        "endpoint": "https://updates.push.services.mozilla.com/wpush/v2/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": {
+        "endpoint": "https://updates.push.services.mozilla.com/wpush/v2/x",
+        "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+        "auth": "quzeRREQcuEmTEHJ_0SSMg"
+      }
+    },
+    {
+      "input": {
+        "endpoint": "https://wns2-par02p.notify.windows.com/w/?t=1",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": {
+        "endpoint": "https://wns2-par02p.notify.windows.com/w/?t=1",
+        "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+        "auth": "quzeRREQcuEmTEHJ_0SSMg"
+      }
+    },
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com:443/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": {
+        "endpoint": "https://fcm.googleapis.com:443/x",
+        "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+        "auth": "quzeRREQcuEmTEHJ_0SSMg"
+      }
+    },
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com:8443/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "http://fcm.googleapis.com/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://evil.example/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com.evil.example/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://evil-fcm.googleapis.com.example/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://10.0.0.1/x",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://permanently-removed.invalid/fcm/send/abc",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "not a url",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "AAAA"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg="
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+        "keys": {
+          "p256dh": "DEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0",
+          "auth": "quzeRREQcuEmTEHJ_0SSMg"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+        "keys": {
+          "p256dh": "BDEJBLo48m1vgUxnK_SkfU9ZaOrXbjpU0tYAhmjEIudB7J1DZGYh6UO0OfrRncSOHoZObV51-qdqYbNG1NzeFQ0"
+        }
+      },
+      "output": null
+    },
+    {
+      "input": { "endpoint": "https://fcm.googleapis.com/fcm/send/abc" },
+      "output": null
+    },
+    { "input": null, "output": null },
+    { "input": [], "output": null },
+    { "input": "x", "output": null }
+  ],
+  "urls": [
+    {
+      "url": "https://discord.com/api/webhooks/123/secret-token",
+      "webhookUrl": true,
+      "host": "discord.com",
+      "discord": true,
+      "slack": false
+    },
+    {
+      "url": "https://discordapp.com/api/v10/webhooks/1/t",
+      "webhookUrl": true,
+      "host": "discordapp.com",
+      "discord": true,
+      "slack": false
+    },
+    {
+      "url": "https://ptb.discord.com/api/webhooks/1/t",
+      "webhookUrl": true,
+      "host": "ptb.discord.com",
+      "discord": true,
+      "slack": false
+    },
+    {
+      "url": "https://canary.discord.com/api/webhooks/1/t/",
+      "webhookUrl": true,
+      "host": "canary.discord.com",
+      "discord": true,
+      "slack": false
+    },
+    {
+      "url": "https://discord.com/api/webhooks/1/t/slack",
+      "webhookUrl": true,
+      "host": "discord.com",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "https://discord.com.evil.example/api/webhooks/1/t",
+      "webhookUrl": true,
+      "host": "discord.com.evil.example",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "https://hooks.slack.com/services/T000/B000/secret",
+      "webhookUrl": true,
+      "host": "hooks.slack.com",
+      "discord": false,
+      "slack": true
+    },
+    {
+      "url": "http://homeassistant.local:8123/api/webhook/secret-id",
+      "webhookUrl": true,
+      "host": "homeassistant.local:8123",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "https://user:pass@example.com:8443/hook?key=s",
+      "webhookUrl": true,
+      "host": "example.com:8443",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "https://EXAMPLE.com:443/x",
+      "webhookUrl": true,
+      "host": "example.com",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "http://[::1]:8080/x",
+      "webhookUrl": true,
+      "host": "[::1]:8080",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "http://192.168.1.10/x",
+      "webhookUrl": true,
+      "host": "192.168.1.10",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "ftp://example.com/x",
+      "webhookUrl": false,
+      "host": "example.com",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "javascript:alert(1)",
+      "webhookUrl": false,
+      "host": "",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "not a url",
+      "webhookUrl": false,
+      "host": "(読めない URL)",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "::",
+      "webhookUrl": false,
+      "host": "(読めない URL)",
+      "discord": false,
+      "slack": false
+    },
+    {
+      "url": "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "webhookUrl": false,
+      "host": "example.com",
+      "discord": false,
+      "slack": false
+    }
+  ],
+  "defaultPrefs": {
+    "home": null,
+    "eew": "everywhere",
+    "quake": "everywhere",
+    "tsunami": "everywhere",
+    "volcano": "everywhere",
+    "weather": "nearby"
+  }
+}
