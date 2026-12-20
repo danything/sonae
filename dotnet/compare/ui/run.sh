@@ -6,7 +6,8 @@
 #   B_IMAGE=sonae-dotnet dotnet/compare/ui/run.sh      # A と A を比べるなら B_IMAGE は省く
 #
 # DOCKER・COMPARE_DIR は ../run.sh と同じ。OUT は結果 (summary.txt と、違う場合の画像と文) を書くディレクトリ。
-# ONLY で場合の名前を絞れる (例: ONLY=desktop-light)。MASK (カンマ区切りの CSS セレクタ) で塗りつぶすものを足せる
+# ONLY で場合の名前を絞れる (例: ONLY=desktop-light)。MASK (カンマ区切りの CSS セレクタ) で塗りつぶすものを足せる。
+# 続けて SSE の更新を比べる (受信を入れた A だけ・B だけを順に起こし、開いた後に地震を 1 通流す。summary-sse.txt)。SSE=0 で飛ばす
 set -euf
 D=${DOCKER:-docker}
 A_IMAGE=${A_IMAGE:-ghcr.io/danything/sonae:ae3dd93695b8b519b205d0335cb6b6dfa5506d97}
@@ -33,10 +34,12 @@ ws="sonae-ui-ws-$id"
 src="sonae-ui-src-$id"
 va="sonae-ui-a-$id"
 vb="sonae-ui-b-$id"
+sa="sonae-ui-sa-$id"
+sb="sonae-ui-sb-$id"
 # Playwright と画像の比べの npm の包みは、版ごとのボリュームに 1 度だけ入れる (package.json には足さない)
 deps="sonae-ui-npm-$PW_VERSION"
 cleanup() {
-  $D rm -f "$src" "$va" "$vb" "$px" "$ws" >/dev/null 2>&1 || true
+  $D rm -f "$src" "$va" "$vb" "$sa" "$sb" "$px" "$ws" >/dev/null 2>&1 || true
   for v in "$ca" "$src" "$va" "$vb"; do $D volume rm "$v" >/dev/null 2>&1 || true; done
   $D network rm "$net" >/dev/null 2>&1 || true
 }
@@ -115,4 +118,32 @@ if [ "$status" -ne 0 ] || [ -n "${SHOW_LOGS:-}" ]; then
   echo "--- A のログ" && $D logs "$va" 2>&1 | tail -20
   echo "--- B のログ" && $D logs "$vb" 2>&1 | tail -20
 fi
+[ "${SSE:-1}" = 0 ] && exit "$status"
+
+echo "--- SSE の更新: 受信を入れた A だけ・B だけを起こし、開いた後に地震を 1 通流す"
+$D rm -f "$va" "$vb" >/dev/null
+$D run -d --memory 1g --name "$ws" --network "$net" --ip $sub.252 -v "$dir:/compare:ro" -v "$fix:/fixtures:ro" \
+  -e WS_HOLD=1 "$BUN_IMAGE" bun /compare/ws.ts /fixtures >/dev/null
+recv="-e SONAE_TREM=off -e SONAE_SEISJS=off -e SONAE_TIDE_PROBE=off -e SONAE_ROAD_DISCOVER=off"
+for side in a b; do
+  if [ "$side" = a ]; then
+    name=$sa
+    # shellcheck disable=SC2086
+    $D run -d --memory 1g --name "$sa" --network "$net" -v "$ca:/ca:ro" -v "$va:/data" -v "$OUT/hosts:/etc/hosts:ro" \
+      $proxyenv -e NODE_EXTRA_CA_CERTS=/ca/mitmproxy-ca-cert.pem $recv "$A_IMAGE" >/dev/null
+  else
+    name=$sb
+    # shellcheck disable=SC2086
+    $D run -d --memory 1g --name "$sb" --network "$net" -v "$ca:/ca:ro" -v "$vb:/data" $proxyenv $bflags $recv "$B_IMAGE" >/dev/null
+  fi
+  s=0
+  $D run --rm --memory 3g --network "$net" -v "$deps:/w" -v "$dir/ui:/w/ui:ro" -v "$OUT:/out" \
+    -e SSE_SIDE=$side -e SSE_SEND="http://$sub.252:8765" -e MASK="${MASK:-}" -e SAVE="${SAVE:-}" "$PW_IMAGE" \
+    timeout 1200 node /w/ui/ui.ts "http://$name:3000" "http://$name:3000" /out/cases.json /out || s=$?
+  if [ "$s" -ne 0 ]; then
+    status=$s
+    echo "--- $side のログ" && $D logs "$name" 2>&1 | tail -20
+  fi
+  $D rm -f "$name" >/dev/null
+done
 exit "$status"

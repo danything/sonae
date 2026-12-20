@@ -2,6 +2,9 @@
 // つながったら tests/fixtures の電文を送り、切らずに置いておく (つなぎ直しで埋め直しを繰り返させない)。
 //
 //   bun ws.ts <fixtures のディレクトリ>
+//
+// WS_HOLD=1 なら、つながっても何も送らず持っておく (画面の突き合わせの SSE の更新)。POST /send?n=<番号>&at=<ミリ秒> で、
+// 持っている P2P の口に地震を 1 通送る (551 の例の id と時刻を替えたもの)。GET /clients は持っている口の数
 const dir = process.argv[2] ?? "/fixtures";
 const json = (p: string) => Bun.file(`${dir}/${p}`).json();
 
@@ -58,19 +61,50 @@ const LATER_MS = 20_000;
 
 type Data = { path: string; at: number };
 
+const HOLD = process.env.WS_HOLD === "1";
+/** 持っている P2P の口 (WS_HOLD) */
+const held = new Set<{ send: (s: string) => unknown }>();
+
+/** 時刻 at (ミリ秒) の地震。n ごとに id と強さを替える */
+async function heldQuake(n: number, at: number) {
+  const q = await json("p2p/spec-551.json");
+  const t = p2pTime(at).slice(0, 19);
+  return {
+    ...q,
+    id: `made-551-sse-${n}`,
+    time: p2pTime(at + 30_000),
+    issue: { ...q.issue, time: t },
+    earthquake: { ...q.earthquake, time: t, maxScale: 40 + (n % 3) * 5 },
+  };
+}
+
 const later = (at: number) =>
   Bun.sleep(Math.max(0, at + LATER_MS - Date.now()));
 
 if (import.meta.main)
   Bun.serve<Data, undefined>({
     port: 8765,
-    fetch(req, server) {
-      const path = new URL(req.url).pathname;
+    async fetch(req, server) {
+      const url = new URL(req.url);
+      const path = url.pathname;
+      if (HOLD && path === "/clients") return new Response(String(held.size));
+      if (HOLD && path === "/send" && req.method === "POST") {
+        const q = await heldQuake(
+          Number(url.searchParams.get("n") ?? 1),
+          Number(url.searchParams.get("at") ?? Date.now()),
+        );
+        for (const ws of held) ws.send(JSON.stringify(q));
+        return new Response(String(held.size));
+      }
       if (server.upgrade(req, { data: { path, at: Date.now() } })) return;
       return new Response("websocket only", { status: 400 });
     },
     websocket: {
       async open(ws) {
+        if (HOLD) {
+          if (ws.data.path === "/v2/ws") held.add(ws);
+          return;
+        }
         const send = (v: unknown) =>
           ws.send(typeof v === "string" ? v : JSON.stringify(v));
         switch (ws.data.path) {
@@ -102,8 +136,12 @@ if (import.meta.main)
             ws.close(1008, "unknown path");
         }
       },
+      close(ws) {
+        held.delete(ws);
+      },
       // Wolfx は問い合わせに答える (ping は捨てる)
       async message(ws, m) {
+        if (HOLD) return;
         const f = wolfx[String(m)];
         if (ws.data.path !== "/all_eew" || !f) return;
         await later(ws.data.at);

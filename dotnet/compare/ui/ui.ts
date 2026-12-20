@@ -14,6 +14,10 @@
 //   スクリプトはまだ動かない時点。スクリプトの要求を止めておき、撮ってから通す (タイミングで揺れないように)。
 //   B も一覧と詳しい内容をサーバーで描くので、その時点の画素・DOM・aria・style も A と比べる
 // - JS 無し (javaScriptEnabled: false) の場合 (nojs-*) も比べる。時計は止められないので、サーバーが描いた字のまま
+// - B は描き直さないこと (サーバーが描いた要素が、スクリプトが動いた後も文書に残る) も見る (表の「描き直し」。数は消えた要素)。
+//   TS が描き直すと決めたもの (カレンダーの中・強震モニタと通知の窓) は数えない
+// - SSE の更新 (SSE_SIDE=a|b): 受信を入れた A だけ・B だけを起こして、開いた後に WebSocket のまね (ws.ts) から地震を 1 通流し、
+//   落ち着いた姿を比べる。a で撮って <出力>/sse-a に置き、b で撮って比べ、<出力>/summary-sse.txt に書く
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   chromium,
@@ -54,13 +58,10 @@ const HIDE = [
 ];
 const HIDE_CSS = `${HIDE.join(",")} { visibility: hidden !important; }`;
 /**
- * サーバーの「いま」に頼る時刻 (中継の取得の時刻・強震モニタの画像の時刻)。A と B を起こした時刻で変わるので、
+ * サーバーの「いま」に頼る時刻 (受信の状態と中継の取得の時刻・強震モニタの画像の時刻)。A と B を起こした時刻で変わるので、
  * 撮る前に中の数字を 0 にする (画像・DOM・ariaSnapshot がそろって同じ扱いになる)
  */
-const NOW_TEXT = [
-  "[data-testid='relay-status'] dd",
-  "[data-testid='kmoni-time']",
-];
+const NOW_TEXT = ["[data-testid='status'] dd", "[data-testid='kmoni-time']"];
 const zeroNow = (page: Page) =>
   page.evaluate((sels) => {
     for (const el of document.querySelectorAll(sels.join(","))) {
@@ -162,6 +163,30 @@ interface Shot {
   style: string;
 }
 
+/** TS が描き直すと決めたもの (中の要素は数えない) */
+const REDRAWN = ["#menu-cal", "dialog.c-kmoni", "dialog.c-push"];
+
+/** スクリプトが動く前に、サーバーが描いた要素を覚える */
+const markDrawn = (page: Page) =>
+  page.evaluate((redrawn) => {
+    (globalThis as unknown as { __drawn: Element[] }).__drawn = [
+      ...document.querySelectorAll(".shell *"),
+    ].filter((e) => !redrawn.some((sel) => e.closest(sel)));
+  }, REDRAWN);
+
+/** 覚えた要素のうち、文書から消えたもの (タグと、近い data-testid か class) */
+const lostDrawn = (page: Page) =>
+  page.evaluate(() => {
+    const drawn = (globalThis as unknown as { __drawn?: Element[] }).__drawn;
+    return (drawn ?? [])
+      .filter((e) => !e.isConnected)
+      .map((e) => {
+        const near = e.closest("[data-testid]")?.getAttribute("data-testid");
+        const cls = e.getAttribute("class")?.split(" ")[0];
+        return `${e.localName}${near ? ` (${near})` : cls ? ` .${cls}` : ""}`;
+      });
+  });
+
 async function context(
   vp: Vp,
   scheme: "light" | "dark",
@@ -247,7 +272,7 @@ const domOf = (page: Page) =>
         // 描き方の印の属性 (SvelteKit の data-sveltekit-*、.NET 版の部品の data-mount・枠の data-slot・router の data-reset・
         // HTML だけで動かす窓とメニューとテーマの印・bind の印)
         if (
-          /^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$|text$|set$|list$|key$|tpl$|action$|html$|part$)/.test(
+          /^data-(sveltekit-|mount$|slot$|reset$|dialog-open$|theme-mode$|menu$|text$|set$|list$|key$|tpl$|action$|html$|part$|unplaced$)/.test(
             a.name,
           )
         )
@@ -407,7 +432,7 @@ async function run(
   path: string,
   act?: (p: Page, vp: Vp) => Promise<void>,
   nojs = false,
-): Promise<{ dcl?: Shot; shot: Shot }> {
+): Promise<{ dcl?: Shot; shot: Shot; lost?: string[] }> {
   const ctx = await context(vp, scheme, base, nojs);
   try {
     const page = await ctx.newPage();
@@ -439,6 +464,7 @@ async function run(
       );
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       dcl = await capture(page);
+      await markDrawn(page);
       hold = false;
       await Promise.all(held.map((r) => r.fallback()));
     } else {
@@ -449,7 +475,8 @@ async function run(
       await act(page, vp);
       await settle(page, quiet);
     }
-    return { dcl, shot: await capture(page) };
+    const lost = dcl ? await lostDrawn(page) : undefined;
+    return { dcl, shot: await capture(page), lost };
   } finally {
     await ctx.close();
   }
@@ -592,6 +619,113 @@ for (const base of [baseA, baseB])
   }
 
 const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
+
+// ---- SSE の更新 (SSE_SIDE=a|b。SSE_SEND は ws.ts の口) ----
+const SSE_SIDE = process.env.SSE_SIDE ?? "";
+const SSE_SEND = process.env.SSE_SEND ?? "";
+if (SSE_SIDE) {
+  const dir = `${out}/sse-${SSE_SIDE}`;
+  mkdirSync(dir, { recursive: true });
+  const todo = (["desktop", "mobile"] as Vp[]).flatMap((vp) =>
+    [
+      { name: "list", path: "/", act: undefined },
+      {
+        name: "tab-list",
+        path: "/",
+        act:
+          vp === "mobile"
+            ? STATES.find((x) => x.name === "tab-list")?.act
+            : undefined,
+      },
+    ]
+      .filter((t) => t.name === "list" || t.act)
+      .map((t) => ({ ...t, vp })),
+  );
+  const rowsSse: string[] = [];
+  const detailsSse: string[] = [];
+  let badSse = 0;
+  for (const [i, t] of todo.entries()) {
+    const name = `${t.vp}-light-sse-${t.name}`;
+    const ctx = await context(t.vp, "light", baseA);
+    let shot: Shot;
+    try {
+      const page = await ctx.newPage();
+      const quiet = track(page);
+      await page.clock.install({ time: NOW });
+      await page.clock.setFixedTime(NOW);
+      await page.goto(baseA + t.path, { waitUntil: "domcontentloaded" });
+      await settle(page, quiet);
+      if (t.act) {
+        await t.act(page, t.vp);
+        await settle(page, quiet);
+      }
+      // サーバーがまねにつながっているのを確かめてから 1 通流す (場合ごとに別の地震。時刻は止めた時刻の少し前)
+      for (let k = 0; ; k++) {
+        const n = Number(await (await fetch(`${SSE_SEND}/clients`)).text());
+        if (n > 0) break;
+        if (k > 120)
+          throw new Error("サーバーが WebSocket のまねにつながりません");
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      const sent = await fetch(
+        `${SSE_SEND}/send?n=${i + 1}&at=${NOW - 60_000 * (i + 1)}`,
+        { method: "POST" },
+      );
+      if (!sent.ok) throw new Error(`まねが送れません: ${sent.status}`);
+      await new Promise((r) => setTimeout(r, 1_000));
+      await settle(page, quiet);
+      shot = await capture(page);
+    } finally {
+      await ctx.close();
+    }
+    writeFileSync(`${dir}/${name}.png`, shot.png);
+    writeFileSync(
+      `${dir}/${name}.json`,
+      JSON.stringify({ dom: shot.dom, aria: shot.aria, style: shot.style }),
+    );
+    console.log(`${name}: 撮った`);
+    if (SSE_SIDE !== "b") continue;
+    // b: a の姿と比べる
+    const a = JSON.parse(
+      readFileSync(`${out}/sse-a/${name}.json`, "utf8"),
+    ) as Omit<Shot, "png">;
+    const file = `${out}/${name}`;
+    const n = pixels(readFileSync(`${out}/sse-a/${name}.png`), shot.png, file);
+    const found: string[] = [];
+    const cell = [name, n < 0 ? "大きさ" : String(n)];
+    if (n !== 0) found.push(`画素 ${n}`);
+    for (const [k, label] of [
+      ["dom", "DOM"],
+      ["aria", "ariaSnapshot"],
+      ["style", "computed style"],
+    ] as const) {
+      const d = lines(a[k], shot[k], `${file}.${k}`);
+      cell.push(String(d?.n ?? 0));
+      if (d) found.push(`${label}\n${d.text}`);
+    }
+    rowsSse.push(cell.join("\t"));
+    if (found.length) {
+      badSse++;
+      detailsSse.push(`${name}: ${found.join("\n  ")}`);
+    }
+  }
+  await browser.close();
+  if (SSE_SIDE === "b") {
+    const report = [
+      `SSE の更新の突き合わせ: ${rowsSse.length} 件、違う場合 ${badSse} 件`,
+      "",
+      "場合\t画素\tDOM\taria\tstyle",
+      ...rowsSse,
+      "",
+      ...detailsSse,
+    ].join("\n");
+    writeFileSync(`${out}/summary-sse.txt`, report + "\n");
+    console.log(report);
+    process.exit(badSse ? 1 : 0);
+  }
+  process.exit(0);
+}
+
 const notes: string[] = [];
 const rows: string[] = [];
 const details: string[] = [];
@@ -677,10 +811,24 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
         cell[k] = String(d?.n ?? 0);
         if (d) found.push(`${label}\n${d.text}`);
       }
+      // B が描き直した (サーバーが描いた要素が消えた) か
+      if (y.lost) {
+        cell.lost = String(y.lost.length);
+        if (y.lost.length)
+          found.push(
+            `描き直し ${y.lost.length} 個\n  ${[...new Set(y.lost)].slice(0, 12).join("\n  ")}`,
+          );
+      }
       rows.push(
-        [name, cell.px, cell.dcl ?? "", cell.dom, cell.aria, cell.style].join(
-          "\t",
-        ),
+        [
+          name,
+          cell.px,
+          cell.dcl ?? "",
+          cell.dom,
+          cell.aria,
+          cell.style,
+          cell.lost ?? "",
+        ].join("\t"),
       );
       if (found.length) {
         bad++;
@@ -695,7 +843,7 @@ const report = [
   `画面の突き合わせ: スクリーンショット ${total} 枚、違う場合 ${bad} 件 (時刻は ${cases.now} に止めた)`,
   ...notes,
   "",
-  "場合\t画素\tDCL (画素/DOM/aria/style)\tDOM\taria\tstyle (DOM・aria・style は違うかたまりの数)",
+  "場合\t画素\tDCL (画素/DOM/aria/style)\tDOM\taria\tstyle\t描き直し (DOM・aria・style は違うかたまりの数、描き直しは B で消えた要素の数)",
   ...rows,
   "",
   ...details,
