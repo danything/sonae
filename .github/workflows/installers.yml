@@ -176,8 +176,9 @@ jobs:
           if (-not $key) { throw 'no VAPID key' }
           ./.github/check-voicevox.ps1
           # sonae and VOICEVOX run as LOCAL SERVICE (S-1-5-19), not SYSTEM
-          foreach ($exe in 'sonae.exe', 'run.exe') {
-              $procs = @(Get-CimInstance Win32_Process -Filter "Name='$exe'" | Where-Object { $_.CommandLine -like '*\sonae\*' })
+          # sonae.exe (bun.exe for a Bun release) and run.exe
+          foreach ($exe in 'sonae.exe|bun.exe', 'run.exe') {
+              $procs = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -in ($exe -split '\|') -and $_.CommandLine -like '*\sonae\*' })
               if ($procs.Count -eq 0) { throw "$exe is not running" }
               foreach ($p in $procs) {
                   $sid = (Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid).Sid
@@ -227,7 +228,8 @@ jobs:
           bash .github/check-voicevox.sh
           # 本体と VOICEVOX は専用のユーザー _sonae で動く (root ではない)
           owner() { ps -axo user=,command= | awk -v pat="$1" 'index($0, pat) && !/awk/ { print $1; exit }'; }
-          test "$(owner 'sonae/server/bin/sonae')" = _sonae
+          # 本体は bin/sonae (前のリリースの Bun 版は bun)
+          test "$(owner 'sonae/server/')" = _sonae
           test "$(owner 'sonae/voicevox/run')" = _sonae
           sudo grep -q 'Web Push を送ります' /Library/Logs/sonae/sonae.log
           sudo -E bash install.sh --no-open
