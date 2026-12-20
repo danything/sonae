@@ -1,0 +1,7 @@
+/*
+ * 画面の CSS の入口 (build.ts が 1 つに束ねて圧縮する)。土台は今の src/app.css (Blades と sonae の決まり) をそのまま読む。
+ * 部品の CSS は `src/web/css/<部品>.css` に置き、根の要素の `.c-<部品>` を頭に付けてここに足す。
+ * Blades の部品 (表・ダイアログなど) を使うなら、ここで @import "@sveti/blades/<部品>" を足す (層に入るので並びは問わない)
+ */
+@import "../../app.css";
+@import "./shell.css";

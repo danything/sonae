@@ -11,3 +11,6 @@ compose.override.yml
 # .NET のビルドの出力
 bin/
 obj/
+
+# 画面 (src/web) を組んだもの (bun src/web/build.ts)
+/dist/
