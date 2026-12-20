@@ -38,7 +38,7 @@ cleanup() {
 # KEEP=1 なら、終わっても A と B と網を残す (ui.ts を直して試すとき)
 if [ -z "${KEEP:-}" ]; then trap cleanup EXIT; fi
 
-if ! $D run --rm -v "$deps:/w" "$PW_IMAGE" sh -c "test -d /w/node_modules/pixelmatch && grep -q module /w/package.json" >/dev/null 2>&1; then
+if ! $D run --rm --memory 512m -v "$deps:/w" "$PW_IMAGE" sh -c "test -d /w/node_modules/pixelmatch && grep -q module /w/package.json" >/dev/null 2>&1; then
   echo "--- Playwright $PW_VERSION と pixelmatch を入れる"
   $D run --rm --memory 2g -v "$deps:/w" -w /w "$PW_IMAGE" \
     sh -c "npm init -y >/dev/null && npm pkg set type=module && npm i --no-audit --no-fund playwright@$PW_VERSION pixelmatch@8.0.0 pngjs@7.0.0 >/dev/null"
