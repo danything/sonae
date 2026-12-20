@@ -2,23 +2,33 @@
 // 印は data 属性。mado の web/bind.ts を写し、3 つ足した (data-key・data-tpl・data-if)。
 //   data-text="キー"           字 (textContent)。値が無ければ空
 //   data-set="属性:キー …"     属性 (空白で区切って複数)。null・undefined・false なら属性を外し、true なら空の値 (Svelte と同じ)
-//   data-list="キー"           中の <template> の写しを、値の配列の数だけ並べる。写しの中はその行の値で入れる
-//     行の値に key があれば、行の要素に data-key を付け、同じ key の行は使い回す (動かさない行は DOM から外さないので、
-//     フォーカス・巻いた位置・aria-current が残る)。サーバーが描いた行も data-key で拾う
-//   <template data-tpl="名前"> data-list の中で形違いの行の型。行の値の tpl で選ぶ (tpl が無ければ data-tpl の無い template)
+//   data-list="キー"           中の <template> の写しを、値の配列の数だけ template の直後に並べる。写しの中はその行の値で入れる
+//     data-key: 行の要素にはいつも data-key を付ける (行の値の key、無ければ "#番号")。同じ key の行は使い回し、動かさない行は
+//     DOM から外さない (フォーカス・巻いた位置・aria-current が残る)。サーバーが描いた行も data-key で拾う。
+//     data-key の無い子 (入れ物の見出しや注意文) は行でないので、並べ直しても触らない。外の印として外の値で入れる
+//   <template data-tpl="名前"> data-list の中で形違いの行の型。行の値の tpl で選ぶ (tpl が無ければ data-tpl の無い template)。
+//     形違いの行には data-tpl を付ける (サーバーが描くときも)
 //   <template data-if="キー">  値が真のときだけ、中身の写しを template の直後に置く (偽なら置かない。A の {#if} と同じ)。
 //     置いているあいだは template に data-on を付ける。サーバーが真で描いたときも data-on を付けて、直後に中身を描く
 
 export type Values = Record<string, unknown>;
 
-/** el と、el の中の印に値を入れる。並べた行 (別の data-list の中) には入れない */
+/** data-list の行 (data-key があり、親が data-list) */
+const isRow = (e: Element) =>
+  e.hasAttribute("data-key") && !!e.parentElement?.hasAttribute("data-list");
+
+/** e を含むいちばん近い行 (e 自身も含む)。無ければ null */
+function rowOf(e: Element | null): Element | null {
+  for (; e; e = e.parentElement) if (isRow(e)) return e;
+  return null;
+}
+
+/** el と、el の中の印に値を入れる。並べた行 (data-list の行) の中には入れない (行はその行の値で入れる) */
 export function bind(el: HTMLElement, v: Values): void {
-  const scope = el.closest("[data-list]");
+  const scope = rowOf(el);
   const mine = (sel: string) =>
     [el, ...el.querySelectorAll<HTMLElement>(sel)].filter(
-      (e) =>
-        e.matches(sel) &&
-        (e === el || e.parentElement?.closest("[data-list]") === scope),
+      (e) => e.matches(sel) && (e === el || rowOf(e) === scope),
     );
   // data-if は先に (置いた中身にも印がある)。置いた中の data-if も見るよう、替わらなくなるまで回す
   for (let changed = true; changed;) {
@@ -76,26 +86,26 @@ function list(e: HTMLElement, value: unknown): void {
     )?.content.firstElementChild;
   const items = Array.isArray(value) ? (value as Values[]) : [];
   const old = [...e.children].filter(
-    (c) => c.localName !== "template",
+    (c) => c.localName !== "template" && c.hasAttribute("data-key"),
   ) as HTMLElement[];
   const byKey = new Map<string, HTMLElement>();
-  for (const c of old) if (c.dataset.key) byKey.set(c.dataset.key, c);
+  for (const c of old) byKey.set(c.dataset.key ?? "", c);
   const next: HTMLElement[] = [];
-  for (const item of items) {
+  for (const [i, item] of items.entries()) {
     const row = pick(item);
     if (!row) continue;
-    const key = item.key === undefined ? undefined : String(item.key);
-    let r = key === undefined ? undefined : byKey.get(key);
+    const key = item.key === undefined ? `#${i}` : String(item.key);
+    let r = byKey.get(key);
     // 形 (tpl) が替わった行は使い回さない
     if (
       r &&
       (r.dataset.tpl ?? "") !== (typeof item.tpl === "string" ? item.tpl : "")
     )
       r = undefined;
-    if (r) byKey.delete(key!);
+    if (r) byKey.delete(key);
     else {
       r = row.cloneNode(true) as HTMLElement;
-      if (key !== undefined) r.dataset.key = key;
+      r.dataset.key = key;
       if (typeof item.tpl === "string") r.dataset.tpl = item.tpl;
     }
     bind(r, item);
@@ -103,7 +113,7 @@ function list(e: HTMLElement, value: unknown): void {
   }
   const keep = new Set(next);
   for (const c of old) if (!keep.has(c)) c.remove();
-  // 並びを合わせる。正しい位置にある行は動かさない
+  // 並びを合わせる (行は template の直後から続けて置く)。正しい位置にある行は動かさない
   let at: Node | null = templates.at(-1)?.nextSibling ?? e.firstChild;
   for (const r of next) {
     while (at && at.nodeType !== Node.ELEMENT_NODE) at = at.nextSibling;

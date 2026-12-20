@@ -53,7 +53,7 @@ describe("bind", () => {
 
   test("値が無ければ空にし、行も消す", () => {
     const root = page(
-      `<h2 data-text="title">前</h2><ul data-list="rows"><template><li></li></template><li></li></ul>`,
+      `<h2 data-text="title">前</h2><ul data-list="rows"><template><li></li></template><li data-key="#0"></li></ul>`,
     );
     bind(root, {});
     expect(root.querySelector("h2")?.textContent).toBe("");
@@ -88,6 +88,27 @@ describe("bind", () => {
     bind(root, { rows: [{ key: "b", label: "B" }] });
     expect(root.querySelector("li")).toBe(lb!);
     expect(root.querySelectorAll("li").length).toBe(1);
+  });
+
+  test("行でない子 (data-key の無いもの) は並べ直しても残し、外の値で入れる。行は template の直後に置く", () => {
+    const root = page(`
+      <section data-list="rows">
+        <h1 data-text="head"></h1>
+        <template><p data-text="v"></p></template>
+        <footer data-text="foot"></footer>
+      </section>`);
+    bind(root, { head: "一覧", foot: "注意", rows: [{ v: "1" }, { v: "2" }] });
+    const names = () =>
+      [...root.querySelector("section")!.children]
+        .filter((c) => c.localName !== "template")
+        .map((c) => `${c.localName}:${c.textContent}`);
+    expect(names()).toEqual(["h1:一覧", "p:1", "p:2", "footer:注意"]);
+    // key の無い行は番号 (#0・#1) で使い回す
+    const first = root.querySelector("p");
+    expect(first?.dataset.key).toBe("#0");
+    bind(root, { head: "一覧", foot: "注意", rows: [{ v: "一" }] });
+    expect(names()).toEqual(["h1:一覧", "p:一", "footer:注意"]);
+    expect(root.querySelector("p")).toBe(first);
   });
 
   test("data-tpl: 形違いの行を tpl で選ぶ。形が替わった行は作り直す", () => {
