@@ -17,7 +17,8 @@
 // - B は描き直さないこと (サーバーが描いた要素が、スクリプトが動いた後も文書に残る) も見る (表の「描き直し」。数は消えた要素)。
 //   TS が描き直すと決めたもの (カレンダーの中・強震モニタと通知の窓) は数えない
 // - SSE の更新 (SSE_SIDE=a|b): 受信を入れた A だけ・B だけを起こして、開いた後に WebSocket のまね (ws.ts) から地震を 1 通流し、
-//   落ち着いた姿を比べる。a で撮って <出力>/sse-a に置き、b で撮って比べ、<出力>/summary-sse.txt に書く
+//   落ち着いた姿を比べる。a で撮って <出力>/sse-a に置き、b で撮って比べ、<出力>/summary-sse.txt に書く。
+//   detail は、流した地震を選んで開いてから同じ地震の続報を流す (選んでいる詳しい内容が替わる)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   chromium,
@@ -628,7 +629,7 @@ if (SSE_SIDE) {
   mkdirSync(dir, { recursive: true });
   const todo = (["desktop", "mobile"] as Vp[]).flatMap((vp) =>
     [
-      { name: "list", path: "/", act: undefined },
+      { name: "list", path: "/", act: undefined, follow: false },
       {
         name: "tab-list",
         path: "/",
@@ -636,9 +637,11 @@ if (SSE_SIDE) {
           vp === "mobile"
             ? STATES.find((x) => x.name === "tab-list")?.act
             : undefined,
+        follow: false,
       },
+      { name: "detail", path: "/", act: undefined, follow: true },
     ]
-      .filter((t) => t.name === "list" || t.act)
+      .filter((t) => t.name !== "tab-list" || t.act)
       .map((t) => ({ ...t, vp })),
   );
   const rowsSse: string[] = [];
@@ -667,13 +670,30 @@ if (SSE_SIDE) {
           throw new Error("サーバーが WebSocket のまねにつながりません");
         await new Promise((r) => setTimeout(r, 500));
       }
-      const sent = await fetch(
-        `${SSE_SEND}/send?n=${i + 1}&at=${NOW - 60_000 * (i + 1)}`,
-        { method: "POST" },
-      );
-      if (!sent.ok) throw new Error(`まねが送れません: ${sent.status}`);
-      await new Promise((r) => setTimeout(r, 1_000));
-      await settle(page, quiet);
+      const at = t.follow ? NOW - 30_000 : NOW - 60_000 * (i + 1);
+      const send = async (v: number) => {
+        const sent = await fetch(
+          `${SSE_SEND}/send?n=${i + 1}&at=${at}&v=${v}`,
+          { method: "POST" },
+        );
+        if (!sent.ok) throw new Error(`まねが送れません: ${sent.status}`);
+        await new Promise((r) => setTimeout(r, 1_000));
+        await settle(page, quiet);
+      };
+      if (t.follow) {
+        // 流した地震 (いちばん新しい地震) を選んで開き、同じ地震の続報を流す
+        await send(0);
+        const href = await page
+          .locator("#list a[href*='q=']")
+          .first()
+          .getAttribute("href");
+        if (!href) throw new Error("流した地震の行がありません");
+        await page.goto(new URL(href, baseA).href, {
+          waitUntil: "domcontentloaded",
+        });
+        await settle(page, quiet);
+      }
+      await send(t.follow ? 1 : 0);
       shot = await capture(page);
     } finally {
       await ctx.close();

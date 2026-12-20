@@ -3,8 +3,8 @@
 //
 //   bun ws.ts <fixtures のディレクトリ>
 //
-// WS_HOLD=1 なら、つながっても何も送らず持っておく (画面の突き合わせの SSE の更新)。POST /send?n=<番号>&at=<ミリ秒> で、
-// 持っている P2P の口に地震を 1 通送る (551 の例の id と時刻を替えたもの)。GET /clients は持っている口の数
+// WS_HOLD=1 なら、つながっても何も送らず持っておく (画面の突き合わせの SSE の更新)。POST /send?n=<番号>&at=<ミリ秒>&v=<続報> で、
+// 持っている P2P の口に地震を 1 通送る (551 の例の id と時刻を替えたもの。v が 1 以上なら同じ地震の続報)。GET /clients は持っている口の数
 const dir = process.argv[2] ?? "/fixtures";
 const json = (p: string) => Bun.file(`${dir}/${p}`).json();
 
@@ -65,16 +65,20 @@ const HOLD = process.env.WS_HOLD === "1";
 /** 持っている P2P の口 (WS_HOLD) */
 const held = new Set<{ send: (s: string) => unknown }>();
 
-/** 時刻 at (ミリ秒) の地震。n ごとに id と強さを替える */
-async function heldQuake(n: number, at: number) {
+/** 時刻 at (ミリ秒) の地震。n ごとに id と強さを替える。v (1 以上) は同じ地震の続報で、v 分後に出て強さが替わる */
+async function heldQuake(n: number, at: number, v = 0) {
   const q = await json("p2p/spec-551.json");
   const t = p2pTime(at).slice(0, 19);
   return {
     ...q,
-    id: `made-551-sse-${n}`,
-    time: p2pTime(at + 30_000),
-    issue: { ...q.issue, time: t },
-    earthquake: { ...q.earthquake, time: t, maxScale: 40 + (n % 3) * 5 },
+    id: `made-551-sse-${n}${v ? `-${v}` : ""}`,
+    time: p2pTime(at + 30_000 + v * 60_000),
+    issue: { ...q.issue, time: p2pTime(at + v * 60_000).slice(0, 19) },
+    earthquake: {
+      ...q.earthquake,
+      time: t,
+      maxScale: 40 + ((n + v) % 3) * 5,
+    },
   };
 }
 
@@ -92,6 +96,7 @@ if (import.meta.main)
         const q = await heldQuake(
           Number(url.searchParams.get("n") ?? 1),
           Number(url.searchParams.get("at") ?? Date.now()),
+          Number(url.searchParams.get("v") ?? 0),
         );
         for (const ws of held) ws.send(JSON.stringify(q));
         return new Response(String(held.size));
