@@ -21,7 +21,7 @@ public static class AuthRoutes
     public static void AddAuth(IServiceCollection services)
     {
         // IdP への HTTP (discovery・token・jwks)。Cookie は送らない
-        services.AddHttpClient("oidc").ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        services.AddHttpClient("oidc", Fetching.Named).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             UseCookies = false,

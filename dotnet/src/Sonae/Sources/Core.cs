@@ -163,6 +163,8 @@ public static class Fetching
 {
     /// <summary>情報源に名乗る名前。個人の連絡先は入れない</summary>
     public const string UserAgent = "sonae (+https://github.com/danything/sonae)";
+    /// <summary>sonae から外へ送る HttpClient (通知・ログイン・読み上げ) にも同じ User-Agent を付ける</summary>
+    public static void Named(HttpClient c) => c.DefaultRequestHeaders.TryAddWithoutValidation("user-agent", UserAgent);
 
     /// <summary>情報源の本体を読む上限 (開いた後の大きさ)</summary>
     public const int MaxBodyBytes = 8 * 1024 * 1024;

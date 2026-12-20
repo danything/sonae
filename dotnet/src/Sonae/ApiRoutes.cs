@@ -30,7 +30,7 @@ public static partial class ApiRoutes
     public static void AddApi(IServiceCollection services)
     {
         // VOICEVOX のエンジンへの HTTP (同じクラスタの中。転送は追わない)
-        services.AddHttpClient("voicevox").ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        services.AddHttpClient("voicevox", Fetching.Named).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             AllowAutoRedirect = false,

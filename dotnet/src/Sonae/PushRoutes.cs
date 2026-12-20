@@ -81,7 +81,7 @@ public static partial class PushRoutes
     public static void AddNotify(IServiceCollection services)
     {
         // Web Push と Webhook を送る HTTP。転送は追わない (受け付けた配信サービス・送り先の外へ送らない)。Cookie は送らない
-        services.AddHttpClient("notify").ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        services.AddHttpClient("notify", Fetching.Named).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             AllowAutoRedirect = false,
