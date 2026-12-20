@@ -1,0 +1,23 @@
+@inherits RazorSlice<OutlookView>
+@*
+  1 つの府県予報区の早期注意情報 (警報級の可能性。Bun 版の OutlookSection.svelte)。一次細分区域ごとに、今日から先の日ごとの
+  「高」「中」の現象を電文の名前のまま並べる。色は付けない
+*@
+<section class="c-outlook">
+  <h2>警報級の可能性 (早期注意情報)</h2>
+  <p class="small muted">@Model.Lead</p>
+  @if (Model.Areas.Count == 0)
+  {
+  <p class="small">この先、警報級の可能性が「高」「中」の日はありません。</p>
+  }
+  else
+  {
+  <dl class="small facts">
+  @foreach (var a in Model.Areas)
+  {
+    <dt>@a.Name</dt>
+    <dd>@foreach (var d in a.Days) {<span class="day">@d</span>}</dd>
+  }
+  </dl>
+  }
+</section>

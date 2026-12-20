@@ -1,0 +1,26 @@
+/* 「出典と注意」の窓 (AboutDialog.svelte の <style> を写したもの。根は dialog の `.c-about`) */
+.c-about .body {
+  margin-top: var(--so-space-3);
+}
+.c-about ul {
+  margin: 0;
+  padding-left: var(--so-space-5);
+}
+.c-about .legend {
+  margin: 0;
+}
+/* 窓の中では本文の左に揃え、行を詰める (メニューの箱の並びは押しやすい高さ) */
+.c-about .receive .side-list {
+  padding: 0;
+}
+.c-about .receive .side-item {
+  min-height: 2rem;
+  padding: 0;
+}
+.c-about .legend dt {
+  font-weight: var(--so-weight-bold);
+}
+.c-about .legend dd {
+  margin: 0 0 var(--so-space-2);
+  color: var(--so-muted);
+}

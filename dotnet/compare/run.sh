@@ -3,7 +3,7 @@
 # どちらも外へはつながず、それぞれの配信元のまね (mitmproxy + upstream.py) を HTTPS_PROXY にする。
 # 全部を専用の網 (10.231.153.0/24) に置き、ログインは信頼するネットワーク (その網) で通す。compare.ts も Bun のコンテナで動かす。
 #
-#   B_IMAGE=sonae-dotnet dotnet/compare/run.sh
+#   docker build -t sonae-dotnet -f dotnet/Dockerfile . && B_IMAGE=sonae-dotnet dotnet/compare/run.sh
 #
 # DOCKER で docker 互換の CLI を変えられる (手元は DOCKER=wslc)。
 # COMPARE_DIR はこのディレクトリをコンテナに見せるときのパス (Windows の wslc では D:/... の形)

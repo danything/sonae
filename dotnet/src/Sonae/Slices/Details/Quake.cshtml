@@ -1,0 +1,88 @@
+@inherits RazorSlice<QuakeDetail>
+@* 地震の詳しい内容 (Bun 版の QuakeDetail.svelte)。節は見出しと余白で分け、囲まない。観測点の節の data-unplaced は、地図に置けなかった観測点の 1 行を TS が足す所 *@
+@{
+    var q = Model;
+    async Task Groups(List<LabelGroup> groups)
+    {
+        <dl class="ints">
+        @foreach (var g in groups)
+        {
+          <dt>@await RenderPartialAsync(Label.Create(g.Label))</dt>
+          <dd class="small">@g.Names</dd>
+        }
+        </dl>
+    }
+}
+<div class="detail stack c-quake">
+  <header class="head">
+    @await RenderPartialAsync(Label.Create(q.Int))
+    <div class="grow">
+      <h1 id="detail-title">@q.Title</h1>
+      <p class="small muted">@q.Facts</p>
+      @if (q.HypocenterSource is { } hs)
+      {
+      <p class="small muted" data-testid="hypocenter-source">@hs</p>
+      }
+      @if (q.Cancelled || q.Provisional)
+      {
+      <p class="tags">@if (q.Cancelled) {<span class="tag error">取消</span>} @if (q.Provisional) {<span class="tag info">速報 (気象庁の XML はまだ)</span>}</p>
+      }
+    </div>
+  </header>
+  @foreach (var c in q.Comments)
+  {
+  <p class="small">@c</p>
+  }
+  @if (q.Areas.Count > 0)
+  {
+  <section>
+    <h2>各地域の震度</h2>
+    @{ await Groups(q.Areas); }
+  </section>
+  }
+  @if (q.LongPeriod is { } lp)
+  {
+  <section data-testid="long-period">
+    <h2>長周期地震動</h2>
+    <p class="small muted">@lp.Summary</p>
+    @if (lp.Cancelled)
+    {
+    <p class="tags"><span class="tag error">取消</span></p>
+    }
+    @if (lp.Headline is { } head)
+    {
+    <p class="small">@head</p>
+    }
+    @if (lp.Areas.Count > 0)
+    {
+    await Groups(lp.Areas);
+    }
+    @if (lp.Stations.Count > 0)
+    {
+    <h3 class="sub">@lp.StationsTitle</h3>
+    await Groups(lp.Stations);
+    <p class="tiny muted">括弧は絶対速度応答スペクトルの最大値 (周期 1.6〜7.8 秒)</p>
+    }
+    @if (lp.Url is { } url)
+    {
+    <p class="small lp-link"><a class="ext" href="@url" target="_blank" rel="noopener noreferrer">気象庁の観測情報のページ (波形・スペクトル)@Icons.Svg("external-link", 0.875)</a></p>
+    }
+  </section>
+  }
+  @if (q.Stations.Count > 0)
+  {
+  <section data-unplaced="@q.Id">
+    <h2>@q.StationsTitle</h2>
+    @{ await Groups(q.Stations); }
+  </section>
+  }
+  <section>
+    <h2>発表された情報</h2>
+    <ol class="reports small">
+    @foreach (var r in q.Reports)
+    {
+      <li class="@(r.Gone ? "gone" : null)">@r.Text <span class="muted">@r.Source</span> @if (r.Gone) {<span class="tag">取消済み</span>}</li>
+    }
+    </ol>
+  </section>
+</div>

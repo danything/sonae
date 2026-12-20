@@ -32,6 +32,11 @@ public sealed class Settings
     public bool ReceiveOff { get; init; }
     /// <summary>起動時に出す注意 (読めない値など)</summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
+    /// <summary>
+    /// 画面のファイル (bun src/web/build.ts の出力。assets.json と wwwroot/) の置き場 (<c>SONAE_WEB</c>。
+    /// 既定は実行ファイルの隣の ../share/sonae。イメージでは /usr/local/share/sonae)
+    /// </summary>
+    public string WebDir { get; init; } = Path.Combine(AppContext.BaseDirectory, "../share/sonae");
     /// <summary>情報源が読む環境変数 (鍵や off の切り替え。情報源ごとに読む名前が違うので、そのまま渡す)</summary>
     public Func<string, string?> Env { get; init; } = _ => null;
 
@@ -57,9 +62,11 @@ public sealed class Settings
         var host = Get("HOST");
         var port = Get("PORT");
         var data = Get("SONAE_DATA");
+        var web = Get("SONAE_WEB");
         return new Settings
         {
             DataDir = data.Length > 0 ? data : "./data",
+            WebDir = web.Length > 0 ? web : Path.Combine(AppContext.BaseDirectory, "../share/sonae"),
             Urls = $"http://{(host.Length > 0 ? host : "0.0.0.0")}:{(port.Length > 0 ? port : "3000")}",
             Production = Get("NODE_ENV") == "production",
             AuthDisabledRequested = Get("AUTH_DISABLED") == "1",

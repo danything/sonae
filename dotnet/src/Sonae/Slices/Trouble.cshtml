@@ -1,0 +1,14 @@
+@inherits RazorSlice<bool>
+@*
+  受信に問題があるときだけの注意の印 (Bun 版の +page.svelte の statusMenu。広い形のヘッダーと dock の右端)。押すと情報源ごとの受信をメニューの箱で出す。
+  Model が true なら広い形のヘッダー、false なら dock。ブラウザがつながってから出す (Bun 版の SSR も出さない) ので、いつも
+  <template data-if="trouble"> の中身として描く。字 (troubleText・troubleShort・troubleLabel) は SSE がつながっているかで TS が入れる
+*@
+@{
+    var wide = Model;
+    var id = wide ? "menu-trouble" : "menu-dock-trouble";
+}
+@if (wide)
+{<button type="button" class="ghost small trouble" id="@(id)-trigger" popovertarget="@id" aria-haspopup="menu" aria-expanded="false" aria-controls="@id" style="@($"anchor-name: --{id}")" data-testid="trouble">@Icons.Svg("triangle-alert", 1)<span data-text="troubleText"></span></button>}
+else
+{<button type="button" class="ghost icon small dock-more warn" id="@(id)-trigger" popovertarget="@id" aria-haspopup="menu" aria-expanded="false" aria-controls="@id" style="@($"anchor-name: --{id}")" data-testid="dock-trouble" data-set="aria-label:troubleShort">@Icons.Svg("triangle-alert")</button>}<div id="@id" popover="manual" role="menu" aria-labelledby="@(id)-trigger" tabindex="-1" class="@(wide ? "menu status-menu" : "menu dock-menu")" style="@($"position-anchor: --{id}")" data-side="@(wide ? "bottom" : "top")" data-align="end" data-menu><p class="menu-head" data-text="troubleLabel"></p>@await RenderPartialAsync(StatusList.Create(null))</div>

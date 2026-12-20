@@ -8,4 +8,5 @@ ignorePatterns = [
   "static/map/gsi/**",
   "static/plates/*.geojson",
   "static/cameras/**",
+  "src/web/icons.gen.ts",
 ]

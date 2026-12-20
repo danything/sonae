@@ -3,6 +3,6 @@
 #   sh dotnet/compare/golden/run.sh
 set -eu
 for f in dotnet/compare/golden/*.ts; do
-  [ "$(basename "$f")" = write.ts ] && continue
+  case "$(basename "$f")" in write.ts | *-lib.ts) continue ;; esac
   bun "$f"
 done

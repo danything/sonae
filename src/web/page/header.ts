@@ -1,0 +1,67 @@
+/**
+ * ヘッダーのすぐ下に出す、ブラウザだけで決まる帯: ブラウザが音を止めているときの帯と、読み上げ中断のボタン
+ * (ヘッダーそのものはサーバーの Page.cshtml が描き、値は page の組が bind で入れる)
+ */
+import { mutedText } from "#lib/alert.ts";
+
+import { h } from "../h.ts";
+import { icon } from "../icon.ts";
+import { show } from "./dom.ts";
+import type { Page } from "./state.ts";
+
+/** `shell` は外枠 (`.shell`) */
+export function mountBands(shell: HTMLElement, p: Page): void {
+  const header = shell.querySelector<HTMLElement>(".navbar");
+  // ヘッダーのすぐ下 (スマホの形は画面の上の端) の帯。音か読み上げがオンなのに、ブラウザが音を止めている
+  const after = header?.nextSibling ?? shell.querySelector("main");
+  const a = p.alerter;
+  show(
+    shell,
+    () => a.blocked,
+    () => {
+      const m = () =>
+        mutedText(
+          { sound: a.settings.sound, speech: a.settings.speech && a.canSpeak },
+          a.notifying,
+        );
+      return h(
+        "button",
+        {
+          type: "button",
+          class: "mute-band",
+          onclick: () => a.unlock(),
+          "data-testid": "sound-blocked",
+        },
+        icon("volume-x", 1.25),
+        h(
+          "span",
+          { class: "mute-text" },
+          h("span", { class: "mute-head" }, () => m().head),
+          h("span", { class: "mute-body" }, () => m().body),
+        ),
+        h("span", { class: "mute-action" }, "音を出す"),
+      );
+    },
+    after ?? null,
+  );
+  // 読み上げている間だけ浮かせる。押すといまの読み上げを止める (Esc でも止まる)
+  show(
+    shell,
+    () => a.reading,
+    () =>
+      h(
+        "button",
+        {
+          type: "button",
+          class: "small speech-stop",
+          onclick: () => a.stopReading(),
+          "aria-keyshortcuts": "Escape",
+          title: "読み上げ中断 (Esc)",
+          "data-testid": "speech-stop",
+        },
+        icon("square", 1),
+        " 読み上げ中断",
+      ),
+    shell.querySelector("main"),
+  );
+}

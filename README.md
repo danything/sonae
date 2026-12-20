@@ -137,6 +137,8 @@ docker compose run --rm sonae bun run build
 
 docker の代わりに `wslc-compose` でもよい。
 
+移している途中の .NET 版は `dotnet/` にある (作りは [docs/design.md](docs/design.md) の 2 章)。
+
 手元ではログインを飛ばす (`AUTH_DISABLED=1`、compose.yml)。本番のログインの設定は [docs/entra.md](docs/entra.md)。
 Web Push は VAPID の鍵が無ければ切って動く。鍵の作り方と入れ方は [docs/push.md](docs/push.md)。
 

@@ -1,0 +1,66 @@
+@inherits RazorSlice<PageModel>
+@*
+  一覧の列 (Page の data-slot="list" の中身)。Bun 版の +page.svelte の list-col (チップとカレンダー・検索欄 (スマホの形)・
+  先頭に貼るもの・日の見出しと行・空のとき・注意文) と、選んだときの詳しい内容 (Detail.cshtml)。値は Model.View (Views.cs・Views.List.cs)。
+  入れ物ごとに値ありと型 (<template>) を描き、TS は view=1 の値で埋め直す (src/web/bind.ts)。
+  受けられていない情報源の 1 行と住んでいる地域の警報級の可能性は、Bun 版も画面が開いてから出すので型だけ置く
+*@
+@{
+    var v = Model.View!;
+    void Eew(PinnedItem? p)
+    {
+        <a class="notice warning notice-link" href="@p?.Href" data-testid="pinned-eew" @Markup.Attr("data-key", p?.Key)@Markup.Attr("data-tpl", p is null ? null : "eew") data-set="href:href">@Icons.Svg("triangle-alert") <div><p class="bold" data-text="title">@p?.Title</p> <p class="small muted" data-text="issued">@p?.Issued</p> <p class="small" data-text="line">@p?.Line</p></div></a>
+    }
+    void Special(PinnedItem? p)
+    {
+        <a class="notice warning notice-link" href="@p?.Href" data-testid="special-warning" @Markup.Attr("data-key", p?.Key)@Markup.Attr("data-tpl", p is null ? null : "special") data-set="href:href">@Icons.Svg("triangle-alert") <div><p class="bold" data-text="title">@p?.Title</p> <p class="small muted" data-text="issued">@p?.Issued</p> <p class="special-kinds" data-list="kinds"><template><span class="level-label" data-set="style:style" data-text="label"></span></template>@foreach (var k in p?.Kinds ?? []) {<span class="level-label" style="@k.Style" @Markup.Attr("data-key", k.Key) data-set="style:style" data-text="label">@k.Label</span>}</p> <p class="small" data-text="line">@p?.Line</p></div></a>
+    }
+    void Volcano(PinnedItem? p)
+    {
+        <a class="notice warning notice-link" href="@p?.Href" @Markup.Attr("data-key", p?.Key)@Markup.Attr("data-tpl", p is null ? null : "volcano") data-set="href:href">@Icons.Svg("triangle-alert") <div><p class="bold" data-text="title">@p?.Title</p> <p class="small muted" data-text="issued">@p?.Issued</p> <p class="small" data-text="line">@p?.Line</p></div></a>
+    }
+    void Info(PinnedItem? p)
+    {
+        <a class="@(p?.Class ?? "notice notice-link")" href="@p?.Href" @Markup.Attr("data-key", p?.Key)@Markup.Attr("data-tpl", p is null ? null : "info") data-set="class:class href:href"><template data-if="urgent"@Markup.On(p?.Urgent == true)>@Icons.Svg("triangle-alert")</template>@if (p?.Urgent == true) { @Icons.Svg("triangle-alert") }<template data-if="calm"@Markup.On(p?.Calm == true)>@Icons.Svg("info")</template>@if (p?.Calm == true) { @Icons.Svg("info") } <div><p class="bold" data-text="title">@p?.Title</p> <p class="small muted" data-text="issued">@p?.Issued</p> <p class="small" data-text="line">@p?.Line</p></div></a>
+    }
+    async Task Pinned(PageView? x)
+    {
+        <div class="alerts-in-list stack" data-testid="pinned" data-list="pinned"><template data-tpl="eew">@{ Eew(null); }</template><template data-tpl="tsunami">@await RenderPartialAsync(TsunamiSummary.Create(new TsunamiSlot(null)))</template><template data-tpl="special">@{ Special(null); }</template><template data-tpl="volcano">@{ Volcano(null); }</template><template data-tpl="info">@{ Info(null); }</template>@foreach (var p in x?.Pinned ?? [])
+        {
+            switch (p.Tpl)
+            {
+                case "eew": Eew(p); break;
+                case "tsunami": await RenderPartialAsync(TsunamiSummary.Create(new TsunamiSlot(p))); break;
+                case "special": Special(p); break;
+                case "volcano": Volcano(p); break;
+                default: Info(p); break;
+            }
+        }</div>
+    }
+    void Day(TimelineItem? t)
+    {
+        <h2 class="day-head" id="@t?.Id" @Markup.Attr("data-key", t?.Key)@Markup.Attr("data-tpl", t is null ? null : "day") data-set="id:id"><span class="day-head-chip" data-text="label">@t?.Label</span></h2>
+    }
+    async Task Rows(TimelineItem? t)
+    {
+        <ol class="item-list" @Markup.Attr("data-key", t?.Key) data-list="rows"><template>@await RenderPartialAsync(Row.Create(new RowSlot(null)))</template>@foreach (var r in t?.Rows ?? []) { await RenderPartialAsync(Row.Create(new RowSlot(r))); }</ol>
+    }
+    void Empty(PageView? x)
+    {
+        <div class="empty-state"><p class="bold" data-text="emptyTitle">@x?.EmptyTitle</p> <template data-if="emptyNote"@Markup.On(x?.EmptyNote is not null)><p class="small muted" data-text="emptyNote"></p></template>@if (x?.EmptyNote is not null) {<p class="small muted" data-text="emptyNote">@x.EmptyNote</p>}</div>
+    }
+    void ReceiveGap()
+    {
+        <a class="outlook-line small receive-gap" data-testid="receive-gap" data-set="href:aboutHref"><span class="bold"><span class="gap-mark">@Icons.Svg("triangle-alert")</span>受けられていない情報源があります</span> <span data-text="receiveGapLine"></span></a>
+    }
+    void HomeOutlook()
+    {
+        <a class="outlook-line small" data-testid="home-outlook" data-set="href:homeOutlookHref"><span class="muted">住んでいる地域の警報級の可能性</span> <span data-text="homeOutlook"></span></a>
+    }
+    // 何も選んでいないときの一覧 (先頭に貼るもの・見出し・日ごとの行・空のとき)。x が null なら型
+    async Task Listing(PageView? x)
+    {
+        <template data-if="pinned"@Markup.On(x?.Pinned is not null)>@{ await Pinned(null); }</template>@if (x?.Pinned is not null) { await Pinned(x); } <template data-if="receiveGapLine">@{ ReceiveGap(); }</template> <template data-if="homeOutlook">@{ HomeOutlook(); }</template> <h1 class="visually-hidden">一覧</h1> <div style="display: contents" data-list="timeline"><template data-tpl="day">@{ Day(null); }</template><template>@{ await Rows(null); }</template>@foreach (var t in x?.Timeline ?? []) { if (t.Tpl == "day") { Day(t); } else { await Rows(t); } }</div><template data-if="empty"@Markup.On(x?.Empty == true)>@{ Empty(null); }</template>@if (x?.Empty == true) { Empty(x); }
+    }
+}
+<div class="list-bar" role="toolbar" aria-label="出す種類と日付">@await RenderPartialAsync(Chips.Create(new ChipsSlot("bar", v.Chips))) <button id="menu-cal-trigger" popovertarget="menu-cal" aria-expanded="false" aria-controls="menu-cal" style="anchor-name: --menu-cal" type="button" class="ghost icon small" aria-label="日付で移る" title="日付で移る" data-testid="calendar-open">@Icons.Svg("calendar-days")</button> <div id="menu-cal" popover="manual" tabindex="-1" class="menu cal-menu" style="position-anchor: --menu-cal" data-side="bottom" data-align="end">@if (v.Calendar is not null) { await RenderPartialAsync(Calendar.Create(v.Calendar)); }</div></div> <section id="list" class="list-pane" aria-label="@v.PaneLabel" tabindex="-1" data-set="aria-label:paneLabel"><div class="phone-search">@await RenderPartialAsync(SearchField.Create("places-list"))</div> <template data-if="listing"@Markup.On(v.Listing == true)>@{ await Listing(null); }</template>@if (v.Listing == true) { await Listing(v); }<div style="display: contents" data-html="detail">@if (v.Listing != true) { await RenderPartialAsync(Detail.Create(Model)); }</div> <footer class="foot tiny muted"><p>@Views.NoticeText</p> <p>@Views.ShortCredit。全文は<a href="@v.AboutHref" data-testid="foot-credits" data-set="href:aboutHref">「出典と注意」</a>にあります。</p></footer></section>

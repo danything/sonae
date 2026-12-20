@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
@@ -69,7 +70,7 @@ public static class WebPush
         return [.. bytes];
     }
 
-    public static string B64Url(ReadOnlySpan<byte> bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    public static string B64Url(ReadOnlySpan<byte> bytes) => Base64Url.EncodeToString(bytes);
 
     static ECParameters PublicPoint(ReadOnlySpan<byte> key)
     {

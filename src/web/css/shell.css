@@ -1,0 +1,113 @@
+/*
+ * 1 つの画面の外枠とヘッダー (+page.svelte の <style> から写したもの)。部品の CSS は根の要素の `.c-<部品>` を頭に付ける
+ * (Svelte の scoped の印の class と詳細度が同じになる)。残りの枠 (帯・一覧・dock・下のタブ) は「一覧と枠」で足す
+ */
+.c-shell {
+  /*
+   * 地図の左下の小さな強震モニタの幅と高さ (図の幅は枠の幅から内側の余白を引いたもので、352 × 400 の比。
+   * 下に出典の 1 行と、まわりの余白)
+   */
+  --kmoni-mini-w: 9rem;
+  --kmoni-mini-foot: 1.5rem;
+  --kmoni-mini-h: calc(
+    (var(--kmoni-mini-w) - 2 * var(--so-space-1)) * 400 / 352 +
+      var(--kmoni-mini-foot) + 2 * var(--so-space-1)
+  );
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--so-bg);
+}
+.c-shell .skip {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + var(--so-space-2));
+  left: var(--so-space-3);
+  z-index: var(--so-z-skip);
+  padding: var(--so-space-2) var(--so-space-4);
+  border-radius: var(--so-radius-full);
+  background: var(--so-float);
+  box-shadow: var(--so-shadow-pop);
+  color: var(--so-fg);
+  font-weight: var(--so-weight-bold);
+  text-decoration: none;
+  translate: 0 calc(-100% - 2rem);
+}
+.c-shell .skip:focus {
+  translate: none;
+}
+
+/* ---- ヘッダー (広い形)。窓が巻けないので、いつも平ら (denpa の観る画面と同じ) ---- */
+.c-shell .navbar {
+  display: grid;
+  flex: none;
+  grid-template-columns:
+    minmax(max-content, 1fr) minmax(8rem, 36rem)
+    minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--so-space-4);
+  min-height: 3.25rem;
+  padding: var(--so-bar-pad) var(--so-space-3);
+}
+.c-shell .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--so-space-2);
+  justify-self: start;
+  color: var(--so-fg);
+  font-size: var(--so-text-lg);
+  font-weight: var(--so-weight-bold);
+  text-decoration: none;
+}
+.c-shell .logo-mark {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--pico-primary-background);
+}
+.c-shell .actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.125rem;
+}
+.c-shell .actions :is(a.button, button) {
+  font-size: var(--so-text-sm);
+}
+/* メニューの項目 (`.menu-item`) の字と、外へ開くアイコンの間を詰める */
+.c-shell .evac {
+  gap: var(--so-space-1);
+}
+/* ---- スマホの形 (`<html data-phone>`) ---- */
+/*
+ * 一覧のタブは窓ごと巻く (Android のブラウザは、窓が巻かれたときだけアドレスバーを隠す。戻ったときに見ていた位置へも帰る)。
+ * 地図は上に貼り付けて残し、一覧がその下を流れる。地図のタブは地図を画面いっぱいにし、窓は巻かない。
+ * 地図の高さは外枠の高さ (`html` から 100% で受け継いだもの) から採る。外枠を大きさの container にして、
+ * 中から `cqh` で読む (窓ごと巻くと、間の箱は中身の高さになって % では届かない。`vh`・`dvh` は言い当てる単位なので使わない)
+ */
+:where(html[data-phone]) .c-shell {
+  --so-tabbar: calc(4rem + 0.5rem + env(safe-area-inset-bottom));
+  --dock-h: 2.75rem;
+  --kmoni-mini-w: 8.25rem;
+  /* 一覧のタブで上に残す地図の高さ (docs/ui.md の「スマホの形」) */
+  --phone-map-h: 40cqh;
+  overflow: visible;
+  container-type: size;
+}
+/*
+ * 小さな強震モニタは、狭い画面では右下の凡例の幅を残すよう、低い画面 (スマホの横向きなど) では地図と読み上げ中断の
+ * 場所を残すよう縮める
+ */
+@media (max-width: 359.98px) {
+  .c-shell {
+    --kmoni-mini-w: 7rem;
+  }
+}
+@media (max-height: 500px) {
+  .c-shell {
+    --kmoni-mini-w: 5.5rem;
+  }
+}
+:where(html[data-phone]) .c-shell .navbar {
+  display: none;
+}

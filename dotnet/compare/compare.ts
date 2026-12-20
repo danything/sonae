@@ -235,7 +235,57 @@ const REQS: Req[] = [
   },
   // 3 本目: 鍵も設定も無いとき (信頼するネットワークの人として)
   ...stage3(),
+  // 4 本目: 画面のファイルと画面
+  ...stage4(),
 ];
+
+/** 4 本目の道 (画面のファイル・画面・404 の画面) */
+function stage4(): Req[] {
+  const files = [
+    "/areas/cities.json",
+    "/areas/intensity-stations-v2.json",
+    "/areas/offices.json",
+    "/areas/quake-areas.geojson",
+    "/areas/quake-points.json",
+    "/areas/tsunami-areas.geojson",
+    "/areas/volcano-points.json",
+    "/areas/warning-areas.geojson",
+    "/manifest.webmanifest",
+    "/manifest-light.webmanifest",
+    "/map/gsi/sprite/std.json",
+    "/map/gsi/sprite/std.png",
+    "/map/gsi/sprite/std@2x.png",
+    "/favicon.svg",
+    "/icons/icon-192.png",
+    "/service-worker.js",
+  ];
+  const r: Req[] = files.map((path) => ({ name: `静的 ${path}`, path }));
+  r.push(
+    { name: "静的 HEAD", path: "/areas/offices.json", method: "HEAD" },
+    {
+      name: "静的 (ETag が合えば 304)",
+      path: "/areas/offices.json",
+      headers: { "if-none-match": 'W/"1f6a63b4b8671f6a"' },
+    },
+    {
+      name: "静的 (ETag が合わなければ日付は見ない)",
+      path: "/areas/offices.json",
+      headers: {
+        "if-none-match": '"x"',
+        "if-modified-since": "Thu, 01 Jan 2099 00:00:00 GMT",
+      },
+    },
+    {
+      name: "静的 (日付が後なら 304)",
+      path: "/favicon.svg",
+      headers: { "if-modified-since": "Thu, 01 Jan 2099 00:00:00 GMT" },
+    },
+    { name: "静的 (POST は通さない)", path: "/favicon.svg", method: "POST" },
+    { name: "画面", path: "/", headers: html },
+    { name: "画面 (選んだもの)", path: "/?q=nope", headers: html },
+  );
+  return r;
+}
 
 /** 3 本目の道 (Web Push・Webhook・読み上げ・ログイン・残りの /api)。鍵・VOICEVOX・OIDC の無いときの答え */
 function stage3(): Req[] {
@@ -471,7 +521,28 @@ function stage3(): Req[] {
 }
 
 /** 移す間はわざと違うもの。理由と一緒に出す */
-const KNOWN: Record<string, string> = {};
+const KNOWN: Record<string, string> = {
+  画面: "Svelte の SSR と、外枠だけを描いて部品はブラウザが描く形 (HTML は Playwright で比べる)",
+  "画面 (選んだもの)": "画面と同じ",
+};
+
+/**
+ * 応答の一部だけがわざと違うもの (ヘッダーの名前と、本文なら "本文")。残りは比べる。
+ * 画面のファイルの Last-Modified は組んだ時刻 (A と B は別に組む)
+ */
+const KNOWN_PARTS: Record<string, { parts: string[]; why: string }> = {};
+const built = "組んだ時刻 (A と B は別に組む)";
+for (const r of REQS.filter((r) => r.name.startsWith("静的 ")))
+  KNOWN_PARTS[r.name] = { parts: ["last-modified"], why: built };
+for (const m of ["/manifest.webmanifest", "/manifest-light.webmanifest"])
+  KNOWN_PARTS[`静的 ${m}`] = {
+    parts: ["last-modified", "content-disposition"],
+    why: `${built}。content-disposition は Bun の埋め込み (bun build --compile) が付ける名前`,
+  };
+KNOWN_PARTS["静的 /service-worker.js"] = {
+  parts: ["last-modified", "etag", "content-length", "本文"],
+  why: `${built}。中身は Vite と Bun.build で束ね方が違う (振る舞いは同じ src/service-worker/index.ts)`,
+};
 
 await Promise.all([
   waitReady(a),
@@ -483,7 +554,13 @@ let diffs = 0;
 let same = 0;
 for (const r of REQS) {
   const [x, y] = [await send(a, r), await send(b, r)];
-  const out = diffOf(x, y);
+  const known = KNOWN_PARTS[r.name];
+  const all = diffOf(x, y);
+  const out = known
+    ? all.filter((l) => !known.parts.some((p) => l.startsWith(`  ${p}: `)))
+    : all;
+  if (known && out.length < all.length && out.length === 0)
+    console.log(`= ${r.name} (一部がわざと違う: ${known.why})`);
   if (out.length === 0) {
     same++;
     continue;

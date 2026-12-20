@@ -10,4 +10,9 @@
 /.github
 /README.md
 compose*.yml
-/dotnet
+# .NET 版 (dotnet/Dockerfile も文脈は直下) はソースだけを入れる
+/dotnet/compare
+/dotnet/tests
+/dotnet/**/bin/
+/dotnet/**/obj/
+/dist/

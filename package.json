@@ -8,10 +8,12 @@
     "build": "bunx --bun vite build",
     "lint": "bun lint && bun fmt --check",
     "format": "bun lint --fix && bun fmt",
-    "check": "svelte-kit sync && bun check --runExternalCode && bun check --runExternalCode -p src/service-worker/tsconfig.json"
+    "check": "svelte-kit sync && bun check --runExternalCode && bun check --runExternalCode -p src/service-worker/tsconfig.json && bun check -p src/web/tsconfig.json",
+    "build:web": "bun src/web/build.ts"
   },
   "devDependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@iconify-json/lucide": "^1.2.167",
     "@maplibre/maplibre-gl-style-spec": "^27.6.0",
     "@sveltejs/adapter-bun": "^1.0.3",
@@ -21,6 +23,7 @@
     "@sveti/blades": "^3.1.4",
     "@types/bun": "^1.5.0",
     "@typescript/native": "npm:typescript@7.1.2",
+    "happy-dom": "^21.0.4",
     "maplibre-gl": "^6.22.0",
     "pmtiles": "^4.5.0",
     "svelte": "^5.61.1",

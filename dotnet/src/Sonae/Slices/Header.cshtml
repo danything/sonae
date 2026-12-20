@@ -1,0 +1,6 @@
+@inherits RazorSlice<PageModel>
+@*
+  広い形のヘッダーの検索欄 (Page の data-slot="search" の中身。+page.svelte の header-search)。
+  受信の注意の印はブラウザがつながってから出す (Bun 版の SSR も出さない) ので、ここでは描かない。候補は TS
+*@
+@await RenderPartialAsync(SearchField.Create("places-h"))

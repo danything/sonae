@@ -1,0 +1,71 @@
+/* 一覧の 1 行 (Row.svelte の <style> を写したもの。parts/row.ts) */
+.c-row.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--so-space-1) var(--so-space-3);
+  min-height: var(--so-item-h);
+  padding: var(--so-space-2) var(--so-space-3);
+  color: inherit;
+  text-decoration: none;
+}
+/* 件いっぱいを押せる行の焦点の線は内側に引く */
+.c-row.row:focus-visible {
+  outline-offset: -2px;
+}
+.c-row.row[aria-current="true"] .row-name {
+  color: var(--so-primary-text);
+  font-weight: var(--so-weight-bold);
+}
+.c-row.row[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.75rem;
+  left: 0;
+  width: var(--so-mark);
+  border-radius: var(--so-mark);
+  background: var(--pico-primary);
+}
+/* 種類をまたいで並ぶ一覧で、時刻とタイトルの始まりをそろえる (ラベルの無い行も同じ幅を空ける) */
+.c-row.row .lead {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  min-width: 3.25rem;
+}
+.c-row.row .row-body {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.c-row.row .title-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--so-space-2);
+  min-width: 0;
+}
+.c-row.row .t-time {
+  flex-shrink: 0;
+  color: var(--so-muted);
+  font-size: var(--so-text-sm);
+  white-space: nowrap;
+}
+.c-row.row .row-name,
+.c-row.row .row-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c-row.row .row-meta {
+  color: var(--so-muted);
+  font-size: var(--so-text-sm);
+}
+.c-row.row .tags {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: var(--so-space-1);
+}

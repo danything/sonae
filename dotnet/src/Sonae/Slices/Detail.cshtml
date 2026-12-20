@@ -1,0 +1,5 @@
+@inherits RazorSlice<PageModel>
+@*
+  選んだものの詳しい内容 (帯と、種類ごとの中身)。描くのは Details/Pane.cshtml (`/api/page?view=1` の detail も同じものを文字列に描く。
+  PageRoutes.Detail)。値は Model.Detail (DetailViews.cs)。選んでいなければ何も描かない
+*@@if (Model.Detail is { } d) {<text>@await RenderPartialAsync(Sonae.Slices.Details.Pane.Create(d))</text>}

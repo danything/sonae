@@ -351,6 +351,10 @@ Wolfx ws ────┤ wolfxSource ──┘                                  
   受信を別のプロセスに分けないのは、家族の数人に配るだけで分ける利点が無く、Wolfx の「接続を再利用し、不要な重複接続を避ける」・P2P の「IP ごとに 2 接続」を守るのも 1 プロセスのほうが確か。
 - **レプリカは 1 つ、入れ替えは Recreate。** 2 つ立つと情報源への接続が倍になり、Push も二重に出る。入れ替えの数秒は受けられないが、戻ったときに履歴の API で埋める (下)。
 - 依存は増やさない: XML は Bun 組み込みの `Bun.XML.parse` (1.4.4 の型定義で確かめた。外部の DTD や実体を読まないので XXE の心配が無い)、WebSocket の受信は Bun の `WebSocket`、DB は `bun:sqlite`。
+- **.NET 版 (`dotnet/`。Bun 版と並ぶ間)。** サーバーは ASP.NET Core、画面は RazorSlices (`dotnet/src/Sonae/Slices/`) が一覧・詳しい内容・ヘッダー・dock を描き、JS 無しでも全部見える。
+  値は `Views.cs` が作る (字の整形もサーバー)。画面の TS (`src/web/`) は描き直さず、`/api/page?…&view=1` の値を `bind.ts` で入れ (`data-text`・`data-set`・`data-list` と `<template>`)、
+  詳しい内容は返った HTML に差し替える。端末に覚えるもの (出す種類・検索の言葉・住んでいる地域) は `view=1` の query で渡す。
+  SSE は中身を Bun 版と同じにし、画面では「替わった」合図として `view=1` を読み直す。地図と強震モニタは TS のまま。突き合わせは `dotnet/compare/` (golden と画面)。
 
 ### 2.1 受信 (情報源ごとのアダプター)
 

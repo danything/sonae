@@ -1,0 +1,504 @@
+/*
+ * 画面 1 枚の残りの枠 (+page.svelte の <style> から、shell.css に写した外枠とヘッダーを除いたもの。page/*.ts が描く)。
+ * 中のものは `.c-shell` を頭に付ける (Svelte の scoped の印の class と詳細度がほぼ同じになる)
+ */
+/*
+ * ブラウザが音を止めている間の帯 (広い形はヘッダーのすぐ下、スマホの形は画面の上の端)。
+ * 中身に重ねず押し下げるので、地図や一覧を隠さない。淡い面に注意の色のアイコンと見出しで、地は塗らない
+ * (状態の赤で塗るのは、いま出ている緊急地震速報 (警報) の詳しい内容の箱と dock の 1 行だけ。docs/design.md の 6.2)。右の「音を出す」は主のボタンと同じく操作の層に浮かせる。
+ * 帯のどこを押しても鳴らせるようになる
+ */
+.c-shell .mute-band {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--so-space-3);
+  width: auto;
+  margin: 0 var(--so-space-3) var(--so-space-3);
+  padding: var(--so-space-2) var(--so-space-2) var(--so-space-2)
+    var(--so-space-4);
+  border: 0;
+  border-radius: var(--so-item-radius);
+  background: var(--so-subtle);
+  box-shadow: none;
+  color: var(--so-fg);
+  font-size: var(--so-text-base);
+  font-weight: var(--so-weight);
+  line-height: 1.4;
+  text-align: start;
+  /* 出るときに一度だけ、上から滑り込む (transform と opacity だけ) */
+  animation: mute-enter var(--so-duration-enter) var(--so-ease-spring) both;
+}
+.c-shell .mute-band > svg {
+  flex-shrink: 0;
+  color: var(--so-warn-text);
+  /* 決めた回数だけ脈打って止まる (常時は回さない。動きを減らす設定では止まる) */
+  --so-pulse-opacity: 0.55;
+  --so-pulse-scale: 1.15;
+  animation: var(--so-pulse);
+}
+.c-shell .mute-text {
+  display: flex;
+  flex: 1 1 0%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--so-space-2);
+  min-width: 0;
+}
+.c-shell .mute-head {
+  color: var(--so-warn-text);
+  font-weight: var(--so-weight-bold);
+}
+.c-shell .mute-body {
+  font-size: var(--so-text-sm);
+}
+.c-shell .mute-action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: var(--so-btn-h-sm);
+  padding: 0 var(--so-space-4);
+  border-radius: var(--so-radius-full);
+  background: var(--so-btn-solid);
+  box-shadow: var(--so-btn-lift);
+  color: var(--so-btn-solid-text);
+  font-size: var(--so-text-sm);
+  font-weight: var(--so-weight-bold);
+  white-space: nowrap;
+  transition:
+    background-color var(--so-duration) var(--so-ease),
+    scale var(--so-duration-move) var(--so-ease-spring);
+}
+@media (hover: hover) {
+  .c-shell .mute-band:hover .mute-action {
+    background: var(--so-btn-solid-hover);
+  }
+}
+.c-shell .mute-band:active .mute-action {
+  scale: 0.97;
+  transition: scale var(--so-duration) var(--so-ease);
+}
+@keyframes mute-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+/*
+ * 読み上げ中断。動く中身 (地図・一覧) の上に重なるので、主のボタンと同じく操作の層に浮かせる。
+ * 広い形は地図の左下 (右下は「重ねる」の選択・現在地・出典)、スマホの形は dock のすぐ上の左。小さな強震モニタが出ていれば、そのすぐ上。
+ * 出るときは透明度と transform だけで少し下から出る
+ */
+.c-shell .speech-stop {
+  position: fixed;
+  left: calc(2 * var(--so-space-3));
+  bottom: calc(2 * var(--so-space-3));
+  z-index: var(--so-z-dock);
+  gap: var(--so-space-2);
+  margin: 0;
+  white-space: nowrap;
+  animation: speech-stop-enter var(--so-duration-enter) var(--so-ease-spring)
+    both;
+}
+:where(html[data-phone]) .c-shell .speech-stop {
+  left: var(--so-dock-inset);
+  bottom: calc(
+    var(--so-tabbar) + var(--so-dock-gap) + var(--dock-h) + var(--so-space-2)
+  );
+}
+/* 地図の左下に小さな強震モニタが出ているときは、そのすぐ上に積む */
+.c-shell:has(.kmoni-slot) .speech-stop {
+  bottom: calc(2 * var(--so-space-3) + var(--kmoni-mini-h) + var(--so-space-2));
+}
+:where(html[data-phone]) .c-shell:has(.kmoni-slot) .speech-stop {
+  bottom: calc(
+    var(--so-tabbar) + var(--so-dock-gap) + var(--dock-h) + var(--so-space-1) +
+      var(--so-space-2) + var(--kmoni-mini-h) + var(--so-space-2)
+  );
+}
+@keyframes speech-stop-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+/* 受信に問題があるときだけの注意の印 (押すと情報源ごとの受信) */
+.c-shell .trouble {
+  gap: var(--so-space-1);
+  color: var(--so-warn-text);
+  white-space: nowrap;
+}
+.menu.status-menu {
+  width: 22rem;
+}
+
+/*
+ * ---- 本体 (広い形): 地図 | 一覧の列。列は右の 1 本だけにして、残りの幅を地図に回す ----
+ * denpa の観る画面 (映像と右の列) と同じく、主の中身を左、添える列を右に置く。
+ * DOM は一覧が先 (一覧へ移動のリンクとキーボードの順) のまま、置く場所だけ入れ替える
+ */
+.c-shell .stage {
+  display: grid;
+  flex: 1 1 0%;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  min-height: 0;
+}
+.c-shell .list-col {
+  display: flex;
+  grid-row: 1;
+  grid-column: 2;
+  flex-direction: column;
+  min-height: 0;
+}
+/*
+ * 列の上 (種類のチップと、カレンダーを開くボタン)。地のまま、巻かずに残す。
+ * チップは列の幅に入りきらないぶんを次の行へ折り返す (横に流すと後ろの種類が隠れて見つけにくい)
+ */
+.c-shell .list-bar {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--so-space-1);
+  padding: 0 var(--so-space-2) var(--so-space-2);
+}
+.c-shell .list-bar .chips {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.c-shell .list-bar .icon {
+  flex-shrink: 0;
+}
+/* スマホの形はチップを dock に出すので、列の上は出さない (shell.css の navbar と同じ。ここで並びの後に置く) */
+:where(html[data-phone]) .c-shell .list-bar {
+  display: none;
+}
+.menu.cal-menu {
+  width: 18rem;
+}
+.c-shell .list-pane {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  gap: var(--so-space-2);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--so-space-3) var(--so-space-4);
+  outline: none;
+}
+.c-shell .list-pane > .day-head:first-of-type,
+/* サーバーが描いた一覧は bind の入れ物 (display: contents の箱) の中 */
+.c-shell .list-pane > [data-list="timeline"] > .day-head:first-of-type {
+  margin-top: 0;
+}
+.c-shell .alerts-in-list {
+  gap: var(--so-space-2);
+}
+/* 受けられていない情報源の 1 行。面は付けず、印だけ注意の色 (denpa の 6 章「通知」) */
+.c-shell .receive-gap .gap-mark {
+  display: inline-flex;
+  margin-inline-end: var(--so-space-1);
+  vertical-align: -0.125em;
+  color: var(--so-warn-text);
+}
+/* 住んでいる地域の警報級の可能性 (早期注意情報)。面も色も付けず、控えた見出しと字の 1 行 */
+.c-shell .outlook-line {
+  display: flex;
+  flex-direction: column;
+  padding: var(--so-space-2) var(--so-space-1);
+  color: inherit;
+  text-decoration: none;
+}
+.c-shell .outlook-line:hover {
+  text-decoration: underline;
+}
+.c-shell .notice-link {
+  color: inherit;
+  text-decoration: none;
+}
+.c-shell .notice-link .small:last-child {
+  white-space: pre-line;
+}
+.c-shell .special-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--so-space-1);
+  margin: var(--so-space-1) 0;
+}
+@media (hover: hover) {
+  .c-shell .notice-link:hover {
+    background: var(--so-item-hover);
+  }
+}
+.c-shell .map-pane {
+  --map-radius: var(--so-item-radius);
+  grid-row: 1;
+  grid-column: 1;
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  padding: 0 0 var(--so-space-3) var(--so-space-3);
+}
+/*
+ * 地図の左下の小さな強震モニタ。広い形は地図の角から少し内側 (読み上げ中断と同じ所。読み上げ中断はこの上に積む)、
+ * スマホの形は dock のすぐ上の左 (`--map-bottom`)。右下の地図の操作・凡例・知らせは、その幅 (`--map-left`) を空けて並ぶ
+ */
+.c-shell .map-pane:has(.kmoni-slot) {
+  --map-left: calc(var(--kmoni-mini-w) + var(--so-space-2));
+}
+.c-shell .kmoni-slot {
+  position: absolute;
+  left: calc(2 * var(--so-space-3));
+  bottom: calc(2 * var(--so-space-3));
+  z-index: 2;
+}
+:where(html[data-phone]) .c-shell .kmoni-slot {
+  left: var(--so-dock-inset);
+  bottom: calc(var(--map-bottom) + var(--so-space-2));
+}
+.c-shell .list-pane > .foot {
+  margin-top: var(--so-space-4);
+}
+.c-shell .list-pane > .foot p {
+  margin: 0 0 var(--so-space-2);
+  padding: 0 var(--so-space-3);
+}
+.c-shell .phone-search,
+.c-shell .dock,
+.c-shell .tabbar {
+  display: none;
+}
+@media (min-width: 1600px) {
+  .c-shell .stage {
+    grid-template-columns: minmax(0, 1fr) 26rem;
+  }
+}
+
+/* ---- スマホの形 (`<html data-phone>`) ---- */
+/*
+ * 一覧のタブは窓ごと巻く (Android のブラウザは、窓が巻かれたときだけアドレスバーを隠す。戻ったときに見ていた位置へも帰る)。
+ * 地図は上に貼り付けて残し、一覧がその下を流れる。地図のタブは地図を画面いっぱいにし、窓は巻かない。
+ * 地図の高さは外枠の高さ (`html` から 100% で受け継いだもの) から採る。外枠を大きさの container にして、
+ * 中から `cqh` で読む (窓ごと巻くと、間の箱は中身の高さになって % では届かない。`vh`・`dvh` は言い当てる単位なので使わない)
+ */
+/* スマホの形の帯は画面の上の端いっぱい (ノッチの下から)。地図と一覧はその下から始まる */
+:where(html[data-phone]) .c-shell .mute-band {
+  margin: 0;
+  padding-top: calc(env(safe-area-inset-top) + var(--so-space-2));
+  padding-inline: var(--so-space-3) var(--so-space-2);
+  border-radius: 0;
+}
+/* 列の箱は作らず、地図の下に一覧を積む */
+:where(html[data-phone]) .c-shell .list-col {
+  display: contents;
+}
+/* 一覧のタブは中身の高さまで伸ばし、外枠からはみ出したぶんを窓が巻く。地図 (DOM では一覧の後) を上に出す */
+:where(html[data-phone]) .c-shell .stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+:where(html[data-phone]) .c-shell[data-view="map"] .stage {
+  flex: 1 1 0%;
+  min-height: 0;
+  /* 下へずらした一覧の面のぶんも、窓を巻かせない */
+  overflow: clip;
+}
+/* 地図は上に貼り付く。一覧のタブでは地図の下に何も浮かないので、操作の置き場 (`--map-bottom`) は地図の下の端 */
+:where(html[data-phone]) .c-shell .map-pane {
+  --map-radius: 0;
+  --map-top: env(safe-area-inset-top);
+  --map-bottom: 0px;
+  position: sticky;
+  top: 0;
+  z-index: calc(var(--so-z-heading) + 1);
+  height: var(--phone-map-h);
+  flex: none;
+  order: -1;
+  padding: 0;
+}
+:where(html[data-phone]) .c-shell[data-view="map"] .map-pane {
+  --map-bottom: calc(
+    var(--so-tabbar) + var(--so-dock-gap) + var(--dock-h) + var(--so-space-1)
+  );
+  height: 100%;
+}
+/*
+ * 一覧のタブでは、地図の下を窓ごと巻く。地図のタブでは地図の上に重ねて透明にし、下へずらして押せなくする
+ * (透明度と transform だけで動かす)。重ねる間は中を切って、窓が巻けないようにする
+ */
+:where(html[data-phone]) .c-shell .list-pane {
+  position: relative;
+  flex: none;
+  overflow: visible;
+  padding: var(--so-space-3) var(--so-space-3)
+    calc(var(--so-tabbar) + var(--dock-h) + var(--so-space-5));
+  transition:
+    opacity var(--so-duration-enter) var(--so-ease),
+    transform var(--so-duration-enter) var(--so-ease-spring),
+    visibility var(--so-duration-enter) allow-discrete;
+}
+:where(html[data-phone]) .c-shell[data-view="map"] .list-pane {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--so-z-heading) + 2);
+  overflow: hidden;
+  background: var(--so-bg);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition-duration: var(--so-duration-exit);
+  transition-timing-function: var(--so-ease-exit);
+}
+/*
+ * 窓ごと巻くので、貼り付く日付の見出しは地図のすぐ下に付ける。押すものへ移ったとき (Tab・飛んだ先) は、
+ * 上の地図と下の dock・下のタブに隠れない所まで巻く
+ */
+:where(html[data-phone]) .c-shell .list-pane .day-head {
+  top: calc(var(--phone-map-h) + var(--so-space-2));
+}
+:where(html[data-phone]) .c-shell .list-pane * {
+  scroll-margin-block: calc(var(--phone-map-h) + var(--so-space-2))
+    calc(
+      var(--so-tabbar) + var(--so-dock-gap) + var(--dock-h) + var(--so-space-2)
+    );
+}
+:where(html[data-phone]) .c-shell .phone-search {
+  display: block;
+}
+
+/* dock (種類で絞るチップか選んでいるもの・案内の 1 行と、受信に問題があるときの注意の印)。下のタブから `--so-dock-gap` 上のカプセル */
+:where(html[data-phone]) .c-shell .dock {
+  position: fixed;
+  inset-inline: var(--so-dock-inset);
+  z-index: var(--so-z-dock);
+  display: flex;
+  align-items: center;
+  gap: var(--so-space-1);
+  bottom: calc(var(--so-tabbar) + var(--so-dock-gap));
+  height: var(--dock-h);
+  padding-inline: var(--so-space-2) var(--so-space-1);
+  border-radius: var(--so-radius-full);
+  background: var(--so-float);
+  box-shadow: var(--so-shadow-pop);
+  transition: transform var(--so-duration-move) var(--so-ease-spring);
+}
+:where(html[data-phone])
+  .c-shell[data-retract]
+  .dock:not(:has(:focus-visible)) {
+  transform: translateY(calc(var(--so-tabbar) + var(--so-dock-gap) + 100%));
+}
+.c-shell .dock-quake {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  gap: var(--so-space-2);
+  min-width: 0;
+  padding-inline: var(--so-space-1);
+  color: var(--so-fg);
+  font-size: var(--so-text-sm);
+  text-decoration: none;
+}
+/* 選んでいるもの (地震でないもの) の 1 行。字だけのボタン (平ら) */
+.c-shell .dock-selected {
+  width: auto;
+  min-height: calc(var(--dock-h) - 2 * var(--so-space-1));
+  margin: 0;
+  padding: 0 var(--so-space-3);
+  border: 0;
+  border-radius: var(--so-radius-full);
+  background: transparent;
+  box-shadow: none;
+  font-weight: var(--so-weight);
+  text-align: start;
+}
+/* いま出ている緊急地震速報 (警報) だけは状態の赤で塗る (docs/design.md の 6.2)。決めた回数だけ脈打って止まる */
+.c-shell .dock-selected.eew-warning {
+  background: var(--so-rec);
+  color: #fff;
+  font-weight: var(--so-weight-bold);
+  --so-pulse-opacity: 0.7;
+  --so-pulse-scale: 1.01;
+  animation: var(--so-pulse);
+}
+.c-shell .dock-selected.eew-forecast {
+  color: var(--so-warn-text);
+  font-weight: var(--so-weight-bold);
+}
+.c-shell .dock-more {
+  flex-shrink: 0;
+}
+.c-shell .dock-more.warn {
+  color: var(--so-warn-text);
+}
+.menu.dock-menu {
+  width: min(22rem, calc(100vw - 2 * var(--so-dock-inset)));
+}
+
+/* 下のタブ (いつも浮いた操作の層。denpa と同じ形)。一覧を読んでいる間も引っ込めない (`#lib/retract.ts`) */
+:where(html[data-phone]) .c-shell .tabbar {
+  position: fixed;
+  inset: auto var(--so-dock-inset)
+    calc(var(--so-space-2) + env(safe-area-inset-bottom));
+  z-index: var(--so-z-header);
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: var(--so-space-1);
+  border-radius: 2rem;
+  background: var(--so-float);
+  box-shadow: var(--so-shadow-pop);
+}
+.c-shell .tabbar .tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 3.5rem;
+  margin: 0;
+  padding: var(--so-space-1) 0;
+  border: 0;
+  border-radius: 1.75rem;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: var(--so-text-2xs);
+  text-decoration: none;
+  font-weight: var(--so-weight);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .c-shell .tabbar .tab:hover,
+  .c-shell .tabbar .tab[aria-expanded="true"] {
+    background: var(--so-hover-soft);
+  }
+}
+.c-shell .tab-more {
+  display: flex;
+}
+/* 選んでいるタブは主の色の太字と、字の幅いっぱいの下線 */
+.c-shell .tabbar .tab[aria-current="page"] {
+  color: var(--so-primary-text);
+  font-weight: var(--so-weight-bold);
+}
+.c-shell .tabbar .tab > span {
+  position: relative;
+}
+.c-shell .tabbar .tab[aria-current="page"] > span::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 0.125rem);
+  height: var(--so-mark);
+  border-radius: var(--so-mark);
+  background: var(--pico-primary);
+}
+@media (min-width: 640px) {
+  .c-shell .tabbar .tab {
+    font-size: var(--so-text-xs);
+  }
+}

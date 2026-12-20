@@ -1,0 +1,65 @@
+@inherits RazorSlice<TsunamiDetail>
+@* 津波の詳しい内容 (Bun 版の TsunamiDetail.svelte)。予報区ごとの表と、沿岸・沖合の観測 *@
+@{
+    var t = Model;
+}
+<div class="detail stack c-tsunami">
+  <h1 id="detail-title">@t.Title</h1>
+  @if (t.Summary is { } summary)
+  {<text>@await RenderPartialAsync(Sonae.Slices.TsunamiSummary.Create(new TsunamiSlot(summary)))</text>}
+  else
+  {
+  <p class="small muted">この津波予報は終わりました。</p>
+  }
+  @if (t.Bosai)
+  {
+  <p class="small">@Format.BosaiNote</p>
+  }
+  @if (t.Headline is { } head)
+  {
+  <p class="small pre-line">@head</p>
+  }
+  @if (t.Areas.Count > 0)
+  {
+  <section>
+    <h2>津波予報区ごと</h2>
+    <table class="small">
+      <thead>
+        <tr><th>予報区</th><th>区分</th><th>第 1 波</th><th>予想の高さ</th></tr>
+      </thead>
+      <tbody>
+      @foreach (var a in t.Areas)
+      {
+        <tr>
+          <td>@a.Name</td>
+          <td>@await RenderPartialAsync(Label.Create(a.Grade))</td>
+          <td>@a.First</td>
+          <td>@a.Height</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </section>
+  }
+  @foreach (var part in t.Observations.Where(p => p.Rows.Count > 0))
+  {
+  <section>
+    <h2>@part.Title</h2>
+    <table class="small">
+      <thead>
+        <tr><th>観測点</th><th>第 1 波</th><th>これまでの最大波</th></tr>
+      </thead>
+      <tbody>
+      @foreach (var o in part.Rows)
+      {
+        <tr>
+          <td>@o.Station</td>
+          <td>@o.First</td>
+          <td>@o.Max</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </section>
+  }
+</div>
