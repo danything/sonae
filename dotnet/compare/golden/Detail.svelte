@@ -29,7 +29,7 @@
     selLifted,
   } = $derived(d);
   const live = $derived({ now: d.now });
-  const alerter = { prefs: { home: null as { ichiji: string } | null } };
+  const alerter = $derived({ prefs: { home: d.home } });
 </script>
 
 {#if d.selected}

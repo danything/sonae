@@ -97,13 +97,8 @@
     <p class="tiny muted">予報円と暴風警戒域は半径です。予報円は、台風の中心が 70% の確率で入る範囲です。暴風警戒域は、台風の中心が予報円の中に進んだときに暴風域 (風速 25 m/s 以上) に入るおそれのある範囲です。値は気象庁の発表のままです。</p>
   </section>
     }
-    if (t.Probability)
-    {
-  <section class="c-typhoon" data-testid="typhoon-probability">
-    <h2>住んでいる地域が暴風域に入る確率</h2>
-    <p class="small muted">「通知」で住んでいる地域を選ぶと、その地域が暴風域に入る確率を出します。</p>
-  </section>
-    }
+    if (t.Probability is { } prob)
+    {<text>@await RenderPartialAsync(TyphoonProbability.Create(prob))</text>}
   }
   @foreach (var s in w.Sections)
   {

@@ -1,6 +1,9 @@
 // 画面の HTML の golden。Bun 版の部品 (.svelte) を svelte/server の render で描く (view.ts と同じ場合と材料)。
 // .NET の試験 (SliceGoldenTests.cs) が同じ値で RazorSlice を描き、両方を同じ正規化 (HtmlNormal.cs) に通して比べる。
 // 名前は "<部品>/<場合>#<鍵>"。部品を足すときは、ここに描き方を足す
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { plugin } from "bun";
 import { compile, compileModule } from "svelte/compiler";
 import { render } from "svelte/server";
@@ -13,6 +16,7 @@ import {
   detailName,
   detailProps,
   synthetic,
+  typhoonProbCases,
 } from "./detail-lib.ts";
 import { listInputs, listView } from "./list-lib.ts";
 import { timeline, view, viewCases } from "./view-lib.ts";
@@ -130,5 +134,39 @@ for (const c of detailCases())
   out[`detail/${detailName(c)}`] = render(Detail, {
     props: { d: detailProps(c) },
   }).body;
+// 住んでいる地域が暴風域に入る確率の節 (読み込んだ後の形)。名前は "typhoon-prob/<材料>|<一連の番号>|<home>"
+const { default: TyphoonProb } = await import("./TyphoonProb.svelte");
+const cities = JSON.parse(
+  readFileSync(
+    join(import.meta.dir, "..", "..", "..", "static", "areas", "cities.json"),
+    "utf8",
+  ),
+) as Record<string, string[]>;
+const input = { ...synthetic() } as Record<
+  string,
+  ReturnType<typeof synthetic>[string]
+>;
+const storeJson = JSON.parse(
+  readFileSync(
+    join(import.meta.dir, "..", "..", "tests", "Sonae.Tests", "Golden", "store.json"),
+    "utf8",
+  ),
+) as typeof input;
+for (const name of typhoonProbCases()) {
+  const [st, series, home] = name.split("|") as [string, string, string];
+  const r = (input[st] ?? storeJson[st])!.reads;
+  const w = r.weatherInfos.find((x) => x.series === series)!;
+  const [code, , , homeName] = home.split(",");
+  out[`typhoon-prob/${name}`] = render(TyphoonProb, {
+    props: {
+      w,
+      home: home ? { name: homeName ?? "" } : null,
+      prob:
+        (r.typhoonProbabilities ?? []).find((x) => x?.series === series) ??
+        null,
+      area: (code && cities[code]?.[4]) || null,
+    },
+  }).body;
+}
 writeGolden("html", out);
 writeGolden("detail-input", synthetic());

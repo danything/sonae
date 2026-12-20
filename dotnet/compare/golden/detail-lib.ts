@@ -1,5 +1,6 @@
 // 詳しい内容の golden の場合と材料 (html.ts が Detail.svelte に渡す)。+page.svelte の selQuake などの $derived と同じ作り。
-// サーバーで描く形なので、端末に覚えるもの (住んでいる地域) は無し、いま出ている緊急地震速報 (selEewLive) は SSR と同じく偽、
+// 住んでいる地域は query の home (view=1 と同じ「市町村等,府県予報区,一次細分区域,名前」。無ければ SSR と同じく無し)、
+// いま出ている緊急地震速報 (selEewLive) は SSR と同じく偽、
 // 地図が置けなかった観測点 (stationMiss) も無し。材料は Store の golden (store.json) の読み出しを、一覧と Store の引き当ての両方に使う
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,6 +13,7 @@ import {
   type LongPeriod,
   type Quake,
   type Tsunami,
+  type TyphoonProbability,
   type Volcano,
   type WarningOutlook,
   warningsByOffice,
@@ -38,6 +40,8 @@ interface Reads {
   outlooks: WarningOutlook[];
   weatherInfos: WeatherInfo[];
   foreignQuakes: ForeignQuake[];
+  /** 台風の暴風域に入る確率 (足した材料だけ) */
+  typhoonProbabilities?: (TyphoonProbability | null)[];
 }
 const real = JSON.parse(
   readFileSync(
@@ -145,8 +149,75 @@ export function synthetic(): Record<string, { now: string; reads: Reads }> {
       reads: pick(s.reads),
     };
   }
+  {
+    // 住んでいる地域で変わるもの: 早期注意情報の一次細分区域の並び (島根県は警報・注意報あり、香川県は早期注意情報だけ) と台風の確率
+    const s = real["weather-all"]!;
+    const r = pick(s.reads, ["currentWarnings", "outlooks", "weatherInfos"]);
+    r.currentWarnings = r.currentWarnings.filter(
+      (w) => w.office.code === "320000",
+    );
+    r.weatherInfos = r.weatherInfos.filter(
+      (w) => w.series === "typhoon-TC2003",
+    );
+    const near = r.outlooks.find((o) => o.code === "VPFD61")!;
+    const kinds = near.areas[0]!.kinds;
+    const areas = (list: [string, string][]) =>
+      list.map(([code, name]) => ({ code, name, kinds: copy(kinds) }));
+    r.outlooks = [
+      { ...copy(near), areas: areas([["370099", "小豆"], ["370000", "香川県"]]) },
+      {
+        ...copy(near),
+        id: "VPFD61-320000",
+        office: { code: "320000", name: "島根県" },
+        title: "島根県早期注意情報（明後日まで）",
+        areas: areas([
+          ["320010", "東部"],
+          ["320020", "西部"],
+          ["320030", "隠岐"],
+        ]),
+      },
+    ];
+    const base = Date.parse("2020-09-30T09:00:00+09:00");
+    const iso = (h: number) => new Date(base + h * 3_600_000).toISOString();
+    const steps = (from: number, ps: number[]) =>
+      Array.from({ length: 40 }, (_, i) =>
+        i >= from && i < from + ps.length ? ps[i - from]! : 0,
+      );
+    r.typhoonProbabilities = [
+      {
+        series: "typhoon-TC2003",
+        status: "normal",
+        reportedAt: "2020-09-30T10:50:00+09:00",
+        baseTime: "2020-09-30T09:00:00+09:00",
+        stepTimes: Array.from({ length: 40 }, (_, i) => iso(3 + i * 3)),
+        dayHours: [24, 48, 72, 96, 120],
+        areas: {
+          "370001": {
+            name: "香川県東部",
+            steps: steps(6, [5, 12, 0, 3]),
+            days: [0, 18, 20, 20, 20],
+          },
+        },
+      },
+    ];
+    out["synth/home"] = { now: "2024-09-21T06:00:00+09:00", reads: r };
+  }
   return out;
 }
+
+/** 住んでいる地域 (view=1 の home)。香川県高松市 (確率あり)・香川県観音寺市 (どの時刻も 0%)・島根県浜田市 (西部)・表に無い市町村等 */
+export const HOMES = [
+  "3720100,370000,370000,香川県高松市",
+  "3720500,370000,370000,香川県観音寺市",
+  "3220200,320000,320020,島根県浜田市",
+  "9999999,,,どこか",
+];
+
+/** 台風の確率の節の golden の場合 ("<材料>|<一連の番号>|<home>") */
+export const typhoonProbCases = () =>
+  ["synth/home", "weather-all"].flatMap((st) =>
+    ["", ...HOMES].map((h) => `${st}|typhoon-TC2003|${h}`),
+  );
 
 const store: Record<string, { now: string; light?: boolean; reads: Reads }> = {
   ...real,
@@ -192,6 +263,14 @@ export function detailCases(): DetailCase[] {
     for (const code of offices) add(name, "w", `${OFFICE_PREFIX}${code}`);
     for (const x of r.weatherInfos) add(name, "w", x.id);
   }
+  // 住んでいる地域のある形 (早期注意情報の並びが替わる)
+  for (const home of HOMES)
+    for (const code of ["320000", "370000"])
+      out.push({
+        store: "synth/home",
+        query: `?${new URLSearchParams({ w: `${OFFICE_PREFIX}${code}`, home }).toString()}`,
+        active: false,
+      });
   add("jma-all", "q", "no-such-quake");
   add("jma-all", "w", `${OFFICE_PREFIX}999999`);
   return out;
@@ -203,6 +282,9 @@ export function detailProps(c: DetailCase) {
   const r = s.reads;
   const now = Date.parse(s.now);
   const params = new URLSearchParams(c.query);
+  // 住んでいる地域は画面の query ではない (サーバーの ClientPrefs.Split と同じく外す)
+  const home = params.get("home");
+  params.delete("home");
   const v = readView(params);
   const warnings = r.currentWarnings
     .filter((w) => w.areas.length > 0)
@@ -275,6 +357,7 @@ export function detailProps(c: DetailCase) {
   const selEew =
     kind === "eew" ? (allEews.find((e) => e.eventId === id) ?? data.eew) : null;
   return {
+    home: home === null ? null : { ichiji: home.split(",")[2] || null },
     selected: v.selected !== null,
     backHref: viewHref(params, { ...UNSELECT }),
     now,

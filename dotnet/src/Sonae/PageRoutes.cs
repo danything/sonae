@@ -26,7 +26,7 @@ public static class PageRoutes
                 Detail = Views.Detail(page.View, DetailSources(store, _ => false)),
             });
         });
-        app.MapMethods("/api/page", ["GET", "HEAD"], (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, TimeProvider time) =>
+        app.MapMethods("/api/page", ["GET", "HEAD"], (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time) =>
         {
             http.Response.ContentType = "application/json";
             http.Response.Headers.CacheControl = "private, no-store";
@@ -34,7 +34,7 @@ public static class PageRoutes
             var json = Data(http, page, store, receiver, relay);
             // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
             if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
-                json = $"{json[..^1]},\"view\":{Views.Write(LiveView(page, store))},\"detail\":{Str(Detail(page, store))}}}";
+                json = $"{json[..^1]},\"view\":{Views.Write(LiveView(page, store))},\"detail\":{Str(Detail(page, store, assets))}}}";
             var bytes = Encoding.UTF8.GetBytes(json);
             http.Response.ContentLength = bytes.Length;
             return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : http.Response.Body.WriteAsync(bytes).AsTask();
@@ -149,9 +149,13 @@ public static class PageRoutes
     /// 詳しい内容の HTML (Slices/Details/Pane.cshtml。選んでいなければ空)。選び直しと SSE の後に TS が入れ物の中身を差し替える。
     /// いま出ている緊急地震速報は、画面の Live と同じく最後の報から 3 分の間 (訓練・試験を除く。src/lib/eew.ts の activeEews)
     /// </summary>
-    internal static string Detail(PageRead page, Store store)
+    internal static string Detail(PageRead page, Store store, WebAssets assets)
     {
-        var detail = Views.Detail(page.View, DetailSources(store, ActiveOf(page.View)));
+        var detail = Views.Detail(page.View, DetailSources(store, ActiveOf(page.View)) with
+        {
+            TyphoonProbability = store.TyphoonProbability,
+            ProbabilityArea = assets.ProbabilityArea,
+        });
         return detail is null ? "" : Slices.Markup.Render(Slices.Details.Pane.Create(detail)).GetAwaiter().GetResult();
     }
 

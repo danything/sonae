@@ -9,6 +9,7 @@
  * - 地図・検索の欄・カレンダー・巻いた位置・自動で開く・キー
  */
 import { troubleLabel } from "#lib/connection.ts";
+import { TYPHOON_PROBABILITY_REFRESH_MS } from "#lib/typhoon-prob.ts";
 import type { Kind } from "#lib/view.ts";
 
 import type { App } from "../app.ts";
@@ -231,6 +232,13 @@ export function mount(shell: HTMLElement, app: App): () => void {
       const at = app.data.value.view?.expires;
       if (typeof at === "number" && p.live.now >= at) untrack(app.refresh);
     });
+
+    // 台風の確率は SSE で知らせないので、その節を開いている間は 10 分ごとに読み直す (Bun 版の TyphoonSection と同じ間隔)
+    const probTimer = setInterval(() => {
+      if (detailBox?.querySelector('[data-testid="typhoon-probability"]'))
+        app.refresh();
+    }, TYPHOON_PROBABILITY_REFRESH_MS);
+    onCleanup(() => clearInterval(probTimer));
 
     // ---- 押したとき (data-action と、data-dialog-open は dialogs の組) ----
     const onclick = (event: MouseEvent) => {

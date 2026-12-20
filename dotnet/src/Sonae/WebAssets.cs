@@ -27,6 +27,28 @@ public sealed class WebAssets
     public string BuiltAt { get; init; } = "";
     long BuiltAtSeconds => DateTimeOffset.TryParse(BuiltAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) ? t.ToUnixTimeSeconds() : 0;
 
+    /// <summary>
+    /// 市町村等のコードから、台風の暴風域に入る確率の電文の地域のコード (static/areas/cities.json の 5 列目)。
+    /// 詳しい内容の「住んでいる地域が暴風域に入る確率」に使う。初めて引くときに読む。無ければ null
+    /// </summary>
+    public string? ProbabilityArea(string code) => areas.Value.GetValueOrDefault(code);
+
+    readonly Lazy<FrozenDictionary<string, string>> areas;
+
+    public WebAssets() => areas = new(() => ReadAreas(Files.GetValueOrDefault("/areas/cities.json")?.FullPath));
+
+    /// <summary>cities.json (<c>{ コード: [名前, …, 確率の地域, …] }</c>) から、コードと確率の地域の表を作る</summary>
+    public static FrozenDictionary<string, string> ReadAreas(string? path)
+    {
+        if (path is null || !File.Exists(path)) return FrozenDictionary<string, string>.Empty;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var c in doc.RootElement.EnumerateObject())
+            if (c.Value.ValueKind == JsonValueKind.Array && c.Value.GetArrayLength() > 4 && c.Value[4].GetString() is { Length: > 0 } area)
+                map[c.Name] = area;
+        return map.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+
     public static WebAssets Load(string dir)
     {
         var path = Path.Combine(dir, "assets.json");

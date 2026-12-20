@@ -1,11 +1,12 @@
+using System.Globalization;
 using Sonae.Model;
 using static Sonae.Model.Format;
 
 namespace Sonae;
 
 // 詳しい内容の値 (Slices/Detail.cshtml と Slices/Details/*.cshtml が描く)。形は Bun 版の +page.svelte の `{#if v.selected}` と
-// src/lib/components/detail/*.svelte。字はみな整形済み。サーバーで描くので、端末に覚えるもの (住んでいる地域) は無し、
-// 地図に置けなかった観測点も無し (golden の html で確かめる)
+// src/lib/components/detail/*.svelte。字はみな整形済み。住んでいる地域で変わる所 (早期注意情報の並び・台風の確率) は、
+// view=1 が受ける home で作る (最初の HTML は Bun 版の SSR と同じく住んでいる地域の無い形)。地図に置けなかった観測点は無し
 
 /// <summary>選んだものの詳しい内容 (上の帯と、種類ごとの中身)</summary>
 public sealed record DetailView(string BackHref, DetailBody Body);
@@ -180,8 +181,25 @@ public sealed record TyphoonView
     public string? Pressure { get; init; }
     public string? Wind { get; init; }
     public required List<TyphoonForecastRow> Forecasts { get; init; }
-    /// <summary>暴風域に入る確率の節を出すか (サーバーでは住んでいる地域が無いので、選ぶよう促す文だけ)</summary>
-    public required bool Probability { get; init; }
+    /// <summary>住んでいる地域が暴風域に入る確率の節 (出さなければ null)</summary>
+    public ProbabilityView? Probability { get; init; }
+}
+
+/// <summary>
+/// 住んでいる地域が暴風域に入る確率 (TyphoonSection.svelte と typhoon-prob.ts の homeProbability)。Note があれば表の代わりの 1 文。
+/// 名前があれば表 (Zero ならどの時刻も 0% の 1 文)。どちらも無ければ見出しだけ (地域が引けない)
+/// </summary>
+public sealed record ProbabilityView
+{
+    public string? Note { get; init; }
+    public string? Name { get; init; }
+    /// <summary>「10/1 15:00」(発表の時刻)</summary>
+    public string? At { get; init; }
+    public bool Zero { get; init; }
+    /// <summary>積算 (「24 時間先まで」・終わりの時刻・確率)</summary>
+    public List<(string Hours, string Until, string P)> Days { get; init; } = [];
+    /// <summary>3 時間ごと (「10/1 15:00〜18:00」・確率)</summary>
+    public List<(string Span, string P)> Steps { get; init; } = [];
 }
 
 public sealed record WeatherSectionView(string Title, string Text);
@@ -235,6 +253,10 @@ public sealed record DetailSources
     public required IReadOnlyList<WarningOutlook> Outlooks { get; init; }
     /// <summary>いま出ている緊急地震速報として描くか (画面の最初の HTML は Bun 版の SSR と同じく偽)</summary>
     public required Func<Eew, bool> Active { get; init; }
+    /// <summary>台風の一連の番号から、いちばん新しい暴風域に入る確率</summary>
+    public Func<string, TyphoonProbability?> TyphoonProbability { get; init; } = _ => null;
+    /// <summary>市町村等のコードから、確率の電文の地域のコード (cities.json の 5 列目)</summary>
+    public Func<string, string?> ProbabilityArea { get; init; } = _ => null;
 }
 
 public static partial class Views
@@ -262,14 +284,14 @@ public static partial class Views
             var outlooks = office is null ? [] : s.Outlooks.Where(o => o.Office.Code == office).ToList();
             var o = office is null ? null : Weathers.ByOffice(d.Warnings).FirstOrDefault(x => x.Office.Code == office);
             var lifted = o is null && office is not null && s.Lifted(office) is { } l && l.Office.Code == office ? l : null;
-            if (o is not null) body = WarningOf(o, outlooks, d.Now);
+            if (o is not null) body = WarningOf(o, outlooks, d.Now, d.Client.HomeIchiji);
             else if (kind == "weather" && office is null && (d.WeatherInfos.FirstOrDefault(x => x.Id == id) ?? s.WeatherInfo(id)) is { } w)
-                body = WeatherOf(w, d.Now);
+                body = WeatherOf(w, d.Now, ProbabilityOf(w, d.Client, s));
             else if (outlooks.Count > 0)
                 body = new OutlookDetail(
                     $"{outlooks[0].Office.Name}の警報級の可能性",
                     lifted is not null ? $"警報・注意報は {JstFull(lifted.ReportedAt)} に解除されました" : "いま出ている警報・注意報はありません",
-                    OutlookOf(outlooks, d.Now));
+                    OutlookOf(outlooks, d.Now, d.Client.HomeIchiji));
             else if (lifted is not null)
                 body = new LiftedDetail(
                     $"{lifted.Office.Name}の警報・注意報は解除されました",
@@ -545,7 +567,8 @@ public static partial class Views
 
     // ---- 気象警報・注意報と早期注意情報 ----
 
-    static OutlookView OutlookOf(List<WarningOutlook> outlooks, double now)
+    /// <summary>home は住んでいる地域の一次細分区域 (先に並べる)</summary>
+    static OutlookView OutlookOf(List<WarningOutlook> outlooks, double now, string? home)
     {
         var today = JstDate(now);
         var office = outlooks.FirstOrDefault()?.Office.Code;
@@ -555,26 +578,27 @@ public static partial class Views
                 if (!seen.Any(x => x.Code == a.Code)) seen.Add((a.Code, a.Name));
         var latest = outlooks.Aggregate(outlooks.FirstOrDefault()?.ReportedAt ?? "",
             (t, o) => Sources.Time.Parse(o.ReportedAt) > Sources.Time.Parse(t) ? o.ReportedAt : t);
-        var areas = seen
+        // 住んでいる地域を先に (ほかは電文の並びのまま。OrderBy は崩さない)
+        var areas = seen.OrderBy(a => a.Code == home ? 0 : 1)
             .Select(a => (a.Name, Days: Weathers.OutlookFor(outlooks, office, a.Code).Where(d => string.CompareOrdinal(d.Date, today) >= 0)
                 .Select(d => $"{OutlookDay(d.Date, now)} {string.Join("・", d.Kinds.Select(k => $"{k.Name} {k.Rank}"))}").ToList()))
             .Where(a => a.Days.Count > 0).ToList();
         return new OutlookView($"{(latest.Length > 0 ? $"{JstFull(latest)} 発表・" : "")}警報を出す可能性が「高」「中」の日だけを並べます", areas);
     }
 
-    static WarningDetail WarningOf(OfficeWarnings o, List<WarningOutlook> outlooks, double now) => new()
+    static WarningDetail WarningOf(OfficeWarnings o, List<WarningOutlook> outlooks, double now, string? home) => new()
     {
         Title = $"{o.Office.Name}の警報・注意報",
         Updated = $"{JstFull(o.ReportedAt)} 更新",
         Bosai = o.Bosai == true,
         Kinds = [.. o.Kinds.Select(k => new LabelGroup(WarningLevel(k.Level, KindText(k.Name)), string.Join("、", k.Areas.Select(a => a.Name))))],
         Headlines = [.. o.Headlines.Select(h => new WarningHeadline(WarningPhenomenon(h.Code), $"{JstFull(h.ReportedAt)} 発表", h.Text))],
-        Outlook = outlooks.Count > 0 ? OutlookOf(outlooks, now) : null,
+        Outlook = outlooks.Count > 0 ? OutlookOf(outlooks, now, home) : null,
     };
 
     // ---- 気象の報 ----
 
-    static WeatherDetail WeatherOf(WeatherInfo w, double now)
+    static WeatherDetail WeatherOf(WeatherInfo w, double now, ProbabilityView? probability)
     {
         var t = w.Typhoon;
         var fcs = w.TyphoonForecasts ?? [];
@@ -596,7 +620,7 @@ public static partial class Views
                 Forecasts = [.. fcs.Select(f => new TyphoonForecastRow(Jst(f.Time),
                     f.PressureHpa is { } fp ? Num(fp) : "—", f.MaxWindMs is { } fw ? Num(fw) : "—",
                     Num(CircleKm(f.Circle.Axes)), f.StormWarning is { } sw ? Num(CircleKm(sw)) : "なし"))],
-                Probability = w.Status == "normal" && !w.Cancelled && fcs.Count > 0,
+                Probability = probability,
             };
         }
         var areas = w.Areas.Select(a => a.Name).Distinct().ToList();
@@ -620,6 +644,34 @@ public static partial class Views
                 : null,
             AreasTitle = w.Kind == "flood" ? "河川と府県" : "対象の地域",
             Areas = areas.Count > 0 ? string.Join("、", areas) : null,
+        };
+    }
+
+    /// <summary>
+    /// 住んでいる地域が暴風域に入る確率の節 (TyphoonSection.svelte)。通常の報で取消でなく予報があるときだけ出す。
+    /// 住んでいる地域が無ければ選ぶよう促す文、確率をまだ受けていなければその文、受けていれば地域の分 (typhoon-prob.ts の homeProbability)
+    /// </summary>
+    public static ProbabilityView? ProbabilityOf(WeatherInfo w, ClientPrefs c, DetailSources s)
+    {
+        if (w.Typhoon is null || w.Status != "normal" || w.Cancelled || (w.TyphoonForecasts ?? []).Count == 0) return null;
+        if (!c.HasHome || c.HomeCode is not { Length: > 0 } code) return new() { Note = "「通知」で住んでいる地域を選ぶと、その地域が暴風域に入る確率を出します。" };
+        if (s.TyphoonProbability(w.Series) is not { } prob) return new() { Note = "この台風の暴風域に入る確率は、まだ受けていません。" };
+        if (s.ProbabilityArea(code) is not { } area || c.HomeName is not { } name) return new();
+        var a = prob.Areas.GetValueOrDefault(area);
+        static string Plus(string iso, double hours) =>
+            DateTimeOffset.FromUnixTimeMilliseconds((long)(Sources.Time.Parse(iso) + hours * 3_600_000)).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+        static string Tail(string t) => t.Length > 5 ? t[^5..] : t;
+        static double At(List<double>? xs, int i) => xs is not null && i < xs.Count ? xs[i] : 0;
+        var all = prob.StepTimes.Select((from, i) => (From: from, To: i + 1 < prob.StepTimes.Count ? prob.StepTimes[i + 1] : Plus(from, 3), P: At(a?.Steps, i))).ToList();
+        var first = all.FindIndex(x => x.P > 0);
+        var last = all.FindLastIndex(x => x.P > 0);
+        return new()
+        {
+            Name = a?.Name ?? name,
+            At = Jst(prob.ReportedAt),
+            Zero = a is null,
+            Days = [.. prob.DayHours.Select((h, i) => (Num(h), Jst(Plus(prob.BaseTime, h)), Num(At(a?.Days, i))))],
+            Steps = first < 0 ? [] : [.. all[first..(last + 1)].Select(x => ($"{Jst(x.From)}〜{Tail(Jst(x.To))}", Num(x.P)))],
         };
     }
 }

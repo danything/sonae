@@ -46,10 +46,10 @@ public sealed record ViewInput
 
 /// <summary>
 /// 端末に覚えるもの (Bun 版の +page.svelte の only・query と alerter.prefs.home)。画面の URL には入れず、TS が /api/page?view=1 に
-/// only (種類)・find (検索の言葉)・home (住んでいる地域の「市町村等,府県予報区,一次細分区域」のコード) で足す。
+/// only (種類)・find (検索の言葉)・home (住んでいる地域の「市町村等,府県予報区,一次細分区域」のコードと名前) で足す。
 /// now は端末の時計 (エポックのミリ秒)。Bun 版は「いま出ている」と有効期限を端末の時計で決めるので、view=1 もそれで決める
 /// </summary>
-public sealed record ClientPrefs(string? Only, string Find, string? HomeCode, string? HomeOffice, string? HomeIchiji, double? Now = null)
+public sealed record ClientPrefs(string? Only, string Find, string? HomeCode, string? HomeOffice, string? HomeIchiji, double? Now = null, string? HomeName = null)
 {
     public static readonly ClientPrefs None = new(null, "", null, null, null);
 
@@ -65,10 +65,10 @@ public sealed record ClientPrefs(string? Only, string Find, string? HomeCode, st
     {
         string? Get(string key) => query.FirstOrDefault(p => p.Key == key) is { Key: not null } hit ? hit.Value : null;
         var only = Get("only") is { } o && Format.Kinds.Any(k => k.Kind == o) ? o : null;
-        var home = Get("home")?.Split(',');
+        var home = Get("home")?.Split(',', 4);
         string? Part(int i) => home is not null && i < home.Length && home[i].Length > 0 ? home[i] : null;
         var now = double.TryParse(Get("now"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && n > 0 ? n : (double?)null;
-        var client = new ClientPrefs(only, Get("find") ?? "", home is null ? null : Part(0) ?? "", Part(1), Part(2), now);
+        var client = new ClientPrefs(only, Get("find") ?? "", home is null ? null : Part(0) ?? "", Part(1), Part(2), now, Part(3));
         return ([.. query.Where(p => !Keys.Contains(p.Key))], client);
     }
 }

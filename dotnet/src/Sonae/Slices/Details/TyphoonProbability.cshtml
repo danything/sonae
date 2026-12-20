@@ -1,0 +1,46 @@
+@inherits RazorSlice<ProbabilityView>
+@*
+  住んでいる地域が暴風域に入る確率 (Bun 版の TyphoonSection.svelte の後ろの節)。値は電文のまま (%)。通知には使わない
+*@
+<section class="c-typhoon" data-testid="typhoon-probability">
+  <h2>住んでいる地域が暴風域に入る確率</h2>
+  @if (Model.Note is { } note)
+  {
+  <p class="small muted">@note</p>
+  }
+  else if (Model.Name is { } name)
+  {
+  <p class="small">@name <span class="muted">(@Model.At 発表)</span></p>
+    if (Model.Zero)
+    {
+  <p class="small">120 時間先まで、どの時間帯も 0% です。</p>
+    }
+    else
+    {
+  <table class="small">
+    <thead>
+      <tr><th>期間</th><th class="num">確率</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var d in Model.Days)
+    {
+      <tr><td>@d.Hours 時間先まで <span class="muted">(@d.Until)</span></td><td class="num">@(d.P)%</td></tr>
+    }
+    </tbody>
+  </table>
+  <table class="small">
+    <thead>
+      <tr><th>3 時間ごと</th><th class="num">確率</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var s in Model.Steps)
+    {
+      <tr><td>@s.Span</td><td class="num">@(s.P)%</td></tr>
+    }
+    </tbody>
+  </table>
+  <p class="tiny muted">ここに無い時間帯は 0% です。</p>
+    }
+  <p class="tiny muted">出典：気象庁 (台風の暴風域に入る確率)。この確率では通知しません。暴風の警報は、気象警報・注意報で通知します。</p>
+  }
+</section>

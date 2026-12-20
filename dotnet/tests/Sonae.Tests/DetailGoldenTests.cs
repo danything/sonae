@@ -16,6 +16,28 @@ public sealed partial class DetailGoldenTests
 {
     public static IEnumerable<object[]> Names => Golden.Names("html").Where(n => ((string)n[0]).StartsWith("detail/", StringComparison.Ordinal));
 
+    public static IEnumerable<object[]> ProbNames => Golden.Names("html").Where(n => ((string)n[0]).StartsWith("typhoon-prob/", StringComparison.Ordinal));
+
+    /// <summary>市町村等と確率の地域の表 (static/areas/cities.json)</summary>
+    static readonly System.Collections.Frozen.FrozenDictionary<string, string> Areas =
+        WebAssets.ReadAreas(Path.Combine(Golden.Root, "static", "areas", "cities.json"));
+
+    /// <summary>材料 (Store の golden か足した材料) の読み出し</summary>
+    static JsonNode Input(string store) =>
+        store.StartsWith("synth/", StringComparison.Ordinal) ? Golden.Expected("detail-input", store)! : Golden.Expected("store", store)!;
+
+    /// <summary>材料の台風の確率と、確率の地域の表</summary>
+    static DetailSources WithProbability(DetailSources s, JsonNode reads)
+    {
+        var probs = (reads["typhoonProbabilities"]?.AsArray() ?? []).Where(n => n is not null)
+            .Select(n => Json.Read<TyphoonProbability>(n!.ToJsonString())!).ToList();
+        return s with
+        {
+            TyphoonProbability = series => probs.FirstOrDefault(p => p.Series == series),
+            ProbabilityArea = Areas.GetValueOrDefault,
+        };
+    }
+
     static List<T> Items<T>(JsonNode reads, string key) =>
         [.. (reads[key]?.AsArray() ?? []).Select(n => Json.Read<T>(n!.ToJsonString()) ?? throw new InvalidOperationException(key))];
 
@@ -24,7 +46,7 @@ public sealed partial class DetailGoldenTests
     {
         var parts = name["detail/".Length..].Split('|');
         var (store, query, active) = (parts[0], parts[1], parts.Length > 2 && parts[2] == "active");
-        var c = store.StartsWith("synth/", StringComparison.Ordinal) ? Golden.Expected("detail-input", store)! : Golden.Expected("store", store)!;
+        var c = Input(store);
         var reads = c["reads"]!;
         var eews = Items<Eew>(reads, "eews");
         var quakes = Items<Quake>(reads, "quakes");
@@ -35,6 +57,7 @@ public sealed partial class DetailGoldenTests
         var longPeriods = Items<LongPeriod>(reads, "longPeriods");
         var warnings = Items<WeatherWarning>(reads, "currentWarnings");
         var infos = Items<WeatherInfo>(reads, "weatherInfos");
+        var (query2, client) = ClientPrefs.Split(WebUrl.ParseQuery(query));
         var input = new ViewInput
         {
             Quakes = quakes,
@@ -48,10 +71,11 @@ public sealed partial class DetailGoldenTests
             LongPeriods = longPeriods,
             Warnings = [.. warnings.Where(w => w.Areas.Count > 0).Select(w => w with { Released = [] })],
             WeatherInfos = infos,
-            Query = WebUrl.ParseQuery(query),
+            Query = query2,
+            Client = client,
             Now = Sources.Time.Parse((string)c["now"]!),
         };
-        return Views.Detail(input, new DetailSources
+        return Views.Detail(input, WithProbability(new DetailSources
         {
             Quake = id => quakes.FirstOrDefault(x => x.Id == id),
             LongPeriod = q => q.EventId is { Length: > 0 } ev ? longPeriods.FirstOrDefault(x => x.EventId == ev && x.Status == q.Status) : null,
@@ -64,7 +88,36 @@ public sealed partial class DetailGoldenTests
             Lifted = code => PageRoutes.LiftedOfficeOf([.. warnings.Where(w => w.Office.Code == code)]),
             Outlooks = Items<WarningOutlook>(reads, "outlooks"),
             Active = _ => active,
-        });
+        }, reads));
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(ProbNames))]
+    public async Task 住んでいる地域が暴風域に入る確率をBun版と同じに描く(string name)
+    {
+        var parts = name["typhoon-prob/".Length..].Split('|');
+        var reads = Input(parts[0])["reads"]!;
+        var w = Items<WeatherInfo>(reads, "weatherInfos").First(x => x.Series == parts[1]);
+        var (_, client) = ClientPrefs.Split(parts[2].Length > 0 ? [new("home", parts[2])] : []);
+        var sources = WithProbability(new DetailSources
+        {
+            Quake = _ => null,
+            LongPeriod = _ => null,
+            Tsunami = _ => null,
+            Eew = _ => null,
+            Volcano = _ => null,
+            Foreign = _ => null,
+            Advisory = _ => null,
+            WeatherInfo = _ => null,
+            Lifted = _ => null,
+            Outlooks = [],
+            Active = _ => false,
+        }, reads);
+        var view = Views.ProbabilityOf(w, client, sources);
+        Assert.IsNotNull(view);
+        var html = await Markup.Render(Sonae.Slices.Details.TyphoonProbability.Create(view));
+        SliceGoldenTests.AssertSameHtml(name, html);
+        Assert.AreEqual(Spacing((string)Golden.Expected("html", name)!), Spacing(html), $"{name} の空白\n実際の HTML: {html}");
     }
 
     [TestMethod]
