@@ -30,6 +30,8 @@ import { createTimeline, renderTimeline } from "./timeline.ts";
 
 /** `col` は一覧の列の枠 (`[data-slot="list"]`)。一覧の箱 (`#list`) を返す */
 export function mountList(col: HTMLElement, p: Page): HTMLElement {
+  // サーバー (Slices/List.cshtml) が描いた中身は、bind で埋める形 (TS の配線) に移るまで、ここで描き直す (二重に描かない)
+  col.replaceChildren();
   const timeline = createTimeline(p);
 
   // ---- カレンダー ----
