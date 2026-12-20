@@ -565,6 +565,7 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
         x = await run(baseA, vp, scheme, t.path, t.act);
       } catch (e) {
         details.push(`${name}: A で開けない (${String(e).split("\n")[0]})`);
+        rows.push(`${name}\tA で開けない`);
         bad++;
         continue;
       }
@@ -572,6 +573,7 @@ for (const vp of Object.keys(VIEWPORTS) as Vp[])
         y = await run(baseB, vp, scheme, t.path, t.act);
       } catch (e) {
         details.push(`${name}: B で開けない (${String(e).split("\n")[0]})`);
+        rows.push(`${name}\tB で開けない`);
         bad++;
         continue;
       }
