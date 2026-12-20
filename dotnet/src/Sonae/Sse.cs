@@ -132,7 +132,15 @@ public static class Sse
                             while (await ticks.WaitForNextTickAsync(stop))
                             {
                                 Send(": ping\n\n");
-                                if (o.Status is { } s) Send(s());
+                                // 状況が作れなくても ping は続ける (Bun 版の setInterval と同じ)
+                                try
+                                {
+                                    if (o.Status is { } s) Send(s());
+                                }
+                                catch (Exception err)
+                                {
+                                    log.LogWarning("[sse] 状況を送れませんでした: {Error}", err.Message);
+                                }
                             }
                         }
                         catch (OperationCanceledException) { }

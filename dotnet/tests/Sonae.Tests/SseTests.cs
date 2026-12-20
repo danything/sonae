@@ -127,6 +127,25 @@ public sealed class SseTests
     }
 
     [TestMethod]
+    public async Task 状況が作れなくてもpingは続ける()
+    {
+        var calls = 0;
+        var run = Start(new SseOptions
+        {
+            Backlog = _ => [],
+            LatestSeq = () => 0,
+            Subscribe = new Broker().Subscribe,
+            Status = () => ++calls == 1 ? Sse.Frame("[]", "status") : throw new InvalidOperationException("壊れた"),
+            Ping = TimeSpan.FromMilliseconds(5),
+        });
+        var first = await run.Until("event: status");
+        await run.Until(": ping", first.Length);
+        var second = run.Text.Length;
+        await run.Until(": ping", second);
+        await run.Close();
+    }
+
+    [TestMethod]
     public async Task 埋め直しで例外が出たら購読を残さずに閉じる()
     {
         var broker = new Broker();
