@@ -1,0 +1,79 @@
+// WebSocket の配信元のまね (P2P・Wolfx・EMSC)。mitmdump (upstream.py) が行き先をここに変える。
+// つながったら tests/fixtures の電文を送り、切らずに置いておく (つなぎ直しで埋め直しを繰り返させない)。
+//
+//   bun ws.ts <fixtures のディレクトリ>
+const dir = process.argv[2] ?? "/fixtures";
+const json = (p: string) => Bun.file(`${dir}/${p}`).json();
+
+// P2P は id と time の無い例に足す (history は upstream.py が同じ形で返す)
+export async function p2pMessages() {
+  const [q, t, e] = await Promise.all(
+    ["551", "552", "556"].map((c) => json(`p2p/spec-${c}.json`)),
+  );
+  return [
+    q,
+    { id: "made-552", time: "2019/06/18 22:24:30.000", ...t },
+    { id: "made-556", time: "2022/08/07 07:01:00.000", ...e },
+  ];
+}
+
+const wolfx: Record<string, string> = {
+  query_jmaeqlist: "wolfx/made-eqlist.json",
+  query_jmaspecialeq: "wolfx/made-special-eq.json",
+  query_jmatsunami: "wolfx/made-tsunami.json",
+};
+
+// 情報源をまたいで同じ地震をまとめるものは、受けた順で結果が変わる (古い報を捨てる・先に来たほうの id を使う)。
+// Wolfx と EMSC は、気象庁の XML・USGS・P2P の最初の分を受け終えた後に送って順を決める
+const LATER_MS = 20_000;
+
+type Data = { path: string; at: number };
+
+const later = (at: number) =>
+  Bun.sleep(Math.max(0, at + LATER_MS - Date.now()));
+
+if (import.meta.main)
+  Bun.serve<Data, undefined>({
+    port: 8765,
+    fetch(req, server) {
+      const path = new URL(req.url).pathname;
+      if (server.upgrade(req, { data: { path, at: Date.now() } })) return;
+      return new Response("websocket only", { status: 400 });
+    },
+    websocket: {
+      async open(ws) {
+        const send = (v: unknown) =>
+          ws.send(typeof v === "string" ? v : JSON.stringify(v));
+        switch (ws.data.path) {
+          case "/v2/ws": {
+            // history で受けたもの (551) も、もう一度来る
+            const [q, , e] = await p2pMessages();
+            send(e);
+            send(q);
+            break;
+          }
+          case "/all_eew":
+            await later(ws.data.at);
+            for (const f of ["made-warning", "made-forecast", "made-heartbeat"])
+              send(await json(`wolfx/${f}.json`));
+            break;
+          case "/standing_order/websocket":
+            await later(ws.data.at);
+            for (const line of (
+              await Bun.file(`${dir}/emsc/made-messages.jsonl`).text()
+            ).split("\n"))
+              if (line.trim()) send(line);
+            break;
+          default:
+            ws.close(1008, "unknown path");
+        }
+      },
+      // Wolfx は問い合わせに答える (ping は捨てる)
+      async message(ws, m) {
+        const f = wolfx[String(m)];
+        if (ws.data.path !== "/all_eew" || !f) return;
+        await later(ws.data.at);
+        ws.send(JSON.stringify(await json(f)));
+      },
+    },
+  });

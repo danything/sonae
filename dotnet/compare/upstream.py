@@ -2,12 +2,108 @@
 # 外へは 1 本もつながない。答えはパスで決まり、どちらにも同じものを返す。
 # 受けた要求 (メソッド・URL・Range・条件のヘッダー・User-Agent) は数えておき、http://counts.test/ で JSON で返す
 # (中継が配信元へ何回取りに行ったかを、A と B で突き合わせる)。
+#
+# 受信の突き合わせ (receive.ts) では、tests/fixtures (/fixtures に読み取り専用で置く) の電文を情報源の答えにする。
+# WebSocket (P2P・Wolfx・EMSC) は行き先を SONAE_WS (ws.ts) に変える。B は HTTPS_PROXY で、
+# A (Bun の WebSocket は HTTPS_PROXY を使わない) は /etc/hosts でこの mitmdump の reverse の口 (443) に来る。
 import gzip
 import json
+import os
+import re
+from pathlib import Path
 
 from mitmproxy import http
 
 calls: list[dict] = []
+
+FIX = Path("/fixtures")
+WS = os.environ.get("SONAE_WS", "")
+WS_PATHS = {
+    "api.p2pquake.net": "/v2/ws",
+    "ws-api.wolfx.jp": "/all_eew",
+    "www.seismicportal.eu": "/standing_order/websocket",
+}
+JMA = "https://www.data.jma.go.jp/developer/xml"
+
+
+def jma_telegrams() -> tuple[dict[str, Path], dict[str, bytes]]:
+    """気象庁の電文のサンプルに、フィードの電文の名前の形の URL を付け、フィードごとの Atom を作る"""
+    if not (FIX / "jma").is_dir():
+        return {}, {}
+    urls: dict[str, Path] = {}
+    feeds: dict[str, list[str]] = {"eqvol": [], "extra": [], "other": [], "regular": []}
+    for i, p in enumerate(sorted((FIX / "jma").glob("*.xml"))):
+        m = re.search(r"_(V[A-Z]{3})(\d\d|ii)(?:-[^.]*)?\.xml$", p.name)
+        if not m:
+            continue
+        code = m[1] + ("50" if m[2] == "ii" else m[2])
+        # 府県予報区ごとに新しい 1 つだけ取る種別も全部取るよう、区域は電文ごとに変える
+        url = f"{JMA}/data/20261219{i:06d}_0_{code}_{100000 + i}.xml"
+        urls[url] = p
+        feed = (
+            "other" if code.startswith("VMCJ")
+            else "regular" if code in ("VPFD61", "VPFW60")
+            else "extra" if code.startswith(("VP", "VXKO"))
+            else "eqvol"
+        )
+        feeds[feed].append(url)
+    atoms = {}
+    for name, list_ in feeds.items():
+        # フィードは新しい順
+        entries = "".join(
+            f"<entry><title>t</title><id>{u}</id><updated>2026-12-19T00:00:00Z</updated>"
+            f'<author><name>気象庁</name></author><link type="application/xml" href="{u}"/></entry>'
+            for u in reversed(list_)
+        )
+        atoms[name] = (
+            '<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" lang="ja">'
+            f"<title>{name}</title><id>{JMA}/feed/{name}.xml</id><updated>2026-12-19T00:00:00Z</updated>{entries}</feed>"
+        ).encode()
+    return urls, atoms
+
+
+TELEGRAMS, FEEDS = jma_telegrams()
+FEED_HEADERS = {"content-type": "application/atom+xml", "etag": '"feed1"', "last-modified": "Sat, 19 Dec 2026 00:00:00 GMT"}
+
+
+def fixture(path: str, ctype: str) -> http.Response:
+    return http.Response.make(200, (FIX / path).read_bytes(), {"content-type": ctype})
+
+
+def p2p_history() -> bytes:
+    """ws.ts の p2pMessages と同じ形。551 と 552 (新しい順)"""
+    q = json.loads((FIX / "p2p/spec-551.json").read_text("utf-8"))
+    t = {"id": "made-552", "time": "2019/06/18 22:24:30.000", **json.loads((FIX / "p2p/spec-552.json").read_text("utf-8"))}
+    return json.dumps([t, q], ensure_ascii=False).encode()
+
+
+def receive(url: str, path: str, req: http.Request) -> http.Response | None:
+    """受信する情報源の答え (無ければ None)"""
+    if url.startswith(f"{JMA}/feed/"):
+        name = path.rsplit("/", 1)[-1].removesuffix(".xml").removesuffix("_l")
+        if name not in FEEDS:
+            return http.Response.make(404, b"", {})
+        if req.headers.get("if-none-match") == '"feed1"':
+            return http.Response.make(304, b"", {"etag": '"feed1"'})
+        return http.Response.make(200, FEEDS[name], FEED_HEADERS)
+    if url in TELEGRAMS:
+        return http.Response.make(200, TELEGRAMS[url].read_bytes(), {"content-type": "application/xml"})
+    if url.startswith("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_"):
+        return fixture("usgs/4.5_day.geojson", "application/geo+json")
+    if url.startswith("https://api.geonet.org.nz/quake"):
+        return fixture("geonet/quake-mmi4.json", "application/vnd.geo+json;version=2")
+    if url.startswith("https://www.tsunami.gov/events/xml/PHEBAtom.xml"):
+        return fixture("ptwc/PHEBAtom.xml", "application/atom+xml")
+    if url == "https://www.jma.go.jp/bosai/pacifictsunami/data/list.json":
+        return fixture("jma-bosai/list.json", "application/json")
+    if url.startswith("https://www.jma.go.jp/bosai/pacifictsunami/data/wepa40/"):
+        name = path.rsplit("/", 1)[-1]
+        if (FIX / "jma-bosai" / name).is_file():
+            return fixture(f"jma-bosai/{name}", "text/plain")
+        return http.Response.make(404, b"not found", {"content-type": "text/plain"})
+    if url.startswith("https://api.p2pquake.net/v2/history"):
+        return http.Response.make(200, p2p_history(), {"content-type": "application/json"})
+    return None
 
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000")
 JPEG = b"\xff\xd8\xff\xe0fake-jpeg\xff\xd9"
@@ -67,10 +163,18 @@ def answer(url: str, path: str, req: http.Request) -> http.Response:
 def request(flow: http.HTTPFlow) -> None:
     req = flow.request
     if req.pretty_host == "counts.test":
+        if req.method == "DELETE":
+            calls.clear()
         flow.response = http.Response.make(200, json.dumps(calls, ensure_ascii=False).encode(), {"content-type": "application/json"})
         return
     url = req.pretty_url
-    calls.append({
+    host = req.pretty_host
+    if WS and WS_PATHS.get(host) == req.path:
+        # WebSocket はまね (ws.ts) へ。応答を作らずに通す
+        calls.append({"method": req.method, "url": f"wss://{host}{req.path}", "ua": req.headers.get("user-agent")})
+        req.scheme, req.host, req.port = "http", WS, 8765
+        return
+    call = {
         "method": req.method,
         "url": url,
         "range": req.headers.get("range"),
@@ -80,5 +184,10 @@ def request(flow: http.HTTPFlow) -> None:
         "ua": req.headers.get("user-agent"),
         "cookie": req.headers.get("cookie"),
         "referer": req.headers.get("referer"),
-    })
-    flow.response = answer(url, req.path, req)
+    }
+    flow.response = receive(url, req.path, req)
+    if flow.response:
+        call["accept"] = req.headers.get("accept")
+    else:
+        flow.response = answer(url, req.path, req)
+    calls.append(call)
