@@ -12,7 +12,7 @@ import {
 import { meFeatures } from "#lib/map/style.ts";
 import { readPref, writePref } from "#lib/prefs.ts";
 
-import { h } from "../h.ts";
+import { take } from "../h.ts";
 import { icon } from "../icon.ts";
 import { computed, effect, onCleanup, type Signal, signal } from "../signal.ts";
 import { trackHere } from "../state/push-client.ts";
@@ -27,7 +27,8 @@ export interface Locate {
   note: Signal<string>;
 }
 
-export function setupLocate(ctx: MapCtx): Locate {
+/** `el` はサーバー (Razor の Slices/Map) が描いた現在地のボタン */
+export function setupLocate(ctx: MapCtx, el: HTMLButtonElement): Locate {
   const locating = signal<Locating>("off");
   /** オンを覚えているか。許可を待っていて追っていない間も true (ボタンはオンの見た目で、押すと始める) */
   const remembered = signal(false);
@@ -173,11 +174,9 @@ export function setupLocate(ctx: MapCtx): Locate {
     }
   });
 
-  const button = h(
-    "button",
+  const button = take(
+    el,
     {
-      type: "button",
-      class: "locate-button",
       "aria-pressed": () =>
         paused.value ? "mixed" : String(locating.value !== "off"),
       "aria-label": () =>
@@ -197,7 +196,6 @@ export function setupLocate(ctx: MapCtx): Locate {
       onclick: toggle,
       disabled: () => !ctx.map.value,
       "data-locating": () => (paused.value ? "paused" : locating.value),
-      "data-testid": "locate",
     },
     swap(
       () => (locating.value === "on" ? "locate-fixed" : "locate"),

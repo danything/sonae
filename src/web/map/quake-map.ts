@@ -16,7 +16,7 @@ import { marineIcons } from "#lib/map/marine.ts";
 import { baseStyle, JAPAN_BOUNDS } from "#lib/map/style.ts";
 import { showsGrus } from "#lib/notice.ts";
 
-import { h } from "../h.ts";
+import { append, h } from "../h.ts";
 import { workerUrl } from "../map-worker.ts";
 import { onCleanup, root } from "../signal.ts";
 import { createCtx, type MapCtx } from "./context.ts";
@@ -65,8 +65,11 @@ export interface MapHandle {
 }
 
 export function map(el: HTMLElement, props: MapProps): MapHandle {
-  const host = h("div", { class: "c-map", style: "display: contents" });
-  el.prepend(host);
+  // 地図の箱はサーバー (Razor の Slices/Map) が描く。無いとき (試験など) だけ空の枠を作る
+  const host =
+    el.querySelector<HTMLElement>(":scope > .c-map") ??
+    h("div", { class: "c-map", style: "display: contents" });
+  if (!host.isConnected) el.prepend(host);
   return root((dispose) => {
     const ctx = createCtx(props);
     let stopBox: (() => void) | undefined;
@@ -104,7 +107,7 @@ export function map(el: HTMLElement, props: MapProps): MapHandle {
   });
 }
 
-/** 地図の箱と、上に置く操作・出典・メニューを描き、地図を読み込む */
+/** 地図の箱 (サーバーが描いたもの) に、凡例と知らせを足して動かし、地図を読み込む */
 function build(
   ctx: MapCtx,
   el: HTMLElement,
@@ -114,35 +117,30 @@ function build(
   setupQuakeLayers(ctx);
   setupMarkers(ctx);
   setupFocus(ctx);
-  const locate = setupLocate(ctx);
-  const place = setupPlaceMenu(ctx);
-  const hazard = setupHazardMenu(ctx, weather);
-  const credit = setupCredit(ctx, weather);
+  const box = el.querySelector<HTMLElement>(".map-box");
+  if (!box) {
+    fail("地図の箱がありません。読み込み直してください。");
+    return;
+  }
+  const pick = <E extends Element>(sel: string) =>
+    box.querySelector<E>(sel) as E;
+  const locate = setupLocate(ctx, pick<HTMLButtonElement>(".locate-button"));
+  const place = setupPlaceMenu(ctx, pick<HTMLElement>(".place-anchor"));
+  const hazard = setupHazardMenu(ctx, weather, pick<HTMLElement>(".hazard"));
+  const credit = setupCredit(
+    ctx,
+    weather,
+    pick<HTMLAnchorElement>(".map-credit"),
+  );
   const open = openers(ctx);
   onCleanup(open.stop);
 
-  const container = h("div", {
-    class: "map",
-    role: "region",
-    "aria-label": "地図",
-  });
+  const container = pick<HTMLDivElement>(".map");
   // 地図の上に置く操作は、「重ねる」の選択と現在地のボタンだけ (docs/design.md の 6.2)。
   // どちらも右下に、隅の出典の上にまとめる。並びは下から、操作の 1 行・凡例・知らせ (column-reverse)
-  const controls = h(
-    "div",
-    { class: "controls", "data-testid": "map-controls" },
-    h("div", { class: "control-row" }, hazard.el, locate.button),
-    legends(ctx, weather, locate.note),
-  );
-  const box = h(
-    "div",
-    { class: "map-box" },
-    container,
-    controls,
-    credit.el,
-    place.anchor,
-    place.note,
-  );
+  const controls = pick<HTMLDivElement>(".controls");
+  append(controls, [legends(ctx, weather, locate.note)]);
+  box.append(place.note);
   styleOf(box, "--credit-h", () =>
     credit.height.value ? `${credit.height.value}px` : undefined,
   );
@@ -158,7 +156,6 @@ function build(
   ctx.creditEl = credit.el;
   ctx.controlsEl = controls;
   place.bindBox(container);
-  el.replaceChildren(box);
   ctx.boxHeight.value = box.clientHeight;
   hazard.attach();
   place.attach();

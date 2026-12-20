@@ -6,6 +6,7 @@ import type * as QuakeMap from "../../src/web/map/quake-map.ts";
 import { quake } from "../events.ts";
 
 import { useDom } from "./dom.ts";
+import { mapBox } from "./map-box.ts";
 
 useDom();
 
@@ -210,8 +211,8 @@ afterEach(() => {
 });
 
 function host(): HTMLElement {
-  // 地図の枠と、その中の小さな強震モニタの枠 (地図の部品は触らない)
-  document.body.innerHTML = `<div class="map-pane"><div class="kmoni-slot"></div></div>`;
+  // 地図の枠 (サーバーが描いた地図の箱と、小さな強震モニタの枠。後のものは地図の部品は触らない)
+  document.body.innerHTML = `<div class="map-pane">${mapBox()}<div class="kmoni-slot"></div></div>`;
   return document.querySelector<HTMLElement>(".map-pane") as HTMLElement;
 }
 
@@ -220,7 +221,7 @@ describe("地図の部品", () => {
     useFakes(false);
     const el = host();
     handle = M.map(el, props());
-    // 枠の頭に display: contents の .c-map の箱を足す
+    // 枠の頭の display: contents の .c-map の箱 (サーバーが描いたもの) の中を一言にする
     expect(el.firstElementChild?.className).toBe("c-map");
     expect(el.lastElementChild?.className).toBe("kmoni-slot");
     expect(
@@ -229,9 +230,10 @@ describe("地図の部品", () => {
     expect(el.querySelector(".map-box")).toBeNull();
   });
 
-  test("箱・操作・出典を描き、読み込むまで操作を押せない", async () => {
+  test("サーバーが描いた箱・操作・出典をそのまま使い、読み込むまで操作を押せない", async () => {
     useFakes();
     const el = host();
+    const drawn = [...el.querySelectorAll(".map-box *")];
     handle = M.map(el, props({ aboutHref: "/?about=1&q=x" }));
     const box = el.querySelector(".map-box");
     expect(
@@ -250,6 +252,10 @@ describe("地図の部品", () => {
     await loaded();
     expect(pill.disabled).toBe(false);
     expect(locate.disabled).toBe(false);
+    // 描き直していない (箱の中の要素がそのまま残る。色の濃さの型は写して外す)
+    for (const e of drawn)
+      if (!e.closest("template") && e.localName !== "template")
+        expect(e.isConnected).toBe(true);
   });
 
   test("選んだ地震を塗り、震度のラベルと震央の印を置き、寄せる", async () => {

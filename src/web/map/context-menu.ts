@@ -7,12 +7,12 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { failureText } from "#lib/failure.ts";
 import { coordLabel, coordText, longPressOk } from "#lib/map/press.ts";
 
-import { h } from "../h.ts";
+import { h, take } from "../h.ts";
 import { mount as mountMenu } from "../menu.ts";
 import { onCleanup, signal } from "../signal.ts";
 import { homeAt, saveHome } from "../state/push-client.ts";
 import { closePopups, type MapCtx } from "./context.ts";
-import { styleOf, when } from "./dom.ts";
+import { part, styleOf, when } from "./dom.ts";
 
 export interface PlaceMenu {
   /** 押した所に置く点 (メニューの引き金と枠) */
@@ -27,10 +27,8 @@ export interface PlaceMenu {
   attach(): void;
 }
 
-let seq = 0;
-
-export function setupPlaceMenu(ctx: MapCtx): PlaceMenu {
-  const menuId = `menu-map-place-${++seq}`;
+/** `anchor` はサーバー (Razor の Slices/Map) が描いた `.place-anchor` (目に見えない引き金とメニュー) */
+export function setupPlaceMenu(ctx: MapCtx, anchor: HTMLElement): PlaceMenu {
   /** メニューを出した所 (地図の箱の中の px) と、その緯度・経度 */
   const place = signal<
     { x: number; y: number; lat: number; lon: number } | undefined
@@ -104,48 +102,26 @@ export function setupPlaceMenu(ctx: MapCtx): PlaceMenu {
       mapMoved: pressMoved,
     });
 
-  const trigger = h("button", {
-    type: "button",
-    class: "place-trigger",
-    tabindex: "-1",
-    "aria-label": "この場所のメニュー",
-    popovertarget: menuId,
-  });
-  const menu = h(
-    "div",
-    { id: menuId, class: "menu", "data-testid": "place-menu" },
-    when(
+  const menu = anchor.querySelector<HTMLElement>("[role=menu]") as HTMLElement;
+  const head = menu.querySelector<HTMLTemplateElement>(
+    'template[data-part="head"]',
+  );
+  if (head)
+    part(
+      head,
       () => place.value,
-      () =>
-        h("p", { class: "menu-head" }, () => {
+      (f) =>
+        take(f.firstElementChild as HTMLElement, null, () => {
           const at = place.value;
           return at ? coordLabel(at.lat, at.lon) : "";
         }),
-    ),
-    h(
-      "button",
-      {
-        type: "button",
-        role: "menuitem",
-        class: "menu-item",
-        onclick: () => void setHomeHere(),
-        "data-testid": "place-home",
-      },
-      "ここを住んでいる地域にする",
-    ),
-    h(
-      "button",
-      {
-        type: "button",
-        role: "menuitem",
-        class: "menu-item",
-        onclick: () => void copyCoords(),
-        "data-testid": "place-copy",
-      },
-      "緯度・経度を写す",
-    ),
-  );
-  const anchor = h("div", { class: "place-anchor" }, trigger, menu);
+    );
+  take(menu.querySelector('[data-testid="place-home"]') as HTMLElement, {
+    onclick: () => void setHomeHere(),
+  });
+  take(menu.querySelector('[data-testid="place-copy"]') as HTMLElement, {
+    onclick: () => void copyCoords(),
+  });
   styleOf(anchor, "left", () => `${place.value?.x ?? 0}px`);
   styleOf(anchor, "top", () => `${place.value?.y ?? 0}px`);
   // 部品の中のメニューは部品が動かす (main.ts の mountMenus は data-menu の付いたものだけ)。

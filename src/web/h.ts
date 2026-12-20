@@ -81,3 +81,19 @@ export function replace(parent: Element, ...children: Child[]): void {
   parent.replaceChildren();
   append(parent, children);
 }
+
+/**
+ * サーバー (Razor) が描いた要素に、h() と同じ形で属性と出来事を付ける (作り直さない)。子を渡したときだけ中身をそれに替える
+ */
+export function take<E extends Element>(
+  el: E,
+  props?: Props | null,
+  ...children: Child[]
+): E {
+  apply(el, props);
+  if (children.length > 0) {
+    el.replaceChildren();
+    append(el, children);
+  }
+  return el;
+}

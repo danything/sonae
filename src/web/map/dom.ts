@@ -74,3 +74,36 @@ export function styleOf(
     else el.style.setProperty(name, v);
   });
 }
+
+/**
+ * サーバー (Razor の Slices/Map) が描いた `<template data-part>` を、`cond()` が真の間だけ写して置く (template は外す)。
+ * `setup` は写した中身に受け手を付ける
+ */
+export function part(
+  tpl: HTMLTemplateElement,
+  cond: () => unknown,
+  setup: (frag: DocumentFragment) => void = () => {},
+): void {
+  tpl.replaceWith(
+    when(cond, () => {
+      const f = tpl.content.cloneNode(true) as DocumentFragment;
+      setup(f);
+      return f;
+    }),
+  );
+}
+
+/** サーバーが描いた並びの要素を、`cond()` が真の間だけ文書に置く (偽の間は外して持っておく) */
+export function gate(nodes: readonly Node[], cond: () => unknown): void {
+  const last = nodes.at(-1);
+  if (!last?.parentNode) return;
+  const anchor = document.createComment("");
+  last.parentNode.insertBefore(anchor, last.nextSibling);
+  effect(() => {
+    const on = Boolean(cond());
+    untrack(() => {
+      if (on) anchor.before(...nodes);
+      else for (const n of nodes) n.parentNode?.removeChild(n);
+    });
+  });
+}

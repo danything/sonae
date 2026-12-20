@@ -1,7 +1,8 @@
 /**
  * 右下の「重ねる」の選択 (QuakeMap.svelte の同じ所を写したもの)。重ねる図は 1 つだけ (色がぶつかるため)。
  * 雨雲・雨雲 (いま→予測)・今後の雨・今後の雪・雷・竜巻・キキクル・ハザードマップ・地震の備えの図を同じ選択に並べ、
- * 選んだものは端末に覚える。マウスを乗せただけで開く ((hover: hover) の端末だけ)。外れたら少し待って閉じる
+ * 選んだものは端末に覚える。マウスを乗せただけで開く ((hover: hover) の端末だけ)。外れたら少し待って閉じる。
+ * 引き金と選択肢はサーバー (Razor の Slices/Map) が描いたものを拾う (data-testid で探す。作り直さない)
  */
 import { NOWC_KINDS } from "#lib/map/nowc.ts";
 import { RISKS } from "#lib/map/risk.ts";
@@ -11,26 +12,23 @@ import {
   type ColorDepth,
   depthApplies,
   HAZARD_CHOICES,
-  HAZARD_GROUPS,
   hazardChoice,
   type HazardId,
 } from "#lib/map/style.ts";
 import { writePref } from "#lib/prefs.ts";
 import type { SnowFallHours } from "#lib/map/snow.ts";
 
-import { h } from "../h.ts";
+import { take } from "../h.ts";
 import { mount as mountMenu } from "../menu.ts";
 import { onCleanup, signal } from "../signal.ts";
 import type { MapCtx } from "./context.ts";
-import { when } from "./dom.ts";
+import { gate, part } from "./dom.ts";
 import type { Weather } from "./layers-weather.ts";
 
 /** 外れてから閉じるまで (ミリ秒)。選択肢へ指を動かす間に閉じないように */
 const HAZARD_CLOSE_MS = 300;
 const canHover = () =>
   typeof matchMedia === "function" && matchMedia("(hover: hover)").matches;
-
-let seq = 0;
 
 /** 重ねる図を選ぶ (端末に覚える) */
 export function pickHazard(
@@ -53,10 +51,12 @@ export function pickSnowHours(ctx: MapCtx, hours: SnowFallHours): void {
   writePref("map.snowHours", String(hours));
 }
 
+/** `box` はサーバーが描いた `.hazard` (引き金と選択肢) */
 export function setupHazardMenu(
   ctx: MapCtx,
   w: Weather,
-): { el: HTMLElement; attach: () => void } {
+  box: HTMLElement,
+): { attach: () => void } {
   const { hazard } = ctx;
   const open = signal(false);
   /**
@@ -95,16 +95,14 @@ export function setupHazardMenu(
     by = "press";
   };
 
-  const menuId = `menu-map-hazard-${++seq}`;
-  const trigger = h(
-    "button",
+  const menu = box.querySelector<HTMLElement>("[role=menu]") as HTMLElement;
+  const at = (testid: string) =>
+    box.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
+  take(
+    at("hazard") as HTMLElement,
     {
-      type: "button",
-      class: "map-pill",
-      popovertarget: menuId,
       "data-on": () => (hazard.value !== "none" ? "" : undefined),
       disabled: () => !ctx.map.value,
-      "data-testid": "hazard",
       onclick: onclick as EventListener,
     },
     () => {
@@ -131,96 +129,76 @@ export function setupHazardMenu(
     },
   );
 
+  /** 選択肢 1 つに受け手を付ける (testid の要素は Razor が描いたもの、または写した色の濃さ) */
   const item = (
+    el: HTMLElement | null,
     checked: () => boolean,
     onpick: () => void,
-    testid: string,
-    label: string,
-  ) =>
-    h(
-      "button",
-      {
-        type: "button",
-        role: "menuitemradio",
-        class: "menu-item",
-        "aria-checked": () => String(checked()),
-        onclick: onpick,
-        "data-testid": testid,
-      },
-      label,
-    );
-  const head = (text: string) => h("p", { class: "menu-head" }, text);
-  const hazardItem = (x: { id: HazardId; label: string }) =>
+  ) => {
+    if (el)
+      take(el, { "aria-checked": () => String(checked()), onclick: onpick });
+  };
+  const hazardItem = (x: { id: HazardId }) =>
     item(
+      at(`hazard-${x.id}`),
       () => hazard.value === x.id,
       () => pick(x.id),
-      `hazard-${x.id}`,
-      x.label,
     );
 
-  const menu = h(
-    "div",
-    { id: menuId, class: "menu" },
+  item(
+    at("hazard-none"),
+    () => hazard.value === "none",
+    () => pick("none"),
+  );
+  for (const x of [
+    { id: "rain" as const },
+    { id: "rain-loop" as const },
+    { id: "rain-forecast" as const },
+    ...NOWC_KINDS,
+    ...SNOW_KINDS,
+    ...RISKS,
+  ])
+    hazardItem(x);
+  // 洪水の浸水が続く時間と家屋倒壊等は、選択肢に並べずに洪水の凡例の上で切り替える (docs/map.md)
+  for (const x of HAZARD_CHOICES)
     item(
-      () => hazard.value === "none",
-      () => pick("none"),
-      "hazard-none",
-      "なし",
-    ),
-    head("雨・雷・竜巻"),
-    [
-      { id: "rain" as const, label: "雨雲 (いま)" },
-      { id: "rain-loop" as const, label: "雨雲 (いま→予測)" },
-      { id: "rain-forecast" as const, label: "今後の雨 (予測)" },
-      ...NOWC_KINDS,
-    ].map(hazardItem),
-    // 気象庁が今後の雪を配信していない時期 (冬でない間) は出さない (docs/map.md の「今後の雪」)
-    when(
-      () => w.snowSeason.value !== false,
-      () => [head("今後の雪"), SNOW_KINDS.map(hazardItem)],
-    ),
-    head("キキクル (危険度分布)"),
-    RISKS.map(hazardItem),
-    // 洪水の浸水が続く時間と家屋倒壊等は、選択肢に並べずに洪水の凡例の上で切り替える (docs/map.md)
-    HAZARD_GROUPS.map((g) => [
-      head(g.label),
-      HAZARD_CHOICES.filter((x) => x.group === g.id).map((x) =>
-        item(
-          () => hazardChoice(hazard.value) === x.id,
-          () => pick(x.id),
-          `hazard-${x.id}`,
-          x.label,
-        ),
-      ),
-    ]),
-    // 気象庁の図の色の濃さ (気象庁の画面と同じ 3 つ。写真に透かす濃さだけを替え、色は変えない)
-    when(
-      () => depthApplies(hazard.value),
-      () => [
-        head("色の濃さ (気象庁の図)"),
-        COLOR_DEPTHS.map((d) =>
-          item(
-            () => ctx.colorDepth.value === d.id,
-            () => pickDepth(ctx, d.id),
-            `depth-${d.id}`,
-            d.label,
-          ),
+      at(`hazard-${x.id}`),
+      () => hazardChoice(hazard.value) === x.id,
+      () => pick(x.id),
+    );
+  // 気象庁が今後の雪を配信していない時期 (冬でない間) は出さない (docs/map.md の「今後の雪」)
+  const snowHead = menu.querySelector<HTMLElement>('[data-part="snow"]');
+  if (snowHead)
+    gate(
+      [
+        snowHead,
+        ...SNOW_KINDS.map((x) => at(`hazard-${x.id}`)).filter(
+          (e): e is HTMLElement => e !== null,
         ),
       ],
-    ),
+      () => w.snowSeason.value !== false,
+    );
+  // 気象庁の図の色の濃さ (気象庁の画面と同じ 3 つ。写真に透かす濃さだけを替え、色は変えない)
+  const depth = menu.querySelector<HTMLTemplateElement>(
+    'template[data-part="depth"]',
   );
-
-  const box = h(
-    "div",
-    {
-      class: "hazard",
-      role: "presentation",
-      onpointerenter: onenter as EventListener,
-      onpointerleave: onleave as EventListener,
-    },
-    trigger,
-    menu,
-  );
+  if (depth)
+    part(
+      depth,
+      () => depthApplies(hazard.value),
+      (f) => {
+        for (const d of COLOR_DEPTHS)
+          item(
+            f.querySelector(`[data-testid="depth-${d.id}"]`),
+            () => ctx.colorDepth.value === d.id,
+            () => pickDepth(ctx, d.id),
+          );
+      },
+    );
+  take(box, {
+    onpointerenter: onenter as EventListener,
+    onpointerleave: onleave as EventListener,
+  });
   // 引き金を popovertarget で探すので、文書に置いてから動かす
   const attach = () =>
     onCleanup(
@@ -234,5 +212,5 @@ export function setupHazardMenu(
         },
       }),
     );
-  return { el: box, attach };
+  return { attach };
 }
