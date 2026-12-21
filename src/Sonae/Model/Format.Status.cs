@@ -2,7 +2,7 @@ using Sonae.Sources;
 
 namespace Sonae.Model;
 
-// 受信の状態の字 (format.ts の sourceStateText・transportText と relay-view.ts)。「出典と注意」の受信の状態と、注意の印のメニューに使う
+// 受信の状態の字。「出典と注意」の受信の状態と、注意の印のメニューに使う
 public static partial class Format
 {
     static string SourceStateLabel(string state) => state switch
@@ -79,7 +79,7 @@ public static partial class Format
     /// <summary>受信の状態の行の、中継のつなぎ方の一言</summary>
     public const string RelayVia = "サーバーで中継";
 
-    /// <summary>中継の源の受信の状態の行の右の一言 (relay-view.ts の relayStateText)</summary>
+    /// <summary>中継の源の受信の状態の行の右の一言</summary>
     public static string RelayStateText(RelayStatus s)
     {
         var stale = !string.IsNullOrEmpty(s.StaleAt) ? "・古いものを出しています" : "";

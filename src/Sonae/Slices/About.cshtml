@@ -3,8 +3,8 @@
   「出典と注意」の窓。Page の data-slot="dialogs" の中。ヘッダー・「その他」のメニュー・地図の隅と
   一覧の下の短い出典から開く。開くのは URL の about=1 (サーバーは閉じた形で描き、TS が開く)。
   地図の色の意味 (「地図の見方」) と、受信の状態 (StatusList.cshtml) もここ。AXIS の注意文と出典は、AXIS を受ける設定のときだけ。
-  読み上げの声の出典はブラウザの設定で決まるので TS が入れる (voiceCredit)。字は notice.ts・map/style.ts の
-  MAP_LEGEND の写し (golden の about/* で突き合わせる)
+  読み上げの声の出典はブラウザの設定で決まるので TS が入れる (voiceCredit)。注意文は Views.NoticeText と Format の
+  EewNotice・AxisEewNotice。出典と地図の見方の字は notice.ts の CREDITS・map/style.ts の MAP_LEGEND と同じ (golden の about/* で突き合わせる)
   golden の HTML が字を別の text の節に分けている所 (出典の字の切れ目) は、同じ所に <!----> を置いて分ける
 *@
 @{
@@ -12,7 +12,7 @@
     var axis = v?.AxisOn == true;
     void AxisNotice()
     {
-        <p data-testid="axis-notice">この sonae は、AXIS (合同会社プリオリス) から受けた緊急地震速報も表示しています。AXIS は、災害・気象の情報を処理して伝える仕組みを試すための、実験のためのサービスです。届くことも、遅れずに届くことも保証されていません。 震度速報、震源に関する情報、震源・震度に関する情報などの地震情報も、気象庁のフィードより先に AXIS から届いたときは、AXIS が中継した気象庁の電文を表示します。</p>
+        <p data-testid="axis-notice">@Sonae.Model.Format.AxisEewNotice 震度速報、震源に関する情報、震源・震度に関する情報などの地震情報も、気象庁のフィードより先に AXIS から届いたときは、AXIS が中継した気象庁の電文を表示します。</p>
     }
     void AxisCredit()
     {
@@ -28,8 +28,8 @@
 <article class="modal-box">
 <h1 id="about-title">出典と注意</h1> 
 <div class="stack body">
-<p>このアプリは気象庁の公式のものではありません。情報は遅れたり欠けたりすることがあります。身の安全に関わる判断は、気象庁・自治体・テレビやラジオの公式の情報を優先してください。</p> 
-<p>緊急地震速報は、Wolfx Project と P2P地震情報が中継したものを表示しています。どちらも気象庁の公式の配信ではなく、無保証です。遅れたり届かなかったりすることがあります。到達予測時刻は表示しません。</p> 
+<p>@Views.NoticeText</p>
+<p>@Sonae.Model.Format.EewNotice</p>
 <template data-if="axisOn"@Markup.On(axis)>@{ AxisNotice(); }</template>@if (axis) { AxisNotice(); }
 <p class="small">緊急地震速報の最大予測震度と地域ごとの予測震度は、気象庁の発表の値のまま出しています。気象庁の説明では、予測震度には
         ±1 程度の誤差があります (<a href="https://www.jma.go.jp/jma/kishou/know/jishin/eew/shikumi/shousai.html" target="_blank" rel="noopener">緊急地震速報 (警報) 及び (予報) について</a>)。sonae は、地点ごとの震度や到達時刻を自分で予想しません。</p> 

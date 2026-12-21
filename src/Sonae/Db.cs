@@ -217,7 +217,7 @@ public static class Db
   CREATE INDEX webhook_log_sent ON webhook_log (sent_at);
 """,
     """
-  -- 潮位観測情報 (tide_time.json) の更新ごとの遅れ (tide-probe.ts)。時刻は ISO 8601 の UTC、遅れは秒。
+  -- 潮位観測情報 (tide_time.json) の更新ごとの遅れ (TideProbe.cs)。時刻は ISO 8601 の UTC、遅れは秒。
   -- triggers は測った理由 (tsunami・quake・wave をカンマで)。after_gap は前に取れた回から 90 秒より空いた回
   CREATE TABLE tide_latency (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -232,7 +232,7 @@ public static class Db
   CREATE INDEX tide_latency_fetched ON tide_latency (fetched_at);
 """,
     """
-  -- 地図の層のために外から取って置いておくもの (layer-cache.ts)。id は層の名前 (msil-gnssa など)、data は JSON。
+  -- 地図の層のために外から取って置いておくもの (LayerCache.cs)。id は層の名前 (msil-gnssa など)、data は JSON。
   -- 取り直すまで前のものを出すために置く。時刻は ISO 8601 の UTC
   CREATE TABLE layer_cache (
     id TEXT PRIMARY KEY,
