@@ -3,7 +3,8 @@
  *
  * GPU が無い・ハードウェアアクセラレーションを切った端末では、地図を描き直すたびに CPU を使う。`data-lite` の間は、
  * 時間で動き続けるもの (雨雲 (いま→予測) の自動の再生 (docs/map.md) と、強震モニタの 1 秒ごとの読み直し
- * (`src/web/state/kmoni-feed.ts`)) を初めから止めておく。
+ * (`src/web/state/kmoni-feed.ts`)) を初めから止め、緊急地震速報の P 波・S 波の円 (`src/web/map/layers-waves.ts`) は
+ * 報が替わったときだけ描き直す。
  *
  * 見分けは 1 回だけ。小さな WebGL の箱を作ってレンダラの名前を読み、すぐ捨てる。
  * 名前を読めるのは Chrome・Edge だけで、Firefox は丸めた名前、Safari は「Apple GPU」しか出さない。
