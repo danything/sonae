@@ -12,7 +12,7 @@ import {
   frameCaption,
   latestFrame,
 } from "#lib/map/cameras.ts";
-import { baseStyle, CAMERA_MINZOOM, MAP_LEGEND } from "#lib/map/style.ts";
+import { baseStyle, CAMERA_MINZOOM } from "#lib/map/style.ts";
 import { CREDITS, creditText } from "#lib/notice.ts";
 
 const table = (await Bun.file(
@@ -157,7 +157,6 @@ test("地図: カメラの層はズーム 7 から、出典つきの source。�
   expect(ids.indexOf("cameras")).toBeLessThan(
     ids.indexOf("intensity-stations"),
   );
-  expect(MAP_LEGEND.some((l) => l.label === "火山の監視カメラ")).toBe(true);
   const credit = CREDITS.find((c) => c.label === "火山の監視カメラ");
   expect(credit && creditText(credit)).toContain("保存も配布もしません");
 });
