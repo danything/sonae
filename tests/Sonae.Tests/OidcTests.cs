@@ -156,6 +156,7 @@ public sealed class OidcTests
         Assert.Contains("nonce", await Fails(() => oidc.Verify(idp.IdToken(b), "other", Now)));
         Assert.AreEqual("受けられない署名方式です (none)", await Fails(() => oidc.Verify(idp.IdToken(b, new JsonObject { ["alg"] = "none" }), "n1", Now)));
         Assert.AreEqual("受けられない署名方式です (HS256)", await Fails(() => oidc.Verify(idp.IdToken(b, new JsonObject { ["alg"] = "HS256" }), "n1", Now)));
+        Assert.AreEqual("受けられない署名方式です (無し)", await Fails(() => oidc.Verify(idp.IdToken(b, new JsonObject { ["alg"] = null }), "n1", Now)));
         Assert.AreEqual("ID トークンの鍵 (k2) が見つかりません", await Fails(() => oidc.Verify(idp.IdToken(b, new JsonObject { ["kid"] = "k2" }), "n1", Now)));
         Assert.AreEqual("ID トークンの形式が違います", await Fails(() => oidc.Verify("a.b", "n1", Now)));
         Assert.AreEqual("ID トークンの形式が違います", await Fails(() => oidc.Verify(idp.IdToken(With(b, ("sub", null))), "n1", Now)));

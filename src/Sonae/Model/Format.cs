@@ -206,7 +206,7 @@ public static partial class Format
         "emsc" => "EMSC",
         "geonet" => "GeoNet",
         "cwa" => "中央氣象署",
-        _ => "undefined",
+        _ => source,
     };
 
     /// <summary>情報源の名前 (受信の状態・詳しい内容)</summary>
@@ -434,7 +434,7 @@ public static partial class Format
         "weather" => "気象",
         "info" => "お知らせ",
         "foreign" => "海外",
-        _ => "undefined",
+        _ => kind,
     };
 
     static readonly string[] SelectParams = ["q", "t", "e", "v", "w", "i", "f"];
@@ -511,7 +511,7 @@ public static class Tsunamis
         "watch" => "津波注意報",
         "forecast" => "津波予報 (若干の海面変動)",
         "none" => "解除・なし",
-        _ => "undefined",
+        _ => g,
     };
 
     /// <summary>出ているいちばん強い区分 (解除・なしだけなら none)</summary>
@@ -567,7 +567,7 @@ public static class Weathers
         3 => "警報",
         2 => "注意報",
         0 => "発表なし",
-        _ => "undefined",
+        _ => l.ToString(CultureInfo.InvariantCulture),
     };
 
     public static string InfoLabel(string kind) => kind switch
@@ -582,7 +582,7 @@ public static class Weathers
         "tide" => "気象解説情報 (潮位)",
         "climate" => "天候情報",
         "earlyClimate" => "早期天候情報",
-        _ => "undefined",
+        _ => kind,
     };
 
     /// <summary>府県予報区ごとにまとめる。出ているものがある府県予報区だけを、段の高い順・新しい順に並べる</summary>

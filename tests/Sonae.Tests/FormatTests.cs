@@ -140,4 +140,18 @@ public sealed class FormatTests
         Assert.AreEqual("now", q.UpdatedAt);
         Assert.ThrowsExactly<InvalidOperationException>(() => Foreign.FromReports("x", [], "now"));
     }
+
+    [TestMethod]
+    public void 表に無い値の名前は値のまま出す()
+    {
+        Assert.AreEqual("x", Tsunamis.GradeLabel("x"));
+        Assert.AreEqual("1", Weathers.LevelLabel(1));
+        Assert.AreEqual("x", Weathers.InfoLabel("x"));
+        Assert.AreEqual("x", Format.KindLabel("x"));
+        Assert.AreEqual("x", Format.ForeignSourceShort("x"));
+        Assert.AreEqual("9", Format.LgWords("9"));
+        Assert.AreEqual("VPWW99", Format.WarningPhenomenon("VPWW99"));
+        Assert.AreEqual("VFVO99", Format.VolcanoLabel("VFVO99"));
+        Assert.AreEqual("x", Format.SourceName("x"));
+    }
 }
