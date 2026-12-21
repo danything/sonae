@@ -7,7 +7,7 @@ using static Sonae.Model.Format;
 namespace Sonae;
 
 // 受けたイベントから、通知の中身と「誰に・鳴らすか」を決める (src/lib/notify.ts のうちサーバーが使う所。docs/design.md の 2.4)。
-// 画面だけが使うもの (hereNoticeFor・homeNote・scopeText など) は移さない (画面は TypeScript のまま)。
+// 画面だけが使うもの (hereNoticeFor・homeNote・scopeText など) は notify.ts にだけある。
 // 送ることはしない (Push.cs・Webhook.cs)。時刻と前に送ったものを引数で受ける、副作用の無い関数だけ
 
 /// <summary>通知のもとのイベント (型と、読んだ中身)</summary>
@@ -94,19 +94,7 @@ public static partial class Notify
     /// <summary>噴火警報 (居住地域) の段</summary>
     const int VolcanoResidential = 4;
 
-    // --- 画面と同じ書き方は Model/Format.cs (画面と共用)。ここには通知だけが使うもの ---
-
-    static readonly Dictionary<string, string> WarningPhenomenon = new()
-    {
-        ["VPWW55"] = "大雨",
-        ["VPWW56"] = "土砂災害",
-        ["VPWW57"] = "高潮",
-        ["VPWW58"] = "暴風",
-        ["VPWW59"] = "波浪",
-        ["VPWW60"] = "大雪",
-        ["VPWW61"] = "その他の注意報",
-    };
-    static string Phenomenon(string code) => WarningPhenomenon.GetValueOrDefault(code, "undefined");
+    // --- 画面と共用の書き方は Model/Format.cs。ここには通知だけが使うもの ---
 
     /// <summary>押したときに開く所 (その件を選んだ 1 つの画面の URL。view.ts の selectHref に空の条件を渡したもの)</summary>
     static string SelectHref(string kind, string id) => Format.SelectHref([], kind, id);
@@ -401,7 +389,7 @@ public static partial class Notify
         {
             Tag = WideTag(w),
             Level = 0,
-            Title = $"{w.Office.Name}の{Phenomenon(w.Code)}の{what}は終わりました",
+            Title = $"{w.Office.Name}の{WarningPhenomenon(w.Code)}の{what}は終わりました",
             Body = $"どの市町村も{below}以下になりました。",
             Url = SelectHref("weather", $"{OfficePrefix}{w.Office.Code}"),
             Urgency = "normal",
@@ -418,7 +406,7 @@ public static partial class Notify
         var home = prefs.Home;
         var mine = home is null ? null : w.Areas.FirstOrDefault(a => a.Code == home.Code);
         var released = home is null ? null : w.Released.FirstOrDefault(a => a.Code == home.Code);
-        var phenomenon = Phenomenon(w.Code);
+        var phenomenon = WarningPhenomenon(w.Code);
         Notice? homeNotice = null;
         if (home is not null && (mine is not null || released is not null))
         {
