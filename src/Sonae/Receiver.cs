@@ -235,8 +235,9 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
             unnotify = null;
             await unsubscribe().WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
+        // 待ちきれなかったときは、まだ動くループが合図を読むかもしれないので捨てない
         if (cancellationToken.IsCancellationRequested)
             Console.Error.WriteLine("[receiver] 止める時間のうちに、受信と通知が終わりきりませんでした");
-        r.Dispose();
+        else r.Dispose();
     }
 }
