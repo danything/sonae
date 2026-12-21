@@ -4,8 +4,8 @@ namespace Sonae;
 
 /// <summary>
 /// SQLite。WAL で、<c>$SONAE_DATA/sonae.db</c>。ORM は使わず、素の SQL と <c>PRAGMA user_version</c> でスキーマのバージョンを上げる
-/// (docs/design.md の 2.5)。DDL は src/lib/server/db.ts と同じ文字 (Bun 版と同じ DB をそのまま読み書きする)。
-/// 足すときは末尾に足し、前のものは変えない (Bun 版と .NET 版が並ぶ間は、両方に同じものを足す)
+/// (docs/design.md の 2.5)。DDL は前の版 (Bun 版) と同じ文字 (同じ DB をそのまま読み書きする)。
+/// 足すときは末尾に足し、前のものは変えない
 /// </summary>
 public static class Db
 {

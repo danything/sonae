@@ -6,7 +6,7 @@ using static Sonae.Tests.AxisSourceTests;
 
 namespace Sonae.Tests;
 
-/// <summary>AXIS と気象庁のフィードの同じ電文 (tests/axis-jmx.test.ts の意図)。本物の Store につなぐ</summary>
+/// <summary>AXIS と気象庁のフィードの同じ電文。本物の Store につなぐ</summary>
 [TestClass]
 public sealed class AxisJmxStoreTests
 {

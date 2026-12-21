@@ -33,7 +33,7 @@ public sealed record PollOptions
 }
 
 /// <summary>
-/// HTTP で決まった間隔に取得する情報源のループ (poll.ts の pollSource)。
+/// HTTP で決まった間隔に取得する情報源のループ。
 /// 間隔は minIntervalMs より短くしない・条件付きの取得 (304 なら何もしない)・続けて失敗したら間隔を倍々に空ける・
 /// 起動したときと取得が gapMs より長く途切れた後に backfillUrl を 1 回読む
 /// </summary>

@@ -3,14 +3,14 @@ using System.Globalization;
 namespace Sonae;
 
 /// <summary>
-/// 環境変数から読む設定。名前と意味は Bun 版 (SvelteKit と adapter-bun) と同じにして、チャート・install.sh・sonae.env を
+/// 環境変数から読む設定。名前と意味は前の版 (Bun 版) のままにして、チャート・install.sh・sonae.env を
 /// そのまま使えるようにする。読むのは起動時に 1 回 (Program.cs)。テストは <see cref="FromEnvironment"/> に辞書を渡す
 /// </summary>
 public sealed class Settings
 {
     /// <summary>DB とファイルの置き場 (<c>SONAE_DATA</c>、既定は ./data)</summary>
     public string DataDir { get; init; } = "./data";
-    /// <summary>聞くアドレス (adapter-bun と同じ <c>HOST</c>・<c>PORT</c>、既定は 0.0.0.0:3000)</summary>
+    /// <summary>聞くアドレス (<c>HOST</c>・<c>PORT</c>、既定は 0.0.0.0:3000)</summary>
     public string Urls { get; init; } = "http://0.0.0.0:3000";
     /// <summary><c>NODE_ENV=production</c> (AUTH_DISABLED を効かなくする)。イメージは production</summary>
     public bool Production { get; init; }
@@ -20,15 +20,15 @@ public sealed class Settings
     public string OidcClientSecret { get; init; } = "";
     /// <summary><c>PUBLIC_URL</c> (前後の空白は外す。空なら "")</summary>
     public string PublicUrl { get; init; } = "";
-    /// <summary>adapter-bun の <c>ORIGIN</c>。要求の URL の origin (Cookie の名前の https の判定など) に使う</summary>
+    /// <summary><c>ORIGIN</c>。要求の URL の origin (Cookie の名前の https の判定など) に使う</summary>
     public string Origin { get; init; } = "";
-    /// <summary>adapter-bun の <c>PROTOCOL_HEADER</c>・<c>HOST_HEADER</c> (ORIGIN が無いときに要求の origin を組む)</summary>
+    /// <summary><c>PROTOCOL_HEADER</c>・<c>HOST_HEADER</c> (ORIGIN が無いときに要求の origin を組む)</summary>
     public string ProtocolHeader { get; init; } = "";
     public TrustConfig Trust { get; init; } = TrustConfig.From(_ => null);
     /// <summary>中継の置き場の上限 (<c>SONAE_RELAY_CACHE_MB</c>、既定 64MB) と期限の上限 (<c>SONAE_RELAY_MAX_TTL</c>、既定 1 日)</summary>
     public long RelayCacheBytes { get; init; } = 64L * 1024 * 1024;
     public double RelayMaxTtl { get; init; } = 86_400;
-    /// <summary>止めるとき、処理中の要求を待つ上限 (adapter-bun と同じ <c>SHUTDOWN_TIMEOUT</c>、秒、既定 30)。SSE は終わらないので、チャートは短くする</summary>
+    /// <summary>止めるとき、処理中の要求を待つ上限 (<c>SHUTDOWN_TIMEOUT</c>、秒、既定 30)。SSE は終わらないので、チャートは短くする</summary>
     public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(30);
     /// <summary><c>SONAE_RECEIVE=off</c> なら情報源につながない</summary>
     public bool ReceiveOff { get; init; }

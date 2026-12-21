@@ -175,7 +175,7 @@ public sealed class ApiRoutesTests
         Assert.AreEqual("""{"enabled":false,"cams":{}}""", live.Body);
         var marine = await Send(s, Req("/api/marine"));
         Assert.AreEqual("private, max-age=3600", Header(marine.Res, "cache-control"));
-        // キーの並びも TS と同じ (type が先。突き合わせで見つけた)
+        // キーの並びも見る (type が先)
         Assert.AreEqual("""{"enabled":false,"fetchedAt":{},"data":{"type":"FeatureCollection","features":[]}}""", marine.Body);
         var roads = await Send(s, Req("/api/roads"));
         Assert.AreEqual("private, max-age=300", Header(roads.Res, "cache-control"));
@@ -199,7 +199,7 @@ public sealed class ApiRoutesTests
             Assert.AreEqual(HttpStatusCode.BadRequest, r.Status, bad);
             Assert.AreEqual("""{"status":400,"message":"id が正しくありません"}""", r.Body);
         }
-        // HEAD のエラーは、Bun と同じく Content-Length を付けない (JSON でも画面でも)
+        // HEAD のエラーは Content-Length を付けない (JSON でも画面でも)
         foreach (var accept in new[] { "application/json", "text/html" })
         {
             var head = await Send(s, Req("/api/volcano-ash?id=x", "HEAD", accept: accept));

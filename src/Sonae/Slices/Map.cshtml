@@ -1,6 +1,6 @@
 @inherits RazorSlice<PageModel>
 @*
-  地図の箱 (Page の data-slot="map" の頭。Bun 版の QuakeMap.svelte の SSR の形)。地図 (MapLibre) を読む前の、押せない「重ねる: なし」と
+  地図の箱 (Page の data-slot="map" の頭)。地図 (MapLibre) を読む前の、押せない「重ねる: なし」と
   現在地のボタン・隅の出典・場所のメニュー。動かすのは TS (src/web/map/quake-map.ts がこの要素を拾う。作り直さない)。
   形が替わるもの (今後の雪・色の濃さの節・場所のメニューの見出し) は data-part の <template> で、TS が写して置く
 *@

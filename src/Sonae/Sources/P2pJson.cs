@@ -5,7 +5,7 @@ using static Sonae.Sources.JsJson;
 namespace Sonae.Sources;
 
 /// <summary>
-/// P2P地震情報 API v2 の JSON (551 地震情報・552 津波予報・556 緊急地震速報 (警報)) を読む (p2p-json.ts)。
+/// P2P地震情報 API v2 の JSON (551 地震情報・552 津波予報・556 緊急地震速報 (警報)) を読む。
 /// 仕様: P2P地震情報 API 仕様書 v2.3.0 (https://www.p2pquake.net/develop/json_api_v2/)。
 /// 欠けた値は -200 (緯度・経度)・-1 (深さ・M・震度) で来るので、無いものとして扱う
 /// </summary>
@@ -204,7 +204,7 @@ public static class P2pJson
     /// <summary>
     /// 556 の地域ごとの予測震度 (scaleFrom が下限、scaleTo が上限。scaleTo の 99 は「〜程度以上」) と、最大予測震度。
     /// 556 に最大予測震度の項目は無いので、地域の上限のうち一番大きいものにする。近似なので、同じ報を Wolfx からも
-    /// 受けたら Wolfx の電文の値で置き換える (merge の predictedFill)
+    /// 受けたら Wolfx の電文の値で置き換える (Merge の PredictedFill)
     /// </summary>
     static (string? MaxInt, bool? MaxIntOver, List<PredictedArea>? AreaInts) PredictedOf(JsonElement v)
     {

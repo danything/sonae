@@ -22,7 +22,7 @@ public sealed record TideProbeOptions
 }
 
 /// <summary>
-/// 気象庁 bosai の潮位観測情報 (tidelevel) の遅れを測る (tide-probe.ts。docs/design.md の「潮位観測情報を測った結果」)。
+/// 気象庁 bosai の潮位観測情報 (tidelevel) の遅れを測る (docs/design.md の「潮位観測情報を測った結果」)。
 ///
 /// - 津波の警報・注意報の間、震度 5 弱以上か津波に触れたコメントのある地震から 2 時間、波浪警報の間だけ動く
 /// - 動いている間は <c>tide_time.json</c> だけを 1 分ごとに取る (<c>If-None-Match</c>・<c>If-Modified-Since</c> を付ける)。

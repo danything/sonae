@@ -5,8 +5,7 @@ using Sonae.Sources;
 namespace Sonae.Tests;
 
 /// <summary>
-/// 気象庁ホームページ (bosai) の予備を取るループ (tests/jma-bosai-eqvol.test.ts・jma-bosai-weather.test.ts の「主の源が取れない間だけ取る」・
-/// 「読めない・取れないときは、黙って落とさず受信の状態に出す」・bosai-fetch.test.ts の意図)
+/// 気象庁ホームページ (bosai) の予備を取るループ。主の源が取れない間だけ取り、読めない・取れないときは黙って落とさず受信の状態に出す
 /// </summary>
 [TestClass]
 public sealed class BosaiSourceTests

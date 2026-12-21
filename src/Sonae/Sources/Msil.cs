@@ -71,7 +71,7 @@ public sealed record TideDay(string Code, string Date, string Start, double Step
 [JsonSerializable(typeof(List<MarinePoint>))]
 public sealed partial class MsilJson : JsonSerializerContext
 {
-    /// <summary>日本語を逃がさずに書く (JSON.stringify と同じ)</summary>
+    /// <summary>日本語を逃がさずに書く</summary>
     public static MsilJson Plain { get; } = new(new JsonSerializerOptions(Json.Options) { TypeInfoResolver = null });
 }
 
@@ -97,7 +97,7 @@ public sealed record MsilOptions
 }
 
 /// <summary>
-/// 海しる (海上保安庁の海洋状況表示システム) の API から、地図の点の層を 1 日 1 回取る (msil.ts。docs/design.md の 2.11)。
+/// 海しる (海上保安庁の海洋状況表示システム) の API から、地図の点の層を 1 日 1 回取る (docs/design.md の 2.11)。
 ///
 /// - 取るのは海底地殻変動観測点・海域火山データベース・海上保安部署等・潮汐推算の地点の一覧。どれもめったに変わらない
 /// - 潮汐推算の値 (1 日分) は、人が地点を押したときだけ取る (<see cref="TideFetcher"/>)
@@ -134,7 +134,7 @@ public static partial class Msil
         return KaihoPattern().IsMatch(href) ? href : null;
     }
 
-    // JS の /i を [xX] で書く (.NET の IgnoreCase は K と KELVIN SIGN を同じに見る)
+    // 大文字と小文字は [xX] で書く (.NET の IgnoreCase は K と KELVIN SIGN を同じに見る)
     [GeneratedRegex(@"[hH][rR][eE][fF]" + ForeignJs.Space + "*=" + ForeignJs.Space + @"*""([^""]+)""")]
     private static partial Regex HrefPattern();
 
@@ -292,7 +292,7 @@ public static partial class Msil
     public static string TideUrl(string code, string date) =>
         $"{Api}/tide-prediction/v3/data?stationCode={FormEncode(code)}&date={FormEncode(date.Replace("-", "", StringComparison.Ordinal))}";
 
-    /// <summary>URLSearchParams と同じ書き方 (英数字と *-._ はそのまま、空白は +、ほかは UTF-8 の %XX)</summary>
+    /// <summary>application/x-www-form-urlencoded の書き方 (英数字と *-._ はそのまま、空白は +、ほかは UTF-8 の %XX)</summary>
     static string FormEncode(string s)
     {
         var sb = new StringBuilder();
@@ -333,7 +333,7 @@ public static partial class Msil
     [GeneratedRegex(@"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?\z")]
     private static partial Regex LocalTimePattern();
 
-    /// <summary>海しるの情報源 (msilSource の中身)</summary>
+    /// <summary>海しるの情報源の中身</summary>
     sealed class MsilSource : ISource
     {
         readonly LayerCache cache;

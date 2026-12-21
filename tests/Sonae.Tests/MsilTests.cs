@@ -26,7 +26,7 @@ sealed class TempDb : IDisposable
     }
 }
 
-/// <summary>海しるの層と潮汐推算 (tests/msil.test.ts のうちサーバーの所の意図)</summary>
+/// <summary>海しるの層と潮汐推算 (サーバーの所)</summary>
 [TestClass]
 public sealed class MsilTests
 {

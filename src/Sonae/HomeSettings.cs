@@ -5,7 +5,7 @@ using Sonae.Sources;
 namespace Sonae;
 
 /// <summary>
-/// この家 (1 つのサーバー) の設定 (settings.ts。docs/design.md の 2.5)。DB の <c>settings</c> に key ごとに JSON の値で持つ。
+/// この家 (1 つのサーバー) の設定 (docs/design.md の 2.5)。DB の <c>settings</c> に key ごとに JSON の値で持つ。
 /// 端末ごとの好み (音・読み上げのオン/オフなど) は端末の localStorage で、ここには置かない
 /// </summary>
 public static class HomeSettings

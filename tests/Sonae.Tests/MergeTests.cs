@@ -3,7 +3,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>新旧の判定 (tests/merge.test.ts の意図)</summary>
+/// <summary>新旧の判定</summary>
 [TestClass]
 public sealed class MergeTests
 {

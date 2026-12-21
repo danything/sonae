@@ -79,7 +79,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
         if (running is not null) return;
         running = new CancellationTokenSource();
         var client = http.CreateClient("source");
-        // 転送を追わない (海しる・国土交通省は TS も redirect を自分で扱う)
+        // 転送を追わない (海しる・国土交通省は転送を自分で扱う)
         var manual = http.CreateClient("feed");
         var jma = Jma.JmaSource(this, new JmaOptions { Http = client });
         var weather = Jma.JmaWeatherSource(this, new JmaOptions { Http = client });

@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 namespace Sonae;
 
 /// <summary>
-/// ログインの控え (docs/design.md の 2.6。src/lib/server/session.ts と同じ)。DB に持ち、180 日で、使うたびに延ばす
+/// ログインの控え (docs/design.md の 2.6)。DB に持ち、180 日で、使うたびに延ばす
 /// (延ばすのは 1 日に 1 回まで)。生の ID は Cookie にだけ置き、DB には SHA-256 (16 進) を持つ
 /// </summary>
 public sealed class Sessions(Database db, TimeProvider time)

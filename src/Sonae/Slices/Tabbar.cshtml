@@ -1,8 +1,8 @@
 @inherits RazorSlice<PageModel>
 @*
-  スマホの形の下のタブ (Page の data-slot="tabbar" の中身。+page.svelte の tabbar の、開いたときの形)。
+  スマホの形の下のタブ (Page の data-slot="tabbar" の中身。開いたときの形)。
   よく使うもの (通知・強震モニタ) はタブに出し、「その他」に入れない。テーマは端末に覚えるので、サーバーは「端末に合わせる」で描く。
-  避難情報 (住んでいる地域で決まる) とタブの切り替えは TS (src/web/page/phone.ts)
+  避難情報 (住んでいる地域で決まる) とタブの切り替えは TS (src/web/page/index.ts)
 *@
 @{
     var v = Model.View;

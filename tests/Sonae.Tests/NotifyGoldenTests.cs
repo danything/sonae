@@ -5,7 +5,7 @@ using Sonae.Model;
 namespace Sonae.Tests;
 
 /// <summary>
-/// 通知の判定 (Notify・SentLog・Webhooks の本文) を Bun 版と突き合わせる。golden (b79f8f1 の dotnet/compare/golden/notify.ts) は
+/// 通知の判定 (Notify・SentLog・Webhooks の本文) を golden (Golden/notify.json) と比べる。golden は
 /// Store の golden のイベントと tests/events.ts の作り物を、条件の違う送り先ごとに通した出力
 /// </summary>
 [TestClass]
@@ -24,7 +24,7 @@ public sealed class NotifyGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Events))]
-    public void Bun版と同じ通知と判定と本文を作る(string name)
+    public void goldenと同じ通知と判定と本文を作る(string name)
     {
         var c = Golden.Expected(Group, name)!.AsObject();
         JsonObject e;
@@ -76,7 +76,7 @@ public sealed class NotifyGoldenTests
     }
 
     [TestMethod]
-    public void 外から来た条件をBun版と同じに読み直す()
+    public void 外から来た条件をgoldenと同じに読み直す()
     {
         var expected = Golden.Expected(Group, "normalize")!.AsArray();
         var actual = new JsonArray();
@@ -92,7 +92,7 @@ public sealed class NotifyGoldenTests
     }
 
     [TestMethod]
-    public void 続けて来た報をBun版と同じに送り先ごとに決めて控える()
+    public void 続けて来た報をgoldenと同じに送り先ごとに決めて控える()
     {
         var seq = Golden.Expected(Group, "sequence")!.AsObject();
         var targets = seq["targets"]!.AsArray().Select(t => (Key: (string)t!["key"]!, Prefs: NotifyKit.Prefs(t["prefs"]!))).ToList();

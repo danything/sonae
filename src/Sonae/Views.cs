@@ -6,7 +6,7 @@ using static Sonae.Model.Format;
 namespace Sonae;
 
 // 画面の値 (view)。Razor の slice (Slices/) が HTML を描くのにも、`/api/page?view=1` で TS (src/web/bind.ts) が入れ物を埋めるのにも使う。
-// 字はみな整形済み (TS は行の字を作らない)。形は src/web/page/timeline.ts・state.ts と同じ (golden の view で確かめる)。
+// 字はみな整形済み (TS は行の字を作らない)。形は src/web/boot.ts の PageView と同じ (golden の view で確かめる)。
 // JS 無しでも同じ形になるよう、端末に覚えるもの (出す種類・住んでいる地域) と検索の言葉は既定 (全部・無し・空) で作る。
 // 画面が開いた後は、TS がそれを /api/page?view=1 の query (only・find・home。ClientPrefs) で渡し、絞った値を受ける
 
@@ -34,7 +34,7 @@ public sealed record ViewInput
     public IReadOnlyList<RelayStatus> Relay { get; init; } = [];
     /// <summary>警戒レベルの出ている火山 (Store の VolcanoLevels。一覧の先頭に噴火警報を貼る)</summary>
     public IReadOnlyList<Volcano> VolcanoLevels { get; init; } = [];
-    /// <summary>画面が開いた後 (`view=1`) の値か。いま出ている緊急地震速報は、そのときだけ一覧の先頭に貼る (Bun 版は browser のときだけ)</summary>
+    /// <summary>画面が開いた後 (`view=1`) の値か。いま出ている緊急地震速報は、そのときだけ一覧の先頭に貼る</summary>
     public bool Live { get; init; }
     /// <summary>選んだものの時刻 (一覧の材料に無いとき。PageRoutes が Store から引く)。カレンダーの選んだ日</summary>
     public string? PickedAt { get; init; }
@@ -45,9 +45,9 @@ public sealed record ViewInput
 }
 
 /// <summary>
-/// 端末に覚えるもの (Bun 版の +page.svelte の only・query と alerter.prefs.home)。画面の URL には入れず、TS が /api/page?view=1 に
+/// 端末に覚えるもの (出す種類・検索の言葉・住んでいる地域)。画面の URL には入れず、TS (src/web/page/client.ts) が /api/page?view=1 に
 /// only (種類)・find (検索の言葉)・home (住んでいる地域の「市町村等,府県予報区,一次細分区域」のコードと名前) で足す。
-/// now は端末の時計 (エポックのミリ秒)。Bun 版は「いま出ている」と有効期限を端末の時計で決めるので、view=1 もそれで決める
+/// now は端末の時計 (エポックのミリ秒)。view=1 は「いま出ている」と有効期限をこの時計で決める
 /// </summary>
 public sealed record ClientPrefs(string? Only, string Find, string? HomeCode, string? HomeOffice, string? HomeIchiji, double? Now = null, string? HomeName = null)
 {
@@ -136,7 +136,7 @@ public sealed record DockSelected(string Text, string Class, bool? Eew);
 /// <summary>dock の、選んだ地震 (震度のラベル (sm) と「名前・時刻」)</summary>
 public sealed record DockQuake(string Href, string Text, string? Int, string? IntTitle, string? IntStyle, bool? IntNone);
 
-/// <summary>受信の状態の 1 行 (StatusList.svelte)。Via が null ならつなぎ方を出さない。Title は最後の誤り</summary>
+/// <summary>受信の状態の 1 行 (Slices/StatusList.cshtml)。Via が null ならつなぎ方を出さない。Title は最後の誤り</summary>
 public sealed record StatusRow
 {
     public required string Key { get; init; }
@@ -209,7 +209,7 @@ public static partial class Views
         bool IsSel(string kind, string id) => selected is { } s && s.Kind == kind && s.Id == id;
         string HrefOf(string kind, string id) => SelectHref(d.Query, kind, id);
 
-        // state.ts の一覧の材料 (検索の言葉で絞る。JS 無しと最初の HTML では空)
+        // 一覧の材料 (検索の言葉で絞る。JS 無しと最初の HTML では言葉は空)
         var c = d.Client;
         bool Find(params IEnumerable<string?> texts) => Matches(c.Find, texts);
         var allEews = d.Training

@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Sonae;
 
 /// <summary>
-/// WHATWG URL と JS の決まりに合わせた小さな道具。Bun 版と同じ鍵・同じ URL を組むために使う
+/// WHATWG URL と JS の決まりに合わせた小さな道具。画面の TS (src/lib/view.ts など) と同じ URL・同じ鍵を組むために使う
 /// (.NET の Uri や QueryHelpers は %7E を ~ に直す・重なった鍵をまとめるなど、JS と違うところがある)
 /// </summary>
 public static class WebUrl

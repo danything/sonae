@@ -6,13 +6,13 @@ using Sonae.Model;
 
 namespace Sonae.Sources;
 
-// 気象庁防災情報 XML の電文を、正規化したモデルに読む (src/lib/server/sources/jma-xml.ts)。
+// 気象庁防災情報 XML の電文を、正規化したモデルに読む。
 // 仕様: 気象庁防災情報 XML フォーマット 技術資料 (https://xml.kishou.go.jp/tec_material.html)。
-// Bun 版は Bun.XML.parse の compact の形 (属性も子も無い要素は文字列、ほかは `@属性`・`#text`・子の名前のキー、
-// 同じ名前が並べば配列) をたどる。ここでは System.Xml で同じ形の木 (Jx) を組み、同じたどり方をする。
+// System.Xml で読んで compact の形の木 (Jx) を組み、それをたどる。形は前の版 (Bun 版) の Bun.XML.parse と同じで、
+// 読み方も前の版のまま (golden で確かめる)。
 
 /// <summary>
-/// Bun.XML.parse の compact の形の 1 つの値。属性も子も無い要素は文字列 (<see cref="Str"/>)、
+/// compact の形の 1 つの値。属性も子も無い要素は文字列 (<see cref="Str"/>)、
 /// ほかは属性・文字 (#text)・子 (名前の初めに出た順。同じ名前は 1 つの並びにまとめる) を持つ
 /// </summary>
 public sealed class Jx
@@ -26,7 +26,7 @@ public sealed class Jx
 
     public bool IsString => Str is not null;
 
-    /// <summary>XML を読む。外部の DTD・実体は読まない (内部の実体は Bun と同じく開く)</summary>
+    /// <summary>XML を読む。外部の DTD・実体は読まない (内部の実体は開く)</summary>
     public static Jx Parse(string xml)
     {
         var settings = new XmlReaderSettings
@@ -109,7 +109,7 @@ public sealed class Jx
     }
 }
 
-/// <summary>Jx をたどる道具と、JS の文字・数の扱い (jma-xml.ts の first・child・at・text・attr・num)</summary>
+/// <summary>Jx をたどる道具と、JS の文字・数の扱い</summary>
 public static partial class Jmx
 {
     /// <summary>JS の空白 (trim・\s)。.NET の char.IsWhiteSpace と違い U+0085 を入れず U+FEFF を入れる</summary>
@@ -206,7 +206,7 @@ public static partial class Jmx
         return null;
     }
 
-    /// <summary>子の名前と並び (Object.entries から属性と #text を外したもの)</summary>
+    /// <summary>子の名前と並び (属性と #text は外す)</summary>
     public static IEnumerable<(string Name, List<Jx> Items)> Entries(Jx? v) => v is null || v.IsString ? [] : v.Kids;
 
     /// <summary>子孫の要素を順にたどる (属性と文字は飛ばす)</summary>
@@ -232,7 +232,7 @@ public sealed class JmaFormatException(string message) : Exception(message);
 /// <summary>Atom のフィードの 1 件。Code は種別 (ファイル名の `_VXSE53_` の部分。読めなければ空)</summary>
 public sealed record FeedEntry(string Id, string Url, string Updated, string Title, string Code);
 
-/// <summary>地震・津波・火山・お知らせの電文を読む (jma-xml.ts)</summary>
+/// <summary>地震・津波・火山・お知らせの電文を読む</summary>
 public static partial class JmaXml
 {
     public static readonly IReadOnlyDictionary<string, string> StatusOf = new Dictionary<string, string>

@@ -4,8 +4,8 @@ using Microsoft.Data.Sqlite;
 
 namespace Sonae;
 
-// Web Push と Webhook の送り手が使う、通知の判定のサーバーの側 (src/lib/server/notify.ts。docs/design.md の 2.4)。
-// 判定そのものは画面と同じ Notify.cs。ここでは中身の値 (SHA-256) と Topic と、送り先ごとの控えを扱う
+// Web Push と Webhook の送り手が使う、通知の判定のサーバーの側 (docs/design.md の 2.4)。
+// 判定そのものは Notify.cs。ここでは中身の値 (SHA-256) と Topic と、送り先ごとの控えを扱う
 
 /// <summary>送ると決めた 1 件</summary>
 public sealed record Job<T>(T Target, Notice Notice, bool Renotify, Sent? Prev)

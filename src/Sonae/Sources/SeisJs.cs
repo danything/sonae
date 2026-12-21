@@ -115,7 +115,7 @@ public sealed class SeisSource : ISource
                 return;
             }
             if (!stations.ContainsKey(r.Id) && stations.Count >= MaxStations) return;
-            // JS の Map.set と同じく、ある鍵は置き場を変えない
+            // ある鍵は置き場を変えない (並びは初めて知った順のまま)
             stations[r.Id] = (at, now());
             latest[r.Id] = (r.I, now());
         }

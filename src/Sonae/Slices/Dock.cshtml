@@ -1,8 +1,8 @@
 @inherits RazorSlice<PageModel>
 @*
-  スマホの形の下のタブのすぐ上の操作の 1 行 (Page の data-slot="dock" の中身。+page.svelte の dock)。
+  スマホの形の下のタブのすぐ上の操作の 1 行 (Page の data-slot="dock" の中身)。
   一覧のタブは種類で絞るチップ (dockChips)。地図のタブは、選んでいれば地震 (dockQuake) かほかのもの (dockSelected)、選んでいなければ
-  命に関わるいま出ているもの (dockPin。いま出ている緊急地震速報は Bun 版の SSR と同じく view=1 のときだけ)、無ければ選び方の案内 (dockHint)。
+  命に関わるいま出ているもの (dockPin。いま出ている緊急地震速報は view=1 のときだけ)、無ければ選び方の案内 (dockHint)。
   サーバーは開いたときの形を描き、タブを替えたときの形は TS が値 (dock*) を替えて bind で出す。受信の注意の印はブラウザがつながってから。
   押すと一覧のタブへ移るものは data-action="tab:list"
 *@

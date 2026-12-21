@@ -6,7 +6,7 @@ using static Sonae.Sources.ForeignJs;
 namespace Sonae.Sources;
 
 /// <summary>
-/// GeoNet (ニュージーランド) の地震の API (geonet.ts)。改正メルカリ震度 4 以上が見込まれた地震 (新しい 100 件まで) を 2 分ごとに取る。
+/// GeoNet (ニュージーランド) の地震の API。改正メルカリ震度 4 以上が見込まれた地震 (新しい 100 件まで) を 2 分ごとに取る。
 /// Accept に version=2 を付ける。取り消された地震 (quality が deleted) は採らない。
 /// 鍵は publicID・時刻・M・位置 (更新の時刻が無いので、値が変われば別の鍵)。CC BY 3.0 NZ
 /// </summary>

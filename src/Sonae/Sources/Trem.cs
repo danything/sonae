@@ -66,7 +66,7 @@ public sealed record TremOptions
 }
 
 /// <summary>
-/// ExpTech の TREM-RTS (台湾の TREM-net の観測点のいまの揺れ。trem.ts)。docs/design.md の 2.9。
+/// ExpTech の TREM-RTS (台湾の TREM-net の観測点のいまの揺れ)。docs/design.md の 2.9。
 ///
 /// - 授權頁で RTS は「註明來源・不可商用」。token は要らない。出典は画面の「出典と注意」の窓と地図の隅
 /// - <b>通知には使わない。</b> 受けたものは DB に入れず、Broker にも流さない。<see cref="RtsBoard"/> に今の値だけを持つ

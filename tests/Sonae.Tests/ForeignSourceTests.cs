@@ -4,10 +4,7 @@ using static Sonae.Tests.ForeignKit;
 
 namespace Sonae.Tests;
 
-/// <summary>
-/// 海外の地震と国際津波の情報源 (tests/foreign・emsc・geonet-cwa・ptwc・jma-bosai.test.ts のうち、読み手と取り方の意図)。
-/// まとめ方 (Store) の試験は Store と一緒に移す
-/// </summary>
+/// <summary>海外の地震と国際津波の情報源 (読み手と取り方)</summary>
 [TestClass]
 public sealed class ForeignSourceTests
 {
@@ -227,10 +224,10 @@ public sealed class ForeignSourceTests
     {
         Assert.ThrowsExactly<FormatException>(() => Ptwc.Parse("<html></html>"));
         Assert.IsEmpty(Ptwc.Parse("<feed><title>x</title></feed>"));
-        // XML として読めないものは、その回を捨てる (Bun 版は字を拾う。どちらもタグは残さない)
+        // XML として読めないものは、その回を捨てる (タグは残さない)
         Assert.ThrowsExactly<System.Xml.XmlException>(() => Ptwc.Parse(
             "<feed><title>T</title><entry><id>urn:uuid:x</id><updated>2026-11-13T16:43:19Z</updated><title><scr<b>ipt>x</title></entry></feed>"));
-        // 文字として入った山括弧 (&lt;) は字に戻す (画面には字として出す。Bun 版と同じ)
+        // 文字として入った山括弧 (&lt;) は字に戻す (画面には字として出す)
         var a = AdvisoryOf(Ptwc.Parse(
             "<feed><title>T</title><entry><id>urn:uuid:x</id><updated>2026-11-13T16:43:19Z</updated><title>&lt;scr&lt;b&gt;ipt&gt;x</title></entry></feed>")[0]);
         Assert.AreEqual("地域: <scr<b>ipt>x", a.Text);

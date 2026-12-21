@@ -5,7 +5,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>AXIS の読み手 (tests/axis.test.ts・axis-jmx.test.ts の「読む」と「XML に戻す」の意図)。Bun 版の出力 (golden) と比べる</summary>
+/// <summary>AXIS の読み手 (読むのと、気象庁の電文を XML に戻すの)。golden と比べる</summary>
 [TestClass]
 public sealed class AxisJsonTests
 {
@@ -27,21 +27,21 @@ public sealed class AxisJsonTests
 
     [TestMethod]
     [DynamicData(nameof(Fixtures))]
-    public void 試験のメッセージを読むとBun版と同じ(string name) =>
+    public void 試験のメッセージを読むとgoldenと同じ(string name) =>
         Golden.AssertSame("axis", name, AxisKit.Of(AxisJson.Parse(Golden.Fixture(name))).ToJsonString());
 
     [TestMethod]
     [DynamicData(nameof(Eews))]
-    public void 緊急地震速報の形を変えたものもBun版と同じ(string name) => Same(name, AxisKit.Of(AxisJson.ParseEew(AxisKit.Element(In(name)))));
+    public void 緊急地震速報の形を変えたものもgoldenと同じ(string name) => Same(name, AxisKit.Of(AxisJson.ParseEew(AxisKit.Element(In(name)))));
 
     [TestMethod]
     [DynamicData(nameof(Texts))]
-    public void 文字のメッセージ_ほかのチャンネル_形の違うものもBun版と同じ(string name) =>
+    public void 文字のメッセージ_ほかのチャンネル_形の違うものもgoldenと同じ(string name) =>
         Same(name, AxisKit.Of(AxisJson.Parse(In(name).GetValue<string>())));
 
     [TestMethod]
     [DynamicData(nameof(Jmx))]
-    public void 気象庁の電文をXMLに戻すとBun版と同じ字になり_読むと同じ(string name)
+    public void 気象庁の電文をXMLに戻すとgoldenと同じ字になり_読むと同じ(string name)
     {
         var g = Golden.Expected("axis", name)!;
         var code = g["code"]!.GetValue<string>();
@@ -54,7 +54,7 @@ public sealed class AxisJsonTests
 
     [TestMethod]
     [DynamicData(nameof(JmxSkips))]
-    public void 読まない電文はBun版と同じ訳で捨てる(string name) => Same(name, AxisKit.Of(AxisJmx.Parse(AxisKit.Element(In(name)))));
+    public void 読まない電文はgoldenと同じ訳で捨てる(string name) => Same(name, AxisKit.Of(AxisJmx.Parse(AxisKit.Element(In(name)))));
 
     [TestMethod]
     public void 読むのは確かめた種別だけ() =>
@@ -75,7 +75,7 @@ public sealed class AxisJsonTests
     }
 
     [TestMethod]
-    public void 読めない形のものの鍵はBunのhashと同じ()
+    public void 読めない形のものの鍵はgoldenと同じ()
     {
         var g = Golden.Expected("axis", "hash")!;
         var texts = g["in"]!.AsArray().Select(n => n!.GetValue<string>()).ToList();

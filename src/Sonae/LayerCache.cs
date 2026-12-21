@@ -8,7 +8,7 @@ namespace Sonae;
 public sealed record CachedLayer(string FetchedAt, JsonElement Data);
 
 /// <summary>
-/// 地図の層のために外から取ったものを、層ごとに 1 行で置く (表 <c>layer_cache</c>。layer-cache.ts。docs/design.md の 2.5)。
+/// 地図の層のために外から取ったものを、層ごとに 1 行で置く (表 <c>layer_cache</c>。docs/design.md の 2.5)。
 /// 取り直すまで前のものを出し、起動し直しても間隔 (海しるは 1 日 1 回) の前には取り直さないために使う
 /// </summary>
 public sealed class LayerCache(Database db)

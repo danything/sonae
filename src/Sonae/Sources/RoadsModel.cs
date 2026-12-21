@@ -132,7 +132,7 @@ sealed class RoadGeometryConverter : JsonConverter<RoadGeometry>
 [JsonSerializable(typeof(LivecamResponse))]
 public sealed partial class RoadsJson : JsonSerializerContext
 {
-    /// <summary>日本語を逃がさずに書く (JSON.stringify に寄せる)</summary>
+    /// <summary>日本語を逃がさずに書く</summary>
     public static readonly RoadsJson Relaxed = new(new JsonSerializerOptions
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

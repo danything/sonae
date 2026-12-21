@@ -78,7 +78,7 @@ public static class Voices
 }
 
 /// <summary>
-/// VOICEVOX のエンジン (別のプロセス) で読み上げの音を作る (voicevox.ts。docs/design.md の 2.4)。
+/// VOICEVOX のエンジン (別のプロセス) で読み上げの音を作る (docs/design.md の 2.4)。
 /// 声はこの家で 1 つ (DB)。事象を受けたら原稿の変わる文を選んである声で合成して持つ。決まった文は、つながったとき・声を替えたときに合成しておく。
 /// 合成は 1 つずつ順に (事象の文を、声の下ごしらえより先に)。地名の読みはユーザー辞書で直す。
 /// 合成できる文は、決まった文と、受けた事象の原稿の文だけ (勝手な文をエンジンに読ませない)
@@ -419,11 +419,11 @@ public sealed class Voicevox
         var sp = speaker.ToString(CultureInfo.InvariantCulture);
         var q = YoutubeSource.Form([("speaker", sp), ("text", text)]);
         string query;
-        // TS は読んだ JSON を JSON.stringify で書き直して送る (詰めて、数は JS の書き方)
+        // 読んだ JSON は詰めて書き直して送る (数は JS の書き方)
         using (var res = await Call($"/audio_query?{q}", HttpMethod.Post))
         using (var doc = JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync()))
             query = JsJson.Stringify(doc.RootElement);
-        // 型は TS と同じく charset を付けない
+        // 型に charset は付けない
         using var content = new StringContent(query, Encoding.UTF8);
         content.Headers.ContentType = new("application/json");
         using var synth = await Call($"/synthesis?speaker={sp}", HttpMethod.Post, content);
@@ -600,7 +600,7 @@ public sealed class Voicevox
     }
 }
 
-/// <summary>読み上げの VOICEVOX (receiver.ts の app().voice)。VOICEVOX_URL が無ければ Voice は null</summary>
+/// <summary>読み上げの VOICEVOX。VOICEVOX_URL が無ければ Voice は null</summary>
 public sealed class Speech(Voicevox? voice)
 {
     public Voicevox? Voice { get; } = voice;

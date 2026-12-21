@@ -1,7 +1,7 @@
 namespace Sonae;
 
 /// <summary>
-/// プライバシーポリシー (ログイン無しで開ける。docs/design.md の 2.13。src/routes/privacy/+server.ts と同じ文)。
+/// プライバシーポリシー (ログイン無しで開ける。docs/design.md の 2.13)。
 /// YouTube API Services の Developer Policies (III.A) が、誰でも読める所に置くことを求める
 /// </summary>
 public static class Privacy

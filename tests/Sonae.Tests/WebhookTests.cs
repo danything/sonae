@@ -7,7 +7,7 @@ using static Sonae.Tests.PushKit;
 
 namespace Sonae.Tests;
 
-/// <summary>Webhook の本文と送り手 (tests/webhook.test.ts の意図。URL の読み方は PushGoldenTests が Bun 版と比べる)</summary>
+/// <summary>Webhook の本文と送り手 (URL の読み方は PushGoldenTests が golden と比べる)</summary>
 [TestClass]
 public sealed class WebhookTests
 {

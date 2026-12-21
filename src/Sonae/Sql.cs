@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 namespace Sonae;
 
 /// <summary>
-/// SQL の小さな道具。文は Bun 版と同じ <c>?</c> の置き場で書き、順に <c>$1</c>・<c>$2</c>… に替えて値を渡す
+/// SQL の小さな道具。文は <c>?</c> の置き場で書き、順に <c>$1</c>・<c>$2</c>… に替えて値を渡す
 /// </summary>
 public static class Sql
 {

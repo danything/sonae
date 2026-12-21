@@ -5,7 +5,7 @@ namespace Sonae.Sources;
 
 /// <summary>
 /// 気象庁防災情報 XML の気象の電文 (随時 extra.xml・その他 other.xml・定時 regular.xml のフィード) を、正規化したモデルに読む
-/// (src/lib/server/sources/jma-weather.ts。docs/design.md の 2.8)。読み方の部品は JmaXml と同じ。
+/// (docs/design.md の 2.8)。読み方の部品は JmaXml と同じ。
 /// 仕様: 技術資料の解説資料 (気象警報・注意報 (Ｒ０６)、記録的短時間大雨情報、気象解説情報形式、竜巻注意情報、
 /// 指定河川洪水予報、一般報 (熱中症警戒アラート)、台風解析・予報情報電文 (新形式))
 /// </summary>

@@ -1,5 +1,5 @@
 @inherits RazorSlice<string>
 @*
-  一覧を絞る欄 (Bun 版の SearchField.svelte の初めの姿)。Model は候補の並びの id (places-…)。打った字で絞るのと場所の候補は TS (parts/search-field.ts)
+  一覧を絞る欄の初めの姿。Model は候補の並びの id (places-…)。打った字で絞るのと場所の候補は TS (parts/search-field.ts)
 *@
 <div class="search-wrap c-search"><form class="search-field" role="search">@Icons.Svg("search", 1) <input type="search" value="" placeholder="地名で絞り込み・住所で探す" aria-label="地名で絞り込み・住所で探す" autocomplete="off" enterkeyhint="search" data-search-field="" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="@Model"/> <kbd class="key" aria-hidden="true">/</kbd></form> <div class="places" id="@(Model)-box" hidden="" data-testid="places"><p class="places-head tiny muted">場所の候補</p> <ul id="@Model" role="listbox" aria-label="場所の候補"></ul> <p class="places-foot tiny muted" role="status"></p></div></div>

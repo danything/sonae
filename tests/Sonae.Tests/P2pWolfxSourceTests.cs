@@ -7,7 +7,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>P2P地震情報と Wolfx の WebSocket のループ (tests/sources.test.ts の P2P・Wolfx の意図)</summary>
+/// <summary>P2P地震情報と Wolfx の WebSocket のループ</summary>
 [TestClass]
 public sealed class P2pWolfxSourceTests
 {

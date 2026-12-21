@@ -3,7 +3,7 @@ using Sonae.Sources;
 namespace Sonae.Model;
 
 /// <summary>
-/// 新旧の判定 (src/lib/server/merge.ts。docs/design.md の 2.2)。どれも「いまの姿」と「受けた 1 つの報」から次の姿を返す。
+/// 新旧の判定 (docs/design.md の 2.2)。どれも「いまの姿」と「受けた 1 つの報」から次の姿を返す。
 /// 何も変わらないなら null (重複・古い報・取消の後の報)。DB にも時計にも触らない
 /// </summary>
 public static class Merge
@@ -33,7 +33,7 @@ public static class Merge
 
     static string AreaIntsKey(List<PredictedArea>? a) => a is null ? "" : Json.Write(a);
 
-    /// <summary>同じ報数を別の情報源から受けたときなどの予測震度 (最大予測震度と地域の並び)。merge.ts の predictedFill</summary>
+    /// <summary>同じ報数を別の情報源から受けたときなどの予測震度 (最大予測震度と地域の並び)</summary>
     static (string? MaxInt, bool? MaxIntOver, List<PredictedArea>? AreaInts) PredictedFill(Eew prev, EewReport r)
     {
         var hasNew = r.MaxInt is not null || (r.AreaInts?.Count ?? 0) > 0;

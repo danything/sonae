@@ -6,11 +6,11 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>保存 (tests/store.test.ts の意図。通知の判定 (notify.ts) はまだ移していないので、その確かめは除く)</summary>
+/// <summary>保存 (通知の判定は NotifyGoldenTests)</summary>
 [TestClass]
 public sealed partial class StoreTests
 {
-    /// <summary>一時ディレクトリの DB と、進められる時計 (tests/helpers.ts の memoryStore)</summary>
+    /// <summary>一時ディレクトリの DB と、進められる時計</summary>
     sealed class Mem : IDisposable
     {
         readonly string dir = Path.Combine(Path.GetTempPath(), $"sonae-store-{Guid.NewGuid():N}");

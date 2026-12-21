@@ -5,7 +5,7 @@ using Sonae.Model;
 namespace Sonae.Sources;
 
 /// <summary>
-/// 台風の電文の、実況・予報・確率の読み方 (src/lib/server/sources/jma-typhoon.ts)。
+/// 台風の電文の、実況・予報・確率の読み方。
 /// 台風解析・予報情報 (VPTW60〜65) の実況と予報、台風の暴風域に入る確率 (VPTA50〜55)。
 /// 値は電文のまま持ち、計算で予報を足したり変えたりしない (docs/design.md の 5 章)
 /// </summary>

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Sonae.Tests;
 
-/// <summary>中継 (tests/relay.test.ts の意図を写したもの)。配信元は HttpMessageHandler のまねで、時刻は手で進める</summary>
+/// <summary>中継。配信元は HttpMessageHandler のまねで、時刻は手で進める</summary>
 [TestClass]
 public sealed class RelayTests
 {
@@ -824,7 +824,7 @@ public sealed class RelayTests
         while (up.Count < 3) await Task.Delay(5, TestContext.CancellationToken);
         gate.SetResult();
         await Task.WhenAll(all);
-        // Bun 版は落ちた 3 本の後始末が枠を渡す前に済む (1 つのスレッド)。.NET 版は並んで動くので、枠を受けた 1〜2 本が回路の開く前に出ることがある
+        // 要求は並んで動くので、落ちた 3 本の後始末より先に、枠を受けた 1〜2 本が回路の開く前に出ることがある
         Assert.IsLessThanOrEqualTo(5, up.Count);
     }
 

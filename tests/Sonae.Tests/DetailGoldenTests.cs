@@ -7,8 +7,8 @@ using Sonae.Slices;
 namespace Sonae.Tests;
 
 /// <summary>
-/// 詳しい内容 (Views.Detail と Slices/Detail/*.cshtml) を Bun 版の .svelte と突き合わせる。golden (b79f8f1 の dotnet/compare/golden/html.ts) は
-/// Store の golden の読み出しと足した材料 (detail-input) の選べるもの全部を、+page.svelte の `{#if v.selected}` の写し (Detail.svelte) で描いた HTML。
+/// 詳しい内容 (Views.Detail と Slices/Details/*.cshtml) を golden (Golden/html.json の detail/・typhoon-prob/) と比べる。golden は
+/// Store の golden の読み出しと足した材料 (detail-input) の、選べるもの全部を描いた HTML。
 /// 名前は "detail/&lt;材料&gt;|&lt;query&gt;" (いま出ている緊急地震速報の形は後ろに "|active")
 /// </summary>
 [TestClass]
@@ -41,7 +41,7 @@ public sealed partial class DetailGoldenTests
     static List<T> Items<T>(JsonNode reads, string key) =>
         [.. (reads[key]?.AsArray() ?? []).Select(n => Json.Read<T>(n!.ToJsonString()) ?? throw new InvalidOperationException(key))];
 
-    /// <summary>golden の場合の詳しい内容の値 (detail-lib.ts の detailProps と同じ材料)</summary>
+    /// <summary>golden の場合の詳しい内容の値</summary>
     public static DetailView? ViewOf(string name)
     {
         var parts = name["detail/".Length..].Split('|');
@@ -93,7 +93,7 @@ public sealed partial class DetailGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(ProbNames))]
-    public async Task 住んでいる地域が暴風域に入る確率をBun版と同じに描く(string name)
+    public async Task 住んでいる地域が暴風域に入る確率をgoldenと同じに描く(string name)
     {
         var parts = name["typhoon-prob/".Length..].Split('|');
         var reads = Input(parts[0])["reads"]!;
@@ -122,7 +122,7 @@ public sealed partial class DetailGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Names))]
-    public async Task 詳しい内容をBun版と同じに描く(string name)
+    public async Task 詳しい内容をgoldenと同じに描く(string name)
     {
         var view = ViewOf(name);
         Assert.IsNotNull(view);

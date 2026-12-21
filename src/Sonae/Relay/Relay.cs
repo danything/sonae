@@ -8,7 +8,7 @@ namespace Sonae;
 /// <summary>Range を通すか。Required は Range の無い要求を断る (ファイルが大きく、まるごと取らせない)</summary>
 public enum RangeMode { None, Allowed, Required }
 
-/// <summary>源ごとの決まり (src/lib/server/relay.ts の RelaySource と同じ)。時間は秒</summary>
+/// <summary>源ごとの決まり。時間は秒</summary>
 public sealed record RelaySource
 {
     /// <summary>配信元の URL の先頭 (末尾は /)。後ろに要求のパスを足す</summary>
@@ -47,7 +47,7 @@ public sealed record RelayResponse(int Status, IReadOnlyList<KeyValuePair<string
 
 /// <summary>
 /// 外のもの (地図のタイル・時刻の表など) を、サーバーが配信元から取って覚え、家の中の端末へ配る中継
-/// (docs/design.md の 2.14)。決まりは src/lib/server/relay.ts と同じ:
+/// (docs/design.md の 2.14)。
 /// 同じものは配信元から 1 回だけ取得し、同時に来た同じ要求はまとめ、期限は max-age (無ければ源ごとの既定) を下限と上限で挟み、
 /// 切れたら条件付きで取り直す。先読みはしない。429・503 は Retry-After の間そのホストから取得しない。ホストごとに同時に取得する数を絞る。
 /// 失敗したら、古くても覚えたものを staleFor まで返し、無ければ 502 か 503。中身は変えない (gzip は gzip のまま覚えて返す)
@@ -349,7 +349,7 @@ public sealed partial class Relay
         }
         else if (source.Range == RangeMode.Required) return NoStore(416, "Range が要ります");
 
-        // fetch は new URL を通すので、問い合わせの ' などは WHATWG の決まりで逃がされる (同じ URL で取る)
+        // 問い合わせの ' などは、WHATWG の URL の決まりで逃がしてから取る
         var url = $"{source.Upstream}{path}{(query.Length > 0 ? $"?{WebUrl.SpecialQuery(query)}" : "")}";
         var keep = source.Store;
         var key = $"{url}|{range ?? ""}";
@@ -529,7 +529,7 @@ public sealed partial class Relay
         try
         {
             res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-            // 転送は受けない (fetch の redirect: "error" と同じく、つながらないのと同じに数える)
+            // 転送は受けない (つながらないのと同じに数える)
             if ((int)res.StatusCode is 301 or 302 or 303 or 307 or 308)
             {
                 res.Dispose();

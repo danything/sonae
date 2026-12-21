@@ -14,7 +14,7 @@ public sealed record JmaOptions
 }
 
 /// <summary>
-/// 気象庁防災情報 XML (PULL 型。src/lib/server/sources/jma.ts)。高頻度フィードを 60 秒ごとに取る。地震火山 (eqvol.xml) と、
+/// 気象庁防災情報 XML (PULL 型)。高頻度フィードを 60 秒ごとに取る。地震火山 (eqvol.xml) と、
 /// 気象の随時 (extra.xml) の 2 つを、同じ作りの別の情報源として動かす。気象の情報源は、その他 (other.xml) と
 /// 定時 (regular.xml) のフィードも間隔を空けて取る。
 /// - `If-None-Match` と `If-Modified-Since` を付ける (変わっていなければ 304)。60 秒より短くしない

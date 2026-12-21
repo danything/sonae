@@ -5,7 +5,7 @@ using Sonae.Model;
 
 namespace Sonae.Tests;
 
-/// <summary>SSE の流し方 (tests/sse.test.ts の意図)</summary>
+/// <summary>SSE の流し方</summary>
 [TestClass]
 public sealed class SseTests
 {

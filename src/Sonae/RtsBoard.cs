@@ -26,7 +26,7 @@ public sealed record RtsEvents(string Stations, string Frame);
 internal sealed partial class RtsJson : JsonSerializerContext;
 
 /// <summary>
-/// 観測点のいまの揺れ (メモリだけ。rts-board.ts)。台湾の TREM-RTS (docs/design.md の 2.9) と Wolfx SeisJS (2.10) で 1 つずつ持つ。
+/// 観測点のいまの揺れ (メモリだけ)。台湾の TREM-RTS (docs/design.md の 2.9) と Wolfx SeisJS (2.10) で 1 つずつ持つ。
 /// 開いている画面の SSE (<c>/api/stream</c> の notices) が購読する。値は DB に入れず、Broker にも流さない
 /// (Web Push・Webhook・読み上げに届かない)。
 /// </summary>

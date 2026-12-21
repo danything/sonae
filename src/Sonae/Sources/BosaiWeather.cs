@@ -5,7 +5,7 @@ using Sonae.Model;
 namespace Sonae.Sources;
 
 /// <summary>
-/// 気象庁ホームページ (bosai) の警報・注意報と府県気象防災速報の JSON (jma-bosai-weather.ts)。気象庁防災情報 XML の気象のフィード
+/// 気象庁ホームページ (bosai) の警報・注意報と府県気象防災速報の JSON。気象庁防災情報 XML の気象のフィード
 /// (jma-weather) が取れない間だけ取得する予備 (docs/design.md の 2.8 の「予備」)。
 /// - ふだんは取得しない (状態は standby)。主のフィードが 3 分より長く取れないときだけ、60 秒ごとに取る
 /// - 警報・注意報は全国の一覧 warning/data/r8/map.json を 1 分に 1 回まで、ETag と Last-Modified を付けて取る。
@@ -89,7 +89,7 @@ public static partial class BosaiWeather
     /// <summary>地域の表のうち使うところ。Offices は府県予報区の名前、Class10 は一次細分区域の府県予報区、Class20 は市町村等の名前</summary>
     public sealed record Areas(Dictionary<string, string> Offices, Dictionary<string, string> Class10, Dictionary<string, string> Class20);
 
-    /// <summary>空でない文字だけ (TS の str は文字ならそのまま。空は呼ぶ側の if で落ちる)</summary>
+    /// <summary>文字ならそのまま (空も。空は呼ぶ側で落とす)</summary>
     static string? Str(JsonElement v) => JsJson.Text(v);
 
     static bool IsObject(JsonElement v) => v.ValueKind == JsonValueKind.Object;
@@ -106,7 +106,7 @@ public static partial class BosaiWeather
             if (IsObject(v))
                 foreach (var p in v.EnumerateObject())
                 {
-                    // 同じ名前が 2 回あれば後のもの (JSON.parse と同じ)
+                    // 同じ名前が 2 回あれば後のもの
                     var s = IsObject(p.Value) ? Str(JsJson.Get(p.Value, key)) : null;
                     if (!string.IsNullOrEmpty(s)) m[p.Name] = s;
                     else m.Remove(p.Name);

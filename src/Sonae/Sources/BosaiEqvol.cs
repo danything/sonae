@@ -16,7 +16,7 @@ public sealed record BosaiOptions
 }
 
 /// <summary>
-/// 気象庁ホームページ (bosai) の津波と火山の JSON (jma-bosai-eqvol.ts)。気象庁防災情報 XML の地震火山のフィード (jma) が取れない間だけ
+/// 気象庁ホームページ (bosai) の津波と火山の JSON。気象庁防災情報 XML の地震火山のフィード (jma) が取れない間だけ
 /// 取得する予備 (docs/design.md の 2.1 の「予備の源」・2.2)。
 /// - ふだんは取得しない (状態は standby)。主のフィードが 3 分より長く取れないときだけ、60 秒ごとに取る
 /// - 津波: 一覧 tsunami/data/list.json を条件付きで取り、新しい VTSE41・VTSE51・VTSE52 の本文を 1 回だけ取る。
@@ -46,7 +46,7 @@ public static partial class BosaiEqvol
     const int MaxBodies = 10;
     const string StandbyReason = "気象庁 XML (地震火山) が取れない間だけ取ります";
 
-    /// <summary>文字か数 (数は String(n))</summary>
+    /// <summary>文字か数 (数は文字にする)</summary>
     static string? Str(JsonElement v) => v.ValueKind switch
     {
         JsonValueKind.String => JsJson.StringOf(v),

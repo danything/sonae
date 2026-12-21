@@ -4,7 +4,7 @@ using static Sonae.Tests.SliceGoldenTests;
 namespace Sonae.Tests;
 
 /// <summary>
-/// ヘッダーの検索欄・dock・下のタブ・「出典と注意」の slice を Bun 版と突き合わせる (golden は html.ts の search/・dock/・tabbar/・about/)。
+/// ヘッダーの検索欄・dock・下のタブ・「出典と注意」の slice を golden (Golden/html.json の search/・dock/・tabbar/・about/) と比べる。
 /// dock と下のタブの外の箱は Page.cshtml にあるので、試験で同じ箱に入れて比べる
 /// </summary>
 [TestClass]
@@ -25,17 +25,17 @@ public sealed class HeaderSliceGoldenTests
     static PageModel Model(PageView? view, User? user) => new(new WebAssets(), user, "{}") { View = view };
 
     [TestMethod]
-    public async Task 検索欄をBun版と同じに描く() =>
+    public async Task 検索欄をgoldenと同じに描く() =>
         AssertSameHtml("search/h", await Markup.Render(SearchField.Create("places-h")));
 
     [TestMethod]
     [DynamicData(nameof(Docks))]
-    public async Task dockをBun版と同じに描く(string name) =>
+    public async Task dockをgoldenと同じに描く(string name) =>
         AssertSameHtml(name, $"{DockBox}{await Markup.Render(Dock.Create(Model(ViewOf(name["dock/".Length..]), Trusted)))}</div>");
 
     [TestMethod]
     [DynamicData(nameof(Tabbars))]
-    public async Task 下のタブをBun版と同じに描く(string name)
+    public async Task 下のタブをgoldenと同じに描く(string name)
     {
         var rest = name["tabbar/".Length..];
         var model = rest switch
@@ -50,7 +50,7 @@ public sealed class HeaderSliceGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Abouts))]
-    public async Task 出典と注意をBun版と同じに描く(string name) =>
+    public async Task 出典と注意をgoldenと同じに描く(string name) =>
         AssertSameHtml(name, await Markup.Render(About.Create(Model(ViewOf(name["about/".Length..]), Trusted))));
 
     [TestMethod]

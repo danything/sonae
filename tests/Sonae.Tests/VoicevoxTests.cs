@@ -7,7 +7,7 @@ using Sonae.Model;
 
 namespace Sonae.Tests;
 
-/// <summary>VOICEVOX のエンジンの代わり。合成した (speaker, text) を控え、WAV の代わりに字を返す (tests/voicevox.test.ts の fakeEngine)</summary>
+/// <summary>VOICEVOX のエンジンの代わり。合成した (speaker, text) を控え、WAV の代わりに字を返す</summary>
 sealed class FakeEngine(bool down = false) : HttpMessageHandler
 {
     public readonly List<string> Synth = [];
@@ -87,7 +87,7 @@ sealed class MemoryVoiceStore(int? load = null) : IVoiceStore
     public void Save(int id, string by) => Saved.Add((id, by));
 }
 
-/// <summary>VOICEVOX (voicevox.ts) と家の設定 (settings.ts)。tests/voicevox.test.ts の意図を移す</summary>
+/// <summary>VOICEVOX と家の設定 (HomeSettings)</summary>
 [TestClass]
 public sealed class VoicevoxTests
 {
@@ -328,7 +328,7 @@ public sealed class VoicevoxTests
     }
 
     [TestMethod]
-    public void 声の情報をBun版と同じ形で書く()
+    public void 声の情報を画面が読む形で書く()
     {
         using var ms = new MemoryStream();
         using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Encoder = Json.Options.Encoder }))

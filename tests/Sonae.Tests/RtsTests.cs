@@ -10,7 +10,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>TREM-RTS・SeisJS と観測点のいまの揺れ (tests/trem.test.ts・tests/seisjs.test.ts の意図)</summary>
+/// <summary>TREM-RTS・SeisJS と観測点のいまの揺れ</summary>
 [TestClass]
 public sealed class RtsTests
 {

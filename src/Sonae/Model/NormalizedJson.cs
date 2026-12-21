@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Sonae.Model;
 
-/// <summary>正規化した 1 件を、TS の Normalized と同じ形の JSON にする (試験で Bun 版の出力と比べる・ログ)</summary>
+/// <summary>正規化した 1 件を JSON にする。形は golden (Bun 版の出力) と同じで、試験が golden と比べるのに使う</summary>
 public static class NormalizedJson
 {
     static JsonNode? Node<T>(T value) => JsonNode.Parse(Json.Write(value));

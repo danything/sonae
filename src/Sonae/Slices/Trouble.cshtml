@@ -1,7 +1,7 @@
 @inherits RazorSlice<bool>
 @*
-  受信に問題があるときだけの注意の印 (Bun 版の +page.svelte の statusMenu。広い形のヘッダーと dock の右端)。押すと情報源ごとの受信をメニューの箱で出す。
-  Model が true なら広い形のヘッダー、false なら dock。ブラウザがつながってから出す (Bun 版の SSR も出さない) ので、いつも
+  受信に問題があるときだけの注意の印 (広い形のヘッダーと dock の右端)。押すと情報源ごとの受信をメニューの箱で出す。
+  Model が true なら広い形のヘッダー、false なら dock。ブラウザがつながってから出すので、いつも
   <template data-if="trouble"> の中身として描く。字 (troubleText・troubleShort・troubleLabel) は SSE がつながっているかで TS が入れる
 *@
 @{

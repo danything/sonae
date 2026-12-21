@@ -16,8 +16,8 @@ public sealed record P2pOptions
 }
 
 /// <summary>
-/// P2P地震情報 API v2 の WebSocket (p2p.ts)。IP ごとに 2 接続までなので 1 つだけ使う。
-/// 同じ情報が何度も届くので id で除く (store の raw_messages の鍵)。
+/// P2P地震情報 API v2 の WebSocket。IP ごとに 2 接続までなので 1 つだけ使う。
+/// 同じ情報が何度も届くので id で除く (DB の raw_messages の鍵)。
 /// 張り直したら /v2/history (60 回/分まで) で、切れていた間の分を埋める
 /// </summary>
 public sealed class P2pSource : ISource

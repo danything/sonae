@@ -1,11 +1,11 @@
 @inherits RazorSlice<PageModel>
 @*
-  「出典と注意」の窓 (AboutDialog.svelte を写したもの)。Page の data-slot="dialogs" の中。ヘッダー・「その他」のメニュー・地図の隅と
-  一覧の下の短い出典から開く。開くのは URL の about=1 (Bun 版の SSR と同じく、閉じた形で描き、TS が開く)。
+  「出典と注意」の窓。Page の data-slot="dialogs" の中。ヘッダー・「その他」のメニュー・地図の隅と
+  一覧の下の短い出典から開く。開くのは URL の about=1 (サーバーは閉じた形で描き、TS が開く)。
   地図の色の意味 (「地図の見方」) と、受信の状態 (StatusList.cshtml) もここ。AXIS の注意文と出典は、AXIS を受ける設定のときだけ。
-  読み上げの声の出典はブラウザの設定で決まるので TS が入れる (voiceCredit)。字は AboutDialog.svelte と notice.ts・map/style.ts の
+  読み上げの声の出典はブラウザの設定で決まるので TS が入れる (voiceCredit)。字は notice.ts・map/style.ts の
   MAP_LEGEND の写し (golden の about/* で突き合わせる)
-  A が字を別の text の節に分けている所 (出典の字の切れ目) は、同じ所に <!----> を置いて分ける
+  golden の HTML が字を別の text の節に分けている所 (出典の字の切れ目) は、同じ所に <!----> を置いて分ける
 *@
 @{
     var v = Model.View;

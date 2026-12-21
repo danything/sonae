@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 namespace Sonae;
 
 /// <summary>
-/// IP アドレスとネットワーク (CIDR) の小さな道具 (<see cref="Trust"/> が使う)。src/lib/server/address.ts と同じ決まり。
-/// .NET の IPAddress.Parse は 0 で始まる段 (<c>010.0.0.1</c>) を 8 進で読み、短い IPv4 (<c>10.1</c>) も読むので使わず、JS 版と同じ形だけを読む
+/// IP アドレスとネットワーク (CIDR) の小さな道具 (<see cref="Trust"/> が使う)。
+/// .NET の IPAddress.Parse は 0 で始まる段 (<c>010.0.0.1</c>) を 8 進で読み、短い IPv4 (<c>10.1</c>) も読むので使わず、10 進の 4 つの段の形だけを読む
 /// </summary>
 public static partial class Address
 {

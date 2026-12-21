@@ -8,7 +8,7 @@ using Sonae.Sources;
 
 namespace Sonae;
 
-// Webhook の送り手と、送り先の保存 (src/lib/server/webhook.ts。docs/design.md の 2.4、運用は docs/push.md)。
+// Webhook の送り手と、送り先の保存 (docs/design.md の 2.4、運用は docs/push.md)。
 // Discord や Slack の Incoming Webhook へ、Web Push と同じ報を同じ見出しと本文で送る。
 // - 鳴らすかどうかは Web Push と同じ判定と控え (PlanSends)。条件は行ごとに持ち、条件を変えるとその人の全部を替える
 // - URL は秘密 (知っていれば誰でも投稿できる)。画面にも記録にもホストだけを出す。送れなかった理由も HTTP の状態か決まった言葉だけ

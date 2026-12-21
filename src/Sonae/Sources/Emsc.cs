@@ -16,7 +16,7 @@ public sealed record EmscOptions
 }
 
 /// <summary>
-/// EMSC (欧州地中海地震センター) の Seismic Portal の WebSocket (emsc.ts)。世界の地震の発表と更新を、そのたびに送ってくる。
+/// EMSC (欧州地中海地震センター) の Seismic Portal の WebSocket。世界の地震の発表と更新を、そのたびに送ってくる。
 /// M4.5 以上 (USGS のフィードと同じ) だけを受ける。鍵は unid と更新の時刻。張り直しは 5 秒から倍々、上限 2 分 (半分までの揺らぎ)。
 /// 10 分何も来なければ張り直す。CC BY 4.0、出典「Credit: EMSC-CSEM SeismicPortal」。
 /// 丸ごと・大部分を配り直すには書面の許可が要る (docs/design.md の 1 章)

@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Sonae.Tests;
 
 /// <summary>
-/// 読み上げの原稿 (Readout) を Bun 版と突き合わせる。golden (b79f8f1 の dotnet/compare/golden/speech.ts) は通知の golden のイベントと
+/// 読み上げの原稿 (Readout) を golden (Golden/speech.json) と比べる。golden は通知の golden のイベントと
 /// 送り先の条件、tests/readout.test.ts の作り物を readoutOf・readoutCandidates に通した出力
 /// </summary>
 [TestClass]
@@ -24,7 +24,7 @@ public sealed class SpeechGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Events))]
-    public void Bun版と同じ原稿を作る(string name)
+    public void goldenと同じ原稿を作る(string name)
     {
         JsonObject e;
         double now;
@@ -56,7 +56,7 @@ public sealed class SpeechGoldenTests
     }
 
     [TestMethod]
-    public void 字の整え方がBun版と同じ()
+    public void 字の整え方がgoldenと同じ()
     {
         var t = Golden.Expected(Group, "text")!.AsObject();
         Assert.AreSequenceEqual(t["fixed"]!.AsArray().Select(x => (string)x!).ToArray(), Readout.FixedTexts.ToArray());

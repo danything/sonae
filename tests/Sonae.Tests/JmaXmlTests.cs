@@ -6,13 +6,12 @@ using Sonae.Sources;
 namespace Sonae.Tests;
 
 /// <summary>
-/// 気象庁防災情報 XML の読み手 (tests/jma-xml.test.ts・jma-weather.test.ts・typhoon.test.ts・volcano*.test.ts・
-/// weather-notes.test.ts・outlook.test.ts・info.test.ts の、読み方の意図)。値の全部は golden (Bun 版の出力) と比べる
+/// 気象庁防災情報 XML の読み手。値の全部は golden と比べる
 /// </summary>
 [TestClass]
 public sealed partial class JmaXmlTests
 {
-    /// <summary>種別をファイル名から取る (tests/helpers.ts の codeOf)。サンプルの VXKOii はフィードでは VXKO50〜89 の 1 つ</summary>
+    /// <summary>種別をファイル名から取る。サンプルの VXKOii はフィードでは VXKO50〜89 の 1 つ</summary>
     static string CodeOf(string file) => file.Contains("VXKOii", StringComparison.Ordinal) ? "VXKO53" : CodePattern().Match(file) is { Success: true } m ? m.Groups[1].Value : "";
 
     [GeneratedRegex(@"_([A-Z]{4}[0-9]{2})\.xml\z")]
@@ -88,7 +87,7 @@ public sealed partial class JmaXmlTests
 </feed>
 """;
 
-    /// <summary>golden の名前ごとに、Bun 版と同じ入力を作って読む</summary>
+    /// <summary>golden の名前ごとに、golden を作ったときと同じ入力を作って読む</summary>
     static string Actual(string name)
     {
         if (name.StartsWith("jma/", StringComparison.Ordinal))
@@ -125,10 +124,10 @@ public sealed partial class JmaXmlTests
 
     [TestMethod]
     [DynamicData(nameof(GoldenNames))]
-    public void BunXML版と同じに読む(string name) => Golden.AssertSame("jma", name, Actual(name));
+    public void goldenと同じに読む(string name) => Golden.AssertSame("jma", name, Actual(name));
 
     [TestMethod]
-    public void BunXMLの形_空白と文字のつなぎ方()
+    public void Jxの形_空白と文字のつなぎ方()
     {
         var doc = Jx.Parse("<R><a>  x  </a><b/><c k=\"1\">  </c><d>\n <e/>\n y\n</d><f x=\"l1\nl2\">t</f><g>a<![CDATA[<b>]]>&amp;c</g><h><i>1</i><i>2</i></h></R>");
         var r = Jmx.Child(doc, "R");

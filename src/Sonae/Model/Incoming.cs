@@ -1,6 +1,6 @@
 namespace Sonae.Model;
 
-// 情報源から受けたもの (src/lib/server/sources/types.ts と同じ形)。まとめ方は Merge、保存は Store。
+// 情報源から受けたもの。まとめ方は Merge、保存は Store。
 
 /// <summary>1 つの情報源の、緊急地震速報の 1 つの報 (Eew から sources・updatedAt を外し、source を足したもの)</summary>
 public sealed record EewReport
@@ -64,7 +64,7 @@ public sealed record LongPeriodReport
     public string? Url { get; init; }
 }
 
-/// <summary>正規化した 1 件 (TS の Normalized の和)</summary>
+/// <summary>正規化した 1 件</summary>
 public abstract record Normalized
 {
     public abstract string Type { get; }

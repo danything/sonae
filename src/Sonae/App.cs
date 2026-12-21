@@ -45,14 +45,14 @@ public static class App
             AllowAutoRedirect = false,
             UseCookies = false,
         });
-        // J-SHIS のお知らせ (RSS) は Bun の fetch と同じく、圧縮を受けて開く
+        // J-SHIS のお知らせ (RSS)。圧縮を受けて開く
         builder.Services.AddHttpClient("feed").ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
             AutomaticDecompression = System.Net.DecompressionMethods.All,
             AllowAutoRedirect = false,
             UseCookies = false,
         });
-        // 情報源から取る HTTP (Bun の fetch と同じく、圧縮を開き、転送を追い、Accept が無ければ */* を送る)。接続は 5 分で作り直して DNS の変化を拾う
+        // 情報源から取る HTTP (圧縮を開き、転送を追い、Accept が無ければ */* を送る)。接続は 5 分で作り直して DNS の変化を拾う
         builder.Services.AddHttpClient("source", c => c.DefaultRequestHeaders.Accept.ParseAdd("*/*")).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
@@ -89,13 +89,13 @@ public static class App
         var app = builder.Build();
         Startup(app, settings);
 
-        // 画面のファイル (ほかの何より前。Bun 版 (adapter-bun) もログインと SvelteKit の前に配る)
+        // 画面のファイル (ほかの何より前。ログインより前に配る)
         var assets = app.Services.GetRequiredService<WebAssets>();
         app.Use(async (http, next) =>
         {
             if (!await assets.TryServe(http)) await next(http);
         });
-        // SvelteKit の CSRF の検査 (静的なファイルの次): 書き込みのメソッドで、前触れ (preflight) 無しに送れる型なのに Origin が違えば 403
+        // CSRF の検査 (静的なファイルの次): 書き込みのメソッドで、前触れ (preflight) 無しに送れる型なのに Origin が違えば 403
         app.Use((http, next) =>
         {
             var req = http.Request;
@@ -114,7 +114,7 @@ public static class App
             }
             return Text(http, 403, message);
         });
-        // SvelteKit の trailingSlash: 'never' と同じく、末尾の / は相対の 308 で外させる (ログインより前。外した道があるときだけ)
+        // 末尾の / は相対の 308 で外させる (ログインより前。外した道があるときだけ)
         app.Use((http, next) =>
         {
             var path = http.Request.Path.Value ?? "/";
@@ -143,7 +143,7 @@ public static class App
         });
         app.Use(Guard);
 
-        // HEAD は Bun と同じく本文も Content-Length も付けず、Content-Type も自分で書いたものだけ
+        // HEAD は本文も Content-Length も付けず、Content-Type も自分で書いたものだけ
         app.MapMethods("/health", ["GET", "HEAD"], (HttpContext http) =>
         {
             if (HttpMethods.IsHead(http.Request.Method)) return Task.CompletedTask;
@@ -165,7 +165,7 @@ public static class App
         foreach (var pattern in new[] { "/health", "/privacy", "/relay/{source}/{**path}", "/api/stream" })
             app.MapMethods(pattern, ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"], (HttpContext http) =>
                 Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "GET, HEAD")));
-        // 知らない道。画像などの読み込みには文字だけの 404、ほかは 404 の画面 (SvelteKit と同じ)
+        // 知らない道。画像などの読み込みには文字だけの 404、ほかは 404 の画面
         app.MapFallback("{**path}", async (HttpContext http, WebAssets web) =>
         {
             if (NonHtmlDestinations.Contains(http.Request.Headers["sec-fetch-dest"].ToString()))
@@ -180,7 +180,7 @@ public static class App
 
     const string NotFound = "not-found";
 
-    /// <summary>エラーの画面を描けない読み込み (SvelteKit の non_html_fetch_destinations)</summary>
+    /// <summary>エラーの画面を描けない読み込み (Sec-Fetch-Dest)</summary>
     static readonly FrozenSet<string> NonHtmlDestinations = new[]
     {
         "audio", "audioworklet", "font", "image", "json", "manifest", "paintworklet", "report", "script",
@@ -238,7 +238,7 @@ public static class App
     }
 
     /// <summary>
-    /// 要求の origin (adapter-bun と同じ: ORIGIN があればそれ、無ければ PROTOCOL_HEADER (既定 https) と HOST_HEADER か Host)
+    /// 要求の origin (ORIGIN があればそれ、無ければ PROTOCOL_HEADER (既定 https) と HOST_HEADER か Host)
     /// </summary>
     internal static string RequestOrigin(HttpContext http, Settings s)
     {
@@ -249,22 +249,22 @@ public static class App
         return WebUrl.Origin($"{protocol}://{host}") ?? $"{protocol}://{host}";
     }
 
-    /// <summary>SvelteKit の text()。本文をバイトにして渡すので、Bun は型を application/octet-stream にする</summary>
+    /// <summary>文字の応答 (型は application/octet-stream)</summary>
     internal static Task Text(HttpContext http, int status, string text, params (string, string)[] headers)
     {
         http.Response.StatusCode = status;
-        // HEAD では、Bun は自分で決めた型を付けない (text() が書く Content-Length は残る)
+        // HEAD では型を付けない (Content-Length は付ける)
         if (!HttpMethods.IsHead(http.Request.Method)) http.Response.ContentType = "application/octet-stream";
         foreach (var (k, v) in headers) http.Response.Headers[k] = v;
         return Write(http, text);
     }
 
-    /// <summary>文字だけの応答。日本語の理由が文字化けしないよう charset を付ける (request.ts の plain)</summary>
+    /// <summary>文字だけの応答。日本語の理由が文字化けしないよう charset を付ける</summary>
     internal static Task Plain(HttpContext http, int status, string text)
     {
         http.Response.StatusCode = status;
         http.Response.ContentType = "text/plain; charset=utf-8";
-        // HEAD では、Bun は new Response(文字) に Content-Length を付けない
+        // HEAD では Content-Length を付けない
         return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : Write(http, text);
     }
 
@@ -363,7 +363,7 @@ public static class App
         var wantsHtml = header("accept")?.Contains("text/html", StringComparison.Ordinal) == true;
         if (req.Method != "GET" || !wantsHtml)
         {
-            // Bun の new Response(文字): 型と長さは Bun が付け、HEAD ではどちらも付けない
+            // HEAD では型も長さも付けない
             res.StatusCode = 401;
             if (HttpMethods.IsHead(req.Method)) return;
             res.ContentType = "text/plain;charset=utf-8";
@@ -375,7 +375,7 @@ public static class App
         res.Headers.Location = $"/auth/login?to={WebUrl.EncodeUriComponent(rawPath + (rawQuery.Length > 1 ? rawQuery : ""))}";
     }
 
-    /// <summary>SvelteKit (cookie 2.x の serialize) と同じ並びの Set-Cookie</summary>
+    /// <summary>Set-Cookie の値 (属性の並びは決まった順)</summary>
     internal static string SetCookie(string name, string value, long maxAge, bool secure) =>
         $"{name}={WebUrl.EncodeUriComponent(value)}; Max-Age={maxAge.ToString(CultureInfo.InvariantCulture)}; Path=/; HttpOnly{(secure ? "; Secure" : "")}; SameSite=Lax";
 
@@ -430,7 +430,7 @@ public static class App
     /// <summary>外のもの (地図のタイル・時刻の表など) の中継 (docs/design.md の 2.14)。要求のパスや問い合わせはログに出さない</summary>
     static async Task RelayEndpoint(HttpContext http, Relay relay, JshisNews news)
     {
-        // パスの段は、SvelteKit の params と同じく % を開く (読めない並びなら開かずに渡し、中継の表で断る)
+        // パスの段は % を開く (読めない並びなら開かずに渡し、中継の表で断る)
         var (rawPath, rawQuery) = RawTarget(http);
         var rest = rawPath.Length > "/relay/".Length ? rawPath["/relay/".Length..] : "";
         var slash = rest.IndexOf('/', StringComparison.Ordinal);
@@ -443,7 +443,7 @@ public static class App
         var res = http.Response;
         res.StatusCode = r.Status;
         foreach (var (k, v) in r.Headers) res.Headers[k] = v;
-        // HEAD は Bun と同じく本文も Content-Length も付けない
+        // HEAD は本文も Content-Length も付けない
         if (r.Body is { } body && r.Status != 304 && !HttpMethods.IsHead(http.Request.Method))
         {
             res.ContentLength = body.Length;

@@ -3,8 +3,8 @@ using static Sonae.Model.Format;
 
 namespace Sonae;
 
-// 画面の値のうち、ヘッダー・dock・下のタブ・「出典と注意」の受信の状態の分 (+page.svelte の tab・trouble・receiveGap と
-// StatusList.svelte)。「出典と注意」のリンク (AboutHref) と dock に貼るもの (DockPin) は一覧の分 (Views.List.cs)。
+// 画面の値のうち、ヘッダー・dock・下のタブ・「出典と注意」の受信の状態の分 (tab・trouble・receiveGap と受信の状態の行)。
+// 「出典と注意」のリンク (AboutHref) と dock に貼るもの (DockPin) は一覧の分 (Views.List.cs)。
 // 画面への配信 (SSE) がつながっているかはブラウザだけが知るので、TS が足す
 public static partial class Views
 {

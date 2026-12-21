@@ -6,7 +6,7 @@ using Sonae.Model;
 
 namespace Sonae.Sources;
 
-// 情報源の共通の道具 (src/lib/server/sources/retry.ts・poll.ts・types.ts・src/lib/server/time.ts・src/lib/backoff.ts)。
+// 情報源の共通の道具 (張り直し・決まった間隔の取得・時刻・HTTP。張り直しの間隔は src/lib/backoff.ts と同じ)。
 
 /// <summary>1 つの情報源。止めるまで受け続け、切れたら自分で張り直す</summary>
 public interface ISource
@@ -30,7 +30,7 @@ public static partial class Time
 {
     public static readonly TimeSpan Jst = TimeSpan.FromHours(9);
 
-    /// <summary>JS の <c>new Date().toISOString()</c> (UTC、ミリ秒まで、Z)</summary>
+    /// <summary>ISO 8601 の時刻 (UTC、ミリ秒まで、Z)</summary>
     public static string Iso(DateTimeOffset t) => t.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
 
     public static string Iso(long ms) => Iso(DateTimeOffset.FromUnixTimeMilliseconds(ms));
@@ -52,14 +52,14 @@ public static partial class Time
     [GeneratedRegex(@"^([0-9]{4})/([0-9]{2})/([0-9]{2}) ([0-9]{2}):([0-9]{2})(?::([0-9]{2})(\.[0-9]+)?)?\z")]
     private static partial Regex JstPattern();
 
-    /// <summary>JS の Date.parse (ISO 8601 と RFC 1123 だけ)。読めなければ NaN</summary>
+    /// <summary>ISO 8601 と RFC 1123 の時刻をミリ秒に。読めなければ NaN</summary>
     public static double Parse(string? s)
     {
         if (string.IsNullOrEmpty(s)) return double.NaN;
-        // 日付だけ (YYYY-MM-DD) は JS では UTC
+        // 日付だけ (YYYY-MM-DD) は UTC
         if (DateOnlyPattern().IsMatch(s))
             return DateTimeOffset.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).ToUnixTimeMilliseconds();
-        // 時差の無い日時は JS ではその地の時刻 (サーバーは TZ=Asia/Tokyo なので日本時間)
+        // 時差の無い日時は日本時間
         if (LocalPattern().IsMatch(s) && DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
             return new DateTimeOffset(local, Jst).ToUnixTimeMilliseconds();
         if (DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t))
@@ -201,8 +201,7 @@ public static class Fetching
     }
 
     /// <summary>
-    /// 状態や理由に出す文 (JS の <c>String(err)</c> に寄せる: <c>Error: …</c>)。
-    /// 例外の型の名前は Bun 版と揃わないので、中身の文だけを出す
+    /// 状態や理由に出す文 (<c>Error: …</c>。時間切れは <c>TimeoutError: …</c>)。例外の型の名前は出さず、中身の文だけを出す
     /// </summary>
     public static string Describe(Exception e) => e switch
     {
@@ -324,7 +323,7 @@ public sealed record SocketLoopOptions
     public TimeProvider? Time { get; init; }
 }
 
-/// <summary>止めるまで WebSocket を張り続ける (retry.ts の runSocket)</summary>
+/// <summary>止めるまで WebSocket を張り続ける</summary>
 public static class SocketLoop
 {
     const double ConnectTimeout = 30_000;

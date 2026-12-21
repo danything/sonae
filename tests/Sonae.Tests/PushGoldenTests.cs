@@ -8,8 +8,8 @@ using System.Text.Json.Nodes;
 namespace Sonae.Tests;
 
 /// <summary>
-/// Web Push の暗号と VAPID を Bun 版 (@block65/webcrypto-web-push) と突き合わせる。golden (b79f8f1 の dotnet/compare/golden/push.ts) は
-/// 使い捨ての鍵と、Bun 版が送った本文と頭。受け手 (ブラウザ) の鍵で Bun 版の本文を復号できる道具で、C# の本文も復号し、
+/// Web Push の暗号と VAPID を golden (Golden/push.json) と比べる。golden は使い捨ての鍵と、Bun 版
+/// (@block65/webcrypto-web-push) が送った本文と頭。受け手 (ブラウザ) の鍵で golden の本文を復号できる道具で、C# の本文も復号し、
 /// 頭と JWT の形が同じかを見る。鍵・購読・Webhook の URL の読み方も比べる
 /// </summary>
 [TestClass]
@@ -96,7 +96,7 @@ public sealed class PushGoldenTests
     }
 
     [TestMethod]
-    public void Bun版が送った本文を受け手の鍵で復号できる()
+    public void goldenの本文を受け手の鍵で復号できる()
     {
         var s = Send;
         var sent = s["sent"]!;
@@ -104,7 +104,7 @@ public sealed class PushGoldenTests
     }
 
     [TestMethod]
-    public async Task CSharpで送った本文と頭がBun版と同じ形になる()
+    public async Task CSharpで送った本文と頭がgoldenと同じ形になる()
     {
         var s = Send;
         var (vapid, problem) = WebPush.FromEnv(Env(s["env"]));
@@ -141,7 +141,7 @@ public sealed class PushGoldenTests
     }
 
     [TestMethod]
-    public void VAPIDの鍵をBun版と同じに読む()
+    public void VAPIDの鍵をgoldenと同じに読む()
     {
         var actual = new JsonArray();
         foreach (var c in Golden.Expected(Group, "vapid")!.AsArray())
@@ -158,7 +158,7 @@ public sealed class PushGoldenTests
     }
 
     [TestMethod]
-    public void 購読をBun版と同じに確かめる()
+    public void 購読をgoldenと同じに確かめる()
     {
         var actual = new JsonArray();
         foreach (var c in Golden.Expected(Group, "subscriptions")!.AsArray())
@@ -175,7 +175,7 @@ public sealed class PushGoldenTests
     }
 
     [TestMethod]
-    public void WebhookのURLをBun版と同じに読む()
+    public void WebhookのURLをgoldenと同じに読む()
     {
         var actual = new JsonArray();
         foreach (var c in Golden.Expected(Group, "urls")!.AsArray())
@@ -194,7 +194,7 @@ public sealed class PushGoldenTests
     }
 
     [TestMethod]
-    public void 既定の条件はBun版と同じ()
+    public void 既定の条件はgoldenと同じ()
     {
         Golden.AssertSame(Group, "defaultPrefs", PushPrefsJson.ToJson(PushPrefs.Default));
     }

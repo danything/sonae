@@ -76,7 +76,7 @@ sealed class FakeIdp : HttpMessageHandler
     }
 }
 
-/// <summary>OIDC (oidc.ts) とログインの道 (routes/auth)。tests/oidc.test.ts・auth-routes.test.ts の意図を移す</summary>
+/// <summary>OIDC とログインの道 (/auth)</summary>
 [TestClass]
 public sealed class OidcTests
 {
@@ -336,7 +336,7 @@ public sealed class OidcTests
         Assert.AreEqual("c1", form["code"]);
         Assert.AreEqual("https://s.example/auth/callback", form["redirect_uri"]);
         Assert.AreEqual("shhh", form["client_secret"]);
-        // 型は TS と同じく charset を付けない
+        // 型は charset を付けない
         Assert.AreEqual("application/x-www-form-urlencoded", s.Idp.TokenTypes.Single());
         Assert.AreEqual(pending.Verifier, form["code_verifier"]);
 
