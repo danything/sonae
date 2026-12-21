@@ -24,10 +24,10 @@ VAPID の鍵 (`VAPID_PRIVATE_JWK`) が無ければ、**Web Push だけを切っ�
 chart は `secrets.name` の Secret の `vapid-private-jwk` (`secrets.keys.vapidPrivateJwk`) を `optional: true` で読むので、Secret に鍵を足すだけでよい ([README](../README.md#kubernetes-に立てる-helm-chart))。
 下の 2・3 は、このリポジトリ自身の本番 (SOPS で暗号化した `deploy/secrets.sops.yaml` の `sonae-secrets`) の手順。鍵はリポジトリに平文で置かない。
 
-1. 鍵を作る。ホストに何も入れず、Bun のコンテナの中で WebCrypto を使う。出た 1 行が秘密鍵。
+1. 鍵を作る。ホストに何も入れず、sonae のイメージで作る (インストーラと同じ作り方)。出た 1 行が秘密鍵。
 
    ```sh
-   docker run --rm oven/bun:1.5.0 bun -e 'const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))'
+   docker run --rm ghcr.io/danything/sonae --vapid-key
    ```
 
    `{"crv":"P-256","d":"...","ext":true,"key_ops":["sign"],"kty":"EC","x":"...","y":"..."}` のような 1 行が出る。

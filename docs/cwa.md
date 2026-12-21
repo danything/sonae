@@ -7,7 +7,7 @@
 ## 利用条件
 
 - 政府資料開放授權條款 第 1 版 (https://data.gov.tw/license)。CC BY 4.0 と両立し、家族での利用・配り直し・公開のどれも可。
-- 出典の表示が要る。画面の出典に「台湾付近の地震: 交通部中央氣象署 (政府資料開放授權條款 第 1 版)」と出している (`src/lib/notice.ts`)。
+- 出典の表示が要る。画面の出典に「台湾付近の地震: 交通部中央氣象署 (政府資料開放授權條款 第 1 版)」と出している (`src/Sonae/Slices/About.cshtml`)。
 
 ## 授権碼を取って入れる
 
@@ -25,6 +25,6 @@
 
 ## 取り方
 
-- `https://opendata.cwa.gov.tw/api/v1/rest/datastore/E-A0015-001?Authorization=<授権碼>&format=JSON&limit=10` を 2 分ごとに取る (`src/lib/server/sources/cwa.ts`)。
+- `https://opendata.cwa.gov.tw/api/v1/rest/datastore/E-A0015-001?Authorization=<授権碼>&format=JSON&limit=10` を 2 分ごとに取る (`src/Sonae/Sources/Cwa.cs`)。
 - 時刻 (`OriginTime`) は台湾の時刻 (UTC+8) で、時差の印が無いので +08:00 として読む。
 - 持ち主の本番は 2026-11-15 に授権碼を入れて受信している。テストの fixture (`tests/fixtures/cwa/`) はまだ仕様の項目の名前に合わせて作ったもので、実物の応答に置き換えていない。
