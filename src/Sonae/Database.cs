@@ -4,17 +4,19 @@ namespace Sonae;
 
 /// <summary>
 /// アプリの DB。接続は 1 本で、使う間はロックを持つ。
-/// 初めて使ったときに開く (使わない起動では作らない)
+/// 初めて使ったときに開く (使わない起動では作らない)。閉じた後は開き直さない (止める間に遅れて来た書き込みでファイルを作り直さない)
 /// </summary>
 public sealed class Database(Settings settings) : IDisposable
 {
     readonly Lock gate = new();
     SqliteConnection? conn;
+    bool disposed;
 
     public T Use<T>(Func<SqliteConnection, T> f)
     {
         lock (gate)
         {
+            ObjectDisposedException.ThrowIf(disposed, this);
             conn ??= Db.Open(settings.DbPath);
             return f(conn);
         }
@@ -30,6 +32,7 @@ public sealed class Database(Settings settings) : IDisposable
     {
         lock (gate)
         {
+            disposed = true;
             conn?.Dispose();
             conn = null;
         }

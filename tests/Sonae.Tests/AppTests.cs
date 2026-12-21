@@ -210,6 +210,26 @@ public sealed class AppTests
     }
 
     [TestMethod]
+    public void 閉じたDBは使われても開き直さない()
+    {
+        var dir = Directory.CreateTempSubdirectory("sonae-").FullName;
+        try
+        {
+            var db = new Database(new Settings { DataDir = dir });
+            db.Use(c => Db.Scalar(c, "SELECT 1"));
+            db.Dispose();
+            SqliteConnection.ClearAllPools();
+            foreach (var f in Directory.GetFiles(dir)) File.Delete(f);
+            Assert.ThrowsExactly<ObjectDisposedException>(() => db.Use(c => Db.Scalar(c, "SELECT 1")));
+            Assert.IsEmpty(Directory.GetFiles(dir));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void DBのスキーマは最新まで上がり開き直しても上げ直さない()
     {
         var dir = Directory.CreateTempSubdirectory("sonae-db-").FullName;
