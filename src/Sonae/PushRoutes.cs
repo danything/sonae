@@ -167,8 +167,7 @@ public static partial class PushRoutes
             if (HttpMethods.IsHead(http.Request.Method)) res.ContentLength = null;
             return sent;
         }
-        var page = ErrorPage.Replace("%sveltekit.status%", status.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
-            .Replace("%sveltekit.error.message%", message.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal), StringComparison.Ordinal);
+        var page = ErrorPage(status.ToString(System.Globalization.CultureInfo.InvariantCulture), message.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal));
         var bytes = Encoding.UTF8.GetBytes(page);
         res.ContentType = "text/html; charset=utf-8";
         // HEAD では Content-Length を付けない
@@ -217,13 +216,13 @@ public static partial class PushRoutes
     [GeneratedRegex(@"^[ \t]*([^/ \t]+)/([^; \t]+)[ \t]*(?:;[ \t]*q=([0-9.]+))?")]
     private static partial Regex AcceptPart();
 
-    /// <summary>既定のエラーの画面 (SvelteKit の default-error.html と同じ)</summary>
-    const string ErrorPage = """
+    /// <summary>既定のエラーの画面。message は HTML に逃がしたもの</summary>
+    static string ErrorPage(string status, string message) => $$"""
         <!doctype html>
         <html lang="en">
         	<head>
         		<meta charset="utf-8" />
-        		<title>%sveltekit.error.message%</title>
+        		<title>{{message}}</title>
 
         		<style>
         			body {
@@ -283,9 +282,9 @@ public static partial class PushRoutes
         	</head>
         	<body>
         		<div class="error">
-        			<span class="status">%sveltekit.status%</span>
+        			<span class="status">{{status}}</span>
         			<div class="message">
-        				<h1>%sveltekit.error.message%</h1>
+        				<h1>{{message}}</h1>
         			</div>
         		</div>
         	</body>

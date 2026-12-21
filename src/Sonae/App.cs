@@ -95,14 +95,15 @@ public static class App
         {
             if (!await assets.TryServe(http)) await next(http);
         });
-        // CSRF の検査 (静的なファイルの次): 書き込みのメソッドで、前触れ (preflight) 無しに送れる型なのに Origin が違えば 403
+        // CSRF の検査 (静的なファイルの次): 書き込みのメソッドで、前触れ (preflight) 無しに送れる型なのに Origin が違えば 403。
+        // 型はフォームの 3 つと、<a ping> が送る text/ping (これも前触れ無しで届く)
         app.Use((http, next) =>
         {
             var req = http.Request;
             if (req.Method is not ("POST" or "PUT" or "PATCH" or "DELETE")) return next(http);
             var type = req.Headers.ContentType.ToString();
             var head = type.Split(';', 2)[0].Trim().ToLowerInvariant();
-            var simple = type.Length == 0 || head is "application/x-www-form-urlencoded" or "multipart/form-data" or "text/plain" or "application/x-sveltekit-formdata" or "text/ping";
+            var simple = type.Length == 0 || head is "application/x-www-form-urlencoded" or "multipart/form-data" or "text/plain" or "text/ping";
             var origin = HeaderOf(req)("origin");
             if (!simple || origin == RequestOrigin(http, http.RequestServices.GetRequiredService<Settings>())) return next(http);
             var message = $"Cross-site {req.Method} form submissions are forbidden";
@@ -134,7 +135,6 @@ public static class App
                 var trimmed = path[..^1];
                 var search = http.Request.QueryString.Value is { Length: > 1 } q ? q : "";
                 http.Response.StatusCode = StatusCodes.Status308PermanentRedirect;
-                http.Response.Headers["x-sveltekit-normalize"] = "1";
                 http.Response.Headers.Location = $"../{trimmed[(trimmed.LastIndexOf('/') + 1)..]}{search}";
                 return Task.CompletedTask;
             }
