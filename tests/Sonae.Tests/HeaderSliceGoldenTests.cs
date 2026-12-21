@@ -66,7 +66,7 @@ public sealed class HeaderSliceGoldenTests
     public async Task 地図の見方に見出しと文がある(string label, string note)
     {
         var html = await Markup.Render(About.Create(Model(null, Trusted)));
-        Assert.MatchesRegex($"<dt>{Regex.Escape(label)}</dt> <dd>[^<]*{Regex.Escape(note)}", html);
+        Assert.MatchesRegex($@"<dt>{Regex.Escape(label)}</dt>\s*<dd>[^<]*{Regex.Escape(note)}", html);
     }
 
     [TestMethod]
