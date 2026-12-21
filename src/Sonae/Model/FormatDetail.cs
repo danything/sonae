@@ -13,7 +13,7 @@ public static partial class Format
         "2" => "大きな揺れ",
         "3" => "非常に大きな揺れ",
         "4" => "極めて大きな揺れ",
-        _ => "undefined",
+        _ => lg,
     };
 
     /// <summary>気象警報・注意報の種別の現象 (model.ts の WARNING_PHENOMENON)</summary>
@@ -26,7 +26,7 @@ public static partial class Format
         "VPWW59" => "波浪",
         "VPWW60" => "大雪",
         "VPWW61" => "その他の注意報",
-        _ => "undefined",
+        _ => code,
     };
 
     /// <summary>火山の情報の種類の名前 (model.ts の VOLCANO_LABEL)</summary>
@@ -40,11 +40,11 @@ public static partial class Format
         "VFVO55" => "降灰予報 (詳細)",
         "VFVO56" => "噴火速報",
         "VFVO60" => "推定噴煙流向報",
-        _ => "undefined",
+        _ => code,
     };
 
-    /// <summary>情報源の名前 (SOURCE_LABEL。無いものは JS と同じく "undefined")</summary>
-    public static string SourceName(string source) => SourceLabel.GetValueOrDefault(source, "undefined");
+    /// <summary>情報源の名前 (SOURCE_LABEL。無いものは source のまま)</summary>
+    public static string SourceName(string source) => SourceLabel.GetValueOrDefault(source, source);
 
     /// <summary>訓練・試験の緊急地震速報に添える文 (format.ts の EEW_DRILL_NOTE)</summary>
     public static string EewDrillNote(string status) => status switch

@@ -89,7 +89,7 @@ public static partial class Format
             "ok" => !string.IsNullOrEmpty(s.LastOkAt) ? $"取得できています・{JstSeconds(s.LastOkAt)}" : "取得できています",
             "failing" => $"取れません{(!string.IsNullOrEmpty(s.Since) ? $" ({Jst(s.Since)} から)" : "")}{stale}",
             "blocked" => $"混んでいるので控えています{(!string.IsNullOrEmpty(s.RetryAt) ? $" ({JstSeconds(s.RetryAt)} まで)" : "")}{stale}",
-            _ => "undefined",
+            _ => s.State,
         };
     }
 }

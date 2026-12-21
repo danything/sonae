@@ -213,19 +213,6 @@ public sealed partial class Oidc(Settings settings, HttpClient http, Func<long>?
         return keys.TryGetValue(kid, out var found) ? found : throw new InvalidOperationException($"ID トークンの鍵 ({kid}) が見つかりません");
     }
 
-    /// <summary>JS のテンプレートに入れたときの文字 (`${header.alg}`)</summary>
-    static string TemplateText(JsonElement? v) => v switch
-    {
-        null => "undefined",
-        { ValueKind: JsonValueKind.String } s => s.GetString()!,
-        { ValueKind: JsonValueKind.Null } => "null",
-        { ValueKind: JsonValueKind.True } => "true",
-        { ValueKind: JsonValueKind.False } => "false",
-        { ValueKind: JsonValueKind.Number } n => ForeignJs.NumberText(n.GetDouble()),
-        { ValueKind: JsonValueKind.Array } a => string.Join(",", a.EnumerateArray().Select(x => TemplateText(x))),
-        _ => "[object Object]",
-    };
-
     static JsonElement ParsePart(string raw)
     {
         using var doc = JsonDocument.Parse(Base64Url.DecodeFromChars(raw));
@@ -280,7 +267,7 @@ public sealed partial class Oidc(Settings settings, HttpClient http, Func<long>?
         JsonElement? H(string k) => header.ValueKind == JsonValueKind.Object && header.TryGetProperty(k, out var v) ? v : null;
         // none を受けると署名を見ない経路ができる。受けるのは RS256 だけ
         if (H("alg") is not { ValueKind: JsonValueKind.String } alg || alg.GetString() != "RS256")
-            throw new InvalidOperationException($"受けられない署名方式です ({TemplateText(H("alg"))})");
+            throw new InvalidOperationException($"受けられない署名方式です ({(H("alg") is { ValueKind: not JsonValueKind.Null } a ? a.ToString() : "無し")})");
         if (H("kid") is not { ValueKind: JsonValueKind.String } kid) throw new InvalidOperationException("ID トークンに鍵の名前がありません");
 
         var key = await PublicKey(kid.GetString()!);
