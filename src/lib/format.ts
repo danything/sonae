@@ -2,7 +2,6 @@
 
 import {
   type Eew,
-  type ForeignSource,
   type Hypocenter,
   intensityLabel,
   intensityRank,
@@ -94,14 +93,6 @@ export const EEW_DRILL_NOTE: Record<Status, string> = {
   normal: "",
   training: "訓練の緊急地震速報です。実際の地震ではありません。",
   test: "試験の緊急地震速報です。実際の地震ではありません。",
-};
-
-/** 海外の地震の情報源の短い名前 (一覧の行の 2 段目) */
-export const FOREIGN_SOURCE_SHORT: Record<ForeignSource, string> = {
-  usgs: "USGS",
-  emsc: "EMSC",
-  geonet: "GeoNet",
-  cwa: "中央氣象署",
 };
 
 /** 情報源の名前 (受信の状態・詳しい内容・起動のログ) */
@@ -430,20 +421,3 @@ export const volcanoKindText = (kind: string) =>
 /** 日本時間の暦日 (`YYYY-MM-DD`) */
 export const jstDate = (ms: number) =>
   new Date(ms + 9 * 60 * 60_000).toISOString().slice(0, 10);
-
-/**
- * 早期注意情報の日 (`YYYY-MM-DD`) を、いまから見た言い方にする。今日・明日・明後日と、
- * その先は「11/24 (火)」。日本時間で数える
- */
-export function outlookDay(date: string, now: number): string {
-  const day = Date.parse(`${date}T00:00:00+09:00`);
-  const today = Date.parse(`${jstDate(now)}T00:00:00+09:00`);
-  const n = Math.round((day - today) / (24 * 60 * 60_000));
-  if (n === 0) return "今日";
-  if (n === 1) return "明日";
-  if (n === 2) return "明後日";
-  const [, m, d] = date.split("-");
-  // 暦日の曜日 (その日の UTC の正午で数える)
-  const w = "日月火水木金土"[new Date(`${date}T12:00:00Z`).getUTCDay()];
-  return `${Number(m)}/${Number(d)} (${w})`;
-}

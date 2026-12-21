@@ -6,7 +6,6 @@
 
 import type { TyphoonProbability } from "./model.ts";
 
-export const TYPHOON_PROBABILITY_URL = "/api/typhoon-probability";
 /** 詳しい内容を開いている間に読み直す間隔 (確率は台風解析・予報情報と同じく 3〜6 時間ごとに出る) */
 export const TYPHOON_PROBABILITY_REFRESH_MS = 10 * 60_000;
 

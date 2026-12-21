@@ -117,7 +117,7 @@ describe("router", () => {
     expect(location.search).toBe("?q=1");
     expect(r.url.value.search).toBe("?q=1");
     expect(after).toEqual(["link ?q=1"]);
-    expect(document.getElementById("svelte-announcer")?.textContent).toBe(
+    expect(document.getElementById("route-announcer")?.textContent).toBe(
       "sonae",
     );
     r.stop();

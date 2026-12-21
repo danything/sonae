@@ -1,4 +1,4 @@
-/* いま出ている津波 (TsunamiSummary.svelte の <style>。parts/tsunami-summary.ts) */
+/* いま出ている津波 (Slices/TsunamiSummary.cshtml) */
 .c-tsunami-summary.tsunami {
   color: inherit;
   text-decoration: none;

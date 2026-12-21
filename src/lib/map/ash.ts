@@ -6,7 +6,7 @@
 
 import type { AshArea, AshWindow, Volcano, VolcanoAshMap } from "#lib/model.ts";
 
-/** 降灰予報の範囲を読む所 (`src/routes/api/volcano-ash`) */
+/** 降灰予報の範囲を読む所 (src/Sonae/ApiRoutes.cs) */
 export const VOLCANO_ASH_URL = "/api/volcano-ash";
 
 /** 範囲を描く報か (降灰予報の定時・速報・詳細で、取り消されていない) */

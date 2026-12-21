@@ -1,10 +1,10 @@
 /**
  * 海しる (海上保安庁の海洋状況表示システム) から取った点の層。海底地殻変動観測点 (GNSS-A)・海域火山データベース・
  * 海上保安部署等・潮汐推算の地点 (docs/map.md の「海しるの点」)。サーバーが 1 日 1 回取って DB に置き
- * (`#lib/server/sources/msil.ts`)、画面は `/api/marine` から読む。潮汐推算の値は、地点を押したときに `/api/tide` から読む。
+ * (src/Sonae/Sources/Msil.cs)、画面は `/api/marine` から読む。潮汐推算の値は、地点を押したときに `/api/tide` から読む。
  * ブラウザには API のキーを渡さない。
  *
- * ここは画面とサーバーの両方から読む。点の properties の形式と、吹き出しの中身を組む所
+ * ここは点の properties の形式 (サーバーの Msil.cs と同じ形。変えるときは両方) と、吹き出しの中身を組む所
  */
 
 import { TEXT_FONT_CSS } from "#lib/map/font.ts";

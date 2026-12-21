@@ -1,6 +1,6 @@
 /**
- * 通知の条件と、開いているときの OS の通知・音・読み上げと、Web Push の登録と Webhook の送り先 (`PushSettings.svelte` を写したもの。
- * docs/design.md の 2.4・docs/push.md)。ヘッダーのナビ (スマホの形は下のタブ) の「通知」から開くダイアログ 1 つにまとめる。
+ * 通知の条件と、開いているときの OS の通知・音・読み上げと、Web Push の登録と Webhook の送り先
+ * (docs/design.md の 2.4・docs/push.md)。ヘッダーのナビ (スマホの形は下のタブ) の「通知」から開くダイアログ 1 つにまとめる。
  * 閉じるのは左下の「閉じる」・幕・Esc。
  * 条件はブラウザごとに 1 つで、音・読み上げのために端末 (localStorage) に、Web Push のためにサーバー (購読) に持つ。
  * サーバーに VAPID の鍵が無いときは、Web Push の節にそう出すだけ (条件と、開いているときの通知・音・読み上げは使える)
@@ -75,7 +75,7 @@ interface Opt {
   disabled?: boolean;
 }
 
-/** 選択肢を `opts` に、選んだ値を `value` に合わせ続ける (Svelte の `{#each}` の option と `value`) */
+/** 選択肢を `opts` に、選んだ値を `value` に合わせ続ける */
 function options(
   sel: HTMLSelectElement,
   opts: () => Opt[],
@@ -93,7 +93,7 @@ function options(
     void all.value;
     const v = value();
     sel.value = v;
-    // 選んだものに selected の属性も付ける (Svelte 版はサーバーで描いた option に付いている)
+    // 選んだものに selected の属性も付ける (サーバーが描いた option と同じ形)
     for (const o of sel.options) o.defaultSelected = o.value === v;
   });
   return sel;

@@ -37,9 +37,6 @@ const NOTE: Record<RelaySourceId, { from: string; what: string }> = {
   jshis: { from: "J-SHIS ", what: "地震の備えの図" },
 };
 
-/** 受信の状態の行の、中継のつなぎ方の一言 */
-export const RELAY_VIA = "サーバーで中継";
-
 /** 配信元から取れていないか (取れない・控えている)。まだ誰も読んでいない (`idle`) は問題にしない */
 export const relayInTrouble = (s: RelayStatus) =>
   s.state === "failing" || s.state === "blocked";

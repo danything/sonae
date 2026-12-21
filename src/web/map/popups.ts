@@ -1,6 +1,6 @@
 /**
  * 地図を押したときの吹き出し (避難場所・警報・注意報・観測点・海しるの点・火山の監視カメラ・ライブカメラ・台風・通行止め) と、
- * 押した所に何があるかの見分け (QuakeMap.svelte の同じ所を写したもの。docs/map.md の「押せる所が重なったとき」)。
+ * 押した所に何があるかの見分け (docs/map.md の「押せる所が重なったとき」)。
  * 文は DOM で組み、HTML として読まない
  */
 import type { LngLat, Map as MapLibreMap, Popup } from "maplibre-gl";
@@ -393,7 +393,7 @@ export function openers(ctx: MapCtx) {
 
   /**
    * 押した市町村等の名前と、いま出ている警報・注意報 (重い順)、発表した府県予報区と時刻、詳しい内容へのリンク。
-   * 段のラベルは WarningLevel.svelte と同じ形と色
+   * 段のラベルは詳しい内容のもの (Slices/Details/Label.cshtml) と同じ形と色
    */
   function warning(code: string, at: LngLat): void {
     // 重ねる図が重なっている間と、地震か降灰予報の範囲を見ている間は塗りを隠しているので、吹き出しも出さない

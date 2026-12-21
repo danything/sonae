@@ -1,6 +1,5 @@
 /**
- * 窓 (出典と注意・通知・強震モニタ) の開け閉めと、強震モニタの画像を読む 1 つの仕組み (+page.svelte の「出典と注意」と
- * 強震モニタの節を写したもの)。ほかの部品はここの関数で窓を開く。HTML だけで書いたボタンは `data-dialog-open="push|kmoni"`
+ * 窓 (出典と注意・通知・強震モニタ) の開け閉めと、強震モニタの画像を読む 1 つの仕組み。ほかの部品はここの関数で窓を開く。HTML だけで書いたボタンは `data-dialog-open="push|kmoni"`
  * を付ければ、`dialogs` の部品が押されたときに開く。「出典と注意」は URL の `about=1` で開く (`aboutHref` のリンク)
  */
 import { readPref, removePref, writePref } from "#lib/prefs.ts";

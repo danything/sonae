@@ -1,5 +1,5 @@
 /**
- * 地図のメニュー (右クリック・スマホは長押し。docs/map.md の「地図のメニュー」。QuakeMap.svelte の同じ所を写したもの)。
+ * 地図のメニュー (右クリック・スマホは長押し。docs/map.md の「地図のメニュー」)。
  * 押した所に目に見えない引き金を置き、ほかのメニューと同じ Menu で開く (外を押すと閉じる・Esc で閉じる・↑↓で動く)
  */
 import type { Map as MapLibreMap } from "maplibre-gl";

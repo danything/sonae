@@ -1,4 +1,4 @@
-/* 震度と長周期地震動階級のラベル (Intensity.svelte・LgClass.svelte の <style>。parts/labels.ts) */
+/* 震度と長周期地震動階級のラベル (Slices/Details/Label.cshtml) */
 .c-intensity.int {
   display: inline-flex;
   min-width: 2.6em;

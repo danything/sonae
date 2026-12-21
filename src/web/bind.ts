@@ -1,14 +1,14 @@
 // サーバー (Razor) が描いた HTML に、サーバーから来た値 (/api/page の view) を入れる。HTML は読まない (字はいつも text)。
 // 印は data 属性。mado の web/bind.ts を写し、3 つ足した (data-key・data-tpl・data-if)。
 //   data-text="キー"           字 (textContent)。値が無ければ空
-//   data-set="属性:キー …"     属性 (空白で区切って複数)。null・undefined・false なら属性を外し、true なら空の値 (Svelte と同じ)
+//   data-set="属性:キー …"     属性 (空白で区切って複数)。null・undefined・false なら属性を外し、true なら空の値
 //   data-list="キー"           中の <template> の写しを、値の配列の数だけ template の直後に並べる。写しの中はその行の値で入れる
 //     data-key: 行の要素にはいつも data-key を付ける (行の値の key、無ければ "#番号")。同じ key の行は使い回し、動かさない行は
 //     DOM から外さない (フォーカス・巻いた位置・aria-current が残る)。サーバーが描いた行も data-key で拾う。
 //     data-key の無い子 (入れ物の見出しや注意文) は行でないので、並べ直しても触らない。外の印として外の値で入れる
 //   <template data-tpl="名前"> data-list の中で形違いの行の型。行の値の tpl で選ぶ (tpl が無ければ data-tpl の無い template)。
 //     形違いの行には data-tpl を付ける (サーバーが描くときも)
-//   <template data-if="キー">  値が真のときだけ、中身の写しを template の直後に置く (偽なら置かない。A の {#if} と同じ)。
+//   <template data-if="キー">  値が真のときだけ、中身の写しを template の直後に置く (偽なら置かない)。
 //     置いているあいだは template に data-on を付ける。サーバーが真で描いたときも data-on を付けて、直後に中身を描く
 //   data-html                  サーバーが HTML ごと描く箱 (詳しい内容)。中には入らない (中身は TS が HTML ごと差し替える)
 

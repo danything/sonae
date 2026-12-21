@@ -1,5 +1,5 @@
 /**
- * 小さな自前のリアクティブ (Svelte の `$state`・`$derived`・`$effect` の代わり)。
+ * 小さな自前のリアクティブ (値・計算した値・副作用)。
  *
  * - `signal(v)` は読み書きできる値。`.value` で読むと、いま走っている `computed`・`effect` の依存になる。`.peek()` は依存にしない
  * - `computed(fn)` は読まれたときに、依存が替わっていれば計算し直す (値が同じなら、それを読む側は走り直さない)
@@ -238,7 +238,7 @@ export function onCleanup(fn: Cleanup): void {
 }
 
 /**
- * `target` に、読むと依存になり書くと知らせる値を生やす (Svelte の `$state` のクラスのフィールドの代わり)。
+ * `target` に、読むと依存になり書くと知らせる値 (フィールド) を生やす。
  * クラスでは `declare quakes: Quake[];` と型だけ書き、コンストラクタで `fields(this, { quakes: [] })` と呼ぶ
  */
 export function fields<T extends object>(target: object, init: T): void {

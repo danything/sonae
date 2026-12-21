@@ -1,5 +1,5 @@
 /**
- * 「通知」の窓の Webhook の節 (`WebhookSettings.svelte` を写したもの)。Discord や Slack の Incoming Webhook の URL を足すと、
+ * 「通知」の窓の Webhook の節。Discord や Slack の Incoming Webhook の URL を足すと、
  * 上の条件に合う報を Web Push と同じ見出しと本文で送る。
  * URL は秘密 (知っていれば誰でも投稿できる) なので、足した後はホストだけを出す (サーバーも URL を返さない)。
  * 窓を開くたびに読み直す

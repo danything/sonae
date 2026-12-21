@@ -9,7 +9,7 @@
  * - `wwwroot/service-worker.js` … Service Worker (src/service-worker/index.ts。IIFE、名前は今のまま)
  * - `wwwroot/` のほか … static/ の中身をそのまま
  * - `assets.json` … サーバーが読む表。入口の JS・CSS・先に読む JS (modulepreload) と、ファイルごとの型と ETag
- *   (ETag は Bun 版 (adapter-bun) と同じ、中身の BLAKE2b-256 の先 16 桁)
+ *   (ETag は中身の BLAKE2b-256 の先 16 桁)
  * - `licenses/` … 画面に入った npm のパッケージのライセンスの文と、一覧 (npm.txt。名前・バージョン・種類)
  */
 import { copyFile, cp, mkdir, readdir, rm } from "node:fs/promises";

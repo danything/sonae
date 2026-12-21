@@ -1,4 +1,4 @@
-/* 月のカレンダー (Calendar.svelte の <style> を写したもの。parts/calendar.ts) */
+/* 月のカレンダー (parts/calendar.ts) */
 .c-cal .cal-head {
   display: flex;
   align-items: center;

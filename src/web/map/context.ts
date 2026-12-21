@@ -1,5 +1,5 @@
 /**
- * 地図の部品のいまの姿 (QuakeMap.svelte の `$state` と `$derived`)。層・印・吹き出し・凡例の各ファイルは、これを受けて
+ * 地図の部品のいまの姿。層・印・吹き出し・凡例の各ファイルは、これを受けて
  * effect を足す。作るのは `quake-map.ts` の `mount` (1 つの地図に 1 つ)
  */
 import type { Map as MapLibreMap, Marker, Popup } from "maplibre-gl";

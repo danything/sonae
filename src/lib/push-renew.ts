@@ -1,7 +1,7 @@
 /**
  * VAPID の鍵を替えたときの、購読の作り直し (docs/push.md の「鍵を替えるとき」)。
  * 前の鍵で作った購読には、配信サービスが 401・403 を返して送れない。そこで「通知」の窓を開いたとき
- * (`#lib/push-client.ts` の `readPushState`) に、このブラウザの購読の公開鍵 (`applicationServerKey`) と
+ * (`src/web/state/push-client.ts` の `readPushState`) に、このブラウザの購読の公開鍵 (`applicationServerKey`) と
  * サーバーの公開鍵を比べ、違えば購読を消して作り直し、サーバーに登録し直す。
  * DOM に頼らず、要るもの (pushManager・fetch) を受け取るので、試験から呼べる
  */

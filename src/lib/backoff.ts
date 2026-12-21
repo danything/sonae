@@ -1,7 +1,6 @@
 /**
- * 張り直しの間隔。サーバーの情報源 (`server/sources/retry.ts`) と、画面の SSE (`live.svelte.ts`) で同じものを使う。
+ * 張り直しの間隔。画面の SSE (`src/web/state/live.ts`) が使う (サーバーの情報源は src/Sonae/Sources/Core.cs の Backoff。同じ決まり)。
  * 指数のバックオフに揺らぎを足す (既定は 1 秒から倍々、上限 30 秒、full jitter)。
- * どこからでも読むので、Bun や DOM にしか無いものは使わない。
  */
 export class Backoff {
   private attempt = 0;

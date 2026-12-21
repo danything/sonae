@@ -1,9 +1,9 @@
 /**
- * 画面の部品を組む小さな道具 (Svelte の `{#if}`・props の代わり)。
+ * 画面の部品を組む小さな道具。
  *
  * - `getters({ a: () => x })` は、読むたびに関数を呼ぶ props を作る (受けた部品の effect が読めば、その値を追う)
- * - `when(parent, key, render)` は `key` が替わったときだけ中身を描き直す (`{#if}`・`{#key}`)。印は空の字の節
- *   (コメントは置かない。DOM を比べるときに Svelte の印と同じく出てこない)
+ * - `when(parent, key, render)` は `key` が替わったときだけ中身を描き直す。印は空の字の節
+ *   (コメントは置かない。DOM を比べるときに出てこない)
  */
 import { append, type Child } from "../h.ts";
 import { computed, effect, onCleanup, root, untrack } from "../signal.ts";
@@ -19,7 +19,7 @@ export function getters<T extends object>(src: {
 }
 
 /** 空の字の節 (並びの印) */
-export const mark = (): Text => document.createTextNode("");
+const mark = (): Text => document.createTextNode("");
 
 /**
  * `parent` の `anchor` の前に、`key()` が替わるたびに `render(key)` を描き直す。
@@ -61,7 +61,7 @@ export function when<K>(
   });
 }
 
-/** 真のときだけ描く (`{#if}`) */
+/** 真のときだけ描く */
 export function show(
   parent: Node,
   cond: () => boolean,
@@ -75,6 +75,3 @@ export function show(
     anchor,
   );
 }
-
-/** 真偽を aria の字にする (Svelte は `aria-*={bool}` を "true" / "false" で描く) */
-export const bool = (v: boolean): string => (v ? "true" : "false");

@@ -179,7 +179,7 @@ export function cityAt(
 }
 
 /**
- * 現在地が入る市町村等を、動いたときに探し直す (開いているときの気象の通知に使う。`#lib/push-client.ts`)。
+ * 現在地が入る市町村等を、動いたときに探し直す (開いているときの気象の通知に使う。`src/web/state/push-client.ts`)。
  * 前の面の中にまだいれば探さない (位置は数秒ごとに届くので、全部の面を毎回は引かない)。
  * 緯度・経度は覚えず、覚えるのは入っている面だけ
  */
@@ -192,7 +192,7 @@ export function createHereFinder(features: AreaFeature[]) {
   };
 }
 
-/** Web Push の登録の様子 (`#lib/push-client.ts` の `readPushState` の形) */
+/** Web Push の登録の様子 (`src/web/state/push-client.ts` の `readPushState` の形) */
 interface PushStateLike {
   info:
     | { enabled: false }

@@ -1,13 +1,13 @@
 /**
  * 地図のタイルなどを、sonae のサーバーを通して読むための URL (docs/design.md の 2.14 「外のものをサーバーで中継する」)。
  * ブラウザは外の配信元へ直接つながず、`/relay/<源>/<パス>` を読む。サーバーが配信元から取って覚え、家の中の端末で使い回す
- * (`#lib/server/relay.ts`)。どの源にどのパスを通すかはサーバーの表が決め、表に無いパスは 400 で断る。
+ * (src/Sonae/Relay/)。どの源にどのパスを通すかはサーバーの表が決め、表に無いパスは 400 で断る。
  *
  * 地図のタイルは MapLibre が worker の中で読むものがあり、相対の URL では読めないので、ブラウザでは先頭にいまの
- * origin を付ける。サーバーと試験 (origin が無い) では相対の URL のまま
+ * origin を付ける。試験 (origin が無い) では相対の URL のまま
  */
 
-/** 中継の源の名前 (`#lib/server/relay.ts` の `RELAY_SOURCES` の鍵と同じ) */
+/** 中継の源の名前 (src/Sonae/Relay/RelaySources.cs の鍵と同じ) */
 export type RelaySourceId =
   | "jmatile"
   | "gsi"

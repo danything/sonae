@@ -1,6 +1,6 @@
 /*
- * 1 つの画面の外枠とヘッダー (+page.svelte の <style> から写したもの)。部品の CSS は根の要素の `.c-<部品>` を頭に付ける
- * (Svelte の scoped の印の class と詳細度が同じになる)。残りの枠 (帯・一覧・dock・下のタブ) は「一覧と枠」で足す
+ * 1 つの画面の外枠とヘッダー (Slices/Page.cshtml・Header.cshtml)。部品の CSS は根の要素の `.c-<部品>` を頭に付ける。
+ * 残りの枠 (帯・一覧・dock・下のタブ) は page.css
  */
 .c-shell {
   /*

@@ -1,6 +1,6 @@
 /**
- * Web Push の、画面・サーバー・Service Worker のどれからも使う決めごと (docs/design.md の 2.4)。
- * どこからでも読むので、DOM や Worker にしか無いものは使わない。
+ * Web Push の、画面と Service Worker から使う決めごと (docs/design.md の 2.4)。サーバーが使う所は src/Sonae/PushPrefs.cs・Notify.cs に写してある。
+ * Service Worker からも読むので、DOM にしか無いものは使わない。
  */
 
 import { type Intensity, isIntensity } from "./model.ts";

@@ -528,7 +528,7 @@ export function nearestTyphoonPoint<T extends { d2: number; index: number }>(
 
 // ---- 地図の層 (`#lib/map/style.ts` が差し込む) ----
 
-/** これまでの経路を読む所 (`src/routes/api/typhoon-track`) */
+/** これまでの経路を読む所 (src/Sonae/ApiRoutes.cs) */
 export const TYPHOON_TRACK_URL = "/api/typhoon-track";
 
 /** 地図の source の出典 (気象庁の電文の値をそのまま描く) */

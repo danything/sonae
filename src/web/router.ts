@@ -1,13 +1,13 @@
 /**
- * 画面の中の移動 (SvelteKit のクライアントの router の代わり)。サーバーが描くのは `/` の 1 枚だけで、選び直しは URL の query を替えて
+ * 画面の中の移動。サーバーが描くのは `/` の 1 枚だけで、選び直しは URL の query を替えて
  * データ (`/api/page`) を読み直す。ブラウザの Navigation API (`navigation` の navigate) で横取りする。
  *
  * - 同じページ (同じ path) への移動を横取りして `load` を待つ。横取りできないもの (`canIntercept` が偽)・ハッシュだけの移動・
  *   ダウンロード・フォームの送信・`data-reload` の付いたリンク (とその中) から始まった移動は横取りしない
  * - `goto(href, { reset, replace })`: `reset` (既定 true) なら巻いた位置を先頭 (かハッシュの要素) へ、フォーカスを body へ戻す。
- *   false なら位置もフォーカスもそのまま (SvelteKit の `reset: false`)。リンクは `data-reset="false"` の中なら false
+ *   false なら位置もフォーカスもそのまま。リンクは `data-reset="false"` の中なら false
  * - 戻る・進む: 巻いた位置はブラウザが返し、`snapshot` で控えた値 (履歴の項目の state) も返す
- * - 移るたびに、読み上げの知らせ (SvelteKit の announcer と同じ形の要素) にページの題を入れる
+ * - 移るたびに、読み上げの知らせ (`aria-live` の見えない要素) にページの題を入れる
  * - Navigation API の無いブラウザでは横取りしない (普通の読み込み。サーバーが全部描くので動く)
  */
 import { batch, type ReadSignal, signal } from "./signal.ts";
@@ -78,9 +78,9 @@ export function createRouter(
   let snap: Snapshot<unknown> | undefined;
   let seq = 0;
 
-  // SvelteKit と同じく、始めから空で置いておく (移ったときに題を入れる)
+  // 始めから空で置いておく (移ったときに題を入れる)
   const announcer = document.createElement("div");
-  announcer.id = "svelte-announcer";
+  announcer.id = "route-announcer";
   announcer.setAttribute("aria-live", "assertive");
   announcer.setAttribute("aria-atomic", "true");
   announcer.setAttribute(
