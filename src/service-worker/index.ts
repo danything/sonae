@@ -3,10 +3,8 @@
  * 画面やデータの控え (オフライン) はしない (古い地震情報を出さないため)。fetch も横取りしない。
  * 「強震モニタ」の窓の画像 (防災科研の www.lmoni.bosai.go.jp) も素通しで、ここで控えない (利用条件。docs/design.md 1 章の「入れない」)。
  * fetch の処理を足すときも、このホストは横取りしない。
- * SvelteKit が自動で登録する (/service-worker.js)。
+ * 画面 (src/Sonae/Slices/Page.cshtml) が /service-worker.js を登録する。
  */
-
-/// <reference types="@sveltejs/kit" />
 
 import { isShown, quiet, toNotification } from "#lib/push.ts";
 

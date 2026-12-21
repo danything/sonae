@@ -1,18 +1,18 @@
-# 手元の開発 (依存はコンテナの中)。genkan 経由で https://sonae.localhost。秘密は compose.override.yml に
+# 手元の開発 (依存はコンテナの中)。genkan 経由で https://sonae.localhost。秘密は compose.override.yml に。
+# コードを変えたら docker compose up --build で組み直す
 services:
   sonae:
-    build:
-      target: dev
+    build: .
     volumes:
-      - .:/usr/src/app
-    command: sh -c "bun i && bun run dev"
+      - sonae-data:/data
     networks:
       - genkan
       - default
     environment:
       - PROTOCOL_HEADER=x-forwarded-proto
       - HOST_HEADER=x-forwarded-host
-      - SONAE_DATA=/usr/src/app/data
+      # イメージは production。ログインを飛ばす (AUTH_DISABLED) は production では効かない
+      - NODE_ENV=development
       # ログインを飛ばす。OIDC を試すときは外す (docs/entra.md)
       - AUTH_DISABLED=1
       - VOICEVOX_URL=http://voicevox:50021
@@ -20,7 +20,7 @@ services:
       - voicevox
     labels:
       caddy: sonae.localhost
-      caddy.reverse_proxy: "{{upstreams 5173}}"
+      caddy.reverse_proxy: "{{upstreams 3000}}"
 
   voicevox:
     image: voicevox/voicevox_engine:0.26.2
@@ -28,6 +28,9 @@ services:
       - VV_CPU_NUM_THREADS=2
     cpus: 2
     mem_limit: 3g
+
+volumes:
+  sonae-data:
 
 networks:
   genkan:

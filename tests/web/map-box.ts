@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 
 const src = readFileSync(
-  new URL("../../dotnet/src/Sonae/Slices/Map.cshtml", import.meta.url),
+  new URL("../../src/Sonae/Slices/Map.cshtml", import.meta.url),
   "utf8",
 );
 

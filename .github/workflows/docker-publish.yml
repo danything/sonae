@@ -5,7 +5,7 @@ on:
     branches: [main]
     # **イメージの中身に関わらない変更では組まず、image.tag も差し替えない。** 本番は Recreate なので、
     # 差し替えるたびに数秒〜十数秒つながらない (docs/design.md の 8 章)。
-    # 並べるのは「dotnet/Dockerfile のビルド (画面の `bun src/web/build.ts` と `dotnet publish`) が読まない」と言い切れるものだけ。
+    # 並べるのは「Dockerfile のビルド (画面の `bun src/web/build.ts` と `dotnet publish`) が読まない」と言い切れるものだけ。
     # 分からないもの (新しく足した設定のファイルなど) は組む側に倒す (組みすぎても入れ替わるだけで、
     # 取りこぼすとコードの変更が出ない)。
     # `*.md` はリポジトリの直下だけ (static/ の下の .md は画面のファイルに入る)。
@@ -23,9 +23,6 @@ on:
       - "*.md"
       - "LICENSE"
       - ".github/**"
-      # .NET 版の突き合わせと試験 (イメージに入らない)
-      - "dotnet/compare/**"
-      - "dotnet/tests/**"
       - "install.sh"
       - "install.ps1"
       - "compose*.yml"
@@ -71,7 +68,7 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          file: dotnet/Dockerfile
+          file: Dockerfile
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest

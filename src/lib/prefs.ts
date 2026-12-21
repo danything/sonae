@@ -30,8 +30,8 @@ export function removePref(key: string): void {
 export type ThemeMode = "dark" | "light" | "system";
 
 /**
- * テーマを選んで当てる (app.html の描く前のスクリプトと同じ決め方と付ける所)。既定は端末に合わせる。
- * 端末の設定が変わったときの付け直しは app.html が `data-theme-mode` を見てする
+ * テーマを選んで当てる (Page.cshtml の描く前のスクリプトと同じ決め方と付ける所)。既定は端末に合わせる。
+ * 端末の設定が変わったときの付け直しは Page.cshtml が `data-theme-mode` を見てする
  */
 export function applyTheme(mode: ThemeMode): void {
   const dark =

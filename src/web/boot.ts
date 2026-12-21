@@ -44,7 +44,7 @@ export interface PageData {
   detail?: string;
 }
 
-/** 画面の値 (dotnet/src/Sonae/Views.cs の PageView と同じ形) */
+/** 画面の値 (src/Sonae/Views.cs の PageView と同じ形) */
 export interface PageView extends Values {
   /** 日の見出し (tpl: "day") と、その日の行の並び (rows) が交互 */
   timeline: Values[];

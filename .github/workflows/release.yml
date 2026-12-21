@@ -67,8 +67,7 @@ jobs:
             ':(exclude,glob)deploy/**' ':(exclude,glob)charts/**' ':(exclude,glob)docs/**' \
             ':(exclude,glob)tests/**' ':(exclude,glob)tools/**' ':(exclude,glob)*.md' ':(exclude,glob)LICENSE' \
             ':(exclude,glob).github/**' ':(exclude,glob)install.sh' ':(exclude,glob)install.ps1' \
-            ':(exclude,glob)compose*.yml' ':(exclude,glob)renovate.json' \
-            ':(exclude,glob)dotnet/compare/**' ':(exclude,glob)dotnet/tests/**')
+            ':(exclude,glob)compose*.yml' ':(exclude,glob)renovate.json')
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "series=${version%.*}" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
