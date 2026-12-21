@@ -12,7 +12,7 @@ public sealed record RelayEntry(
     string? LastModified = null);
 
 /// <summary>
-/// 中継の置き場 (docs/design.md の 2.14 の「置き場と上限」。src/lib/server/relay-store.ts と同じ)。差し替えられる形にしておく
+/// 中継の置き場 (docs/design.md の 2.14 の「置き場と上限」)。差し替えられる形にしておく
 /// (公開のサービスで台数を増やすときは、同じ形で外の置き場に替える)。
 /// 残す順の段 (priority) は高いほど後まで残す: 2 は災害の最中に見る層、1 は地図を読むのに要る層、0 はあると助かる層
 /// </summary>
@@ -36,7 +36,7 @@ public sealed class MemoryRelayStore(long maxBytes, Func<long> now, long maxEntr
     /// <summary>段ごとの猶予 (ミリ秒)</summary>
     static readonly long[] PriorityGraceMs = [0, 30 * 60_000, 2 * 3600_000];
     const long SweepEveryMs = 60_000;
-    /// <summary>1 つを覚える入れ物のおおよその大きさ (Bun 版と同じ数え方)</summary>
+    /// <summary>1 つを覚える入れ物のおおよその大きさ</summary>
     const long SlotOverheadBytes = 256;
 
     sealed class Slot(string key, RelayEntry entry, long usedAt, long size)

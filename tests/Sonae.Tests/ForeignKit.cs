@@ -8,7 +8,7 @@ namespace Sonae.Tests;
 /// <summary>海外の地震・国際津波の試験の道具 (偽の受け手・偽の HTTP・偽の WebSocket・golden の形)</summary>
 static class ForeignKit
 {
-    /// <summary>受けたものを並べ、鍵で除く受け手 (tests/helpers.ts の sourceContext)</summary>
+    /// <summary>受けたものを並べ、鍵で除く受け手</summary>
     public sealed class Context : ISourceContext
     {
         public readonly List<Incoming> Got = [];
@@ -78,7 +78,7 @@ static class ForeignKit
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    /// <summary>Incoming を TS と同じ形の JSON に (error は無い)</summary>
+    /// <summary>Incoming を golden と同じ形の JSON に (error は無い)</summary>
     public static JsonNode Of(Incoming m)
     {
         var o = new JsonObject { ["source"] = m.Source, ["key"] = m.Key, ["code"] = m.Code };

@@ -7,14 +7,14 @@ using Sonae.Sources;
 namespace Sonae;
 
 /// <summary>
-/// Web Push と Webhook の送り手 (receiver.ts の app() の pusher・webhooks)。VAPID の鍵が無ければ Pusher は無い (機能を切る)。
+/// Web Push と Webhook の送り手。VAPID の鍵が無ければ Pusher は無い (機能を切る)。
 /// Webhook は鍵が要らないので、いつもある
 /// </summary>
 public sealed class Notifiers
 {
     public Pusher? Pusher { get; }
     public Webhooks Webhooks { get; }
-    /// <summary>試しの通知の回数の制限 (rate.ts)</summary>
+    /// <summary>試しの通知の回数の制限</summary>
     public RateLimit PushTestLimit { get; } = RateLimit.PushTest();
     public RateLimit WebhookTestLimit { get; } = RateLimit.WebhookTest();
 
@@ -27,7 +27,7 @@ public sealed class Notifiers
     }
 
     /// <summary>
-    /// 受けたものを Web Push と Webhook で知らせ始める (receiver.ts の startReceiving のうち、送る所)。止める関数を返す。
+    /// 受けたものを Web Push と Webhook で知らせ始める。止める関数を返す。
     /// 鍵が無ければ Web Push は切る
     /// </summary>
     public Action Start(Broker broker)
@@ -67,12 +67,12 @@ public sealed class Notifiers
 }
 
 /// <summary>
-/// /api/push・/api/push/test・/api/webhooks・/api/webhooks/test (routes の +server.ts。docs/design.md の 2.4)。
-/// 答えは SvelteKit と同じ形 (json() は application/json、error() は Accept に合わせて JSON {status, message} か HTML の画面)
+/// /api/push・/api/push/test・/api/webhooks・/api/webhooks/test (docs/design.md の 2.4)。
+/// 答えは application/json の JSON。エラーは Accept に合わせて JSON {status, message} か HTML の画面
 /// </summary>
 public static partial class PushRoutes
 {
-    /// <summary>SvelteKit の error() (投げて、道の外で答えにする)</summary>
+    /// <summary>エラーの答え (投げて、Handle が答えにする)</summary>
     internal sealed class HttpError(int status, string message) : Exception(message)
     {
         public int Status { get; } = status;
@@ -91,7 +91,7 @@ public static partial class PushRoutes
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("notify")));
     }
 
-    /// <summary>道ごとの使えるメソッド (SvelteKit の allowed_methods の並び: GET POST PUT PATCH DELETE OPTIONS HEAD)</summary>
+    /// <summary>道ごとの使えるメソッド (405 の allow に書く並び: GET POST PUT PATCH DELETE OPTIONS HEAD)</summary>
     public static readonly (string Path, string[] Methods)[] Routes =
     [
         ("/api/push", ["GET", "PUT", "DELETE", "HEAD"]),
@@ -122,7 +122,7 @@ public static partial class PushRoutes
 
     // --- 答えの形 ---
 
-    /// <summary>SvelteKit の json() (content-type は application/json。HEAD は本文を付けない)</summary>
+    /// <summary>JSON の答え (型は application/json。HEAD は本文を付けない)</summary>
     internal static Task Json(HttpContext http, Action<Utf8JsonWriter> write, int status = 200, params (string, string)[] headers)
     {
         using var ms = new MemoryStream();
@@ -148,7 +148,7 @@ public static partial class PushRoutes
         }
     }
 
-    /// <summary>SvelteKit の handle_fatal_error: Accept が JSON を選べば {status, message}、HTML なら既定のエラーの画面</summary>
+    /// <summary>エラーの答え。Accept が JSON を選べば {status, message}、ほかは既定のエラーの画面</summary>
     internal static Task Error(HttpContext http, int status, string message)
     {
         var res = http.Response;
@@ -163,7 +163,7 @@ public static partial class PushRoutes
                 w.WriteString("message", message);
                 w.WriteEndObject();
             }, status, ("content-type", "application/json;charset=utf-8"));
-            // HEAD では、Bun は Response.json に Content-Length を付けない (json() と違い、長さを書いていない)
+            // HEAD では Content-Length を付けない (Json と違う)
             if (HttpMethods.IsHead(http.Request.Method)) res.ContentLength = null;
             return sent;
         }
@@ -171,13 +171,13 @@ public static partial class PushRoutes
             .Replace("%sveltekit.error.message%", message.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal), StringComparison.Ordinal);
         var bytes = Encoding.UTF8.GetBytes(page);
         res.ContentType = "text/html; charset=utf-8";
-        // HEAD では、Bun は new Response(文字) に Content-Length を付けない
+        // HEAD では Content-Length を付けない
         if (HttpMethods.IsHead(http.Request.Method)) return Task.CompletedTask;
         res.ContentLength = bytes.Length;
         return res.Body.WriteAsync(bytes).AsTask();
     }
 
-    /// <summary>SvelteKit の negotiate (Accept から application/json と text/html のどちらを選ぶか。どちらも合わなければ null)</summary>
+    /// <summary>Accept から application/json と text/html のどちらを選ぶか。どちらも合わなければ null</summary>
     internal static string? Negotiate(string accept)
     {
         var parts = new List<(string Type, string Sub, double Q, int I)>();
@@ -217,7 +217,7 @@ public static partial class PushRoutes
     [GeneratedRegex(@"^[ \t]*([^/ \t]+)/([^; \t]+)[ \t]*(?:;[ \t]*q=([0-9.]+))?")]
     private static partial Regex AcceptPart();
 
-    /// <summary>SvelteKit の既定のエラーの画面 (src/error.html が無いときの kit の default-error.html)</summary>
+    /// <summary>既定のエラーの画面 (SvelteKit の default-error.html と同じ)</summary>
     const string ErrorPage = """
         <!doctype html>
         <html lang="en">
@@ -293,7 +293,7 @@ public static partial class PushRoutes
 
         """;
 
-    // --- 要求の読み方 (request.ts) ---
+    // --- 要求の読み方 ---
 
     /// <summary>ログインした人 (信頼するネットワークの人も) の subject。無ければ 401 (関所の内側なので、ふつうは来ない)</summary>
     static string SubjectOf(HttpContext http) =>

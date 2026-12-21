@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 namespace Sonae.Tests;
 
 /// <summary>
-/// HTML の断片を比べられる形にする (Bun 版との画面の突き合わせ (b79f8f1 の dotnet/compare/ui/ui.ts) の DOM の正規化と同じ決まり)。
-/// 描き方の印 (コメント・Svelte の svelte-* と .NET 版の c-* のクラス・bind の印・&lt;template&gt;) を外し、属性とクラスを並べ、
+/// HTML の断片を比べられる形にする。golden の HTML は Svelte が描いたものなので、描き方の印 (コメント・Svelte の svelte-* と
+/// slice の c-* のクラス・bind の印・&lt;template&gt;) を外し、属性とクラスを並べ、
 /// style を「名前: 値」の並びに、字は実体参照を戻して空白を詰める (空白だけの字は消す)。属性の無い &lt;span data-text&gt; と
 /// `display: contents` だけの &lt;div&gt; は包みとして外す。
 /// 1 行に 1 つ、深さで字下げする
@@ -36,8 +36,8 @@ public static partial class HtmlNormal
     private static partial Regex AutoId();
 
     /// <summary>
-    /// 自動で振る id (メニューの menu-*・検索の候補の places-*。A は Svelte の uid、B は部品ごとの名前) を、出た順の番号 (menu-#1 など) に
-    /// 置き換える。その id を指すもの (aria-controls・popovertarget・anchor-name の --menu-* など) も同じに (ui.ts の autoIds)
+    /// 自動で振る id (メニューの menu-*・検索の候補の places-*。golden は Svelte の uid、slice は部品ごとの名前) を、出た順の番号 (menu-#1 など) に
+    /// 置き換える。その id を指すもの (aria-controls・popovertarget・anchor-name の --menu-* など) も同じに
     /// </summary>
     static string AutoIds(string dom)
     {
@@ -108,7 +108,7 @@ public static partial class HtmlNormal
                 attrs.Add($"{name}=\"{value}\"");
             }
             attrs.Sort(StringComparer.Ordinal);
-            // 見た目に効かない包み (.NET 版の一覧の data-list の入れ物の `display: contents` の箱) も外す (ui.ts の domOf と同じ)
+            // 見た目に効かない包み (一覧の data-list の入れ物の `display: contents` の箱) も外す
             var bare = (tag == "span" && text && attrs.Count == 0) || (tag == "div" && attrs is ["style=\"display: contents;\""]);
             var self = Void.Contains(tag) || m.Groups[4].Value == "/";
             if (!bare) lines.Add($"{new string(' ', depth * 2)}<{tag}{(attrs.Count > 0 ? " " + string.Join(" ", attrs) : "")}>");

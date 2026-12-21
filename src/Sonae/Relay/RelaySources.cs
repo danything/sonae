@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 namespace Sonae;
 
 /// <summary>
-/// 中継する源 (src/lib/server/relay.ts の RELAY_SOURCES と同じ)。鍵は /relay/&lt;源&gt; の名前。
+/// 中継する源。鍵は /relay/&lt;源&gt; の名前 (src/lib/relay.ts の RelaySourceId と同じ)。
 /// どれも docs/design.md の 1 章の「地図と声」の規約を読んで、サーバーが取って家の中で使い回してよいと決めたもの。
-/// 理由と期限の決め方は relay.ts のコメントと docs/design.md の 2.14 の源の表にある
+/// 理由と期限の決め方は docs/design.md の 2.14 の源の表にある
 /// </summary>
 public static partial class RelaySources
 {

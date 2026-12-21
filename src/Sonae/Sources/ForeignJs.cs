@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Sonae.Sources;
 
 /// <summary>
-/// JSON の情報源の読み手で、JS と同じ読み方・書き方をする道具 (海外の地震・津波)。
+/// JSON の情報源の読み手で、JS と同じ読み方・書き方をする道具 (海外の地震・津波。前の版 (Bun 版) と同じ鍵と字を作る)。
 /// 数の文字 (String(number)・toFixed)・Math.round・Number(string)・trim・JSON.stringify
 /// </summary>
 internal static partial class ForeignJs
@@ -26,7 +26,7 @@ internal static partial class ForeignJs
         return s[a..b];
     }
 
-    /// <summary>JSON を読む。読めなければ例外 (Bun の <c>JSON Parse error</c> に寄せた文)</summary>
+    /// <summary>JSON を読む。読めなければ例外 (<c>JSON Parse error: …</c>)</summary>
     public static JsonElement ParseJson(string text)
     {
         try

@@ -5,8 +5,7 @@ using Sonae.Sources;
 namespace Sonae.Tests;
 
 /// <summary>
-/// 気象庁ホームページ (bosai) の予備の読み手 (tests/jma-bosai-eqvol.test.ts・jma-bosai-weather.test.ts の「読み方」の意図)。
-/// Bun 版の出力 (golden) と比べる
+/// 気象庁ホームページ (bosai) の予備の読み手。golden と比べる
 /// </summary>
 [TestClass]
 public sealed class BosaiParseTests

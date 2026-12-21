@@ -9,7 +9,7 @@ public sealed record StaticFile(string FullPath, string Type, string ETag, bool 
 
 /// <summary>
 /// 画面のファイル (bun src/web/build.ts の出力)。入口の JS・CSS・先に読む JS と、wwwroot のファイルを配る。
-/// 配り方は Bun 版 (adapter-bun) と同じ: GET と HEAD だけ、ログインより前 (X-Frame-Options も付けない)、
+/// GET と HEAD だけ、ログインより前に配る (X-Frame-Options も付けない)。
 /// 型と ETag は組んだときに決めたもの (中身の BLAKE2b の先 16 桁)、Last-Modified は組んだ時刻、
 /// If-None-Match (先に見る) と If-Modified-Since で 304。名前に hash の付いたもの (/_app/immutable/) は 1 年覚えさせる。
 /// 組んだものが無ければ (手元の試験など) 何も配らず、画面は入口の JS 無しで描く
@@ -100,7 +100,7 @@ public sealed class WebAssets
         return true;
     }
 
-    /// <summary>adapter-bun の is_fresh と同じ (If-None-Match を先に見る。日付は秒で比べる)</summary>
+    /// <summary>304 を返すか (If-None-Match を先に見る。日付は秒で比べる)</summary>
     bool Fresh(HttpRequest req, string etag)
     {
         if (req.Headers.TryGetValue("if-none-match", out var inm))

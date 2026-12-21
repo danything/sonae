@@ -2,7 +2,7 @@ using Sonae.Model;
 
 namespace Sonae.Tests;
 
-/// <summary>src/lib/model.ts・format.ts・view.ts の関数のうち、Format.cs に移したもの (tests/*.test.ts と、関数の決まりの意図)</summary>
+/// <summary>画面の字の書き方とモデルの関数 (Format.cs。src/lib/model.ts・format.ts・view.ts のうちサーバーも使うもの)</summary>
 [TestClass]
 public sealed class FormatTests
 {

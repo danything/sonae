@@ -11,7 +11,7 @@ namespace Sonae;
 public sealed record TrackPoint(string Time, double Lat, double Lon);
 
 /// <summary>
-/// 受けたものを DB に入れ、変わった姿を events に足す (src/lib/server/store.ts)。情報源の中の重複は raw_messages の鍵で、
+/// 受けたものを DB に入れ、変わった姿を events に足す。情報源の中の重複は raw_messages の鍵で、
 /// 情報源をまたいだ重複は Merge の新旧の判定で除く
 /// </summary>
 public sealed partial class Store(Database db, Func<string>? now = null)

@@ -75,7 +75,7 @@ public sealed record YoutubeOptions
 }
 
 /// <summary>
-/// YouTube のライブカメラの、いま配信中の動画を確かめる (src/lib/server/sources/youtube.ts・docs/design.md の 2.13)。
+/// YouTube のライブカメラの、いま配信中の動画を確かめる (docs/design.md の 2.13)。
 /// <list type="bullet">
 /// <item>API のキー (<c>YOUTUBE_API_KEY</c>) が無ければ作らない。地図の中では再生せず、チャンネルのページへのリンクだけにする</item>
 /// <item>5 分ごとに、いま覚えている ID (初めは表の Seed) を <c>videos.list</c> でまとめて確かめる (1 回 1 単位)。ライブでなくなった
@@ -145,7 +145,7 @@ public sealed class YoutubeSource : ISource
 
     double Now() => Time.NowMs(o.Time);
 
-    /// <summary>URLSearchParams の書き方 (英数字と <c>*-._</c> はそのまま、空白は +、ほかは UTF-8 の %XX)</summary>
+    /// <summary>application/x-www-form-urlencoded の書き方 (英数字と <c>*-._</c> はそのまま、空白は +、ほかは UTF-8 の %XX)</summary>
     internal static string Form(IEnumerable<(string Key, string Value)> q)
     {
         var sb = new StringBuilder();

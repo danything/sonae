@@ -9,7 +9,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>AXIS の情報源 (tests/axis.test.ts の「トークン」「情報源」・axis-jmx.test.ts の「気象庁のフィードの同じ電文」の意図)</summary>
+/// <summary>AXIS の情報源 (トークン・接続・気象庁のフィードと同じ電文)</summary>
 [TestClass]
 public sealed class AxisSourceTests
 {
@@ -153,7 +153,7 @@ public sealed class AxisSourceTests
     }
 
     [TestMethod]
-    public void トークンの有効期限_替える時期_使うほう_接続先はBun版と同じ()
+    public void トークンの有効期限_替える時期_使うほう_接続先はgoldenと同じ()
     {
         var tokens = Golden.Expected("axis", "token/expiry")!["in"]!.AsArray().Select(n => n!.GetValue<string>()).ToList();
         static JsonNode? Num(double? v) => v is { } x ? JsonValue.Create(x) : null;

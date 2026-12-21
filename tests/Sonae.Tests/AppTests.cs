@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Sonae.Tests;
 
-/// <summary>道の外側 (ログインの関所・末尾の /・前の URL・X-Frame-Options。tests/hooks・trust の意図)。本物の Kestrel を空いているポートで立てて叩く</summary>
+/// <summary>道の外側 (ログインの関所・末尾の /・前の URL・X-Frame-Options)。本物の Kestrel を空いているポートで立てて叩く</summary>
 [TestClass]
 public sealed class AppTests
 {
@@ -56,7 +56,7 @@ public sealed class AppTests
         return new Server { App = app, Http = http, Dir = dir };
     }
 
-    /// <summary>json: 本文を JSON にする (フォームの型でない書き込みは SvelteKit の CSRF の検査を通る)</summary>
+    /// <summary>json: 本文を JSON にする (フォームの型でない書き込みは CSRF の検査を通る)</summary>
     static HttpRequestMessage Req(string path, string method = "GET", string? accept = null, string? cookie = null, string? host = null, bool json = false)
     {
         var r = new HttpRequestMessage(new HttpMethod(method), path);
@@ -91,13 +91,13 @@ public sealed class AppTests
         await using var s = await Start();
         var page = await s.Http.SendAsync(Req("/x?a=1&b=厚", accept: "text/html"), TestContext.CancellationToken);
         Assert.AreEqual(HttpStatusCode.Found, page.StatusCode);
-        // 戻り先は % を開かずに逃がす (Bun 版の url.pathname + search と同じ)
+        // 戻り先は % を開かずに逃がす
         Assert.AreEqual("/auth/login?to=%2Fx%3Fa%3D1%26b%3D%25E5%258E%259A", Header(page, "location"));
         Assert.IsNull(Header(page, "x-frame-options"));
         var api = await s.Http.SendAsync(Req("/relay/gsi/x", accept: "*/*"), TestContext.CancellationToken);
         Assert.AreEqual(HttpStatusCode.Unauthorized, api.StatusCode);
         Assert.AreEqual("login required", await api.Content.ReadAsStringAsync(TestContext.CancellationToken));
-        // Bun の new Response(文字) と同じ: 長さを付け、HEAD では型も長さも付けない
+        // 文字の答えは長さを付け、HEAD では型も長さも付けない
         static string? Raw(HttpResponseMessage res, string name) =>
             res.Content.Headers.NonValidated.TryGetValues(name, out var v) ? string.Join(", ", v) : null;
         Assert.AreEqual("14", Raw(api, "content-length"));
@@ -117,7 +117,7 @@ public sealed class AppTests
         var time = new FixedTime(DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000));
         await using var s = await Start(time: time);
         var session = s.App.Services.GetRequiredService<Sessions>().Create("sub", "名前");
-        // Host は 127.0.0.1 で、ORIGIN が無いので https とみなす (adapter-bun と同じ) → __Host- の名前
+        // Host は 127.0.0.1 で、ORIGIN が無いので https とみなす → __Host- の名前
         var cookie = $"__Host-sonae_session={session.Id}";
         var fresh = await s.Http.SendAsync(Req("/relay/nope/x", cookie: cookie), TestContext.CancellationToken);
         Assert.AreEqual(HttpStatusCode.NotFound, fresh.StatusCode);
@@ -210,7 +210,7 @@ public sealed class AppTests
     }
 
     [TestMethod]
-    public void DBのスキーマはBun版と同じ版まで上がる()
+    public void DBのスキーマは最新まで上がり開き直しても上げ直さない()
     {
         var dir = Directory.CreateTempSubdirectory("sonae-db-").FullName;
         try
@@ -240,7 +240,7 @@ public sealed class AppTests
         Assert.AreEqual("P-256", r.GetProperty("crv").GetString());
         Assert.AreEqual(43, r.GetProperty("d").GetString()!.Length);
         Assert.AreEqual("sign", r.GetProperty("key_ops")[0].GetString());
-        // Bun の exportKey と同じ並び (名前の順)
+        // 欄は名前の順
         Assert.AreSequenceEqual(new[] { "crv", "d", "ext", "key_ops", "kty", "x", "y" }, r.EnumerateObject().Select(p => p.Name).ToArray());
     }
 }

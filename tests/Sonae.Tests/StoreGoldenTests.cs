@@ -6,8 +6,8 @@ using Sonae.Sources;
 namespace Sonae.Tests;
 
 /// <summary>
-/// 保存 (Store) を Bun 版と突き合わせる。golden (b79f8f1 の dotnet/compare/golden/store.ts) の入力の列を C# の読み手で Incoming にして
-/// C# の Store に入れ、返ったイベントの列と読み出しが Bun 版と同じかを見る。時刻は固定
+/// 保存 (Store) を golden (Golden/store.json) と比べる。golden の入力の列を読み手で Incoming にして Store に入れ、
+/// 返ったイベントの列と読み出しが golden と同じかを見る。時刻は固定
 /// </summary>
 [TestClass]
 public sealed class StoreGoldenTests
@@ -30,7 +30,7 @@ public sealed class StoreGoldenTests
         }
     }
 
-    /// <summary>golden の 1 つの入力を Incoming にする (store.ts の incomings)</summary>
+    /// <summary>golden の 1 つの入力を Incoming にする</summary>
     static List<Incoming> Incomings(JsonObject s, string now)
     {
         var kind = (string)s["kind"]!;
@@ -98,7 +98,7 @@ public sealed class StoreGoldenTests
     static JsonNode? Node<T>(T value) => JsonNode.Parse(Json.Write(value));
     static JsonArray Nodes<T>(IEnumerable<T> items) => [.. items.Select(Node)];
 
-    /// <summary>light: 地震の報の並びと観測点を外す (store.ts の strip)</summary>
+    /// <summary>light: 地震の報の並びと観測点を外す</summary>
     static JsonNode? Strip(JsonNode? n, bool light)
     {
         if (light && n is JsonObject o)
@@ -111,7 +111,7 @@ public sealed class StoreGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Cases))]
-    public void Bun版と同じに保存して読み出す(string name)
+    public void goldenと同じに保存して読み出す(string name)
     {
         var c = Golden.Expected(Group, name)!.AsObject();
         var now = (string)c["now"]!;

@@ -5,7 +5,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>気象庁のフィードを取るループ (tests/sources.test.ts・weather-notes.test.ts・outlook.test.ts の「フィード」の意図)</summary>
+/// <summary>気象庁のフィードを取るループ</summary>
 [TestClass]
 public sealed partial class JmaSourceTests
 {

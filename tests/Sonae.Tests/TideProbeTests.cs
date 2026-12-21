@@ -4,7 +4,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>潮位観測情報の遅れを測る (tests/tide-probe.test.ts の意図)</summary>
+/// <summary>潮位観測情報の遅れを測る</summary>
 [TestClass]
 public sealed class TideProbeTests
 {

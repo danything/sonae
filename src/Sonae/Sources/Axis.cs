@@ -13,7 +13,7 @@ public interface IAxisTokenStore
     void MarkRefresh(double at);
 }
 
-/// <summary>DB の settings に置く (settings.ts の readSetting・writeSetting と同じ形: 値は JSON、updated_by は axis)</summary>
+/// <summary>DB の settings に置く (HomeSettings と同じ形: 値は JSON、updated_by は axis)</summary>
 public sealed class DbAxisTokenStore(Database db) : IAxisTokenStore
 {
     JsonElement? Read(string key)
@@ -67,7 +67,7 @@ public sealed record AxisOptions
 }
 
 /// <summary>
-/// AXIS (合同会社プリオリス、https://axis.prioris.jp/) の WebSocket (axis.ts)。緊急地震速報 (eew チャンネル) を、
+/// AXIS (合同会社プリオリス、https://axis.prioris.jp/) の WebSocket。緊急地震速報 (eew チャンネル) を、
 /// Wolfx と P2P地震情報に足す 3 つ目の源として受ける (docs/design.md の 2.1)。同じ接続で気象庁の電文のチャンネル (jmx-*) も受け、
 /// 気象庁のフィードより早く着いた電文を気象庁のフィードと同じ源と鍵で入れる (<see cref="AxisJmx"/>)。
 /// - 家庭ごとに AXIS に登録したトークン (AXIS_TOKEN) があるときだけ作る。無ければどこにもつながない。
@@ -120,7 +120,7 @@ public static class Axis
         }
     }
 
-    /// <summary>Buffer.from(s, "base64") に寄せた読み方 (base64url の字も受け、= を求めない。読めない字の所で止める)</summary>
+    /// <summary>緩い base64 の読み方 (base64url の字も受け、= を求めない。読めない字の所で止める)</summary>
     static byte[] Base64Loose(string s)
     {
         var bytes = new List<byte>();
@@ -229,7 +229,7 @@ public static class Axis
             return (code, code is >= 200 and <= 299 ? await Fetching.ReadTextCapped(res, url, timeout.Token) : "");
         }
 
-        /// <summary>例外の訳 (Bun の e.message に寄せる)</summary>
+        /// <summary>例外の訳 (待ちきれなければ The operation timed out.)</summary>
         static string Message(Exception e) => e is OperationCanceledException ? "The operation timed out." : e.Message;
 
         async Task<Servers> List(CancellationToken stop)

@@ -14,7 +14,7 @@ public sealed record WolfxKeyed(string Key, Normalized Item);
 
 /// <summary>
 /// Wolfx Open API の気象庁の緊急地震速報 (jma_eew)・地震情報の一覧 (jma_eqlist)・南海トラフ地震臨時情報など
-/// (jma_special_eq)・津波の警報・注意報・予報 (jma_tsunami) を読む (wolfx-json.ts)。
+/// (jma_special_eq)・津波の警報・注意報・予報 (jma_tsunami) を読む。
 ///
 /// 仕様: Wolfx Open API 利用ガイド (https://wolfx.jp/docs/open-api) と公式の応答の例 (https://wolfx.jp/examples/jma_eew/)。
 /// 日本語の文書が正で、英語の文書は 2026-11-25 まで WarnArea[].Type を違って書いていた。
@@ -25,7 +25,7 @@ public sealed record WolfxKeyed(string Key, Normalized Item);
 /// </summary>
 public static partial class WolfxJson
 {
-    /// <summary>気象庁 XML の Status (jma-xml.ts の STATUS)</summary>
+    /// <summary>気象庁 XML の Status (JmaXml と同じ)</summary>
     static readonly Dictionary<string, string> IssueStatus = new()
     {
         ["通常"] = "normal",
@@ -178,7 +178,7 @@ public static partial class WolfxJson
         return m.Success ? double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
     }
 
-    // JS の \s と /i (k・m だけなので大文字と小文字を並べる)
+    // 空白は JS の \s と同じ字。大文字と小文字は並べて書く (k・m だけ)
     [GeneratedRegex("^([0-9]+)[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*[kK][mM]\\z")]
     private static partial Regex DepthPattern();
 
@@ -186,7 +186,7 @@ public static partial class WolfxJson
     /// 地震情報の一覧 (jma_eqlist) を読む。一覧は気象庁の最新の 50 件 (No1〜No50、新しい順) を毎回まるごと持ち、
     /// 1 件は 1 つの地震のいまの姿 (続報が出ると同じ地震の行が書き換わる)。
     /// 発表の時刻が無いので受けた時刻を報の時刻にする。EventID は文書に無いが実際の JSON にある (あれば使い、無ければ発生の時刻で結ぶ)。
-    /// 訓練・試験の印が無いので、P2P の 551 と同じく本番として持つ。古い順に並べて返す (store に古い順に入れるため)
+    /// 訓練・試験の印が無いので、P2P の 551 と同じく本番として持つ。古い順に並べて返す (Store に古い順に入れるため)
     /// </summary>
     public static List<WolfxKeyed> ParseEqlist(JsonElement o, string receivedAt)
     {
@@ -327,7 +327,7 @@ public static partial class WolfxJson
         ["none"] = "津波なし",
     };
 
-    /// <summary>津波警報等の種類のコードと名前から区分 (jma-xml.ts の tsunamiGrade と同じ)</summary>
+    /// <summary>津波警報等の種類のコードと名前から区分 (JmaXml.TsunamiGrade と同じ)</summary>
     static string TsunamiGrade(string? code, string name) => code switch
     {
         "52" or "53" => "major",
@@ -397,7 +397,7 @@ public static partial class WolfxJson
         ];
     }
 
-    /// <summary>JSON.stringify([infoType, areas]) (TS の TsunamiArea の鍵の順、無い値は書かない)</summary>
+    /// <summary>鍵に使う字。前の版 (Bun 版) の <c>JSON.stringify([infoType, areas])</c> と同じ字にして (鍵の順は TsunamiArea、無い値は書かない)、DB に入った鍵とそろえる</summary>
     static string Digest(string infoType, List<TsunamiArea> areas)
     {
         var sb = new StringBuilder("[");

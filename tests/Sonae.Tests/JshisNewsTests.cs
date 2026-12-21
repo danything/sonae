@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Sonae.Tests;
 
-/// <summary>J-SHIS のお知らせ (tests/jshis-news.test.ts の意図)</summary>
+/// <summary>J-SHIS のお知らせ</summary>
 [TestClass]
 public sealed class JshisNewsTests
 {

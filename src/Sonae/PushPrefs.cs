@@ -113,7 +113,7 @@ public static class PushPrefsJson
         }
     }
 
-    /// <summary>JSON.stringify(prefs) と同じ並び (null は null と書き、無い quakeMin・tsunami は書かない)</summary>
+    /// <summary>条件の JSON (null は null と書き、無い quakeMin・tsunami は書かない)</summary>
     public static void Write(Utf8JsonWriter w, PushPrefs p)
     {
         w.WriteStartObject();

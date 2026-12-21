@@ -5,8 +5,8 @@ using static Sonae.Model.Format;
 
 namespace Sonae;
 
-// 一覧の列の値 (Slices/List.cshtml)。Bun 版の +page.svelte の $derived (チップの数・一覧の先頭に貼るもの・カレンダー・空のとき) と同じ作り。
-// golden (tests/Sonae.Tests/Golden) は Bun 版の list-lib.ts の出力
+// 一覧の列の値 (Slices/List.cshtml): チップの数・一覧の先頭に貼るもの・カレンダー・空のとき。
+// golden (tests/Sonae.Tests/Golden) は Bun 版の出力
 
 /// <summary>種類で絞るチップ 1 つ (「すべて」と各種類)。Pressed は aria-pressed の字</summary>
 public sealed record ChipView(string Key, string Label, int Count, string Pressed, string Testid);
@@ -38,13 +38,13 @@ public sealed record PinnedItem
 /// <summary>津波の区分 1 つ (ラベルと予報区の名前)</summary>
 public sealed record GradeGroup(string Key, string Label, string? Style, string Names);
 
-/// <summary>段のラベル 1 つ (WarningLevel.svelte)</summary>
+/// <summary>段のラベル 1 つ (貼った特別警報の種類)</summary>
 public sealed record LevelLabel(string Key, string Label, string? Style);
 
 /// <summary>スマホの形の dock に、何も選んでいないときに貼るもの (view.ts の pinFirst)。Red は緊急地震速報 (警報)</summary>
 public sealed record DockPin(string Href, string Label, bool? Red);
 
-/// <summary>カレンダー (Calendar.svelte) の初めの姿。TS が描き直すので JSON には出さない</summary>
+/// <summary>カレンダー (Slices/Calendar.cshtml) の初めの姿。TS が描き直すので JSON には出さない</summary>
 public sealed record CalendarView(string Month, string MonthLabel, bool PrevDisabled, bool NextDisabled, List<List<CalendarDay?>> Weeks);
 
 public sealed record CalendarDay(string Day, int Number, string Label, bool Today, bool Pinned, bool Enabled);
@@ -73,7 +73,7 @@ public static partial class Views
         // 一覧の先頭に貼るもの。いま出ている緊急地震速報・大津波警報・津波警報・特別警報はチップにかかわらず出し、
         // ほかの津波・噴火・お知らせはその種類を出しているとき (JS 無しと最初の HTML ではいつも全部)
         var active = d.Tsunamis.Where(t => Tsunamis.IsActive(t, d.Now)).ToList();
-        // いま出ている緊急地震速報は、画面が開いた後だけ (Bun 版は browser のときだけ)
+        // いま出ている緊急地震速報は、画面が開いた後だけ
         var liveEews = d.Live ? d.Eews.Where(e => e.Status == "normal" && d.Now - Time.Parse(e.UpdatedAt) < EewShowMs).ToList() : [];
         var pinnedEews = liveEews.Where(e => !e.Cancelled).ToList();
         var pinnedTsunamis = active.Where(Tsunamis.IsWarning).ToList();
@@ -178,7 +178,7 @@ public static partial class Views
         };
     }
 
-    /// <summary>津波の要約 (TsunamiSummary.svelte) の値。href が null なら押せない形 (詳しい内容の中)</summary>
+    /// <summary>津波の要約 (Slices/TsunamiSummary.cshtml) の値。href が null なら押せない形 (詳しい内容の中)</summary>
     public static PinnedItem TsunamiSummary(Tsunami t, string? href)
     {
         var groups = Tsunamis.Order.Where(g => g != "none")
@@ -243,7 +243,7 @@ public static partial class Views
 
     static readonly string[] Weekdays = ["日", "月", "火", "水", "木", "金", "土"];
 
-    /// <summary>カレンダーの初めの姿 (Calendar.svelte と calendar.ts の monthGrid・monthLabel・stepMonth)</summary>
+    /// <summary>カレンダーの初めの姿 (src/lib/calendar.ts の monthGrid・monthLabel・stepMonth)</summary>
     public static CalendarView CalendarOf(List<(string Day, int Rows)> days, string today, string? pinned)
     {
         var marks = new Dictionary<string, int>();
@@ -277,7 +277,7 @@ public static partial class Views
         return new CalendarView(month, label, prev is null, next is null, weeks);
     }
 
-    /// <summary>曜日の見出し (Calendar.svelte の WEEKDAYS)</summary>
+    /// <summary>曜日の見出し (src/web/parts/calendar.ts の WEEKDAYS)</summary>
     public static IReadOnlyList<string> CalendarWeekdays => Weekdays;
 }
 

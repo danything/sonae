@@ -7,7 +7,7 @@ using static Sonae.Sources.ForeignJs;
 namespace Sonae.Sources;
 
 /// <summary>
-/// 米国の太平洋津波警報センター (PTWC) の Atom フィード (ptwc.ts)。いちばん新しい電報 1 つが載っている。
+/// 米国の太平洋津波警報センター (PTWC) の Atom フィード。いちばん新しい電報 1 つが載っている。
 /// 60 秒ごとに取る (NWS は再試行を 1 分あけるよう求めている)。電報 1 つを「お知らせ」(code は PTWC) にし、
 /// 本文 (英文の電報) は取得せず、フィードの要約 (種類・地域・規模・位置) とリンクだけを持つ。
 /// 米国の参考の情報で、日本の津波の警報・注意報は気象庁が出す。知らせない。
@@ -53,7 +53,7 @@ public static partial class Ptwc
         if (digits.Length > 8) return null;
         var n = digits == "" ? 0 : long.Parse(digits, hex ? NumberStyles.AllowHexSpecifier : NumberStyles.None, CultureInfo.InvariantCulture);
         if (n is <= 0 or > 0x10ffff) return null;
-        // サロゲートの値も 1 字にする (JS の String.fromCodePoint と同じ)
+        // サロゲートの値も 1 字にする
         return n is >= 0xd800 and <= 0xdfff ? ((char)n).ToString() : char.ConvertFromUtf32((int)n);
     }
 

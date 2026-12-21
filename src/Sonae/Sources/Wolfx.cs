@@ -23,7 +23,7 @@ public sealed record WolfxOptions
 }
 
 /// <summary>
-/// Wolfx Open API の WebSocket (wolfx.ts)。気象庁の緊急地震速報 (jma_eew) と、地震情報の一覧 (jma_eqlist、P2P地震情報の予備)、
+/// Wolfx Open API の WebSocket。気象庁の緊急地震速報 (jma_eew) と、地震情報の一覧 (jma_eqlist、P2P地震情報の予備)、
 /// 南海トラフ地震臨時情報など (jma_special_eq、気象庁 XML の予備)、津波の警報・注意報・予報 (jma_tsunami、P2P の 552 の予備) を
 /// 1 つの接続で受ける。
 ///

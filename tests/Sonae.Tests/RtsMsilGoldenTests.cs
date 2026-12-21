@@ -5,7 +5,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>TREM-RTS・SeisJS・海しる・潮位観測情報・地名の読みの読み手を、Bun 版の出力 (Golden/rts-msil.json) と比べる</summary>
+/// <summary>TREM-RTS・SeisJS・海しる・潮位観測情報・地名の読みの読み手を golden (Golden/rts-msil.json) と比べる</summary>
 [TestClass]
 public sealed class RtsMsilGoldenTests
 {
@@ -69,7 +69,7 @@ public sealed class RtsMsilGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Names))]
-    public void Bun版と同じに読む(string name)
+    public void goldenと同じに読む(string name)
     {
         JsonNode? actual;
         try

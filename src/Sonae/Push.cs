@@ -11,10 +11,10 @@ using Sonae.Sources;
 
 namespace Sonae;
 
-// Web Push の送り手と、購読の保存 (src/lib/server/push.ts。docs/design.md の 2.4、運用は docs/push.md)。
+// Web Push の送り手と、購読の保存 (docs/design.md の 2.4、運用は docs/push.md)。
 // - VAPID の鍵は環境変数 VAPID_PRIVATE_JWK (秘密鍵の JWK の JSON) から読む。無ければ機能を切る。公開鍵は秘密鍵の x・y から作る
 // - 暗号化 (RFC 8291 の aes128gcm) と VAPID (RFC 8292) の署名は System.Security.Cryptography で書く
-//   (Bun 版の @block65/webcrypto-web-push と同じ形: 本文は 4096 バイトに埋め、JWT は iat・aud・exp・sub)
+//   (本文は 4096 バイトに埋め、JWT は iat・aud・exp・sub)
 // - 404・410 が返った購読は消す (端末の側で購読が切れた)
 
 /// <summary>VAPID の鍵。秘密鍵 (d・x・y、base64url) と、公開鍵 (非圧縮の点、base64url。ブラウザの applicationServerKey) と連絡先</summary>
@@ -202,7 +202,7 @@ public static class WebPush
         return new Subscription(endpoint, p256dh, auth);
     }
 
-    /// <summary>通知の中身の JSON (JSON.stringify と同じ並び)</summary>
+    /// <summary>通知の中身の JSON</summary>
     public static byte[] PayloadJson(PushPayload p)
     {
         using var ms = new MemoryStream();
@@ -222,7 +222,7 @@ public static class WebPush
         return ms.ToArray();
     }
 
-    /// <summary>送れなかった理由。例外の文には URL が入りうるので、決まった言葉とエラーの名前だけにする (webhook.ts の failure)</summary>
+    /// <summary>送れなかった理由。例外の文には URL が入りうるので、決まった言葉とソケットのエラーの名前だけにする</summary>
     public static string Failure(Exception error)
     {
         if (error is TimeoutException or OperationCanceledException) return "時間切れです";

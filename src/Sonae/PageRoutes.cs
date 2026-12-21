@@ -6,8 +6,8 @@ using Sonae.Model;
 namespace Sonae;
 
 /// <summary>
-/// 画面 (`/`) と、そのデータ (`/api/page`)。データの中身は Bun 版の +layout.server.ts と +page.server.ts の load を
-/// 合わせたもの (`user`・`snapshot` と、選んだもの)。画面は本文に同じ JSON を埋め込み、選び直しと取り直しは `/api/page?<同じ query>` を読む。
+/// 画面 (`/`) と、そのデータ (`/api/page`)。データは `user`・`snapshot` と選んだもの。
+/// 画面は本文に同じ JSON を埋め込み、選び直しと取り直しは `/api/page?<同じ query>` を読む。
 /// 一覧や詳しい内容は画面の値 (Views.cs) から Razor (Slices/) が描き、TS は view=1 の値で埋め直す (src/web/bind.ts)
 /// </summary>
 public static class PageRoutes
@@ -22,7 +22,7 @@ public static class PageRoutes
             return Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay))
             {
                 View = Views.Of(page.View),
-                // いま出ている緊急地震速報の箱は、Bun 版の SSR と同じく最初の HTML では描かない (JS 無しでも同じ形)
+                // いま出ている緊急地震速報の箱は、最初の HTML では描かない (JS 無しでも同じ形)
                 Detail = Views.Detail(page.View, DetailSources(store, _ => false)),
             });
         });
@@ -41,7 +41,7 @@ public static class PageRoutes
         });
     }
 
-    /// <summary>画面の slice (型は Bun 版と同じ text/html)。model.Data が無ければ 404 の画面</summary>
+    /// <summary>画面の slice (型は text/html)。model.Data が無ければ 404 の画面</summary>
     public static RazorSlices.RazorSlice Page(PageModel model)
     {
         var slice = Slices.Page.Create(model);
@@ -120,7 +120,7 @@ public static class PageRoutes
             Warnings = [.. store.CurrentWarnings().Where(w => w.Areas.Count > 0).Select(w => w with { Released = [] })],
             WeatherInfos = store.WeatherInfos(100),
             Query = query,
-            // 端末の時計 (view=1 で TS が足す) があればそれで「いま出ている」を決める (Bun 版と同じ)
+            // 端末の時計 (view=1 で TS が足す) があればそれで「いま出ている」を決める
             Now = client.Now ?? Sources.Time.NowMs(time),
             Statuses = receiver?.Statuses() ?? [],
             Relay = relay?.Statuses() ?? [],
@@ -132,7 +132,7 @@ public static class PageRoutes
         return new PageRead(Selected(query), view);
     }
 
-    /// <summary>選んだものの時刻 (+page.server.ts の load が引くもの。カレンダーの選んだ日に使う)。府県予報区は引かない</summary>
+    /// <summary>選んだものの時刻 (カレンダーの選んだ日に使う)。府県予報区は引かない</summary>
     static string? PickedAt(Store store, (string Kind, string Id)? selected) => selected is not { } s ? null : s.Kind switch
     {
         "quake" => store.Quake(s.Id) is { } q ? Views.QuakeTime(q) : null,

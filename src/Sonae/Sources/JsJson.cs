@@ -5,31 +5,31 @@ using System.Text.Json;
 namespace Sonae.Sources;
 
 /// <summary>
-/// 型の決まっていない JSON を TS の読み手と同じに読む道具 (p2p-json.ts・wolfx-json.ts の obj・arr・str・num)。
+/// 型の決まっていない JSON を JS と同じ決まりで読む道具 (P2P地震情報・Wolfx などの読み手が使う)。
 /// 無い値は <c>default(JsonElement)</c> (ValueKind が Undefined) で表す
 /// </summary>
 internal static class JsJson
 {
-    /// <summary><c>obj(o)[key]</c>。o がオブジェクトでなければ無い値</summary>
+    /// <summary>o の key の値。o がオブジェクトでなければ無い値</summary>
     public static JsonElement Get(JsonElement o, string key) =>
         o.ValueKind == JsonValueKind.Object && o.TryGetProperty(key, out var v) ? v : default;
 
-    /// <summary><c>arr(v)</c>。並びでなければ空</summary>
+    /// <summary>並びの中身。並びでなければ空</summary>
     public static IEnumerable<JsonElement> Arr(JsonElement v) =>
         v.ValueKind == JsonValueKind.Array ? v.EnumerateArray() : [];
 
-    /// <summary><c>str(v)</c>。空でない文字だけ</summary>
+    /// <summary>空でない文字だけ</summary>
     public static string? Str(JsonElement v) =>
         v.ValueKind == JsonValueKind.String && StringOf(v) is { Length: > 0 } s ? s : null;
 
-    /// <summary>文字ならそのまま (空も)。<c>typeof v === "string"</c></summary>
+    /// <summary>文字ならそのまま (空も)</summary>
     public static string? Text(JsonElement v) => v.ValueKind == JsonValueKind.String ? StringOf(v) : null;
 
-    /// <summary><c>num(v)</c>。有限の数だけ</summary>
+    /// <summary>有限の数だけ</summary>
     public static double? Num(JsonElement v) =>
         v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d) && double.IsFinite(d) ? d : null;
 
-    /// <summary><c>v === true</c></summary>
+    /// <summary>true のときだけ真</summary>
     public static bool IsTrue(JsonElement v) => v.ValueKind == JsonValueKind.True;
 
     /// <summary>JS の <c>Number(v)</c></summary>
@@ -280,8 +280,8 @@ internal static class JsJson
 }
 
 /// <summary>
-/// Bun.hash (Zig の std.hash.Wyhash、種は 0) の 64 ビットの値。Bun 版と同じ鍵を作るため
-/// (Wolfx の地震情報の一覧・津波の鍵。store の raw_messages に残っている鍵と揃える)
+/// Wyhash (Zig の std.hash.Wyhash、種は 0) の 64 ビットの値。前の版 (Bun 版) の Bun.hash と同じ鍵を作るため
+/// (Wolfx の地震情報の一覧・津波の鍵。DB の raw_messages に残っている鍵とそろえる)
 /// </summary>
 internal static class Wyhash
 {
@@ -354,6 +354,6 @@ internal static class Wyhash
         return Mix(a ^ Secret[0] ^ (ulong)input.Length, b ^ Secret[1]);
     }
 
-    /// <summary><c>Bun.hash(text).toString(16)</c></summary>
+    /// <summary><see cref="Hash"/> の 16 進 (前の版の <c>Bun.hash(text).toString(16)</c>)</summary>
     public static string Hex(string text) => Hash(Encoding.UTF8.GetBytes(text)).ToString("x", CultureInfo.InvariantCulture);
 }

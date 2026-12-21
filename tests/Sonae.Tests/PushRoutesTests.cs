@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Sonae.Tests;
 
-/// <summary>/api/push・/api/webhooks とその test の道 (routes の +server.ts)。本物の Kestrel を空いているポートで立てて叩く</summary>
+/// <summary>/api/push・/api/webhooks とその test の道。本物の Kestrel を空いているポートで立てて叩く</summary>
 [TestClass]
 public sealed class PushRoutesTests
 {
@@ -87,7 +87,7 @@ public sealed class PushRoutesTests
         Assert.AreEqual(HttpStatusCode.NotFound, put.Status);
         Assert.AreEqual("application/json; charset=utf-8", put.Type);
         Assert.AreEqual("""{"status":404,"message":"Web Push は切ってあります (VAPID の鍵がありません)"}""", put.Body);
-        // Accept が無い (や HTML の) 読み込みには、SvelteKit の既定のエラーの画面
+        // Accept が無い (や HTML の) 読み込みには、既定のエラーの画面
         var html = await Send(s, Req("/api/push", "PUT", "{}"));
         Assert.AreEqual("text/html; charset=utf-8", html.Type);
         Assert.Contains("<h1>Web Push は切ってあります (VAPID の鍵がありません)</h1>", html.Body);

@@ -5,7 +5,7 @@ using Sonae.Model;
 namespace Sonae.Sources;
 
 /// <summary>
-/// 災害時の通行止め (src/lib/server/sources/roads.ts)。国土交通省が災害ごとに出す GeoJSON (「通れるマップ」の道路規制情報と
+/// 災害時の通行止め。国土交通省が災害ごとに出す GeoJSON (「通れるマップ」の道路規制情報と
 /// ETC2.0 の平均速度) を、30 分ごとに取る (docs/design.md の 2.12)。
 /// <list type="bullet">
 /// <item>URL は、道路局のページから 3 時間ごとに自動で見つける (<see cref="RoadDiscover"/>。<c>SONAE_ROAD_DISCOVER=off</c> で切る) のと、
@@ -145,7 +145,7 @@ public static partial class Roads
         if (f.ValueKind != JsonValueKind.Object) return null;
         if (GeometryOf(ForeignJs.Get(f, "geometry")) is not { } geometry) return null;
         JsonElement? p = ForeignJs.Get(f, "properties") is { ValueKind: not JsonValueKind.Null } x ? x : null;
-        // JS の `k in p` は、文字・数・真偽の properties では投げる
+        // properties が文字・数・真偽なら、形が違うとして例外
         if (p is { ValueKind: JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False })
             throw new FormatException("properties がオブジェクトではありません");
         var color = Rgb(ForeignJs.Get(p, "_color"));
@@ -270,7 +270,7 @@ public sealed record RoadOptions
     public bool Discover { get; init; }
 }
 
-/// <summary>通行止めの GeoJSON を 30 分ごとに取る情報源 (roads.ts の roadSource)</summary>
+/// <summary>通行止めの GeoJSON を 30 分ごとに取る情報源</summary>
 public sealed class RoadSource : ISource
 {
     const double RetryMs = 5 * 60_000;

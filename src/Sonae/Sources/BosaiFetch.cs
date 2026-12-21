@@ -16,7 +16,7 @@ public sealed class BosaiHttpException(string url, int status, string? message =
 }
 
 /// <summary>
-/// 気象庁ホームページ (bosai) の JSON を取る道具 (bosai-fetch.ts)。予備の源 (jma-bosai-weather・jma-bosai-eqvol) が使う。
+/// 気象庁ホームページ (bosai) の JSON を取る道具。予備の源 (jma-bosai-weather・jma-bosai-eqvol) が使う。
 /// - 一覧は条件付きで取る (If-None-Match と If-Modified-Since)。変わっていなければ 304 で本体を運ばない
 /// - 控えを覚えるのは呼ぶ側が決める (Remember)。採れなかった報があっても控えは覚え、読み直すときは手元の本文を使う
 /// - 圧縮は HttpClient の自動の展開に任せる (渡す HttpClient の handler で AutomaticDecompression を付ける)
@@ -87,7 +87,7 @@ public sealed record StandbyLoop
     public required string Tag { get; init; }
 }
 
-/// <summary>主の源が取れない間だけ回すループ (bosai-fetch.ts の runStandby)。2 つの予備で同じものを使う</summary>
+/// <summary>主の源が取れない間だけ回すループ。2 つの予備で同じものを使う</summary>
 public static class Standby
 {
     /// <summary>予備の 1 回の間隔。配信元の max-age (60 秒) より短くしない</summary>

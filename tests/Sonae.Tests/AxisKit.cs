@@ -5,7 +5,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>AXIS と bosai の試験の道具 (読み手の出力を TS と同じ形の JSON にする)</summary>
+/// <summary>AXIS と bosai の試験の道具 (読み手の出力を golden と同じ形の JSON にする)</summary>
 static class AxisKit
 {
     public static JsonElement Element(JsonNode? node)

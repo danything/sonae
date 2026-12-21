@@ -4,7 +4,7 @@ namespace Sonae;
 
 /// <summary>
 /// 信頼するネットワークの設定 (<c>TRUSTED_NETWORKS</c>・<c>TRUSTED_PROXIES</c>・<c>ALLOWED_HOSTS</c>・<c>HOST_HEADER</c>・<c>ADDRESS_HEADER</c>)。
-/// 決まりは src/lib/server/trust.ts と同じ (docs/design.md の 2.6)
+/// 決まりは docs/design.md の 2.6
 /// </summary>
 public sealed record TrustConfig(string[] Networks, string[] Proxies, string[] AllowedHosts, string HostHeader, string AddressHeader)
 {

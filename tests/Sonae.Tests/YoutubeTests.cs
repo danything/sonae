@@ -6,7 +6,7 @@ using static Sonae.Tests.RoadsKit;
 
 namespace Sonae.Tests;
 
-/// <summary>YouTube のライブカメラのいまの配信を確かめる (tests/livecams.test.ts の意図)</summary>
+/// <summary>YouTube のライブカメラのいまの配信を確かめる</summary>
 [TestClass]
 public sealed class YoutubeTests
 {

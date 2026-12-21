@@ -6,7 +6,7 @@ using static Sonae.Tests.RoadsKit;
 
 namespace Sonae.Tests;
 
-/// <summary>通行止めの取得のループと自動の発見 (tests/roads.test.ts・road-discover.test.ts の意図)</summary>
+/// <summary>通行止めの取得のループと自動の発見</summary>
 [TestClass]
 public sealed class RoadsSourceTests
 {
@@ -417,9 +417,9 @@ public sealed class RoadsSourceTests
     }
 
     [TestMethod]
-    public void 置いたものはBun版の書いたJSONとして読める()
+    public void 前の版が書いたJSONを読める()
     {
-        // Bun 版が layer_cache に書いた形 (JSON.stringify) を、そのまま読めること (移す前の DB を使い続ける)
+        // 前の版 (Bun 版) が layer_cache に書いた形 (JSON.stringify) をそのまま読む (前の DB を使い続ける)
         using var t = new TempDb();
         const string bun = """{"etag":"\"e\"","data":{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"closed","route":"国道1号","rule":"全面通行止め","lengthKm":2.8,"updated":"2026-07-31T07:00:00.000Z"},"geometry":{"type":"MultiLineString","coordinates":[[[139.1,35.1],[139.2,35.2]]]}},{"type":"Feature","properties":{"kind":"speed","slow":true,"updated":"2026-07-31T07:00:00.000Z"},"geometry":{"type":"LineString","coordinates":[[139.1,35.1],[139.2,35.2]]}}]}}""";
         t.Db.Use(c => Sql.Run(c, "INSERT INTO layer_cache (id, fetched_at, data) VALUES (?, ?, ?)", $"road:{Kumamoto}", Updated, bun));

@@ -7,7 +7,7 @@ using static Sonae.Sources.ForeignJs;
 namespace Sonae.Sources;
 
 /// <summary>
-/// 台湾の中央氣象署 (CWA) の「顯著有感地震報告」(E-A0015-001、cwa.ts)。授権碼 (環境変数 CWA_API_KEY) が無ければ作らない
+/// 台湾の中央氣象署 (CWA) の「顯著有感地震報告」(E-A0015-001)。授権碼 (環境変数 CWA_API_KEY) が無ければ作らない
 /// (登録の手順は docs/cwa.md)。新しい 10 件を 2 分ごとに取る。鍵は地震の番号と時刻・M・位置。
 /// 時刻は台湾の時刻 (UTC+8) で時差の印が無い。政府資料開放授權條款 第 1 版、出典の表示が要る
 /// </summary>
@@ -82,7 +82,7 @@ public static partial class Cwa
         return items;
     }
 
-    /// <summary>URLSearchParams の書き方 (application/x-www-form-urlencoded)</summary>
+    /// <summary>application/x-www-form-urlencoded の書き方</summary>
     static string FormEncode(string s)
     {
         var sb = new StringBuilder();

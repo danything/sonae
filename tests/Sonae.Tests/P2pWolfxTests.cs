@@ -5,7 +5,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>P2P地震情報と Wolfx の読み手 (tests/p2p-wolfx.test.ts の意図と、Bun 版の出力との突き合わせ)</summary>
+/// <summary>P2P地震情報と Wolfx の読み手 (golden とも比べる)</summary>
 [TestClass]
 public sealed class P2pWolfxTests
 {
@@ -43,7 +43,7 @@ public sealed class P2pWolfxTests
 
     [TestMethod]
     [DynamicData(nameof(Cases))]
-    public void Bun版と同じに読む(string name)
+    public void goldenと同じに読む(string name)
     {
         var c = Golden.Expected("p2p", name)!.AsObject();
         var actual = Run(name, c["input"]!, c["at"]?.GetValue<string>());
@@ -51,7 +51,7 @@ public sealed class P2pWolfxTests
     }
 
     [TestMethod]
-    public void 震度の書き方の揺れをBun版と同じに読む()
+    public void 震度の書き方の揺れをgoldenと同じに読む()
     {
         foreach (var (input, expected) in Golden.Expected("p2p", "shindo")!.AsObject())
             Assert.AreEqual(expected is null ? null : (string?)expected, WolfxJson.WolfxShindo(input), input);

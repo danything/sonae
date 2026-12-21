@@ -12,7 +12,7 @@ namespace Sonae.Sources;
 public sealed record AxisMessage(string Type, string? Text = null, EewReport? Report = null, string? Key = null, string? Channel = null, JmxMessage? Message = null, string? Why = null);
 
 /// <summary>
-/// AXIS (合同会社プリオリス) の WebSocket で受けるものを読む (axis-json.ts)。読むのは緊急地震速報のチャンネル (<c>eew</c>) と、
+/// AXIS (合同会社プリオリス) の WebSocket で受けるものを読む。読むのは緊急地震速報のチャンネル (<c>eew</c>) と、
 /// 気象庁の電文のチャンネル (<c>jmx-*</c>。<see cref="AxisJmx"/>)。
 /// - つながると、まず文字の <c>hello</c> が来る。JSON はその後から読む
 /// - 同時接続の上限を超えると <c>error: Connection limit exceeded. max=2</c> のような文字が来る
@@ -179,7 +179,7 @@ public static partial class AxisJson
         return ParseEew(message);
     }
 
-    /// <summary><c>Bun.hash(text).toString(36)</c> (読めない形のものの鍵)</summary>
+    /// <summary>読めない形のものの鍵。前の版 (Bun 版) の <c>Bun.hash(text).toString(36)</c> と同じ値で、DB に入った鍵とそろう</summary>
     public static string HashKey(string text)
     {
         var h = Wyhash.Hash(Encoding.UTF8.GetBytes(text));

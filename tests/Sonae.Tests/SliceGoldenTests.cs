@@ -3,7 +3,7 @@ using Sonae.Slices;
 namespace Sonae.Tests;
 
 /// <summary>
-/// Razor の slice を Bun 版の .svelte と突き合わせる。golden (b79f8f1 の dotnet/compare/golden/html.ts) は view と同じ場合を svelte/server で描いた HTML。
+/// Razor の slice を golden (Golden/html.json の row/・list/・calendar/) と比べる。golden は view と同じ場合を Svelte で描いた HTML。
 /// 両方を HtmlNormal に通して比べる (docker 無しで速く回す)
 /// </summary>
 [TestClass]
@@ -39,7 +39,7 @@ public sealed class SliceGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Rows))]
-    public async Task 一覧の行をBun版と同じに描く(string name)
+    public async Task 一覧の行をgoldenと同じに描く(string name)
     {
         var rest = name["row/".Length..];
         var i = rest.IndexOf('#', StringComparison.Ordinal);
@@ -55,7 +55,7 @@ public sealed class SliceGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Lists))]
-    public async Task 一覧の列をBun版と同じに描く(string name)
+    public async Task 一覧の列をgoldenと同じに描く(string name)
     {
         var expected = Ids((string)Golden.Expected(Group, name)!);
         var model = new PageModel(new WebAssets(), null, "{}") { View = ViewOf(name["list/".Length..]) };
@@ -68,7 +68,7 @@ public sealed class SliceGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Calendars))]
-    public async Task カレンダーの初めの姿をBun版と同じに描く(string name)
+    public async Task カレンダーの初めの姿をgoldenと同じに描く(string name)
     {
         var calendar = ViewOf(name["calendar/".Length..]).Calendar;
         Assert.IsNotNull(calendar);

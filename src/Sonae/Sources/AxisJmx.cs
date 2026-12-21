@@ -6,7 +6,7 @@ namespace Sonae.Sources;
 
 /// <summary>
 /// AXIS (合同会社プリオリス) の気象庁の電文のチャンネル (<c>jmx-seismology</c>・<c>jmx-volcanology</c>・<c>jmx-meteorology</c>) を、
-/// 気象庁 XML に戻して、気象庁のフィードと同じ読み方 (ParseJmaXml・ParseWeatherXml) で読む (axis-jmx.ts、docs/design.md の 2.1)。
+/// 気象庁 XML に戻して、気象庁のフィードと同じ読み方 (ParseJmaXml・ParseWeatherXml) で読む (docs/design.md の 2.1)。
 ///
 /// 形 (AXIS の文書と、公開されている受信の例 Kiriyashiki/WebQuake の <c>test/samples/</c> で確かめた):
 /// - <c>message</c> は電文の <c>Report</c> の中身。<c>Control</c>・<c>Head</c>・<c>Body</c> と、AXIS が足す <c>uuid_</c>
@@ -70,7 +70,7 @@ public static partial class AxisJmx
     /// <summary>AXIS の JSON は Python の予約の名前と重なる type を type_ にしている (ほかの属性は名前のまま)</summary>
     static string AttrName(string k) => k == "type_" ? "type" : k;
 
-    /// <summary>文字・数・真偽を文字に (JS の String(v))。ほかは null</summary>
+    /// <summary>文字・数・真偽を文字に。ほかは null</summary>
     static string? Scalar(JsonElement v) => v.ValueKind switch
     {
         JsonValueKind.String => JsJson.StringOf(v),
@@ -111,8 +111,7 @@ public static partial class AxisJmx
     }
 
     /// <summary>
-    /// JS の Object.entries と同じ並び (同じ名前が 2 回あれば、値は後のもので位置は前のもの)。
-    /// 数の名前を先に並べる JS の決まりは、要素の名前に数が無いので見ない
+    /// オブジェクトの名前と値の並び。同じ名前が 2 回あれば、値は後のもので位置は前のもの
     /// </summary>
     internal static List<KeyValuePair<string, JsonElement>> Entries(JsonElement o)
     {

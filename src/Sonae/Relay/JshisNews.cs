@@ -5,8 +5,8 @@ using System.Text.RegularExpressions;
 namespace Sonae;
 
 /// <summary>
-/// J-SHIS のお知らせ (WordPress の RSS) を見て、新しいものが出たら中継の J-SHIS の画像を捨てる (docs/map.md の「J-SHIS」。
-/// src/lib/server/jshis-news.ts と同じ)。J-SHIS は版を変えずに画像を差し替え、差し替えはお知らせに出す。メンテナンスの知らせのほかは、
+/// J-SHIS のお知らせ (WordPress の RSS) を見て、新しいものが出たら中継の J-SHIS の画像を捨てる (docs/map.md の「J-SHIS」)。
+/// J-SHIS は版を変えずに画像を差し替え、差し替えはお知らせに出す。メンテナンスの知らせのほかは、
 /// どれが出ても捨てる。見るのは J-SHIS の図が読まれたときに、前に見てから 1 日たっていれば 1 回だけ (条件付きで取る)
 /// </summary>
 public sealed partial class JshisNews(HttpClient http, ILogger log, Func<IReadOnlyList<JshisNews.FeedItem>, Task> onNews, Func<long>? now = null)
@@ -43,7 +43,7 @@ public sealed partial class JshisNews(HttpClient http, ILogger log, Func<IReadOn
             var title = TitlePattern().Match(body);
             var date = DatePattern().Match(body);
             if (!title.Success || !date.Success) continue;
-            // Date.parse と同じく曜日は見ない (合わなくても読む)。RFC 822 の時差 (+0900) は .NET が読める +09:00 に直す
+            // 曜日は見ない (合わなくても読む)。RFC 822 の時差 (+0900) は .NET が読める +09:00 に直す
             var text = OffsetPattern().Replace(WeekdayPattern().Replace(Unwrap(date.Groups[1].Value), ""), "$1:$2");
             if (!DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)) continue;
             list.Add(new FeedItem(Unwrap(title.Groups[1].Value), at.ToUnixTimeMilliseconds()));

@@ -5,7 +5,7 @@ using static Sonae.Sources.ForeignJs;
 namespace Sonae.Sources;
 
 /// <summary>
-/// USGS (米国地質調査所) の地震の GeoJSON フィード (usgs.ts)。M4.5 以上の 1 時間分を 60 秒ごとに取る。
+/// USGS (米国地質調査所) の地震の GeoJSON フィード。M4.5 以上の 1 時間分を 60 秒ごとに取る。
 /// フィードは毎分作り直され <c>max-age=60</c> なので 60 秒より短く取らない。起動したときと長く途切れた後に 1 日分を 1 回読む。
 /// 鍵は id と更新の時刻 (続報で直ったら、もう一度受ける)。U.S. Public Domain、出典「Credit: U.S. Geological Survey」
 /// </summary>

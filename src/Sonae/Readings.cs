@@ -4,12 +4,12 @@ namespace Sonae;
 public sealed record Reading(string Surface, string Pronunciation, int Accent);
 
 /// <summary>
-/// VOICEVOX が読み違える地名の読み (ユーザー辞書。readings.ts。docs/design.md の 2.4)。
+/// VOICEVOX が読み違える地名の読み (ユーザー辞書。docs/design.md の 2.4)。
 ///
 /// 気象庁のコード表の震央地名 (343)・地震情報の細分区域 (194)・津波予報区 (70)・活火山 (111) を
 /// エンジン 0.26.1 の <c>accent_phrases</c> に通し、出てきたカナを見て読み違えたものだけを足した (2026-11-14)。
 /// 足した後に同じ地名をもう一度通して、ここの読みになることを確かめている。
-/// エンジンに入れ直すときは syncDictionary が足りない語だけを足す。
+/// エンジンに入れ直すときは <see cref="Voicevox.SyncDictionary"/> が足りない語だけを足す。
 /// </summary>
 public static class Readings
 {

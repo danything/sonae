@@ -5,7 +5,7 @@ using Sonae.Model;
 
 namespace Sonae.Tests;
 
-/// <summary>画面 (`/`)・そのデータ (`/api/page`)・静的なファイル・404 の画面 (4 本目の土台)</summary>
+/// <summary>画面 (`/`)・そのデータ (`/api/page`)・静的なファイル・404 の画面</summary>
 [TestClass]
 public sealed class PageRoutesTests
 {
@@ -190,7 +190,7 @@ public sealed class PageRoutesTests
         Assert.Contains("<p class=\"bold\">この情報はありません</p>", detail);
         var html = await (await Get(s, "/?q=x&about=1", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
         Assert.Contains(detail, html);
-        // 選んでいればスマホの形は一覧のタブで開く (Bun 版の tab の初めの値)
+        // 選んでいればスマホの形は一覧のタブで開く
         Assert.Contains("data-view=\"list\"", html);
         var top = await (await Get(s, "/", ("accept", "text/html"))).Content.ReadAsStringAsync(TestContext.CancellationToken);
         Assert.Contains("data-view=\"map\"", top);

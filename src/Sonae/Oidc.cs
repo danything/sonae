@@ -11,7 +11,7 @@ namespace Sonae;
 /// <summary>ログインの途中 (state・nonce・PKCE の verifier と、ログインし終わったら戻る先)。Cookie に JSON で預ける</summary>
 public sealed record Pending(string State, string Nonce, string Verifier, string To)
 {
-    /// <summary>JSON.stringify(pending) と同じ並び</summary>
+    /// <summary>Cookie に入れる JSON</summary>
     public string ToJson()
     {
         using var ms = new MemoryStream();
@@ -49,7 +49,7 @@ public sealed record Claims
 }
 
 /// <summary>
-/// OIDC (認可コードフロー + PKCE) で、sonae を開いてよい人かを確かめる (oidc.ts。docs/design.md の 2.6)。
+/// OIDC (認可コードフロー + PKCE) で、sonae を開いてよい人かを確かめる (docs/design.md の 2.6)。
 /// ライブラリは入れていない。使うのは discovery・authorize・token・jwks の 4 つで、HttpClient と System.Security.Cryptography で足りる。
 /// 通すのは id_token のロール (またはグループ) に OIDC_ROLE (既定 admin) を持つ人だけ。ここは「誰か」を確かめるだけで、画面を守るのは関所 (App.Guard)
 /// </summary>
@@ -172,7 +172,7 @@ public sealed partial class Oidc(Settings settings, HttpClient http, Func<long>?
             ("client_secret", settings.OidcClientSecret),
             ("code_verifier", verifier),
         ]), Encoding.UTF8);
-        // TS の URLSearchParams と同じく charset を付けない
+        // 型に charset を付けない
         body.Headers.ContentType = new("application/x-www-form-urlencoded");
         using var res = await http.PostAsync(doc.TokenEndpoint, body, cts.Token);
         JsonElement json;

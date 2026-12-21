@@ -8,7 +8,7 @@ namespace Sonae;
 public static class Vapid
 {
     /// <summary>
-    /// P-256 の ECDSA の秘密鍵を作り、JWK の JSON にする。Bun 版 (<c>crypto.subtle.exportKey("jwk", …)</c>) と同じ欄と並び (名前の順)
+    /// P-256 の ECDSA の秘密鍵を作り、JWK の JSON にする。欄と並び (名前の順) は WebCrypto の <c>exportKey("jwk", …)</c> と同じ
     /// </summary>
     public static string NewPrivateJwk()
     {

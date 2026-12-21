@@ -3,8 +3,8 @@ using Sonae.Sources;
 namespace Sonae;
 
 /// <summary>
-/// ログインの道 (routes/auth の +server.ts。docs/design.md の 2.6)。/auth/login と /auth/callback はログイン無しで開ける (App.Public)。
-/// Cookie は SvelteKit の cookies.set・delete と同じ並びで書く
+/// ログインの道 (docs/design.md の 2.6)。/auth/login と /auth/callback はログイン無しで開ける (App.Public)。
+/// Cookie の属性は App.SetCookie と DeleteCookie の決まった並びで書く
 /// </summary>
 public static class AuthRoutes
 {
@@ -43,7 +43,7 @@ public static class AuthRoutes
         }
     }
 
-    /// <summary>このサイトの origin (site.ts の siteOrigin)。PUBLIC_URL があればそれ、無ければ要求の origin。入っているのに読めなければ失敗させる</summary>
+    /// <summary>このサイトの origin。PUBLIC_URL があればそれ、無ければ要求の origin。入っているのに読めなければ失敗させる</summary>
     static string SiteOrigin(HttpContext http, Settings s)
     {
         if (s.PublicUrl.Length == 0) return App.RequestOrigin(http, s);
@@ -56,8 +56,8 @@ public static class AuthRoutes
     static string PendingCookie(bool https) => Sessions.CookieName(https, "sonae_login");
 
     /// <summary>
-    /// SvelteKit の cookies.delete(name, { path: "/" })。既定の属性 (httpOnly・sameSite lax・secure) が付き、
-    /// secure は http の localhost のときだけ付かない
+    /// Cookie を消す Set-Cookie (HttpOnly・SameSite=Lax・Secure)。
+    /// Secure は http の localhost のときだけ付けない
     /// </summary>
     static string DeleteCookie(HttpContext http, Settings s, string name)
     {
@@ -66,7 +66,7 @@ public static class AuthRoutes
         return $"{name}=; Max-Age=0; Path=/; HttpOnly{(secure ? "; Secure" : "")}; SameSite=Lax";
     }
 
-    /// <summary>投げて送る (SvelteKit の redirect。本文は無い)</summary>
+    /// <summary>投げて送る (本文は無い)</summary>
     static Task Redirect(HttpContext http, int status, string location)
     {
         http.Response.StatusCode = status;
@@ -167,7 +167,7 @@ public static class AuthRoutes
     {
         var name = Sessions.CookieName(Https(http, settings));
         sessions.Destroy(http.Request.Cookies[name]);
-        // 関所が延ばした Cookie は書かない (SvelteKit は同じ名前の Cookie を後から書いたもので置き換える)
+        // 関所が延ばした Cookie は書かない (同じ名前は消す Cookie だけにする)
         var others = http.Response.Headers.SetCookie.Where(c => c is not null && !c.StartsWith($"{name}=", StringComparison.Ordinal)).ToArray();
         http.Response.Headers.SetCookie = new Microsoft.Extensions.Primitives.StringValues([.. others, DeleteCookie(http, settings, name)]);
         http.Response.ContentType = "text/html; charset=utf-8";

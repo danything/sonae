@@ -364,7 +364,7 @@ public static partial class Format
         [0] = new("rgb(200 200 203)", "#000"),
     };
 
-    /// <summary>Svelte の <c>style:background={bg} style:color={fg}</c> が書く字 (無い値は書かない。両方無ければ null)</summary>
+    /// <summary>style 属性の字 (<c>background: …; color: …;</c>。無い値は書かない。両方無ければ null)</summary>
     public static string? Style(string? bg, string? fg)
     {
         var parts = new[] { bg is null ? "" : $"background: {bg};", fg is null ? "" : $"color: {fg};" }.Where(p => p.Length > 0).ToList();

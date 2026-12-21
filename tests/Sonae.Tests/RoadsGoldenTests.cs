@@ -4,7 +4,7 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>通行止め・自動の発見・YouTube の読み手を、Bun 版の出力 (Golden/roads.json、b79f8f1 の dotnet/compare/golden/roads.ts) と比べる</summary>
+/// <summary>通行止め・自動の発見・YouTube の読み手を golden (Golden/roads.json) と比べる</summary>
 [TestClass]
 public sealed class RoadsGoldenTests
 {
@@ -36,7 +36,7 @@ public sealed class RoadsGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Cases))]
-    public void Bun版と同じに読む(string name)
+    public void goldenと同じに読む(string name)
     {
         var c = Golden.Expected("roads", name)!.AsObject();
         var actual = Run(name, c["input"]!);
@@ -44,14 +44,14 @@ public sealed class RoadsGoldenTests
     }
 
     [TestMethod]
-    public void 登録できるURLの判定がBun版と同じ()
+    public void 登録できるURLの判定がgoldenと同じ()
     {
         foreach (var (url, expected) in Golden.Expected("roads", "problem")!.AsObject())
             Assert.AreEqual(expected is null ? null : (string?)expected, Roads.UrlProblem(url), url);
     }
 
     [TestMethod]
-    public void 環境変数のURLの並びの読み方がBun版と同じ()
+    public void 環境変数のURLの並びの読み方がgoldenと同じ()
     {
         foreach (var (env, expected) in Golden.Expected("roads", "urls")!.AsObject())
         {
@@ -66,7 +66,7 @@ public sealed class RoadsGoldenTests
     }
 
     [TestMethod]
-    public void 自動の発見のオンオフと見つけたURLの形がBun版と同じ()
+    public void 自動の発見のオンオフと見つけたURLの形がgoldenと同じ()
     {
         foreach (var (env, expected) in Golden.Expected("roads", "discoverOn")!.AsObject())
             Assert.AreEqual((bool)expected!, RoadDiscover.On(env), env);
@@ -76,7 +76,7 @@ public sealed class RoadsGoldenTests
     }
 
     [TestMethod]
-    public void YouTubeの動画を出してよいかがBun版と同じ()
+    public void YouTubeの動画を出してよいかがgoldenと同じ()
     {
         var cam = Livecams.All.Single(c => c.Id == "oshima-motomachi");
         foreach (var (name, c) in Golden.Expected("roads", "usable")!.AsObject())

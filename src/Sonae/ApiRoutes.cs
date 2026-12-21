@@ -9,12 +9,12 @@ using HttpError = Sonae.PushRoutes.HttpError;
 namespace Sonae;
 
 /// <summary>
-/// 残りの /api の道 (routes の +server.ts): 読み上げの音 (speech)・ライブカメラ・海しるの点・通行止め・降灰予報の範囲・
-/// 台風の確率と経路・潮汐推算。答えの形は PushRoutes と同じ (json() は application/json、error() は Accept に合わせる)
+/// 残りの /api の道: 読み上げの音 (speech)・ライブカメラ・海しるの点・通行止め・降灰予報の範囲・
+/// 台風の確率と経路・潮汐推算。答えの形は PushRoutes と同じ (JSON。エラーは Accept に合わせる)
 /// </summary>
 public static partial class ApiRoutes
 {
-    /// <summary>道ごとの使えるメソッド (SvelteKit の allowed_methods の並び)</summary>
+    /// <summary>道ごとの使えるメソッド (405 の allow に書く並び)</summary>
     public static readonly (string Path, string[] Methods)[] Routes =
     [
         ("/api/speech", ["GET", "POST", "PUT", "HEAD"]),
@@ -82,16 +82,16 @@ public static partial class ApiRoutes
 
     // --- 答えの形 ---
 
-    /// <summary>JSON の文字をそのまま json() の答えにする</summary>
+    /// <summary>JSON の文字をそのまま答えにする</summary>
     static Task Raw(HttpContext http, string json, string cacheControl, int status = 200) =>
         PushRoutes.Json(http, w => w.WriteRawValue(json, skipInputValidation: true), status, ("cache-control", cacheControl));
 
-    /// <summary>Bun の new Response(文字) (型は text/plain;charset=utf-8)</summary>
-    static Task BunText(HttpContext http, int status, string text)
+    /// <summary>文字の答え (型は text/plain;charset=utf-8)</summary>
+    static Task TextReply(HttpContext http, int status, string text)
     {
         var res = http.Response;
         res.StatusCode = status;
-        // HEAD では、Bun は型も長さも付けない
+        // HEAD では型も長さも付けない
         if (HttpMethods.IsHead(http.Request.Method)) return Task.CompletedTask;
         res.ContentType = "text/plain;charset=utf-8";
         var bytes = Encoding.UTF8.GetBytes(text);
@@ -190,7 +190,7 @@ public static partial class ApiRoutes
             await App.Plain(http, 400, "選べない声です");
             return;
         }
-        // Response.json (Bun は charset を付ける)
+        // 型に charset を付ける
         await PushRoutes.Json(http, v.Info().Write, 200, ("content-type", "application/json;charset=utf-8"));
     }
 
@@ -212,12 +212,12 @@ public static partial class ApiRoutes
     {
         if (!v.IsAllowed(text))
         {
-            await BunText(http, 404, "この文は読み上げられません");
+            await TextReply(http, 404, "この文は読み上げられません");
             return;
         }
         if (!v.Available)
         {
-            await BunText(http, 503, "VOICEVOX につながりません");
+            await TextReply(http, 503, "VOICEVOX につながりません");
             return;
         }
         var speaker = v.Speaker;
@@ -228,7 +228,7 @@ public static partial class ApiRoutes
         }
         catch (Exception err)
         {
-            await BunText(http, 502, $"合成できませんでした: {Fetching.Describe(err)}");
+            await TextReply(http, 502, $"合成できませんでした: {Fetching.Describe(err)}");
             return;
         }
         var res = http.Response;

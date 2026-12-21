@@ -1,6 +1,6 @@
 @inherits RazorSlice<RowSlot>
 @*
-  一覧の 1 行 (Bun 版の Row.svelte と +page.svelte の rowItem を写したもの。形の説明は Row.svelte)。
+  一覧の 1 行 (見た目は src/web/css/row.css)。
   Model.Row が null なら、一覧の data-list の <template> に入れる型 (値の無い、bind の印だけの形)。TS はこれを写して埋める (src/web/bind.ts)。
   左のラベル (震度・震度なし・段のラベル) と状態のバッジは <template data-if>。値があればサーバーが直後に描き、data-on を付ける
 *@

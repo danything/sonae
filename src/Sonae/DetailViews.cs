@@ -4,9 +4,9 @@ using static Sonae.Model.Format;
 
 namespace Sonae;
 
-// 詳しい内容の値 (Slices/Detail.cshtml と Slices/Details/*.cshtml が描く)。形は Bun 版の +page.svelte の `{#if v.selected}` と
-// src/lib/components/detail/*.svelte。字はみな整形済み。住んでいる地域で変わる所 (早期注意情報の並び・台風の確率) は、
-// view=1 が受ける home で作る (最初の HTML は Bun 版の SSR と同じく住んでいる地域の無い形)。地図に置けなかった観測点は無し
+// 詳しい内容の値 (Slices/Detail.cshtml と Slices/Details/*.cshtml が描く)。字はみな整形済み。
+// 住んでいる地域で変わる所 (早期注意情報の並び・台風の確率) は、view=1 が受ける home で作る (最初の HTML は住んでいる地域の無い形)。
+// 地図に置けなかった観測点は入れない (TS が足す)
 
 /// <summary>選んだものの詳しい内容 (上の帯と、種類ごとの中身)</summary>
 public sealed record DetailView(string BackHref, DetailBody Body);
@@ -153,7 +153,7 @@ public sealed record AdvisoryDetail : DetailBody
 
 public sealed record WarningHeadline(string Title, string At, string Text);
 
-/// <summary>早期注意情報の節 (OutlookSection.svelte)。Areas は「高」「中」の日のある一次細分区域 (空なら「ありません」の文)</summary>
+/// <summary>早期注意情報の節。Areas は「高」「中」の日のある一次細分区域 (空なら「ありません」の文)</summary>
 public sealed record OutlookView(string Lead, List<(string Name, List<string> Days)> Areas);
 
 public sealed record WarningDetail : DetailBody
@@ -186,7 +186,7 @@ public sealed record TyphoonView
 }
 
 /// <summary>
-/// 住んでいる地域が暴風域に入る確率 (TyphoonSection.svelte と typhoon-prob.ts の homeProbability)。Note があれば表の代わりの 1 文。
+/// 住んでいる地域が暴風域に入る確率 (typhoon-prob.ts の homeProbability)。Note があれば表の代わりの 1 文。
 /// 名前があれば表 (Zero ならどの時刻も 0% の 1 文)。どちらも無ければ見出しだけ (地域が引けない)
 /// </summary>
 public sealed record ProbabilityView
@@ -235,8 +235,8 @@ public sealed record NoneDetail : DetailBody;
 public sealed record LiftedOffice(CodeName Office, string ReportedAt);
 
 /// <summary>
-/// 詳しい内容の材料のうち、一覧の材料 (ViewInput) に無いもの: Store から id で引くもの (一覧の外の古いものや訓練の緊急地震速報。
-/// +page.server.ts の load と同じ)、早期注意情報、解除された府県予報区、いま出ている緊急地震速報か
+/// 詳しい内容の材料のうち、一覧の材料 (ViewInput) に無いもの: Store から id で引くもの (一覧の外の古いものや訓練の緊急地震速報)、
+/// 早期注意情報、解除された府県予報区、いま出ている緊急地震速報か
 /// </summary>
 public sealed record DetailSources
 {
@@ -251,7 +251,7 @@ public sealed record DetailSources
     /// <summary>府県予報区のコードから、解除されたと分かれば LiftedOffice</summary>
     public required Func<string, LiftedOffice?> Lifted { get; init; }
     public required IReadOnlyList<WarningOutlook> Outlooks { get; init; }
-    /// <summary>いま出ている緊急地震速報として描くか (画面の最初の HTML は Bun 版の SSR と同じく偽)</summary>
+    /// <summary>いま出ている緊急地震速報として描くか (画面の最初の HTML では偽)</summary>
     public required Func<Eew, bool> Active { get; init; }
     /// <summary>台風の一連の番号から、いちばん新しい暴風域に入る確率</summary>
     public Func<string, TyphoonProbability?> TyphoonProbability { get; init; } = _ => null;
@@ -261,7 +261,7 @@ public sealed record DetailSources
 
 public static partial class Views
 {
-    /// <summary>選んだものの詳しい内容。選んでいなければ null (+page.svelte の selQuake などと同じ選び方)</summary>
+    /// <summary>選んだものの詳しい内容。選んでいなければ null。一覧に無ければ Store から引く</summary>
     public static DetailView? Detail(ViewInput d, DetailSources s)
     {
         if (PageRoutes.Selected(d.Query) is not { } sel) return null;
@@ -302,7 +302,7 @@ public static partial class Views
     }
 
     /// <summary>
-    /// スマホの形の地図のタブで、選んでいるものを出す dock (+page.svelte の dock の selected と quake)。選んでいなければ両方 null。
+    /// スマホの形の地図のタブで、選んでいるものを出す dock。選んでいなければ両方 null。
     /// 地震は震度のラベルと「名前・時刻」、ほかは題の 1 行 (緊急地震速報は警報か予報か。いま出ていれば塗る)
     /// </summary>
     public static (DockSelected? Selected, DockQuake? Quake) Dock(ViewInput d, DetailSources s)
@@ -338,7 +338,7 @@ public static partial class Views
         return (new DockSelected(title ?? "この情報はありません", "dock-quake dock-selected", null), null);
     }
 
-    /// <summary>一覧と同じ緊急地震速報の並び (+page.svelte の allEews)</summary>
+    /// <summary>一覧と同じ緊急地震速報の並び</summary>
     static List<Eew> AllEews(ViewInput d) => d.Training
         ? [.. d.EewHistory]
         : [.. d.Eews.Where(e => !d.EewHistory.Any(h => h.EventId == e.EventId)), .. d.EewHistory.Select(h => d.Eews.FirstOrDefault(e => e.EventId == h.EventId) ?? h)];
@@ -347,7 +347,7 @@ public static partial class Views
 
     static string? NonEmpty(string? s) => string.IsNullOrEmpty(s) ? null : s;
 
-    // ---- ラベル (Intensity・LgClass・Grade・VolcanoLevel・WarningLevel) ----
+    // ---- 段のラベル ----
 
     static LabelView IntLabel(string? i, string size) =>
         i is not null && IntensityColors.TryGetValue(i, out var c)
@@ -648,7 +648,7 @@ public static partial class Views
     }
 
     /// <summary>
-    /// 住んでいる地域が暴風域に入る確率の節 (TyphoonSection.svelte)。通常の報で取消でなく予報があるときだけ出す。
+    /// 住んでいる地域が暴風域に入る確率の節。通常の報で取消でなく予報があるときだけ出す。
     /// 住んでいる地域が無ければ選ぶよう促す文、確率をまだ受けていなければその文、受けていれば地域の分 (typhoon-prob.ts の homeProbability)
     /// </summary>
     public static ProbabilityView? ProbabilityOf(WeatherInfo w, ClientPrefs c, DetailSources s)

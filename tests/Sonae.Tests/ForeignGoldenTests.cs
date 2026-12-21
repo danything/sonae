@@ -4,7 +4,7 @@ using static Sonae.Tests.ForeignKit;
 
 namespace Sonae.Tests;
 
-/// <summary>海外の地震と国際津波の読み手を、Bun 版の出力 (Golden/foreign.json、b79f8f1 の dotnet/compare/golden/foreign.ts) と比べる</summary>
+/// <summary>海外の地震と国際津波の読み手を golden (Golden/foreign.json) と比べる</summary>
 [TestClass]
 public sealed class ForeignGoldenTests
 {
@@ -19,7 +19,7 @@ public sealed class ForeignGoldenTests
     {
         var n = JsonNode.Parse(json)!;
         edit(n);
-        // TS の試験と同じく JSON.stringify の形で書く
+        // golden と同じく JSON.stringify の形で書く
         return ForeignJs.Stringify(ForeignJs.ParseJson(n.ToJsonString()));
     }
 
@@ -95,5 +95,5 @@ public sealed class ForeignGoldenTests
 
     [TestMethod]
     [DynamicData(nameof(Names))]
-    public void Bun版と同じに読む(string name) => Golden.AssertSame("foreign", name, Actual(name));
+    public void goldenと同じに読む(string name) => Golden.AssertSame("foreign", name, Actual(name));
 }

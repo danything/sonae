@@ -1,9 +1,9 @@
 @inherits RazorSlice<PageModel>
 @*
-  一覧の列 (Page の data-slot="list" の中身)。Bun 版の +page.svelte の list-col (チップとカレンダー・検索欄 (スマホの形)・
-  先頭に貼るもの・日の見出しと行・空のとき・注意文) と、選んだときの詳しい内容 (Detail.cshtml)。値は Model.View (Views.cs・Views.List.cs)。
+  一覧の列 (Page の data-slot="list" の中身)。チップとカレンダー・検索欄 (スマホの形)・
+  先頭に貼るもの・日の見出しと行・空のとき・注意文と、選んだときの詳しい内容 (Detail.cshtml)。値は Model.View (Views.cs・Views.List.cs)。
   入れ物ごとに値ありと型 (<template>) を描き、TS は view=1 の値で埋め直す (src/web/bind.ts)。
-  受けられていない情報源の 1 行と住んでいる地域の警報級の可能性は、Bun 版も画面が開いてから出すので型だけ置く
+  受けられていない情報源の 1 行と住んでいる地域の警報級の可能性は、画面が開いてから TS が出すので型だけ置く
 *@
 @{
     var v = Model.View!;

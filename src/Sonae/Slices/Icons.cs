@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Html;
 namespace Sonae.Slices;
 
 /// <summary>
-/// アイコン 1 つ (src/web/icon.ts と同じ形)。表は Icons.gen.cs (`bun src/web/gen-icons.ts` が書き出す。足すときは gen-icons.ts の NAMES)。
-/// 属性の並びと値は Svelte 版の Icon.svelte が描くもの (`&lt;svg viewBox width height style aria-hidden&gt;`) と同じ
+/// アイコン 1 つ (src/web/icon.ts と同じ形: `&lt;svg viewBox width height style aria-hidden&gt;` の並び)。表は Icons.gen.cs
+/// (`bun src/web/gen-icons.ts` が書き出す。足すときは gen-icons.ts の NAMES)
 /// </summary>
 public static partial class Icons
 {

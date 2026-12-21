@@ -4,7 +4,7 @@ using static Sonae.Tests.PushKit;
 
 namespace Sonae.Tests;
 
-/// <summary>Web Push の送り手と判定 (tests/push.test.ts の意図。判定の細かい所は NotifyGoldenTests が Bun 版と比べる)</summary>
+/// <summary>Web Push の送り手と判定 (判定の細かい所は NotifyGoldenTests が golden と比べる)</summary>
 [TestClass]
 public sealed class PushTests
 {

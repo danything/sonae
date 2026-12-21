@@ -6,7 +6,7 @@ using static Sonae.Sources.ForeignJs;
 namespace Sonae.Sources;
 
 /// <summary>
-/// 気象庁ホームページ (bosai) の国際津波関連情報 (北西太平洋津波情報センターの電報 WEPA40、jma-bosai.ts)。
+/// 気象庁ホームページ (bosai) の国際津波関連情報 (北西太平洋津波情報センターの電報 WEPA40)。
 /// 一覧 (1 か月分) を 60 秒ごとに取り、新しい電報があれば本文 (英文) を 1 回だけ取る。取れなかった電報は 30 分は取り直さない。
 /// 公式の API ではない (ホームページの表示用で、予告なく変わる)。形式が変わったらその回を捨てて状態にエラーを出すだけにする。
 /// 各国の機関に向けた情報で、日本の沿岸の津波予報ではない。お知らせの一覧にだけ出し、知らせない。
@@ -36,7 +36,7 @@ public static partial class BosaiTsunami
     [GeneratedRegex(@"\nEVALUATION\n" + Space + @"*([^\n\r\u2028\u2029]+)")]
     private static partial Regex EvaluationPattern();
 
-    /// <summary>ICU の並び (Bun の localeCompare) に寄せる: ファイル名の字のうち _ は数字より前</summary>
+    /// <summary>ファイル名の並び。字のうち _ は数字より前 (ICU の照合と同じ)</summary>
     static int CompareFname(string a, string b)
     {
         static int Key(char c) => c == '_' ? -1 : c;

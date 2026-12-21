@@ -4,7 +4,7 @@ namespace Sonae.Sources;
 
 /// <summary>
 /// 災害時の通行止めの GeoJSON の URL を、国土交通省 道路局のトップページから自動で見つける
-/// (src/lib/server/sources/road-discover.ts・docs/design.md の 2.12)。
+/// (docs/design.md の 2.12)。
 /// <list type="bullet">
 /// <item>トップページ (<see cref="ListUrl"/>) を 3 時間ごとに読み、災害のページ (<c>/road/saigai/&lt;名前&gt;/</c>) へのリンクを探す</item>
 /// <item>災害ごとに地図のページ (<c>/road/saigai/&lt;名前&gt;/map/map.html</c>) を読み、地図が読む GeoJSON のパスと災害の名前を取る</item>
@@ -63,8 +63,8 @@ public static partial class RoadDiscover
     public static string DisasterMapUrl(string slug) => $"https://www.mlit.go.jp/road/saigai/{slug}/map/map.html";
 
     /// <summary>
-    /// JS の <c>new URL(rel, base)</c>。読めなければ null。.NET の Uri はパスの <c>%72</c> などを戻すが、JS は戻さず、戻さないパスは
-    /// 決まった形 (<c>%</c> を含まない) に合わないので、パスに <c>%</c> があれば読まない
+    /// rel を base から解いた URL。読めなければ null。.NET の Uri はパスの <c>%72</c> などを戻してしまうので、
+    /// パスに <c>%</c> があれば読まない (決まった形の URL は <c>%</c> を含まない)
     /// </summary>
     static Uri? Resolve(string rel, string @base) =>
         rel.Split('?', '#')[0].Contains('%', StringComparison.Ordinal) ? null : Uri.TryCreate(new Uri(@base), rel, out var u) ? u : null;

@@ -3,7 +3,7 @@ using Sonae.Sources;
 namespace Sonae;
 
 /// <summary>
-/// 回数の制限 (人ごと、メモリに持つ。src/lib/server/rate.ts)。窓の長さの間に max 回まで。
+/// 回数の制限 (人ごと、メモリに持つ)。窓の長さの間に max 回まで。
 /// 1 プロセス (レプリカ 1 つ) なのでメモリで足りる。再起動すると数え直す
 /// </summary>
 public sealed class RateLimit(int max, long windowMs, Func<long>? now = null)
