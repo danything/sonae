@@ -23,7 +23,7 @@ public sealed class PageRoutesTests
             await App.StopAsync();
             await App.DisposeAsync();
             SqliteConnection.ClearAllPools();
-            Directory.Delete(Dir, recursive: true);
+            await TempDir.DeleteAsync(Dir);
         }
     }
 

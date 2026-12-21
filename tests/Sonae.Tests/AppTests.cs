@@ -28,7 +28,7 @@ public sealed class AppTests
             await App.StopAsync();
             await App.DisposeAsync();
             SqliteConnection.ClearAllPools();
-            Directory.Delete(Dir, recursive: true);
+            await TempDir.DeleteAsync(Dir);
         }
     }
 
