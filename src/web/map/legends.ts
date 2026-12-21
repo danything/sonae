@@ -34,7 +34,8 @@ import { list } from "../list.ts";
 import { icon } from "../icon.ts";
 import { computed, type ReadSignal, type Signal } from "../signal.ts";
 import { type MapCtx, sig } from "./context.ts";
-import { each, swap, when } from "./dom.ts";
+import { swap, when } from "../when.ts";
+import { each } from "./dom.ts";
 import { pickHazard, pickSnowHours } from "./hazard-menu.ts";
 import type { Weather } from "./layers-weather.ts";
 

@@ -38,7 +38,7 @@ import { voiceLabel } from "#lib/voices.ts";
 import { syncWebhookPrefs } from "#lib/webhook-client.ts";
 
 import { modal } from "../dialogs/modal.ts";
-import { when } from "../dialogs/when.ts";
+import { when } from "../when.ts";
 import { type Child, h } from "../h.ts";
 import { list } from "../list.ts";
 import {

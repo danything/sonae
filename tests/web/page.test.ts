@@ -5,7 +5,7 @@ import type { Quake } from "#lib/model.ts";
 import type { App } from "../../src/web/app.ts";
 import type { PageData, PageView } from "../../src/web/boot.ts";
 import { h } from "../../src/web/h.ts";
-import { show, when } from "../../src/web/page/dom.ts";
+import { show } from "../../src/web/page/dom.ts";
 import { deps as mapDeps } from "../../src/web/map/quake-map.ts";
 import { mount as mountPage } from "../../src/web/page/index.ts";
 import { calendar } from "../../src/web/parts/calendar.ts";
@@ -15,6 +15,7 @@ import { only, query } from "../../src/web/page/client.ts";
 import { root, signal } from "../../src/web/signal.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
 import { Live } from "../../src/web/state/live.ts";
+import { swap } from "../../src/web/when.ts";
 import { quake } from "../events.ts";
 
 import { useDom } from "./dom.ts";
@@ -36,30 +37,32 @@ afterEach(() => {
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-describe("when・show", () => {
-  test("鍵が替わったときだけ描き直し、印は空の字の節", () => {
+describe("swap・show", () => {
+  test("鍵が替わったときだけ描き直す", () => {
     const k = signal("a");
     const n = signal(0);
     let renders = 0;
-    const div = root(() => {
-      const el = h("div", null, "[");
-      when(
-        el,
-        () => k.value,
-        (v) => {
-          renders++;
-          return h("b", null, () => `${v}${n.value}`);
-        },
-      );
-      el.append("]");
-      return el;
-    });
-    expect(div.innerHTML).toBe("[<b>a0</b>]");
+    const div = root(() =>
+      h(
+        "div",
+        null,
+        "[",
+        swap(
+          () => k.value,
+          (v) => {
+            renders++;
+            return h("b", null, () => `${v}${n.value}`);
+          },
+        ),
+        "]",
+      ),
+    );
+    expect(div.innerHTML).toBe("[<b>a0</b><!---->]");
     n.value = 1;
-    expect(div.innerHTML).toBe("[<b>a1</b>]");
+    expect(div.innerHTML).toBe("[<b>a1</b><!---->]");
     expect(renders).toBe(1);
     k.value = "b";
-    expect(div.innerHTML).toBe("[<b>b1</b>]");
+    expect(div.innerHTML).toBe("[<b>b1</b><!---->]");
     expect(renders).toBe(2);
   });
 
@@ -74,9 +77,9 @@ describe("when・show", () => {
       );
       return el;
     });
-    expect(div.innerHTML).toBe("");
+    expect(div.innerHTML).toBe("<!---->");
     on.value = true;
-    expect(div.innerHTML).toBe("<i>x</i>");
+    expect(div.innerHTML).toBe("<i>x</i><!---->");
   });
 });
 

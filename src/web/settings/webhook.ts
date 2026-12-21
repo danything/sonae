@@ -15,7 +15,7 @@ import {
 } from "#lib/webhook-client.ts";
 import { statusLabel, type WebhookView } from "#lib/webhook.ts";
 
-import { when } from "../dialogs/when.ts";
+import { when } from "../when.ts";
 import { h } from "../h.ts";
 import { list } from "../list.ts";
 import { effect, signal, untrack } from "../signal.ts";

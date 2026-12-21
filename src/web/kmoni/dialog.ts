@@ -12,7 +12,7 @@ import { KMONI_URL, LMONI_URL } from "#lib/kmoni.ts";
 import { KMONI_NOTE } from "#lib/notice.ts";
 
 import { modal } from "../dialogs/modal.ts";
-import { when } from "../dialogs/when.ts";
+import { when } from "../when.ts";
 import { h } from "../h.ts";
 import { icon } from "../icon.ts";
 import { effect, onCleanup, root, untrack } from "../signal.ts";
