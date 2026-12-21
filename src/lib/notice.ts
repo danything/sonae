@@ -34,6 +34,8 @@ const JMA_FEED = "https://xml.kishou.go.jp/xmlpull.html";
 const JMA_GIS = "https://www.data.jma.go.jp/developer/gis.html";
 const JMA_STATIONS = "https://www.jma.go.jp/jma/kishou/know/jishin/intens-st/";
 const JMA_TEC = "https://xml.kishou.go.jp/tec_material.html";
+const JMA_TRAVEL =
+  "https://www.data.jma.go.jp/eqev/data/bulletin/catalog/appendix/trtime/trt_j.html";
 const GSI_TILES = "https://maps.gsi.go.jp/development/ichiran.html";
 const GSI_SHELTERS = "https://www.gsi.go.jp/bousaichiri/hinanbasho.html";
 const GSI_AFM = "https://www.gsi.go.jp/bousaichiri/active_fault.html";
@@ -87,6 +89,14 @@ export const CREDITS: Credit[] = [
       "）と、気象庁「地震火山関連コード表」（",
       { text: JMA_TEC, href: JMA_TEC },
       "）を加工して作成。コード表の観測点のコード・名前と、震度観測点の一覧の緯度・経度を、名前で結び付けています。結び付かない観測点の一部は、気象庁ホームページの地震情報で観測点のコードを確かめて補っています。位置が分からない観測点は地図に出しません。観測点の間の震度を補ったり、観測点の無い所の震度を推し量ったりはしていません",
+    ],
+  },
+  {
+    label: "揺れの広がりの円 (走時表)",
+    parts: [
+      "出典：気象庁ホームページ（",
+      { text: JMA_TRAVEL, href: JMA_TRAVEL },
+      "）。気象庁「JMA2001走時表」を加工して作成。緊急地震速報の P 波・S 波の広がりの円の半径を求めるのに使い、地点ごとの到達時刻は求めていません",
     ],
   },
   {

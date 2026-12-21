@@ -34,6 +34,7 @@ import {
   shelters,
 } from "./layers-misc.ts";
 import { setupQuakeLayers } from "./layers-quake.ts";
+import { setupWaveLayers } from "./layers-waves.ts";
 import { setupWeather } from "./layers-weather.ts";
 import { legends } from "./legends.ts";
 import { setupLocate } from "./locate-ui.ts";
@@ -115,6 +116,7 @@ function build(
 ): void {
   const weather = setupWeather(ctx);
   setupQuakeLayers(ctx);
+  setupWaveLayers(ctx);
   setupMarkers(ctx);
   setupFocus(ctx);
   const box = el.querySelector<HTMLElement>(".map-box");
