@@ -1434,7 +1434,7 @@ Leaflet の 1.9 は 3 年以上出ておらず、2.0 はまだ beta。
 ## 7. テスト
 
 - **サーバー (`tests/Sonae.Tests`、MSTest)**: 電文の読み取り (fixture → 正規化したモデル)、新旧の判定と重複の除去 (同じ報の二重受信・報数の逆転・取消・訓練)、知らせるかどうかの判定 (閾値・住んでいる地域)、SSE の埋め直し (`SseTests.cs`)、ログインの関所の振り分け (ログイン無しで開けるパス・401・ログインへの送り分け・`AUTH_DISABLED`。`AppTests.cs`)。`Golden/` の JSON は前の版 (TS) の出力で、同じ入力で同じ出力になることを見る。
-- **画面 (`bun test tests`)**: `src/lib` の判定と字の整形、地図の層 (`tests/map-*.test.ts`)、画面の部品 (`tests/web/`。happy-dom)。
+- **画面 (`bun test tests`)**: `src/lib` の判定と字の整形、地図の層 (`tests/map-*.test.ts`)、画面の部品 (`tests/web/`。happy-dom)。通知の判定と読み上げの原稿は、開いている画面 (TS) と Web Push・Webhook (サーバー) の両方にあるので、`tests/golden.test.ts` がサーバーの試験と同じ golden (`notify.json`・`speech.json`) と比べる。
 - **fixture:**
   - 気象庁の[サンプル電文](https://xml.kishou.go.jp/tec_material.html) (`jmaxml_20260917_Samples.zip`、2026-09-17 一部更新と、火山・気象の解説情報などは `jmaxml_20261118_Samples.zip`、2026-11-18 一部更新) から、使う種別の分だけを `tests/fixtures/jma/` に写す。
     利用条件は気象庁ホームページの利用規約 (公共データ利用規約 1.0、CC BY 4.0 と互換) で、`tests/fixtures/jma/README.md` に出典「気象庁防災情報 XML フォーマット 技術資料 サンプルデータ (https://xml.kishou.go.jp/tec_material.html)」と規約を書く。中身は変えない (整形からも外す)。足りない場合 (取消と訓練の組など) は自分で作り、ファイル名で分かるようにする。
@@ -1442,7 +1442,7 @@ Leaflet の 1.9 は 3 年以上出ておらず、2.0 はまだ beta。
   - Wolfx は公式の文書の項目の一覧から自分で作る (原文は入れない)。地震情報の一覧 (`made-eqlist.json`) は、受けた一覧の形に合わせ、値は気象庁のサンプル電文の地震にした作り物。
   - ほかの情報源 (USGS・EMSC・GeoNet・中央氣象署・PTWC・気象庁 bosai・海しる・国土交通省 (通行止め)・AXIS) も `tests/fixtures/<情報源>/` に置き、それぞれの README.md に、取ったものを縮めたのか作り物なのかと出典を書く。TREM-RTS・SeisJS・YouTube Data API は試験の中で値を作る。
 - **アダプター:** 情報源のサーバーを立てない。HTTP の応答と WebSocket を差し替えて、304・切断・張り直し・heartbeat の途絶を試す。
-- **中継 (`tests/Sonae.Tests/RelayTests.cs`):** 配信元のまねの応答と時計を渡し、配信元が落ちた・混んだ場面 (5xx・429・時間切れ・つながらない) を作る。古いものを取った時刻つきで返すこと、源ごとの長さを過ぎたら返さないこと、続けて失敗したら源ごと控えること、源の様子と知らせ、上限を超えたときに捨てる順を試す。許可の表のパスは「源の表のパス」の試験で見る (中継で読む層や URL を足したら、そこにも足す)。
+- **中継 (`tests/Sonae.Tests/RelayTests.cs`):** 配信元のまねの応答と時計を渡し、配信元が落ちた・混んだ場面 (5xx・429・時間切れ・つながらない) を作る。古いものを取った時刻つきで返すこと、源ごとの長さを過ぎたら返さないこと、続けて失敗したら源ごと控えること、源の様子と知らせ、上限を超えたときに捨てる順を試す。許可の表のパスは「源の表のパス」の試験で見る (中継で読む層や URL を足したら、そこにも足す)。画面が組む中継の URL は `Golden/relay-urls.json` に並べ、画面の試験 (`tests/relay-urls.test.ts`) が同じ並びを組むことを、サーバーの試験がどれも許可の表に通ることを見る。
 - **E2E (後で):** Playwright で、ログインを飛ばした画面に SSE で fixture を流し、表示と通知の判定を見る。GPU を切った CPU の測定もここで。
 - **CI:** 画面の TS は `bun run lint` (bun lint・`bun fmt --check`)・`bun run check` (bun check)・`bun test tests`・`bun run build` (`src/web/build.ts`)。サーバーは `dotnet format`・`dotnet build` (警告もエラー)・`tests/Sonae.Tests` (MSTest)・Docker のビルド (AOT の publish) と、起動して `/health` を見る (`docker-build-check.yml`)。chart は `chart.yml` (8 章)、インストーラは `installers.yml` (インストーラと配布物に関わるファイルと、誰を通すかのコード (`Trust.cs`・`Address.cs`) を変えたときと、手で回したときだけ。各 OS で入れて、上げ直して、外すまで)。火山の表の作り直しは `map-data.yml` (1 日 1 回。[map.md](map.md) の「火山の表を作り直す」)、区域の GIS データの取り込みは `jma-gis.yml` (週 1 回。[map.md](map.md) の「GIS データの更新を取り込む」)。
 

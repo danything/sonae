@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Net;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -469,6 +470,34 @@ public sealed class RelayTests
         Assert.AreEqual(2, s["jmatile"].Priority("x"));
         Assert.AreEqual(1, s["gsi"].Priority("skhb04/10/908/403.geojson"));
         Assert.AreEqual(0, s["gsi"].Priority("seamlessphoto/14/14540/6451.jpg"));
+    }
+
+    /// <summary>
+    /// 画面が組む中継の URL (Golden/relay-urls.json。画面の試験 tests/relay-urls.test.ts が同じ表と比べる) が、
+    /// どれも許可の表に通ること。表とずれると、画面では 400 になって層が出ない (docs/design.md の 2.14)
+    /// </summary>
+    [TestMethod]
+    public async Task 画面が組む中継のURLはどれも許可の表に通る()
+    {
+        var file = JsonNode.Parse(File.ReadAllText(Path.Combine(Golden.Root, "tests", "Sonae.Tests", "Golden", "relay-urls.json")))!;
+        var urls = file["screen"]!.AsArray().Select(u => (string)u!).ToList();
+        Assert.IsGreaterThan(30, urls.Count);
+        // J-SHIS は PNG のほかを断るので、型は PNG にする
+        var r = Make(Up((_, _) => Png()), RelaySources.All);
+        var refused = new List<string>();
+        foreach (var raw in urls)
+        {
+            // MapLibre が埋める {z}/{x}/{y} に例の数を入れる
+            var u = new Uri(new Uri("https://s.example"), raw.Replace("{z}", "8", StringComparison.Ordinal)
+                .Replace("{x}", "227", StringComparison.Ordinal).Replace("{y}", "100", StringComparison.Ordinal)
+                .Replace("{bbox-epsg-3857}", "15028131.257091936,4383204.9499851465,15654303.392804097,5009377.085697311", StringComparison.Ordinal));
+            var parts = u.AbsolutePath.Split('/');
+            var source = parts[2];
+            var path = Uri.UnescapeDataString(string.Join('/', parts[3..]));
+            var res = await r.Handle(source, path, WebUrl.ParseQuery(u.Query.TrimStart('?')), source == "gsi-vector" ? H(("range", "bytes=0-16383")) : H());
+            if (res.Status >= 400) refused.Add($"{res.Status} {raw}");
+        }
+        Assert.IsEmpty(refused, string.Join("\n", refused));
     }
 
     [TestMethod]
