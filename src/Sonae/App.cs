@@ -62,6 +62,8 @@ public static class App
         builder.Services.AddSingleton(sp => new Store(sp.GetRequiredService<Database>()));
         builder.Services.AddSingleton<Broker>();
         builder.Services.AddSingleton<Receiver>();
+        // 止めるときに受信と通知の終わりを待ってから DB を閉じる (Receiver.StopAsync)
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<Receiver>());
         PushRoutes.AddNotify(builder.Services);
         ApiRoutes.AddApi(builder.Services);
         AuthRoutes.AddAuth(builder.Services);
@@ -221,7 +223,7 @@ public static class App
         }
         var receiver = app.Services.GetRequiredService<Receiver>();
         app.Lifetime.ApplicationStarted.Register(receiver.Start);
-        // 受信のループを止めないと、入れ替えが遅れる
+        // 受信のループを止めないと、入れ替えが遅れる。合図はすぐ出し、終わりはホストの StopAsync で待つ
         app.Lifetime.ApplicationStopping.Register(receiver.Stop);
     }
 

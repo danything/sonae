@@ -1,8 +1,8 @@
 namespace Sonae.Tests;
 
 /// <summary>
-/// 立てたアプリの一時のフォルダを消す。止めた後も、止める合図を待たない受信のループ (Receiver.Stop) が
-/// 遅れて DB に書くと、消している途中にファイルができて「Directory not empty」になる。少し待って消し直す
+/// 立てたアプリの一時のフォルダを消す。消している途中にファイルができて「Directory not empty」になったら、少し待って消し直す
+/// (受信と通知は止めるときに終わりを待ち (Receiver.StopAsync)、閉じた DB は開き直さないが、念のため)
 /// </summary>
 static class TempDir
 {

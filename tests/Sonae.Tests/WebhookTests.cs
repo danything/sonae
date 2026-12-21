@@ -11,6 +11,8 @@ namespace Sonae.Tests;
 [TestClass]
 public sealed class WebhookTests
 {
+    public TestContext TestContext { get; set; } = null!;
+
     const string Discord = "https://discord.com/api/webhooks/123/secret-token";
     const string Slack = "https://hooks.slack.com/services/T000/B000/secret";
     const string Other = "http://homeassistant.local:8123/api/webhook/secret-id";
@@ -289,5 +291,39 @@ public sealed class WebhookTests
         hooks.Add("me", Other, PushPrefs.Default);
         Assert.AreSequenceEqual(new[] { "ok" }, await hooks.HandleAsync(Eew(e => e with { Kind = "warning", WarnAreas = ["茨城県南部"] })));
         Assert.IsEmpty(await hooks.HandleAsync(Eew(e => e with { Kind = "warning", WarnAreas = ["茨城県南部"], Serial = 2, Areas = ["茨城県南部", "東京都２３区"] })));
+    }
+
+    [TestMethod]
+    public async Task 止める関数は送っている途中のWebhookが控えを書き終えるまで待つ()
+    {
+        var gate = new TaskCompletionSource();
+        using var kit = new NotifyKit.TempDb();
+        var fake = new FakeHttp(async _ =>
+        {
+            await gate.Task;
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        });
+        var notifiers = new Notifiers(kit.Db, new Settings(), new HttpClient(fake), () => Now);
+        notifiers.Webhooks.Add("me", Discord, PushPrefs.Default);
+        var broker = new Broker();
+        var stop = notifiers.Start(broker);
+        broker.Publish(Quake());
+        var stopping = stop();
+        Assert.IsFalse(stopping.IsCompleted);
+        // 止めた後に受けたものは送らない
+        broker.Publish(Quake(q => q with { MaxInt = "5+" }));
+        gate.SetResult();
+        await stopping.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+        Assert.HasCount(1, fake.Calls);
+        Assert.AreEqual("ok", notifiers.Webhooks.List("me")[0].LastStatus);
+    }
+
+    [TestMethod]
+    public void 閉じたDBは開き直さない()
+    {
+        using var kit = new NotifyKit.TempDb();
+        kit.Db.Use(c => Sql.Run(c, "SELECT 1"));
+        kit.Db.Dispose();
+        Assert.ThrowsExactly<ObjectDisposedException>(() => kit.Db.Use(c => Sql.Run(c, "SELECT 1")));
     }
 }

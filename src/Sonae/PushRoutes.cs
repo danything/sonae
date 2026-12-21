@@ -27,15 +27,23 @@ public sealed class Notifiers
     }
 
     /// <summary>
-    /// 受けたものを Web Push と Webhook で知らせ始める。止める関数を返す。
+    /// 受けたものを Web Push と Webhook で知らせ始める。止める関数を返す。止める関数は、
+    /// 知らせるのをやめてから、送っている途中のもの (送った控えを DB に書く) の終わりを待つ。
     /// 鍵が無ければ Web Push は切る
     /// </summary>
-    public Action Start(Broker broker)
+    public Func<Task> Start(Broker broker)
     {
         var pusher = Pusher;
-        var unpush = pusher is null ? null : broker.Subscribe(e => _ = Run(() => pusher.HandleAsync(e), "push"));
+        var sending = new System.Collections.Concurrent.ConcurrentDictionary<Task, byte>();
+        void Send(Func<Task> send, string name)
+        {
+            var t = Run(send, name);
+            sending.TryAdd(t, 0);
+            _ = t.ContinueWith(done => sending.TryRemove(done, out _), TaskScheduler.Default);
+        }
+        var unpush = pusher is null ? null : broker.Subscribe(e => Send(() => pusher.HandleAsync(e), "push"));
         // 受けたものを Webhook (Discord・Slack など) にも送る (登録が無ければ何もしない)
-        var unhook = broker.Subscribe(e => _ = Run(() => Webhooks.HandleAsync(e), "webhook"));
+        var unhook = broker.Subscribe(e => Send(() => Webhooks.HandleAsync(e), "webhook"));
         Console.WriteLine(pusher is not null
             ? "[push] Web Push を送ります"
             : "[push] VAPID の鍵 (VAPID_PRIVATE_JWK) が無いので、Web Push は切ってあります");
@@ -43,6 +51,7 @@ public sealed class Notifiers
         {
             unpush?.Invoke();
             unhook();
+            return Task.WhenAll(sending.Keys);
         };
     }
 

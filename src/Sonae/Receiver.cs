@@ -7,7 +7,7 @@ namespace Sonae;
 /// 受信 (docs/design.md の 2 章)。1 つのプロセスで受信も配信もする (Wolfx の「不要な重複接続を避ける」と
 /// P2P の「IP ごとに 2 接続まで」を守るため、レプリカは 1 つ)
 /// </summary>
-public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http, Notifiers notifiers, Speech speech) : ISourceContext
+public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http, Notifiers notifiers, Speech speech) : ISourceContext, IHostedService
 {
     /// <summary>台湾の観測点のいまの揺れ (TREM-RTS)。メモリだけに持ち、開いている画面に配る (DB にも Broker にも入れない。docs/design.md の 2.9)</summary>
     public RtsBoard Rts { get; } = new();
@@ -39,8 +39,10 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     readonly List<ISource> sources = [];
     readonly List<SourceStatus> off = [];
     CancellationTokenSource? running;
-    /// <summary>Web Push・Webhook で知らせるのを止める</summary>
-    Action? unnotify;
+    /// <summary>受信のループ (情報源・潮位の遅れの測り・古いものを捨てる時計)。止めるときに終わりを待つ</summary>
+    readonly List<Task> loops = [];
+    /// <summary>Web Push・Webhook で知らせるのを止め、送っている途中のもの (控えを DB に書く) の終わりを待つ</summary>
+    Func<Task>? unnotify;
 
     public void Emit(Incoming m)
     {
@@ -141,7 +143,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
         if (IsOff("SONAE_TIDE_PROBE"))
             Console.WriteLine("[tide-probe] SONAE_TIDE_PROBE=off なので、潮位観測情報の遅れは測りません");
         else
-            _ = Task.Run(async () =>
+            loops.Add(Task.Run(async () =>
             {
                 try
                 {
@@ -158,10 +160,10 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                 {
                     Console.Error.WriteLine($"[tide-probe] 測るのが止まりました: {err.Message}");
                 }
-            }, CancellationToken.None);
+            }, CancellationToken.None));
         foreach (var s in sources)
         {
-            _ = Task.Run(async () =>
+            loops.Add(Task.Run(async () =>
             {
                 try
                 {
@@ -171,7 +173,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                 {
                     Console.Error.WriteLine($"[{s.Id}] 受信が止まりました: {err.Message}");
                 }
-            }, CancellationToken.None);
+            }, CancellationToken.None));
         }
         // 受けたものを Web Push (鍵が無ければ何もしない) と Webhook (Discord・Slack など) でも知らせる
         var unpush = notifiers.Start(broker);
@@ -180,11 +182,11 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
         var unvoice = voice is null ? null : broker.Subscribe(voice.Handle);
         unnotify = () =>
         {
-            unpush();
             unvoice?.Invoke();
+            return unpush();
         };
         // 古い原文と、Web Push・Webhook の送った控えを捨てる (1 時間ごと)
-        _ = Task.Run(async () =>
+        loops.Add(Task.Run(async () =>
         {
             using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
             try
@@ -203,17 +205,38 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                 }
             }
             catch (OperationCanceledException) { }
-        }, CancellationToken.None);
+        }, CancellationToken.None));
         // 並べるのは実際に起こした情報源 (切ってあるものは上で別に出している)
         Console.WriteLine($"[receiver] {string.Join('・', sources.Select(s => SourceLabel.GetValueOrDefault(s.Id, s.Id)))} の受信を始めました");
     }
 
-    /// <summary>受信のループを止める (止めないと入れ替えが遅れる)</summary>
-    public void Stop()
+    /// <summary>起こすのは ApplicationStarted (App.cs)。ここでは何もしない</summary>
+    Task IHostedService.StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>止める合図だけを出す (ApplicationStopping。止めないと入れ替えが遅れるので、すぐ出す)</summary>
+    public void Stop() => running?.Cancel();
+
+    /// <summary>
+    /// 受信を止め終える。ホストは止めた後に DB を閉じるので、DB に書くものはここで書き終える:
+    /// 1. 情報源のループに止める合図を出し、終わりを待つ (受けたものを書き終え、知らせる側に渡し終える)
+    /// 2. 読み上げ・Web Push・Webhook で知らせるのを止め、送っている途中のものが控えを書き終えるのを待つ
+    /// 待つのはホストの止める時間 (SHUTDOWN_TIMEOUT) まで
+    /// </summary>
+    public async Task StopAsync(CancellationToken cancellationToken)
     {
-        running?.Cancel();
+        if (running is not { } r) return;
         running = null;
-        unnotify?.Invoke();
-        unnotify = null;
+        await r.CancelAsync();
+        // ループは止める合図で投げて終わることがあるので、投げたものは見ない
+        await Task.WhenAll(loops).WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        loops.Clear();
+        if (unnotify is { } unsubscribe)
+        {
+            unnotify = null;
+            await unsubscribe().WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+        if (cancellationToken.IsCancellationRequested)
+            Console.Error.WriteLine("[receiver] 止める時間のうちに、受信と通知が終わりきりませんでした");
+        r.Dispose();
     }
 }
