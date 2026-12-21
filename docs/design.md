@@ -1459,11 +1459,13 @@ Leaflet の 1.9 は 3 年以上出ておらず、2.0 はまだ beta。
 - イメージ: main にマージすると `docker-publish.yml` が `ghcr.io/danything/sonae:<sha>` と `latest` を作り、`deploy/application.yaml` の `image.tag` を差し替えるコミットを、`check`・`build` の status を付けて main に push する (PR は作らない。GITHUB_TOKEN で作った PR はすぐにマージすると pull_request の run が「workflow file issue」で落ちるため)。**イメージの中身に関わらないものだけを変えたマージでは組まず、差し替えもしない** (`paths-ignore` の `docs/`・`tests/`・`tools/`・`charts/`・`deploy/`・`.github/`・直下の `*.md` など)。入れ替えは Recreate で、そのたびに数秒〜十数秒つながらないため。並べるのはビルドが読まないと言い切れるものだけで、分からないものは組む側に倒す。タグのコミットにイメージが無ければ、`release.yml` は中身を変えた最後のコミットのものを使う (同じ除外の一覧を持つ)。
 - chart: PR と main で `chart.yml` が `helm lint` と `helm template` (chart の既定値・外向きの宛先を足した値・家の値・Ingress あり VOICEVOX 無し) を回す。リリースを作ると `release.yml` が chart を `oci://ghcr.io/danything/charts/sonae` に出す。
 - 実行のイメージは `Dockerfile` の Native AOT の実行ファイル 1 つと画面のファイル (`/usr/local/share/sonae`) を、シェルの無い chiseled (`runtime-deps`。uid 1000) に載せたもの。Mac と Windows の配布物も同じ本体を各 OS のランナーで組む (`bundles.yml`)。
-- **DB を読む:** イメージにはシェルも sqlite3 も無いので、一時のコンテナを Pod に足して、sonae のプロセスの根 (`/proc/1/root`) から読む。読むだけなので `-readonly` を付ける。家のクラスタではまだ流していない。
+- **DB を読む:** イメージにはシェルも sqlite3 も無いので、一時のコンテナを Pod に足し、DB の PVC (Pod の中の名前は `sonae-data`) を同じ `/data` に付けて読む。読むだけなので `-readonly` を付ける。`kubectl debug` は Deployment を受けないので、Pod の名前で指す。sonae のプロセスの根 (`/proc/1/root`) から読む形は、要る SYS_PTRACE (`--profile=general` が足す) を家の PSA (baseline) が断るので使わない。`--profile=baseline` の一時のコンテナは root で動き (`apk add` に要る)、DB のファイルの持ち主 (uid 1000) は変わらない (wslc で確かめた)。一時のコンテナは、Pod を作り直すまで Pod の定義に残る。家のクラスタではまだ流していない。
 
   ```sh
-  kubectl -n sonae debug deploy/sonae -it --image=alpine:3 --target=sonae --profile=general -- \
-    sh -c 'apk add -q sqlite && sqlite3 -readonly -box /proc/1/root/data/sonae.db "<SQL>"'
+  pod=$(kubectl -n sonae get pod -l app=sonae -o name)
+  echo '{"volumeMounts":[{"name":"sonae-data","mountPath":"/data"}]}' > sonae-db.json
+  kubectl -n sonae debug "$pod" -it --image=alpine:3 --profile=baseline --custom=sonae-db.json -- \
+    sh -c 'apk add -q sqlite && sqlite3 -readonly -box /data/sonae.db "<SQL>"'
   ```
 
 - **リリースの前に、この順で済ませる** (denpa の docs/development.md の「リリース」と同じ。持ち主の決定、2026-11-16)。
