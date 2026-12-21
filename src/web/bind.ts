@@ -44,8 +44,11 @@ export function bind(el: HTMLElement, v: Values): void {
     for (const t of mine("template[data-if]") as HTMLTemplateElement[])
       if (when(t, !!v[t.dataset.if ?? ""])) changed = true;
   }
-  for (const e of mine("[data-text]"))
-    e.textContent = String(v[e.dataset.text ?? ""] ?? "");
+  // 同じ値なら触らない (字の節を作り直すと、選び直すたびに替わらない所まで描き直す)
+  for (const e of mine("[data-text]")) {
+    const text = String(v[e.dataset.text ?? ""] ?? "");
+    if (e.textContent !== text) e.textContent = text;
+  }
   for (const e of mine("[data-set]"))
     for (const pair of (e.dataset.set ?? "").split(/\s+/)) {
       if (!pair) continue;
@@ -54,7 +57,10 @@ export function bind(el: HTMLElement, v: Values): void {
       const name = pair.slice(0, i);
       const x = v[pair.slice(i + 1)];
       if (x === undefined || x === null || x === false) e.removeAttribute(name);
-      else e.setAttribute(name, x === true ? "" : String(x));
+      else {
+        const s = x === true ? "" : String(x);
+        if (e.getAttribute(name) !== s) e.setAttribute(name, s);
+      }
     }
   for (const e of mine("[data-list]")) list(e, v[e.dataset.list ?? ""]);
 }

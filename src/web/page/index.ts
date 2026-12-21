@@ -67,7 +67,7 @@ function mapProps(p: Page, corner: HTMLElement | undefined): MapProps {
     },
     aboutHref: p.aboutHref.value,
     found: p.found.value,
-    selected: p.v.value.selected !== null,
+    selected: p.target.value.selected !== null,
     relay: snap.value.relay,
     onstations: (r) => {
       p.stationMiss.value = r;
@@ -178,10 +178,19 @@ export function mount(shell: HTMLElement, app: App): () => void {
     const marks = signal(new Map<string, number>());
     /** 地図に置けなかった観測点の 1 行 (下で足す。HTML を比べる前に外す) */
     let unplaced: HTMLParagraphElement | undefined;
+    // 移りが終わった回数 (読めなかった・やめたときも数える)。終わったら入れ直し、押した行に先に付けた選んだ印を値に戻す
+    const settled = signal(0);
+    let busy = false;
+    effect(() => {
+      const now = p.router.pending.value !== null;
+      if (busy && !now) untrack(() => settled.value++);
+      busy = now;
+    });
     effect(() => {
       const d = app.data.value;
       const v = d.view;
       if (!v) return;
+      void settled.value;
       const values = { ...v, ...browserValues(p, v) };
       untrack(() => {
         bind(shell, values);
@@ -242,6 +251,22 @@ export function mount(shell: HTMLElement, app: App): () => void {
 
     // ---- 押したとき (data-action と、data-dialog-open は dialogs の組) ----
     const onclick = (event: MouseEvent) => {
+      // 一覧の行は、押したらすぐ選んだ印を付ける (詳しい内容を読む間も、押したものが分かるように。読んだら値で付け直す)
+      const row = (event.target as Element | null)?.closest<HTMLElement>(
+        'a[data-testid="row"]',
+      );
+      if (
+        row &&
+        shell.contains(row) &&
+        event.button === 0 &&
+        !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      ) {
+        for (const r of shell.querySelectorAll(
+          'a[data-testid="row"][aria-current]',
+        ))
+          if (r !== row) r.removeAttribute("aria-current");
+        row.setAttribute("aria-current", "page");
+      }
       const el = (event.target as Element | null)?.closest<HTMLElement>(
         "[data-action]",
       );

@@ -13,6 +13,7 @@ import { intensityLabels, volcanoMarks } from "#lib/map/style.ts";
 import { intensityLabel } from "#lib/model.ts";
 
 import { effect, onCleanup, untrack } from "../signal.ts";
+import { moveCamera } from "./camera.ts";
 import { type MapCtx, sig } from "./context.ts";
 import { eewSig } from "./layers-quake.ts";
 import { focusPadding } from "./focus.ts";
@@ -193,14 +194,15 @@ export function setupMarkers(ctx: MapCtx): void {
         ],
         { padding: untrack(() => focusPadding(ctx)) },
       );
-      map.jumpTo(
+      moveCamera(
+        map,
         cam
           ? { ...cam, zoom: Math.min(cam.zoom ?? 11, 13) }
           : { center: place.at, zoom: 11 },
       );
     } else {
       // 住所は街区の代表の点なので、家のまわりが分かるくらいまで
-      map.jumpTo({ center: place.at, zoom: Math.max(map.getZoom(), 16) });
+      moveCamera(map, { center: place.at, zoom: Math.max(map.getZoom(), 16) });
     }
     foundMarker?.remove();
     const el = document.createElement("div");

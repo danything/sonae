@@ -1,17 +1,17 @@
 /**
  * 選んだものへ寄せる・詳しい内容を閉じたら戻す (QuakeMap.svelte の同じ所を写したもの。docs/map.md)。
- * 出ている緊急地震速報・選んだ火山・海外の地震・府県予報区・地震の順に、先にあるものへ寄せる。飛ばさない。
+ * 出ている緊急地震速報・選んだ火山・海外の地震・府県予報区・地震の順に、先にあるものへ寄せる (0.3 秒の easeTo。camera.ts)。
  * 続報で中身が変わるたびに寄せ直すと、見ている所が勝手に動くので、寄せるのは寄せ先が替わったときだけ
  */
 import type { Map as MapLibreMap } from "maplibre-gl";
 
 import { ashBounds } from "#lib/map/ash.ts";
 import type { Box } from "#lib/map/edges.ts";
-import type { MapView } from "#lib/map/restore.ts";
 import { officeBounds, volcanoMarks } from "#lib/map/style.ts";
 import { typhoonBounds } from "#lib/map/typhoon.ts";
 
 import { effect, untrack } from "../signal.ts";
+import { moveCamera, viewOf } from "./camera.ts";
 import type { MapCtx } from "./context.ts";
 
 /**
@@ -35,17 +35,6 @@ export function focusPadding(ctx: MapCtx): Box {
   // 地図が低すぎて余白が収まらないときは、余白を詰める (cameraForBounds が寄せ先を返さなくなる)
   const k = h > 0 ? Math.min(1, (h * 0.6) / (top + bottom)) : 1;
   return { top: top * k, bottom: bottom * k, left, right: 24 };
-}
-
-/** いまの地図の位置 */
-function viewOf(m: MapLibreMap): MapView {
-  const c = m.getCenter();
-  return {
-    center: [c.lng, c.lat],
-    zoom: m.getZoom(),
-    bearing: m.getBearing(),
-    pitch: m.getPitch(),
-  };
 }
 
 export function setupFocus(ctx: MapCtx): void {
@@ -139,7 +128,10 @@ export function setupFocus(ctx: MapCtx): void {
       focused = key;
       remember(map);
       // 小さな熱帯低気圧でも寄せすぎない (まわりの陸が分かるように)
-      map.jumpTo({ ...cam, zoom: Math.max(3.5, Math.min(cam.zoom ?? 5, 6)) });
+      moveCamera(map, {
+        ...cam,
+        zoom: Math.max(3.5, Math.min(cam.zoom ?? 5, 6)),
+      });
       return;
     }
     if (ab) {
@@ -163,7 +155,10 @@ export function setupFocus(ctx: MapCtx): void {
       focused = key;
       remember(map);
       // 小さな範囲でも寄せすぎず (まわりの町が分かるように)、大きな範囲でも引きすぎない
-      map.jumpTo({ ...cam, zoom: Math.max(7, Math.min(cam.zoom ?? 9, 11)) });
+      moveCamera(map, {
+        ...cam,
+        zoom: Math.max(7, Math.min(cam.zoom ?? 9, 11)),
+      });
       return;
     }
     if (office && !eew && !vm && !fq) {
@@ -174,7 +169,7 @@ export function setupFocus(ctx: MapCtx): void {
       focused = key;
       remember(map);
       // 小さな市町村 1 つでも寄せすぎない (まわりが分かるように)
-      map.jumpTo({ ...cam, zoom: Math.min(cam.zoom ?? 9, 10) });
+      moveCamera(map, { ...cam, zoom: Math.min(cam.zoom ?? 9, 10) });
       return;
     }
     const h = eew?.hypocenter ?? (vm || fq ? undefined : quake?.hypocenter);
@@ -188,11 +183,14 @@ export function setupFocus(ctx: MapCtx): void {
     if (!at || key === focused) return;
     focused = key;
     remember(map, eew !== undefined);
-    map.jumpTo({ center: at, zoom: fq ? 4 : Math.max(map.getZoom(), 5.5) });
+    moveCamera(map, {
+      center: at,
+      zoom: fq ? 4 : Math.max(map.getZoom(), 5.5),
+    });
   });
 
   // 詳しい内容を閉じていて、出ている緊急地震速報 (取消を除く) も無くなったら、寄せる前の位置へ戻す (寄せるときと
-  // 同じく飛ばさずに jumpTo)。速報が出ている間に閉じたときは震央を見せたままにし、速報が終わったら戻す
+  // 同じく camera.ts で寄せる)。速報が出ている間に閉じたときは震央を見せたままにし、速報が終わったら戻す
   // (出ている間が過ぎて自動で一覧へ戻ったときも、ここで戻る)。控えている間に人が動かしたら戻さない
   effect(() => {
     const map = ctx.map.value;
@@ -202,6 +200,6 @@ export function setupFocus(ctx: MapCtx): void {
     const back = keeper.close();
     // 閉じたので、同じものをもう一度開いたら寄せ直す
     focused = "";
-    if (back) map.jumpTo(back);
+    if (back) moveCamera(map, back);
   });
 }

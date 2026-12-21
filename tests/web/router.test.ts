@@ -123,6 +123,25 @@ describe("router", () => {
     r.stop();
   });
 
+  test("読んでいる間は行き先を pending に出し、URL を替えるのと同時に消す。読めなければ消す", async () => {
+    const [, nav] = fake();
+    const seen: string[] = [];
+    const r = createRouter(async (to) => {
+      seen.push(
+        `${r.pending.value?.search} ${r.url.value.search === to.search}`,
+      );
+      if (to.searchParams.has("bad")) throw new Error("x");
+    }, nav);
+    await r.goto("/?w=1");
+    expect(seen).toEqual(["?w=1 false"]);
+    expect(r.pending.value).toBeNull();
+    expect(r.url.value.search).toBe("?w=1");
+    await expect(r.goto("/?bad=1")).rejects.toThrow("x");
+    expect(r.pending.value).toBeNull();
+    expect(r.url.value.search).toBe("?w=1");
+    r.stop();
+  });
+
   test("ほかのオリジン・ほかのページ・data-reload は横取りしない", async () => {
     document.body.innerHTML =
       '<a id="x" href="https://example.com/">外</a><a id="p" href="/privacy">別のページ</a><div data-reload><a id="r" href="/?r=1">読み直す</a></div>';

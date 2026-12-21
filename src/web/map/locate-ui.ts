@@ -16,6 +16,7 @@ import { take } from "../h.ts";
 import { icon } from "../icon.ts";
 import { computed, effect, onCleanup, type Signal, signal } from "../signal.ts";
 import { trackHere } from "../state/push-client.ts";
+import { moveCamera } from "./camera.ts";
 import { type MapCtx, setData } from "./context.ts";
 
 type Locating = "off" | "waiting" | "on";
@@ -166,7 +167,7 @@ export function setupLocate(ctx: MapCtx, el: HTMLButtonElement): Locate {
       note.value = "";
       // 人が現在地のボタンを押して寄せた所なので、詳しい内容を閉じても元の位置へ戻さない
       ctx.keeper.moved();
-      map.jumpTo({
+      moveCamera(map, {
         center: [at.lon, at.lat],
         zoom: Math.max(map.getZoom(), 13),
       });

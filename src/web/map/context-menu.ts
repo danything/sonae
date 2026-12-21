@@ -166,7 +166,7 @@ export function setupPlaceMenu(ctx: MapCtx, anchor: HTMLElement): PlaceMenu {
     map.on("movestart", (e) => {
       pressMoved = true;
       ctx.placeMenu.value = false;
-      // 人が動かした (引く・つまむ・ホイール・ダブルクリック・キー) ときだけ `originalEvent` が付く。jumpTo と大きさの
+      // 人が動かした (引く・つまむ・ホイール・ダブルクリック・キー) ときだけ `originalEvent` が付く。寄せる動き (camera.ts の easeTo・flyTo・jumpTo) と大きさの
       // 測り直しには付かない。控えている間 (詳しい内容・緊急地震速報) に人が動かしたら、元の位置へ戻さない
       if ((e as { originalEvent?: unknown }).originalEvent) ctx.keeper.moved();
     });
