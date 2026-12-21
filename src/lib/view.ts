@@ -28,16 +28,6 @@ export const KINDS = [
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
-export const KIND_LABEL: Record<Kind, string> = {
-  quake: "地震",
-  tsunami: "津波",
-  eew: "緊急地震速報",
-  volcano: "火山",
-  weather: "気象",
-  info: "お知らせ",
-  foreign: "海外",
-};
-
 /** 気象の選んだものの id のうち、府県予報区の警報・注意報を指す前置き */
 export const OFFICE_PREFIX = "office-";
 
@@ -175,49 +165,6 @@ export function dayKey(iso: string | undefined): string {
   const parts = dayFormat.formatToParts(new Date(iso));
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
-
-/** 日付の見出し (`11 月 13 日 (木)`)。日付のキー (`dayKey`) から作る */
-export function dayLabel(key: string): string {
-  const [y, m, d] = key.split("-").map(Number);
-  if (!y || !m || !d) return "日時の不明なもの";
-  const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  return `${m} 月 ${d} 日 (${weekday})`;
-}
-
-/** 新しい順に並んだものを、日本時間の日ごとに束ねる (並びはそのまま) */
-export function groupByDay<T>(
-  items: T[],
-  time: (item: T) => string | undefined,
-): { day: string; items: T[] }[] {
-  const groups: { day: string; items: T[] }[] = [];
-  for (const item of items) {
-    const day = dayKey(time(item));
-    const last = groups.at(-1);
-    if (last?.day === day) last.items.push(item);
-    else groups.push({ day, items: [item] });
-  }
-  return groups;
-}
-
-/**
- * 種類をまたいで新しい順に並べる (1 本の一覧)。時刻の同じもの・読めない時刻のものは元の並びのまま
- * (読めない時刻はいちばん後ろ)
- */
-export function newestFirst<T>(
-  items: T[],
-  time: (item: T) => string | undefined,
-): T[] {
-  const ms = (x: T) => {
-    const t = Date.parse(time(x) ?? "");
-    return Number.isFinite(t) ? t : -Infinity;
-  };
-  return items
-    .map((item, i) => ({ item, i, t: ms(item) }))
-    .sort((a, b) => b.t - a.t || a.i - b.i)
-    .map((x) => x.item);
 }
 
 /** 何も選んでいないときに、スマホの形の dock に 1 行で出すもの (いま出ている、命に関わるもの) */

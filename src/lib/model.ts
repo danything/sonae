@@ -1,6 +1,6 @@
 /**
  * 正規化したイベントのモデル (docs/design.md の 2.2)。情報源の違いはアダプターの中で吸収し、
- * 画面・SSE・DB にはここの形だけを出す。画面からも読むので、サーバーだけの物は置かない。
+ * 画面・SSE・DB にはここの形だけを出す。サーバーは同じ形を src/Sonae/Model/Model.cs に持つ (変えるときは両方)。
  */
 
 /** 通常 / 訓練 / 試験。通常以外は保存するが知らせず、一覧と地図には `SONAE_TRAINING=on` のときだけ出す (docs/design.md の 2.2) */
@@ -95,7 +95,7 @@ export interface PredictedArea {
 
 /**
  * 緊急地震速報。鍵は地震識別番号。報数が大きいものだけを採り (AXIS の警報の電文は報数で比べない。
- * `server/merge.ts` の `mergeEew`)、取消を受けたら終わり。
+ * src/Sonae/Model/Merge.cs)、取消を受けたら終わり。
  *
  * 最大予測震度と地域ごとの予測震度は、気象庁が電文に載せた値をそのまま持つ (docs/design.md の 5 章)。
  * 地点の震度を自前で計算しない。到達予測時刻は持たない。
@@ -298,8 +298,6 @@ export interface Tsunami {
  */
 export const LG_CLASSES = ["0", "1", "2", "3", "4"] as const;
 export type LgClass = (typeof LG_CLASSES)[number];
-export const isLgClass = (v: unknown): v is LgClass =>
-  typeof v === "string" && (LG_CLASSES as readonly string[]).includes(v);
 
 const LG_WORDS: Record<LgClass, string> = {
   "0": "階級 1 未満",
@@ -407,13 +405,6 @@ export interface EarthquakeCount {
   /** そのうち震度 1 以上を観測した回数 */
   felt?: number;
 }
-
-/**
- * 一覧の先頭に通知の形で出すお知らせ (南海トラフ地震臨時情報などと、地震・津波に関するお知らせ。この 1 週間のもの)。
- * 決めた種類だけを出す (種類を足したときの既定は「出さない」)。地震回数・活動状況・国際津波の情報は、一覧の行にだけ出す
- */
-export const isPinnedAdvisory = (a: Pick<Advisory, "code">) =>
-  a.code.startsWith("VYSE") || a.code === "VZSE40";
 
 /**
  * 火山の電文の種別。噴火警報・予報 (VFVO50)・火山の状況に関する解説情報 (VFVO51)・噴火に関する火山観測報 (VFVO52)・
@@ -666,7 +657,7 @@ export interface ForeignReport {
 
 /**
  * 海外の地震。同じ地震を幾つかの機関が出すので、時刻・位置・M の近いものを 1 つにまとめる
- * (`sameForeignQuake`)。いまの姿は、機関の順 (`FOREIGN_ORDER`) で先のものから採る
+ * (まとめるのはサーバー。src/Sonae/Model/Format.cs の Foreign)
  */
 export interface ForeignQuake {
   /** `<最初に受けた機関>-<その機関の id>` */
@@ -683,65 +674,6 @@ export interface ForeignQuake {
   updatedAt: string;
 }
 
-/** いまの姿に採る機関の順。地元の機関 (台湾・ニュージーランド) を先に、速報の EMSC を後に */
-const FOREIGN_ORDER: ForeignSource[] = ["cwa", "geonet", "usgs", "emsc"];
-
-/** 同じ地震とみなす近さ: 発生の時刻 60 秒・震央 150 km・M 1.0 (どちらかに M が無ければ見ない) */
-const FOREIGN_MATCH = { ms: 60_000, km: 150, mag: 1.0 } as const;
-
-/** 2 点の距離 (km、球面) */
-export function distanceKm(
-  a: { lat: number; lon: number },
-  b: { lat: number; lon: number },
-): number {
-  const r = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * r;
-  const dLon = (b.lon - a.lon) * r;
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
-/** 2 つの発表が同じ地震か (時刻・位置・M の近さ) */
-export function sameForeignQuake(
-  a: Pick<ForeignReport, "originTime" | "lat" | "lon" | "magnitude">,
-  b: Pick<ForeignReport, "originTime" | "lat" | "lon" | "magnitude">,
-): boolean {
-  const dt = Math.abs(Date.parse(a.originTime) - Date.parse(b.originTime));
-  if (!(dt <= FOREIGN_MATCH.ms)) return false;
-  if (distanceKm(a, b) > FOREIGN_MATCH.km) return false;
-  if (a.magnitude !== undefined && b.magnitude !== undefined)
-    return Math.abs(a.magnitude - b.magnitude) <= FOREIGN_MATCH.mag;
-  return true;
-}
-
-/** 発表の並びから、いまの姿を組む (機関の順で先のものの値を採る) */
-export function foreignFromReports(
-  id: string,
-  reports: ForeignReport[],
-  updatedAt: string,
-): ForeignQuake {
-  const sorted = [...reports].sort(
-    (a, b) => FOREIGN_ORDER.indexOf(a.source) - FOREIGN_ORDER.indexOf(b.source),
-  );
-  const main = sorted[0];
-  if (!main) throw new Error("発表がありません");
-  return {
-    id,
-    originTime: main.originTime,
-    lat: main.lat,
-    lon: main.lon,
-    depthKm: main.depthKm,
-    magnitude: main.magnitude,
-    magType: main.magType,
-    place: main.place,
-    tsunami: reports.some((r) => r.tsunami === true),
-    reports: sorted,
-    updatedAt,
-  };
-}
-
 /**
  * 気象の警報・注意報の段 (警戒レベルの数に合わせた)。5 特別警報・4 危険警報・3 警報・2 注意報。
  * 0 は解除・発表なし
@@ -756,20 +688,6 @@ const WARNING_LEVEL_LABELS: Record<WarningLevel, string> = {
   0: "発表なし",
 };
 export const warningLevelLabel = (l: WarningLevel) => WARNING_LEVEL_LABELS[l];
-
-/**
- * 警報・注意報の種類のコード (気象警報・注意報 (R06) 解説資料の別表 3) から段。
- * 30 番台は特別警報、40 番台は危険警報、01〜09 は警報、10〜29 は注意報、00 は解除
- */
-export function warningLevel(code: string | undefined): WarningLevel {
-  const n = Number(code);
-  if (!code || !Number.isInteger(n) || n <= 0) return 0;
-  if (n >= 30 && n <= 39) return 5;
-  if (n >= 40 && n <= 49) return 4;
-  if (n <= 9) return 3;
-  if (n <= 29) return 2;
-  return 0;
-}
 
 /** 気象警報・注意報 (R06) の電文の種別。現象ごとに分かれる */
 export const WARNING_CODES = [
@@ -843,13 +761,6 @@ export interface WeatherWarning {
 /** 市町村等でいちばん高い段 */
 export const areaLevel = (a: Pick<WarningArea, "kinds">): WarningLevel =>
   a.kinds.reduce<WarningLevel>((m, k) => (k.level > m ? k.level : m), 0);
-
-/** 報の中でいちばん高い段 */
-export const warningTop = (w: Pick<WeatherWarning, "areas">): WarningLevel =>
-  w.areas.reduce<WarningLevel>((m, a) => {
-    const l = areaLevel(a);
-    return l > m ? l : m;
-  }, 0);
 
 /** 1 つの府県予報区に、いま出ている警報・注意報を種類ごとにまとめたもの (一覧の 1 行と詳しい内容) */
 export interface OfficeWarnings {
@@ -1066,20 +977,6 @@ export function collapseNotes<T extends Pick<WeatherInfo, "kind" | "series">>(
   });
 }
 
-/**
- * 一覧で「すべて」を出しているときに隠す、ほかの府県の解説 (府県気象解説情報 VPFJ51 と府県の潮位の解説 VMCJ55)。
- * 全国で 1 日に数十通出て一覧を埋めるので、住んでいる地域の府県予報区・一次細分区域 (どちらも電文の地域と同じ
- * 「府県予報区・細分区域等」のコード) のものだけを出す。住んでいる地域を選んでいなければ全部を隠す (docs/ui.md)
- */
-export function isFarNote(
-  x: Pick<WeatherInfo, "code" | "areas">,
-  home: { office: string | null; ichiji: string | null } | null,
-): boolean {
-  if (x.code !== "VPFJ51" && x.code !== "VMCJ55") return false;
-  if (!home) return true;
-  return !x.areas.some((a) => a.code === home.ichiji || a.code === home.office);
-}
-
 /** 解説の情報の本文の 1 つの節 (「気象概況」「防災事項」「雨の予想」など。行は電文の文のまま) */
 export interface WeatherSection {
   title: string;
@@ -1245,20 +1142,6 @@ export interface RiverStation {
   criteria: { name: string; m: number }[];
 }
 
-/**
- * 指定河川洪水予報の種類のコードから段 (解説資料の表 2。令和 8 年度出水期から)。
- * 10 は氾濫注意報の解除、2x は氾濫注意報、3x は氾濫警報、4x は氾濫危険警報、5x は氾濫特別警報
- */
-export function floodLevel(code: string | undefined): WarningLevel {
-  const n = Number(code);
-  if (!code || !Number.isInteger(n)) return 0;
-  if (n >= 50 && n <= 59) return 5;
-  if (n >= 40 && n <= 49) return 4;
-  if (n >= 30 && n <= 39) return 3;
-  if (n >= 20 && n <= 29) return 2;
-  return 0;
-}
-
 /** 警報級の可能性の段 (早期注意情報。「高」「中」だけを持つ。「なし」と値なしは持たない) */
 export type OutlookRank = "高" | "中";
 
@@ -1288,59 +1171,6 @@ export interface WarningOutlook {
   areas: { code: string; name: string; kinds: OutlookKind[] }[];
   updatedAt: string;
 }
-
-/** 段の比べ方 (高いほど大きい) */
-export const outlookRank = (r: OutlookRank | undefined) =>
-  r === "高" ? 2 : r === "中" ? 1 : 0;
-
-/**
- * 住んでいる地域 (一次細分区域か府県予報区) の警報級の可能性。明後日までと明々後日以降を日の順に並べ、
- * 同じ日・同じ現象は高いほうを採る。高・中が無ければ空
- */
-export function outlookFor(
-  outlooks: WarningOutlook[],
-  place: { office: string | null; ichiji: string | null },
-): { date: string; kinds: { name: string; rank: OutlookRank }[] }[] {
-  const byDate = new Map<string, Map<string, OutlookRank>>();
-  const mine = outlooks.filter(
-    (o) => o.status === "normal" && o.office.code === place.office,
-  );
-  // 明後日までの報が見ている日は、明々後日以降の報を使わない (明後日までのほうが新しく細かい)
-  const near = new Set(
-    mine.filter((o) => o.code === "VPFD61").flatMap((o) => o.dates ?? []),
-  );
-  for (const o of mine) {
-    const area =
-      o.areas.find((a) => a.code === place.ichiji) ??
-      o.areas.find((a) => a.code === place.office);
-    for (const k of area?.kinds ?? [])
-      for (const d of k.days) {
-        if (o.code === "VPFW60" && near.has(d.date)) continue;
-        const m = byDate.get(d.date) ?? new Map<string, OutlookRank>();
-        if (outlookRank(d.rank) > outlookRank(m.get(k.name)))
-          m.set(k.name, d.rank);
-        byDate.set(d.date, m);
-      }
-  }
-  return [...byDate]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, m]) => ({
-      date,
-      kinds: [...m].map(([name, rank]) => ({ name, rank })),
-    }));
-}
-
-export type EventType =
-  | "eew"
-  | "quake"
-  | "tsunami"
-  | "advisory"
-  | "longperiod"
-  | "volcano"
-  | "foreign"
-  | "warning"
-  | "weather"
-  | "outlook";
 
 /** SSE と DB の events に載る 1 件。中身はその時点のまるごとの姿 */
 export type SonaeEvent =

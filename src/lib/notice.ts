@@ -18,9 +18,6 @@ export const NOTICE =
 export const EEW_NOTICE =
   "緊急地震速報は、Wolfx Project と P2P地震情報が中継したものを表示しています。どちらも気象庁の公式の配信ではなく、無保証です。遅れたり届かなかったりすることがあります。到達予測時刻は表示しません。";
 
-/** AXIS のサイト (出典のリンク) */
-export const AXIS_SITE = "https://axis.prioris.jp/";
-
 /**
  * 家庭が AXIS のトークンを設定している間だけ (つながっていない間も)、緊急地震速報の注意文に足す文。
  * AXIS が実験のためのサービスであることと、届くこと・遅れないことの保証が無いことを、見る人に分かるように書く
@@ -83,9 +80,6 @@ const BOSAI_TSUNAMI_PAGE =
   "https://www.jma.go.jp/bosai/map.html#contents=tsunami";
 const BOSAI_VOLCANO_PAGE = "https://www.jma.go.jp/bosai/volcano/";
 
-/** 気象庁ホームページの JSON (気象 XML・地震火山 XML の予備) から受けた報の、詳しい内容に添える文 */
-export const BOSAI_NOTE =
-  "気象庁 XML が取れなかった間に、気象庁ホームページの JSON から受けた情報です (気象庁 XML の予備)。気象庁 XML の同じ報が届いたら、そちらに置き換えます。";
 const JSHIS_Z_RULES =
   "https://www.j-shis.bosai.go.jp/map/JSHIS2/data/DOC/DataFileRule/Z-RULES.pdf";
 
