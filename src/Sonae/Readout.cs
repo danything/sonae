@@ -188,7 +188,7 @@ public static partial class Readout
             o.Add(Openings.QuakeInfo);
             o.Add($"{whenText}{place}を震源とする地震がありました。");
             var depth = q.Hypocenter?.DepthKm;
-            string? depthText = depth is null ? null : depth == 0 ? "ごく浅く" : $"約{ForeignJs.NumberText(depth.Value)}キロメートル";
+            string? depthText = depth is null ? null : depth == 0 ? "ごく浅く" : $"約{JsNumber.Text(depth.Value)}キロメートル";
             var m = MagnitudeWords(q.Magnitude, q.MagnitudeText);
             if (depthText is not null && m is not null)
             {

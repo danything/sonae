@@ -114,8 +114,8 @@ public sealed partial class TideProbe
 
     /// <summary>ログに出力する 1 行。<c>grep tide-latency</c> で探せる</summary>
     static string LogLine(TideRow r) =>
-        $"tide-latency data={r.DataTime} fetched={r.FetchedAt} lastModified={r.LastModified ?? "-"} fetchDelay={Json.NumberText(r.FetchDelaySec)}s " +
-        $"modifiedDelay={(r.ModifiedDelaySec is { } m ? $"{Json.NumberText(m)}s" : "-")} triggers={string.Join(",", r.Triggers)} afterGap={(r.AfterGap ? 1 : 0)}";
+        $"tide-latency data={r.DataTime} fetched={r.FetchedAt} lastModified={r.LastModified ?? "-"} fetchDelay={JsNumber.Text(r.FetchDelaySec)}s " +
+        $"modifiedDelay={(r.ModifiedDelaySec is { } m ? $"{JsNumber.Text(m)}s" : "-")} triggers={string.Join(",", r.Triggers)} afterGap={(r.AfterGap ? 1 : 0)}";
 
     /// <summary>1 分ごとの 1 回。動かす理由があれば取り、新しい更新なら記録を返す</summary>
     public async Task<TideRow?> Step(CancellationToken stop)

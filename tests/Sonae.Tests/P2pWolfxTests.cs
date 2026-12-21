@@ -68,7 +68,7 @@ public sealed class P2pWolfxTests
     public void JSの数の書き方()
     {
         foreach (var (v, s) in new (double, string)[] { (1, "1"), (-1.5, "-1.5"), (1e21, "1e+21"), (1e20, "100000000000000000000"), (1e-7, "1e-7"), (1e-6, "0.000001"), (123.456, "123.456"), (5e-324, "5e-324"), (0.1 + 0.2, "0.30000000000000004") })
-            Assert.AreEqual(s, JsJson.NumberText(v));
+            Assert.AreEqual(s, JsNumber.Text(v));
     }
 
     [TestMethod]

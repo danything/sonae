@@ -132,7 +132,7 @@ public static partial class WolfxJson
             MaxIntOver = max is { Over: true } ? true : null,
             AreaInts = areaInts.Count > 0 ? areaInts : null,
         };
-        return new("eew", report, $"{eventId}-{NumberText(sn)}{(cancelled ? "-cancel" : "")}");
+        return new("eew", report, $"{eventId}-{JsNumber.Text(sn)}{(cancelled ? "-cancel" : "")}");
     }
 
     /// <summary>地震情報の一覧の見出し (Title)。気象庁ホームページの地震情報の一覧と同じ見出しで来る。分からない見出しは「その他」</summary>
@@ -327,22 +327,6 @@ public static partial class WolfxJson
         ["none"] = "津波なし",
     };
 
-    /// <summary>津波警報等の種類のコードと名前から区分 (JmaXml.TsunamiGrade と同じ)</summary>
-    static string TsunamiGrade(string? code, string name) => code switch
-    {
-        "52" or "53" => "major",
-        "51" => "warning",
-        "62" => "watch",
-        "71" or "72" or "73" => "forecast",
-        "00" or "50" or "60" => "none",
-        _ when name.Contains("解除", StringComparison.Ordinal) || name.Contains("なし", StringComparison.Ordinal) => "none",
-        _ when name.Contains("大津波警報", StringComparison.Ordinal) => "major",
-        _ when name.Contains("津波警報", StringComparison.Ordinal) => "warning",
-        _ when name.Contains("注意報", StringComparison.Ordinal) => "watch",
-        _ when name.Contains("予報", StringComparison.Ordinal) => "forecast",
-        _ => "none",
-    };
-
     /// <summary>
     /// 気象庁の津波情報 (jma_tsunami) を読む。P2P地震情報の 552 の予備。中身はいちばん新しい VTSE41 の全国の予報区。
     /// Wolfx が独自に決めた値 (status・reason・trusted・validUntil・lastKnown) は読まない。
@@ -370,7 +354,7 @@ public static partial class WolfxJson
             {
                 Code = Str(Get(a, "code")),
                 Name = name,
-                Grade = TsunamiGrade(kind, kindName),
+                Grade = JmaXml.TsunamiGrade(kind, kindName),
                 KindName = kindName,
                 Immediate = condition == "ただちに津波来襲と予測" ? true : null,
                 ArrivalTime = Str(Get(first, "time")),

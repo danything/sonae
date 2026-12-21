@@ -60,7 +60,7 @@ public static partial class Cwa
             var report = new ForeignReport
             {
                 Source = "cwa",
-                SourceId = NumberText(no.Value),
+                SourceId = JsNumber.Text(no.Value),
                 Url = web is not null && Link(web) ? web : null,
                 OriginTime = time,
                 Lat = lat.Value,
@@ -73,27 +73,13 @@ public static partial class Cwa
             items.Add(new Incoming
             {
                 Source = "cwa",
-                Key = $"{NumberText(no.Value)}@{time}:{(m is { } x ? NumberText(x) : "")}:{NumberText(lat.Value)}:{NumberText(lon.Value)}",
+                Key = $"{JsNumber.Text(no.Value)}@{time}:{(m is { } x ? JsNumber.Text(x) : "")}:{JsNumber.Text(lat.Value)}:{JsNumber.Text(lon.Value)}",
                 Code = "E-A0015-001",
                 Body = Stringify(e),
                 Items = [new ForeignItem(report)],
             });
         }
         return items;
-    }
-
-    /// <summary>application/x-www-form-urlencoded の書き方</summary>
-    static string FormEncode(string s)
-    {
-        var sb = new StringBuilder();
-        foreach (var b in Encoding.UTF8.GetBytes(s))
-        {
-            var c = (char)b;
-            if (c is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '*' or '-' or '.' or '_') sb.Append(c);
-            else if (c == ' ') sb.Append('+');
-            else sb.Append('%').Append(b.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
-        }
-        return sb.ToString();
     }
 
     /// <summary>授権碼があれば CWA の情報源を作る。無ければ null (受信の状態には off で並べる)</summary>
@@ -104,7 +90,7 @@ public static partial class Cwa
         var o = new PollOptions
         {
             Id = "cwa",
-            Url = $"{Url}?Authorization={FormEncode(Trim(key))}&format=JSON&limit=10",
+            Url = $"{Url}?Authorization={WebUrl.FormEncode(Trim(key))}&format=JSON&limit=10",
             IntervalMs = 120_000,
             MinIntervalMs = 60_000,
             Headers = new Dictionary<string, string> { ["accept"] = "application/json" },

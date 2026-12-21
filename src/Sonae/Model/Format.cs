@@ -181,7 +181,7 @@ public static partial class Format
         DateTimeOffset.FromUnixTimeMilliseconds((long)ms).ToOffset(Time.Jst).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public static string DepthText(Hypocenter? h) =>
-        h?.DepthKm is not { } d ? "不明" : d == 0 ? "ごく浅い" : $"約 {Json.NumberText(d)} km";
+        h?.DepthKm is not { } d ? "不明" : d == 0 ? "ごく浅い" : $"約 {JsNumber.Text(d)} km";
 
     public const string PlaceUnknown = "震源は調査中";
 
@@ -391,7 +391,7 @@ public static partial class Format
     {
         var t = w.Typhoon;
         if (string.IsNullOrEmpty(t?.Number) && string.IsNullOrEmpty(t?.Name)) return w.Title;
-        var no = !string.IsNullOrEmpty(t.Number) ? $"台風第 {Json.NumberText(Num(t.Number[2..]))} 号" : "台風";
+        var no = !string.IsNullOrEmpty(t.Number) ? $"台風第 {JsNumber.Text(Num(t.Number[2..]))} 号" : "台風";
         return !string.IsNullOrEmpty(t.Name) ? $"{no} {t.Name}" : no;
     }
 
@@ -412,7 +412,7 @@ public static partial class Format
         if (n == 2) return "明後日";
         var p = date.Split('-');
         var w = "日月火水木金土"[(int)DateTimeOffset.FromUnixTimeMilliseconds((long)Time.Parse($"{date}T12:00:00Z")).DayOfWeek];
-        return $"{Json.NumberText(Num(p.ElementAtOrDefault(1) ?? ""))}/{Json.NumberText(Num(p.ElementAtOrDefault(2) ?? ""))} ({w})";
+        return $"{JsNumber.Text(Num(p.ElementAtOrDefault(1) ?? ""))}/{JsNumber.Text(Num(p.ElementAtOrDefault(2) ?? ""))} ({w})";
     }
 
     // --- view.ts ---
@@ -477,7 +477,7 @@ public static partial class Format
         var p = key.Split('-').Select(x => Num(x)).ToArray();
         if (p.Length < 3 || !(p[0] is > 0 or < 0) || !(p[1] is > 0 or < 0) || !(p[2] is > 0 or < 0)) return "日時の不明なもの";
         var weekday = "日月火水木金土"[(int)new DateTime((int)p[0], 1, 1).AddMonths((int)p[1] - 1).AddDays(p[2] - 1).DayOfWeek];
-        return $"{Json.NumberText(p[1])} 月 {Json.NumberText(p[2])} 日 ({weekday})";
+        return $"{JsNumber.Text(p[1])} 月 {JsNumber.Text(p[2])} 日 ({weekday})";
     }
 
     /// <summary>新しい順に並んだものを、日本時間の日ごとに束ねる (並びはそのまま)</summary>

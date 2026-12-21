@@ -148,7 +148,7 @@ public static partial class AxisJson
             MaxIntOver = max is { Over: true } ? true : null,
             AreaInts = areaInts.Count > 0 ? areaInts : null,
         };
-        return new("eew", Report: report, Key: $"{eventId}-{kind}-{JsJson.NumberText(sn)}{(cancelled ? "-cancel" : "")}");
+        return new("eew", Report: report, Key: $"{eventId}-{kind}-{JsNumber.Text(sn)}{(cancelled ? "-cancel" : "")}");
     }
 
     [GeneratedRegex(@"^error(?![A-Za-z0-9_])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

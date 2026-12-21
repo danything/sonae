@@ -69,7 +69,7 @@ public static partial class Roads
     static string? Str(JsonElement? v) => v switch
     {
         { ValueKind: JsonValueKind.String } s when ForeignJs.Trim(JsJson.StringOf(s)) is { Length: > 0 } t => t,
-        { ValueKind: JsonValueKind.Number } n when n.TryGetDouble(out var d) && double.IsFinite(d) => ForeignJs.NumberText(d),
+        { ValueKind: JsonValueKind.Number } n when n.TryGetDouble(out var d) && double.IsFinite(d) => JsNumber.Text(d),
         _ => null,
     };
 

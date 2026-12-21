@@ -314,7 +314,7 @@ public static partial class Views
         }
         RowView ForeignRow(ForeignQuake x) => Row(x.Id, "foreign", x.Id, JstTime(x.OriginTime), x.Place.Length > 0 ? x.Place : "場所は不明",
             Join("海外の地震", x.Magnitude is { } m ? $"M{Sources.ForeignJs.ToFixed(m, 1)}" : "",
-                x.DepthKm is { } km ? $"深さ 約 {Json.NumberText(Math.Floor(km + 0.5))} km" : "",
+                x.DepthKm is { } km ? $"深さ 約 {JsNumber.Text(Math.Floor(km + 0.5))} km" : "",
                 string.Join("・", x.Reports.Select(r => ForeignSourceShort(r.Source)))));
         RowView InfoRow(Advisory a) => Row(a.Id, "info", a.Id, JstTime(a.ReportedAt),
             a.SerialName is { Length: > 0 } ? $"{a.Title} ({a.SerialName})" : a.Title, a.Headline, [.. If(a.Cancelled, "取消", "error")]);

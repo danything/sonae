@@ -56,7 +56,7 @@ public sealed class P2pSource : ISource
                 Source = "p2p",
                 Key = id,
                 // 扱う code は数だけ (P2pJson.Parse)
-                Code = JsJson.NumberText(JsJson.Get(value, "code").GetDouble()),
+                Code = JsNumber.Text(JsJson.Get(value, "code").GetDouble()),
                 Body = JsJson.Stringify(value),
                 Items = items,
             });

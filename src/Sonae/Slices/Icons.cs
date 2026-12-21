@@ -12,7 +12,7 @@ public static partial class Icons
     public static HtmlString Svg(string name, double size = 1.25)
     {
         var (viewBox, body) = All[name];
-        var rem = Model.Json.NumberText(size);
+        var rem = JsNumber.Text(size);
         return new($"<svg viewBox=\"{viewBox}\" width=\"{rem}rem\" height=\"{rem}rem\" style=\"flex-shrink: 0\" aria-hidden=\"true\">{body}</svg>");
     }
 }
