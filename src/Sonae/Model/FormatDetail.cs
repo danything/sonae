@@ -2,7 +2,7 @@ using Sonae.Sources;
 
 namespace Sonae.Model;
 
-// 詳しい内容 (Views.Detail) が使う字と決まり。format.ts・model.ts・notice.ts・map/typhoon.ts のうち、詳しい内容だけが使うもの
+// 詳しい内容 (Views.Detail) だけが使う字と決まり
 public static partial class Format
 {
     /// <summary>長周期地震動階級の「簡易な現象表現」</summary>
@@ -16,7 +16,7 @@ public static partial class Format
         _ => lg,
     };
 
-    /// <summary>気象警報・注意報の種別の現象 (model.ts の WARNING_PHENOMENON)</summary>
+    /// <summary>気象警報・注意報の種別の現象</summary>
     public static string WarningPhenomenon(string code) => code switch
     {
         "VPWW55" => "大雨",
@@ -46,7 +46,7 @@ public static partial class Format
     /// <summary>情報源の名前 (SOURCE_LABEL。無いものは source のまま)</summary>
     public static string SourceName(string source) => SourceLabel.GetValueOrDefault(source, source);
 
-    /// <summary>訓練・試験の緊急地震速報に添える文 (format.ts の EEW_DRILL_NOTE)</summary>
+    /// <summary>訓練・試験の緊急地震速報に添える文</summary>
     public static string EewDrillNote(string status) => status switch
     {
         "training" => "訓練の緊急地震速報です。実際の地震ではありません。",
@@ -54,7 +54,7 @@ public static partial class Format
         _ => "",
     };
 
-    // notice.ts
+    // 注意文
 
     public const string EewNotice =
         "緊急地震速報は、Wolfx Project と P2P地震情報が中継したものを表示しています。どちらも気象庁の公式の配信ではなく、無保証です。遅れたり届かなかったりすることがあります。到達予測時刻は表示しません。";

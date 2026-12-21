@@ -5,8 +5,8 @@ using Sonae.Sources;
 
 namespace Sonae.Model;
 
-// 画面の字の書き方と、モデルの関数 (src/lib/format.ts・view.ts・model.ts のうちサーバーが使うもの)。
-// 通知 (Notify.cs) と画面 (Views.cs・Slices) が同じものを使う。振る舞いは TS と同じ (golden の view で確かめる)
+// 画面の字の書き方と、モデルの関数。
+// 通知 (Notify.cs) と画面 (Views.cs・Slices) が同じものを使う。出力は golden の view で確かめる
 
 /// <summary>震度の階級 (気象庁の XML の書き方: 5- は 5 弱)</summary>
 public static class Intensity
@@ -151,7 +151,7 @@ public static class Foreign
 /// <summary>色の組 (地と、その上に置く字)</summary>
 public readonly record struct Paint(string Bg, string Fg);
 
-/// <summary>画面の書き方 (src/lib/format.ts)。時刻はいつも日本時間</summary>
+/// <summary>画面の書き方。時刻はいつも日本時間</summary>
 public static partial class Format
 {
     static DateTimeOffset? At(string? iso)
@@ -237,7 +237,7 @@ public static partial class Format
         (s.State != "connected" && s.State != "off" && s.State != "standby") ||
         (s.Id == "roads" && s.State != "off" && !string.IsNullOrEmpty(s.Roads?.Problem));
 
-    /// <summary>中継が取れていない (relay-view.ts の relayInTrouble)</summary>
+    /// <summary>中継が取れていない</summary>
     public static bool RelayInTrouble(RelayStatus s) => s.State is "failing" or "blocked";
 
     static readonly HashSet<string> ListSources =

@@ -74,7 +74,7 @@ public static partial class BosaiWeather
         ["26"] = "着雪注意報",
     };
 
-    /// <summary>警報・注意報の電文の種別と現象の名前 (model.ts の WARNING_PHENOMENON)</summary>
+    /// <summary>警報・注意報の電文の種別と現象の名前</summary>
     static readonly Dictionary<string, string> Phenomenon = new()
     {
         ["VPWW55"] = "大雨",
