@@ -299,16 +299,6 @@ export interface Tsunami {
 export const LG_CLASSES = ["0", "1", "2", "3", "4"] as const;
 export type LgClass = (typeof LG_CLASSES)[number];
 
-const LG_WORDS: Record<LgClass, string> = {
-  "0": "階級 1 未満",
-  "1": "やや大きな揺れ",
-  "2": "大きな揺れ",
-  "3": "非常に大きな揺れ",
-  "4": "極めて大きな揺れ",
-};
-/** 気象庁の電文の「簡易な現象表現」 */
-export const lgWords = (c: LgClass) => LG_WORDS[c];
-
 export interface AreaLongPeriod {
   /** 地震情報／細分区域のコード */
   code?: string;
@@ -421,18 +411,6 @@ export const VOLCANO_CODES = [
   "VFVO60",
 ] as const;
 export type VolcanoCode = (typeof VOLCANO_CODES)[number];
-
-/** 一覧と詳しい内容に出す、種別の名前 */
-export const VOLCANO_LABEL: Record<VolcanoCode, string> = {
-  VFVO50: "噴火警報・予報",
-  VFVO51: "火山の状況に関する解説情報",
-  VFVO52: "噴火に関する火山観測報",
-  VFVO53: "降灰予報 (定時)",
-  VFVO54: "降灰予報 (速報)",
-  VFVO55: "降灰予報 (詳細)",
-  VFVO56: "噴火速報",
-  VFVO60: "推定噴煙流向報",
-};
 
 /**
  * 決まった時刻や噴火のたびに出て数の多い種別 (噴火に関する火山観測報・降灰予報 (定時)・推定噴煙流向報)。
@@ -1224,15 +1202,6 @@ interface RoadDiscoverStatus {
   /** 一覧や地図のページが読めないときの一言 (「一覧が読めません」) */
   problem?: string;
 }
-
-/**
- * いまの予報区の並びを受けた源。`areasSource` の無い前のデータでは、気象庁の XML を受けていれば `jma`、
- * なければ最後に受けた源とみなす (概要と詳細で同じ読み方にする)
- */
-export const tsunamiAreasSource = (
-  t: Tsunami,
-): Tsunami["sources"][number] | undefined =>
-  t.areasSource ?? (t.sources.includes("jma") ? "jma" : t.sources.at(-1));
 
 /**
  * 津波予報 (若干の海面変動) は、解除の報が出ないまま終わることがある。警報・注意報が無く、

@@ -34,7 +34,16 @@ public sealed record SpeechInfo(bool Available, int DefaultSpeaker, int Voice, I
     }
 }
 
-/// <summary>読み上げの声 (VOICEVOX の話者) の決まり (src/lib/voices.ts)</summary>
+/// <summary>
+/// 読み上げの声 (VOICEVOX の話者) の決まり (docs/design.md の 2.4)。
+/// 選べるのは、キャラクターの利用規約を読んで、クレジット (「VOICEVOX:&lt;名前&gt;」) を出すだけで
+/// この使い方 (アプリ・会社が公開するソフトウェアの中での読み上げ) ができると確かめたものだけ
+/// (2026-11-14 に、エンジン 0.26.1 の 44 人の規約を読んだ)。名前とスタイルはエンジンの <c>/speakers</c> から取り、
+/// ここには話者の uuid だけを持つ。エンジンが新しく足したキャラクターは、規約を読んでここに足すまで出さない。
+/// 外したもの (企業が関わる利用・商用利用に事前の確認や申請が要る、または法人の利用を許していない):
+/// 青山龍星・もち子さん・後鬼・No.7・Voidoll・ぞん子・ユーレイちゃん・猫使アル・猫使ビィ・夜語トバリ・
+/// 暁記ミタマ・里石ユカ。琴詠ニアは詳しい規約の本文が見つからず、確かめられないので外した。
+/// </summary>
 public static class Voices
 {
     /// <summary>既定の声: 剣崎雌雄 (ノーマル)</summary>

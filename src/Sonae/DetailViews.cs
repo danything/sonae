@@ -186,7 +186,7 @@ public sealed record TyphoonView
 }
 
 /// <summary>
-/// 住んでいる地域が暴風域に入る確率 (typhoon-prob.ts の homeProbability)。Note があれば表の代わりの 1 文。
+/// 住んでいる地域が暴風域に入る確率。Note があれば表の代わりの 1 文。
 /// 名前があれば表 (Zero ならどの時刻も 0% の 1 文)。どちらも無ければ見出しだけ (地域が引けない)
 /// </summary>
 public sealed record ProbabilityView
@@ -649,7 +649,7 @@ public static partial class Views
 
     /// <summary>
     /// 住んでいる地域が暴風域に入る確率の節。通常の報で取消でなく予報があるときだけ出す。
-    /// 住んでいる地域が無ければ選ぶよう促す文、確率をまだ受けていなければその文、受けていれば地域の分 (typhoon-prob.ts の homeProbability)
+    /// 住んでいる地域が無ければ選ぶよう促す文、確率をまだ受けていなければその文、受けていれば地域の分
     /// </summary>
     public static ProbabilityView? ProbabilityOf(WeatherInfo w, ClientPrefs c, DetailSources s)
     {

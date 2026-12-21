@@ -278,7 +278,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
         """, series)).Select(Parse<WeatherInfo>));
 
     /// <summary>
-    /// 1 つの台風の報から、これまでの経路の点を作る (src/lib/map/typhoon.ts の trackPoints)。取消・訓練・試験と中心の無い報は使わない。
+    /// 1 つの台風の報から、これまでの経路の点を作る。取消・訓練・試験と中心の無い報は使わない。
     /// 同じ実況の時刻の報が幾つもあれば、あとに発表したものを採る。時刻の順
     /// </summary>
     public static List<TrackPoint> TrackPoints(IEnumerable<WeatherInfo> reports)

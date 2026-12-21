@@ -61,7 +61,7 @@ public static partial class Format
         return $"{state}・{(manual is not null ? $"{found}、{manual}" : found)}・{at} に一覧を確かめた";
     }
 
-    /// <summary>中継の源の受信の状態の行の名前 (relay-view.ts の RELAY_LABEL)</summary>
+    /// <summary>中継の源の受信の状態の行の名前</summary>
     public static string RelayLabel(string id) => id switch
     {
         "jmatile" => "気象庁 (雨雲などの図)",
