@@ -181,3 +181,32 @@ describe("bind", () => {
     expect(root.querySelector("section")).not.toBe(null);
   });
 });
+
+describe("bind (同じ値)", () => {
+  test("同じ値なら字の節も属性も替えない (選び直すたびに、替わらない所を描き直さない)", async () => {
+    const root = page(`
+      <h2 data-text="title"></h2>
+      <a data-set="href:href"></a>
+      <ul data-list="rows"><template><li><span data-text="label"></span></li></template></ul>`);
+    const v = {
+      title: "地震",
+      href: "/?q=1",
+      rows: [{ key: "a", label: "一" }],
+    };
+    bind(root, v);
+    const text = root.querySelector("h2")?.firstChild;
+    const changes: MutationRecord[] = [];
+    const watch = new MutationObserver((list) => changes.push(...list));
+    watch.observe(root, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+    bind(root, { ...v, rows: [{ key: "a", label: "一" }] });
+    await Promise.resolve();
+    watch.disconnect();
+    expect(changes).toHaveLength(0);
+    expect(root.querySelector("h2")?.firstChild).toBe(text);
+  });
+});

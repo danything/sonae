@@ -88,7 +88,14 @@ export function createPage(app: App) {
   const stationMiss = signal<{ id: string; missing: string[] } | null>(null);
 
   // ---- 選んだもの (SSE で続報が来たら差し替える) ----
-  const sel = () => v.value.selected;
+  // 押したら、詳しい内容を読み終える前から行き先の選んだものにする (地図が先に寄せ始める。router の pending)
+  const target = computed(() =>
+    readView((router.pending.value ?? router.url.value).searchParams),
+  );
+  const sel = () => target.value.selected;
+  /** 読んだ詳しい内容 (`data`) の値は、いま選んだものの値のときだけ使う (読み終える前は前に選んだもの) */
+  const mine = <T>(x: T | null | undefined, id: (x: T) => string) =>
+    x && id(x) === sel()?.id ? x : null;
   /** 長周期地震動に関する観測情報を地震識別番号で引く */
   const longPeriodOf = (q: Quake | null | undefined) =>
     q?.eventId
@@ -98,41 +105,45 @@ export function createPage(app: App) {
       : undefined;
   const selQuake = computed(() =>
     sel()?.kind === "quake"
-      ? (snap.value.quakes.find((q) => q.id === sel()?.id) ?? data.value.quake)
+      ? (snap.value.quakes.find((q) => q.id === sel()?.id) ??
+        mine(data.value.quake, (q) => q.id))
       : null,
   );
   const selLongPeriod = computed(
     () =>
       longPeriodOf(selQuake.value) ??
-      (selQuake.value ? data.value.longPeriod : null),
+      (selQuake.value && mine(data.value.quake, (q) => q.id)
+        ? data.value.longPeriod
+        : null),
   );
   const selTsunami = computed(() =>
     sel()?.kind === "tsunami"
       ? (snap.value.tsunamis.find((t) => t.id === sel()?.id) ??
-        data.value.tsunami)
+        mine(data.value.tsunami, (t) => t.id))
       : null,
   );
   const selEew = computed(() =>
     sel()?.kind === "eew"
-      ? (allEews.value.find((e) => e.eventId === sel()?.id) ?? data.value.eew)
+      ? (allEews.value.find((e) => e.eventId === sel()?.id) ??
+        mine(data.value.eew, (e) => e.eventId))
       : null,
   );
   const selVolcano = computed(() =>
     sel()?.kind === "volcano"
       ? (snap.value.volcanoes.find((x) => x.id === sel()?.id) ??
-        data.value.volcano)
+        mine(data.value.volcano, (x) => x.id))
       : null,
   );
   const selForeign = computed(() =>
     sel()?.kind === "foreign"
       ? (snap.value.foreignQuakes.find((x) => x.id === sel()?.id) ??
-        data.value.foreign)
+        mine(data.value.foreign, (x) => x.id))
       : null,
   );
   const selInfo = computed(() =>
     sel()?.kind === "info"
       ? (snap.value.advisories.find((a) => a.id === sel()?.id) ??
-        data.value.advisory)
+        mine(data.value.advisory, (x) => x.id))
       : null,
   );
   /** 選んだ府県予報区の警報・注意報 (`w=office-<コード>`)。解除されて無くなったら null */
@@ -158,7 +169,7 @@ export function createPage(app: App) {
     const s = sel();
     return s?.kind === "weather" && !s.id.startsWith(OFFICE_PREFIX)
       ? (snap.value.weatherInfos.find((x) => x.id === s.id) ??
-          data.value.weatherInfo)
+          mine(data.value.weatherInfo, (x) => x.id))
       : null;
   });
   const backHref = computed(() => viewHref(params.value, { ...UNSELECT }));
@@ -285,6 +296,7 @@ export function createPage(app: App) {
     router,
     params,
     v,
+    target,
     snap,
     phone,
     pickKind,

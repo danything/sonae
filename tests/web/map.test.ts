@@ -11,8 +11,10 @@ import { mapBox } from "./map-box.ts";
 useDom();
 
 let M: typeof QuakeMap;
+let Camera: typeof import("../../src/web/map/camera.ts");
 beforeAll(async () => {
   M = await import("../../src/web/map/quake-map.ts");
+  Camera = await import("../../src/web/map/camera.ts");
 });
 
 /** MapLibre の地図の代わり。呼ばれたものを控え、`load` は試験が送る */
@@ -107,6 +109,22 @@ class FakeMap {
   jumpTo(...a: unknown[]) {
     this.calls.push(["jumpTo", ...a]);
   }
+  easeTo(...a: unknown[]) {
+    this.calls.push(["easeTo", ...a]);
+  }
+  flyTo(...a: unknown[]) {
+    this.calls.push(["flyTo", ...a]);
+  }
+  once(type: string, fn: (e?: unknown) => void): this {
+    const wrap = (e?: unknown) => {
+      this.handlers.set(
+        type,
+        (this.handlers.get(type) ?? []).filter((f) => f !== wrap),
+      );
+      fn(e);
+    };
+    return this.on(type, wrap);
+  }
   resize() {}
   project() {
     return { x: 0, y: 0 };
@@ -162,6 +180,8 @@ function useFakes(webgl = true): void {
     configurable: true,
   });
   M.deps.webgl = () => webgl;
+  // happy-dom は WebGL が無く data-lite の側になるので、動きを付ける端末にしておく
+  Camera.motion.still = () => false;
   M.deps.maplibre = (async () => ({
     Map: FakeMap,
     Marker: FakeMarker,
@@ -277,7 +297,7 @@ describe("地図の部品", () => {
       "4",
     );
     expect(labels.some((e) => e.title === "震央 千葉県北西部")).toBe(true);
-    expect(m.calls.some((c) => c[0] === "jumpTo")).toBe(true);
+    expect(m.calls.some((c) => c[0] === "easeTo")).toBe(true);
     // 中身が同じなら塗り直さない
     m.calls = [];
     handle?.update(props({ quake: picked, quakes: [picked] }));
@@ -286,6 +306,65 @@ describe("地図の部品", () => {
     expect(FakeMarker.live.size).toBe(0);
     expect(m.removed).toBe(true);
     expect([...el.children].map((c) => c.className)).toEqual(["kmoni-slot"]);
+  });
+
+  test("寄せる動き (easeTo) は人が動かしたことに数えず、閉じたら戻す。人が動かしたら戻さない", async () => {
+    useFakes();
+    const el = host();
+    handle = M.map(el, props());
+    const m = await loaded();
+    const picked = quake({
+      hypocenter: { name: "千葉県北西部", lat: 35.7, lon: 140.1 },
+    }).data as Quake;
+    const cams = () =>
+      m.calls.filter((c) => ["easeTo", "flyTo", "jumpTo"].includes(c[0]));
+    // 開いて寄せる。寄せる動きの movestart には originalEvent が付かない
+    m.calls = [];
+    handle?.update(props({ quake: picked, quakes: [picked], selected: true }));
+    expect(cams().map((c) => c[0])).toEqual(["easeTo"]);
+    expect(cams()[0]?.[1]).toMatchObject({
+      center: [140.1, 35.7],
+      duration: 300,
+    });
+    m.fire("movestart", {});
+    m.fire("moveend", {});
+    // 閉じたら、寄せる前の位置へ同じ動きで戻す
+    m.calls = [];
+    handle?.update(props({ quakes: [picked] }));
+    expect(cams().map((c) => c[0])).toEqual(["easeTo"]);
+    expect(cams()[0]?.[1]).toMatchObject({ center: [137, 37], zoom: 4 });
+    m.fire("moveend", {});
+    // 開いて、人が動かした (originalEvent が付く) なら、閉じても戻さない
+    handle?.update(props({ quake: picked, quakes: [picked], selected: true }));
+    m.fire("movestart", { originalEvent: new MouseEvent("mousedown") });
+    m.fire("moveend", {});
+    m.calls = [];
+    handle?.update(props({ quakes: [picked] }));
+    expect(cams()).toHaveLength(0);
+  });
+
+  test("動きを付けない端末 (動きを減らす設定・data-lite) では寄せる動きを付けない (jumpTo)", async () => {
+    try {
+      useFakes();
+      Camera.motion.still = () => true;
+      const el = host();
+      handle = M.map(el, props());
+      const m = await loaded();
+      const picked = quake({
+        hypocenter: { name: "千葉県北西部", lat: 35.7, lon: 140.1 },
+      }).data as Quake;
+      m.calls = [];
+      handle?.update(
+        props({ quake: picked, quakes: [picked], selected: true }),
+      );
+      expect(
+        m.calls
+          .filter((c) => ["easeTo", "flyTo", "jumpTo"].includes(c[0]))
+          .map((c) => c[0]),
+      ).toEqual(["jumpTo"]);
+    } finally {
+      Camera.motion.still = () => false;
+    }
   });
 
   test("重ねる図を選ぶと覚え、凡例を出す", async () => {

@@ -70,6 +70,7 @@ import { cityWarnings } from "#lib/model.ts";
 import { relayStale } from "#lib/relay.ts";
 
 import { untrack } from "../signal.ts";
+import { moveCamera } from "./camera.ts";
 import { closePopups, type MapCtx, now } from "./context.ts";
 
 type Pt = { x: number; y: number };
@@ -601,12 +602,12 @@ export function openers(ctx: MapCtx) {
     closePopups(ctx);
     // プレーヤーの吹き出しは幅も高さも要る (200 px 以上)。狭い画面で印が端に近いと横に置けずにはみ出し、
     // 印の下に開くと下のタブと dock に隠れる。そこで開く前に、印を横の真ん中・縦の下寄り (真ん中から高さの 30% 下) へ
-    // 移し (動きは付けない)、吹き出しを印の上に開く
+    // 移し (camera.ts で寄せる)、吹き出しを印の上に開く
     const narrow = map.getContainer().clientWidth < 640;
     if (narrow) {
       // 印が画面の縦の真ん中から 30% 下に来るよう、印の 30% 上の点を真ん中にする
       const p = map.project(at);
-      map.jumpTo({
+      moveCamera(map, {
         center: map.unproject([
           p.x,
           p.y - map.getContainer().clientHeight * 0.3,

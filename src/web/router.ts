@@ -10,7 +10,7 @@
  * - 移るたびに、読み上げの知らせ (SvelteKit の announcer と同じ形の要素) にページの題を入れる
  * - Navigation API の無いブラウザでは横取りしない (普通の読み込み。サーバーが全部描くので動く)
  */
-import { type ReadSignal, signal } from "./signal.ts";
+import { batch, type ReadSignal, signal } from "./signal.ts";
 
 export interface NavOptions {
   /** 巻いた位置とフォーカスを戻す (既定 true) */
@@ -33,6 +33,8 @@ export interface Snapshot<T> {
 export interface Router {
   /** いまの URL */
   readonly url: ReadSignal<URL>;
+  /** 移っている途中の行き先 (データを読んでいる間。読み終えたら・やめたら null)。地図は押した時に寄せ始める */
+  readonly pending: ReadSignal<URL | null>;
   goto(href: string, options?: NavOptions): Promise<void>;
   /** 移る直前 (データを読み終えて、画面の URL を替える前) */
   onNavigate(fn: (nav: Navigation) => void): () => void;
@@ -70,6 +72,7 @@ export function createRouter(
   nav: globalThis.Navigation | undefined = globalThis.navigation,
 ): Router {
   const url = signal(new URL(location.href));
+  const pending = signal<URL | null>(null);
   const befores = new Set<(n: Navigation) => void>();
   const afters = new Set<(n: Navigation) => void>();
   let snap: Snapshot<unknown> | undefined;
@@ -126,11 +129,21 @@ export function createRouter(
       scroll: reset || type === "popstate" ? "after-transition" : "manual",
       focusReset: reset ? "after-transition" : "manual",
       handler: async () => {
-        await load(to);
+        pending.value = to;
+        try {
+          await load(to);
+        } catch (e) {
+          if (mine === seq) pending.value = null;
+          throw e;
+        }
         if (mine !== seq) return;
         const n = { from, to, type };
         for (const f of befores) f(n);
-        url.value = to;
+        // 行き先を URL に移してから途中の印を消す (間で前の URL に戻って見えないように)
+        batch(() => {
+          url.value = to;
+          pending.value = null;
+        });
         if (type === "popstate") {
           const s = snapOf(nav?.currentEntry);
           if (s !== undefined) snap?.restore(s);
@@ -146,6 +159,7 @@ export function createRouter(
 
   return {
     url,
+    pending,
     goto(href, options = {}) {
       const to = new URL(href, location.href);
       const n = nav;
