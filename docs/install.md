@@ -92,7 +92,7 @@ Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) �
   自分のドメインや Tailscale の名前 (`.tail1234.ts.net`) で開くなら `ALLOWED_HOSTS` に書きます
 - **Docker のネットワーク (`172.16.0.0/12`) は入れません。** 前段 (genkan など) 越しの人が全員当たってしまうためです。前段の後ろに置くなら、前段のアドレスを `TRUSTED_PROXIES` に書きます
   (直の相手がそこのときだけ `X-Forwarded-For` を読む)。genkan に登録したときは、install.sh が `compose.override.yml` に書きます。
-  adapter-bun の `ADDRESS_HEADER` を書くと、信頼するネットワークは効きません (そのヘッダーは誰でも名乗れるため)
+  `ADDRESS_HEADER` を書くと、信頼するネットワークは効きません (そのヘッダーは誰でも名乗れるため)
 - 断ったときは 403 と理由 (接続元のアドレス) を返します。LAN が別の範囲なら、その LAN の範囲だけ (`172.16.1.0/24` など) を足します。`172.16.0.0/12` 全体は Docker のネットワークも入るので足しません
 
 **家の外からも開くなら、ログイン (OIDC) を足します。** 3 つ (`OIDC_ISSUER`・`OIDC_CLIENT_ID`・`OIDC_CLIENT_SECRET`) が揃うと、信頼するネットワークの外の人はログインして開きます (中の人はログインなしのまま)。
@@ -117,7 +117,7 @@ Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると�
 | `TRUSTED_NETWORKS`・`ALLOWED_HOSTS`・`TRUSTED_PROXIES`     | ログインなしで開ける範囲 (上の「ログイン」)                                                                                                                                                                                                                                                                                          |
 | `OIDC_ISSUER`・`OIDC_CLIENT_ID`・`OIDC_CLIENT_SECRET` など | ログイン ([entra.md](entra.md))                                                                                                                                                                                                                                                                                                      |
 | `PUBLIC_URL`                                               | 外から https で開くときの URL。ログインの戻り先と Webhook の本文のリンクに使う                                                                                                                                                                                                                                                       |
-| `ORIGIN`                                                   | https の前段の後ろに置くなら、`PUBLIC_URL` と同じ値 (Helm chart と同じ形)。SvelteKit が CSRF の判定に使う (下の「https の前段を置く」)                                                                                                                                                                                               |
+| `ORIGIN`                                                   | https の前段の後ろに置くなら、`PUBLIC_URL` と同じ値 (Helm chart と同じ形)。sonae がフォームの POST の判定に使う (下の「https の前段を置く」)                                                                                                                                                                                         |
 | `VAPID_PRIVATE_JWK`・`VAPID_SUBJECT`                       | Web Push の鍵と連絡先 (下の「Web Push の鍵」と [push.md](push.md))                                                                                                                                                                                                                                                                   |
 | `CWA_API_KEY`                                              | 台湾の中央氣象署の授権碼 ([cwa.md](cwa.md))。無ければ中央氣象署の受信だけを切る                                                                                                                                                                                                                                                      |
 | `MSIL_API_KEY`                                             | 海しる (海上保安庁) の API のキー ([design.md の 2.11](design.md#211-海しるの点の層))。無ければ海しるの点の層 (海底地殻変動観測点・海域火山・海上保安部署・潮汐推算) だけを出さない                                                                                                                                                  |
@@ -182,11 +182,11 @@ ORIGIN=https://sonae.example.com
 ```
 
 **`ORIGIN` が無いと、ログアウトが 403 になることがあります** (「Cross-site POST form submissions are forbidden」)。
-SvelteKit は、フォームの POST の `Origin` を自分の URL と比べて、違えば断ります。自分の URL は、`ORIGIN` が無ければ要求の `Host` に `https://` を付けたものです。
+sonae は、フォームの POST の `Origin` を自分の URL と比べて、違えば断ります。自分の URL は、`ORIGIN` が無ければ要求の `Host` に `https://` を付けたものです。
 前段が `Host` を書き換える (nginx の `proxy_pass http://localhost:3030` の既定など) と、ブラウザの `https://sonae.example.com` と食い違います。
-2026-11-21 に v0.4.6 のイメージで、`Host` を書き換えたログアウトは `ORIGIN` が無ければ 403、あれば 200 になることを確かめました。`Host` をそのまま渡す前段なら、無くても 200 です。
+2026-11-21 に前の版 (v0.4.6) のイメージで、`Host` を書き換えたログアウトは `ORIGIN` が無ければ 403、あれば 200 になることを確かめました。`Host` をそのまま渡す前段なら、無くても 200 です。いまの版も同じ判定です (`App.cs`)。
 
-`ORIGIN` を書くと、ほかの URL で開いたときのログアウトは 403 になります。`http://<IP>:3030` で開いたときは、`ORIGIN` があっても無くても 403 です (adapter-bun が、`ORIGIN` が無ければ https とみなすため)。
+`ORIGIN` を書くと、ほかの URL で開いたときのログアウトは 403 になります。`http://<IP>:3030` で開いたときは、`ORIGIN` があっても無くても 403 です (sonae が、`ORIGIN` が無ければ https とみなすため)。
 ログアウトはログイン (OIDC) した人にだけ出すので、家の LAN の中からログインなしで開いた人には出ません。
 
 ## VOICEVOX
