@@ -1,8 +1,7 @@
 /**
- * 画面の「いまの姿」。最初は load で受けたものを入れ、SSE (`/api/stream`) の差分で更新する。
+ * 画面の「いまの姿」。最初は画面のデータ (`boot.ts`) の snapshot を入れ、SSE (`/api/stream`) の差分で更新する。
  * 切れたら自分で張り直し (EventSource の張り直しには任せない。止まったままになることがあるため)、
- * 最後に受けた番号 (`?after=`) から埋め直してもらう (docs/design.md の 2.3)。
- * Svelte 版 (`#lib/live.svelte.ts`) を自前の signal に移したもの。振る舞いは同じ
+ * 最後に受けた番号 (`?after=`) から埋め直してもらう (docs/design.md の 2.3)
  */
 
 import { Backoff } from "#lib/backoff.ts";
@@ -113,7 +112,7 @@ export class Live {
   /** 新しく受けたもの (イベント・情報源の状況・中継の様子) の数。画面の値を読み直す合図 (seed では増えない) */
   declare changes: number;
   declare connected: boolean;
-  /** ブラウザで load の中身を入れた (サーバーの描画では false のまま、load の data を使う) */
+  /** 画面のデータの snapshot を入れた (入れる前は `view` が渡されたものをそのまま返す) */
   declare seeded: boolean;
   /** いまの時刻 (有効期限と「いま出ている」の判定に使う。10 秒ごとに進める) */
   declare now: number;
@@ -148,7 +147,7 @@ export class Live {
   private lastSeq = 0;
   private source: EventSource | undefined;
 
-  /** load の中身を入れる (ページを移るたびに、新しいほうを採る) */
+  /** 画面のデータの snapshot を入れる (読み直すたびに、新しいほうを採る) */
   seed(s: Snapshot): void {
     if (s.lastSeq < this.lastSeq) return;
     batch(() => {
@@ -170,7 +169,7 @@ export class Live {
     });
   }
 
-  /** サーバーの描画では load の中身を、ブラウザでは SSE で更新した中身を使う */
+  /** seed の後は SSE で更新した中身を、その前は渡された snapshot を使う */
   view(s: Snapshot): Snapshot {
     if (!this.seeded) return s;
     return {
@@ -310,8 +309,8 @@ export class Live {
 
   /**
    * `onResync`: 長く切れていて、埋め直しが上限を超えたときに呼ぶ (サーバーが `event: resync` を送る)。
-   * 一覧を取り直す (load を走らせ直し、seed で入れ替える)。
-   * `onEvent`: 新しく受けたイベントごとに呼ぶ (開いているときの音と読み上げ。`alerter.svelte.ts`)。
+   * 一覧を取り直す (`/api/page` を読み直し、seed で入れ替える)。
+   * `onEvent`: 新しく受けたイベントごとに呼ぶ (開いているときの音と読み上げ。`alerter.ts`)。
    * `onHealth`: つながっているか (5 秒ごとと、変わったとき。切れたままなら知らせる `alerter.connection`)。
    * `onVoice`: この家の読み上げの声 (つないだときと、替わったとき)。
    */

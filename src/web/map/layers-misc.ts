@@ -1,5 +1,5 @@
 /**
- * 指定緊急避難場所・海しるの点・火山の監視カメラ・災害時の通行止め・中継の源の様子 (QuakeMap.svelte の同じ所を写したもの)
+ * 指定緊急避難場所・海しるの点・火山の監視カメラ・災害時の通行止め・中継の源の様子
  */
 import type { Map as MapLibreMap } from "maplibre-gl";
 

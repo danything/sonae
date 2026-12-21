@@ -1,7 +1,6 @@
 /**
  * サーバーが本文に埋め込んだ最初のデータ (`<script type="application/json" id="boot">`) を読む。
- * 中身は Bun 版の +layout.server.ts と +page.server.ts の load と同じ (`PageData`)。選び直しと取り直しは
- * `/api/page?<同じ query>` が同じ形で返す (`fetchPage`)
+ * 中身は `PageData` (src/Sonae/PageRoutes.cs)。選び直しと取り直しは `/api/page?<同じ query>` が同じ形で返す (`fetchPage`)
  */
 import type {
   Advisory,
@@ -23,7 +22,7 @@ export interface User {
   name: string;
 }
 
-/** +layout.server.ts と +page.server.ts の load を合わせたもの */
+/** 画面のデータ (ログインした人・いまの姿と、URL で選んだもの) */
 export interface PageData {
   user: User | null;
   snapshot: Snapshot;

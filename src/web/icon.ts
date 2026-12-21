@@ -1,6 +1,6 @@
 /**
- * アイコン 1 つ (`Icon.svelte` の代わり)。形は Lucide (`icons.gen.ts`。足すときは gen-icons.ts の NAMES)。
- * 属性の並びと値は Svelte 版が描くもの (`<svg viewBox width height style aria-hidden>`) と同じ。
+ * アイコン 1 つ。形は Lucide (`icons.gen.ts`。足すときは gen-icons.ts の NAMES)。
+ * 属性の並びと値はサーバーが描くもの (src/Sonae/Slices/Icons.cs) と同じ (`<svg viewBox width height style aria-hidden>`)。
  * 読み上げはボタンの `aria-label` か隣の字に任せるので、アイコンそのものは隠す
  */
 import { ICONS, type IconName } from "./icons.gen.ts";

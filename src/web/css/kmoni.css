@@ -1,5 +1,5 @@
 /*
- * 強震モニタの図・窓・地図の左下の小さな枠 (KmoniFigure・KmoniDialog・KmoniMini.svelte の <style> を写したもの)。
+ * 強震モニタの図・窓・地図の左下の小さな枠 (src/web/kmoni/・Slices/Kmoni.cshtml)。
  * 根は図の `.c-kmoni-figure`、窓の dialog の `.c-kmoni`、小さな枠の `.c-kmoni-mini`
  */
 

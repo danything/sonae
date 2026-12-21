@@ -1,11 +1,11 @@
 /**
- * 地図の部品の中で使う小さな描き方 (Svelte の `{#if}` と `{#each}` の代わり)
+ * 地図の部品の中で使う小さな描き方 (条件で描き直す・並びを描き直す・style を追う・サーバーの template を写す)
  */
 import { append, type Child } from "../h.ts";
 import { effect, onCleanup, root, untrack } from "../signal.ts";
 
 /**
- * `key()` が替わるたびに中身を描き直す (`{#if}`・`{:else if}`)。`key()` が false・null・undefined なら何も描かない。
+ * `key()` が替わるたびに中身を描き直す。`key()` が false・null・undefined なら何も描かない。
  * 中身の effect は描き直すときと、いまの持ち主が止まるときに止まる
  */
 export function swap<K>(
@@ -62,7 +62,7 @@ export function each<T>(
   );
 }
 
-/** `style` の 1 つを追い続ける (Svelte の `style:name={v}`。undefined なら外す) */
+/** `style` の 1 つを追い続ける (undefined なら外す) */
 export function styleOf(
   el: HTMLElement,
   name: string,

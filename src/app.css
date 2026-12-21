@@ -1,14 +1,14 @@
 /*
  * 見た目は denpa の決まりに従う (docs/design.md。denpa の docs/design.md と src/app.css を写したもの)。土台は Blades の Pico。
- * 部品は `blades` の層 (@layer) に入るので、層の外のこちらの規則と各部品の <style> は詳細度に関係なく勝つ。
+ * 部品は `blades` の層 (@layer) に入るので、層の外のこちらの規則と部品の CSS (src/web/css/) は詳細度に関係なく勝つ。
  *
  * - トークンの名前は denpa の `--dp-*` を `--so-*` にしたもの。値は denpa と同じ (`--so-pulse` だけは sonae の値)
  * - 層は地・件の面・操作の層の 3 つ (denpa の design.md 2 章)
- * - テーマの既定は端末に合わせる。暗い・明るいも選べる (app.html と `#lib/prefs.ts` が <html data-theme> を付ける。スクリプトが動かなければ明るい)
- * - スマホの形は `<html data-phone>` (1000 px 未満。app.html が描く前に付ける)。上のヘッダーを出さず、下のタブと dock に寄せる
+ * - テーマの既定は端末に合わせる。暗い・明るいも選べる (Slices/Page.cshtml と `#lib/prefs.ts` が <html data-theme> を付ける。スクリプトが動かなければ明るい)
+ * - スマホの形は `<html data-phone>` (1000 px 未満。Slices/Page.cshtml が描く前に付ける)。上のヘッダーを出さず、下のタブと dock に寄せる
  * - 動きは CSS の透明度と transform だけ。動きを減らす設定では全部止める (ファイルの最後)
  *
- * 限られた所にしか出ない部品 (表・<details>・ダイアログ) は、それを描くコンポーネントが <script> で読む。
+ * 限られた所にしか出ない部品 (表・ダイアログなど) は、src/web/css/app.css が読む。
  */
 @import "@sveti/blades/variables";
 @import "@sveti/blades/layout/document";
@@ -695,7 +695,7 @@ button[data-on] {
   pointer-events: none;
 }
 
-/* ---- メニュー (`Menu.svelte`)。開け閉めは popover、見た目はここ (denpa と同じ) ---- */
+/* ---- メニュー (`src/web/menu.ts`)。開け閉めは popover、見た目はここ (denpa と同じ) ---- */
 .menu {
   inset: auto;
   margin: 0;
@@ -824,7 +824,7 @@ button[data-on] {
   height: var(--so-space-2);
 }
 
-/* ---- 縦の並び。`.side-label` はカレンダーの見出し、`.side-list`・`.side-item` は受信の状態 (`StatusList.svelte`。メニューと「出典と注意」の窓) に使う。地のまま、線を引かない ---- */
+/* ---- 縦の並び。`.side-label` はカレンダーの見出し、`.side-list`・`.side-item` は受信の状態 (Slices/StatusList.cshtml。メニューと「出典と注意」の窓) に使う。地のまま、線を引かない ---- */
 .side-label {
   display: flex;
   align-items: center;

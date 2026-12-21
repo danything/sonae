@@ -41,7 +41,7 @@ describe("boot", () => {
 });
 
 describe("icon", () => {
-  test("Svelte 版と同じ属性の並びで描く", () => {
+  test("サーバーの Icons.cs と同じ属性の並びで描く", () => {
     const el = icon("search", 1);
     expect([...el.attributes].map((a) => `${a.name}=${a.value}`)).toEqual([
       "viewBox=0 0 24 24",
@@ -90,7 +90,7 @@ describe("menu", () => {
     return { el, calls, trigger: document.getElementById("t") as HTMLElement };
   };
 
-  test("引き金と枠に Menu.svelte と同じ属性を付ける", () => {
+  test("引き金と枠にメニューの属性を付ける", () => {
     const { el, trigger } = setup('data-align="end"');
     const stop = mountMenu(el);
     expect(trigger.id).toBe("t");

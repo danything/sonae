@@ -1,8 +1,7 @@
 /**
  * 受けたイベントから、通知の中身と「誰に・鳴らすか」を決める (docs/design.md の 2.4)。
- * Web Push (サーバー) と、開いている画面の音・読み上げ (`alerter.svelte.ts`) の両方が使う。
- * 送ることはしない (`server/push.ts`)。時刻と前に送ったものを引数で受ける、副作用の無い関数だけ。
- * どこからでも読むので、Bun や DOM にしか無いものは使わない。
+ * 開いている画面の音・読み上げ (`src/web/state/alerter.ts`) が使い、Web Push と Webhook はサーバーが同じ判定 (src/Sonae/Notify.cs) で送る
+ * (変えるときは両方)。時刻と前に送ったものを引数で受ける、副作用の無い関数だけ。
  */
 
 import {
@@ -601,7 +600,7 @@ export function noticeFor(
 }
 
 /**
- * 購読の条件で作る通知の全部 (Web Push・Webhook の `planSends` と、開いている画面の `planAlerts` が使う)。
+ * 購読の条件で作る通知の全部 (開いている画面の `planAlerts` が使う。サーバーは SentLog.cs の PlanSends)。
  * `noticeFor` の 1 つに、気象警報・注意報では府県予報区ごとに知らせる段が終わったことを伝える通知
  * (`wideEndFor`) を足す。府県予報区ごとの通知が住んでいる地域の tag で出ていた後も、どこかの特別警報の
  * tag の控えが残っていれば戻すので、`noticeFor` が住んでいる地域の通知を返すときも足す
@@ -891,7 +890,7 @@ export function decideDaily(
 }
 
 /**
- * 通知に出す中身。Web Push (サーバー) も、開いている画面の通知 (`alerter.svelte.ts`) もこれで作り、
+ * 通知に出す中身。開いている画面の通知 (`alerter.ts`) はこれで作り (サーバーの Web Push も同じ中身)、
  * `toNotification` で通知の形にする (同じ事象は同じ tag・見出し・本文になり、前の通知を置き換える)
  */
 export function payloadOf(n: Notice, renotify: boolean): PushPayload {

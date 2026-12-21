@@ -1,6 +1,6 @@
 /**
- * 画面の入口 (本文の最後の module script)。埋め込んだデータを読み、いまの姿に入れ、部品を動かし、SSE につなぐ
- * (+layout.svelte と同じ順)。画面はサーバー (Razor) が描いたものをそのまま使い、選び直し・取り直しでは
+ * 画面の入口 (本文の最後の module script)。埋め込んだデータを読み、いまの姿に入れ、部品を動かし、SSE につなぐ。
+ * 画面はサーバー (Razor) が描いたものをそのまま使い、選び直し・取り直しでは
  * `/api/page?…&view=1` の値 (view) と詳しい内容の HTML (detail) を読む (page の組が bind で入れる)
  */
 import type { App } from "./app.ts";

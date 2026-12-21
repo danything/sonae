@@ -1,4 +1,4 @@
-/* 「通知」の窓と、その Webhook の節 (PushSettings・WebhookSettings.svelte の <style> を写したもの。根は dialog の `.c-push`) */
+/* 「通知」の窓と、その Webhook の節 (Slices/Push.cshtml・settings/*.ts。根は dialog の `.c-push`) */
 .c-push .diag {
   display: grid;
   grid-template-columns: auto 1fr;

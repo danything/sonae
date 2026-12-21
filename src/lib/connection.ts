@@ -1,6 +1,6 @@
 /**
  * 画面への配信 (SSE) の張り直しと、切れたことを知らせる判定 (docs/design.md の 2.3)。DOM を使わない部分だけ。
- * 張り直すのは `live.svelte.ts`、知らせるのは `alerter.svelte.ts`。
+ * 張り直すのは `src/web/state/live.ts`、知らせるのは `src/web/state/alerter.ts`。
  */
 
 import { type NotificationShape, toNotification } from "./push.ts";
@@ -8,7 +8,7 @@ import { CONNECTION } from "./readout.ts";
 
 /**
  * 何も届かなければ切れたとみなす長さ。サーバーは 30 秒ごとに情報源の状況 (`event: status`) を送るので
- * (`server/sse.ts` の PING_MS)、2 回半届かなければ張り直す。`: ping` のコメント行は EventSource が
+ * (src/Sonae/Sse.cs の Ping)、2 回半届かなければ張り直す。`: ping` のコメント行は EventSource が
  * 画面に渡さないので、数えられるのは `status` とイベントだけ
  */
 export const STALE_MS = 75_000;

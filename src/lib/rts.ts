@@ -1,11 +1,10 @@
 /**
- * 台湾の観測点のいまの揺れ (ExpTech の TREM-RTS)。サーバーと画面の両方で使う形と、地図に描く点
+ * 台湾の観測点のいまの揺れ (ExpTech の TREM-RTS)。画面が使う形 (サーバーは src/Sonae/RtsBoard.cs に同じ形を持つ) と、地図に描く点
  * (docs/design.md の 2.9)。Wolfx SeisJS の有志の観測点 (2.10) も同じ形と点で描く。
  *
  * - 非公式の観測網 (TREM-net) の値で、中央氣象署の発表ではない。**地図に色で出すだけで、一覧にも、
  *   音・読み上げ・OS の通知・Web Push・Webhook にも使わない** (ExpTech の規約: 予警報に使わない・安全の判断の
  *   唯一の根拠にしない)。そのため DB にも入れず、`SonaeEvent` にもしない
- * - どこからでも読むので、Bun や DOM にしか無いものは使わない
  */
 
 import { INTENSITY_COLORS } from "./format.ts";
@@ -61,7 +60,7 @@ export const rtsColor = (i: number | undefined) =>
 
 /**
  * 地図の点。観測点はいつも小さな灰色の点で置き、値の来た観測点は揺れの色で上に重ねる (大きい値ほど上)。
- * `frame` が無ければ全部灰色 (古くなった値は、画面が `RTS_STALE_MS` で消す。`live.svelte.ts` の `setShaking`)
+ * `frame` が無ければ全部灰色 (古くなった値は、画面が `RTS_STALE_MS` で消す。`src/web/state/live.ts` の `setShaking`)
  */
 export function rtsFeatures(
   stations: RtsStation[],

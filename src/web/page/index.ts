@@ -1,5 +1,5 @@
 /**
- * **sonae の画面 1 枚** (+page.svelte の動き。作りの説明は docs/design.md の 2 章)。外枠 (`.shell`) に `data-mount="page"` を付ける。
+ * **sonae の画面 1 枚** (作りの説明は docs/design.md の 2 章)。外枠 (`.shell`) に `data-mount="page"` を付ける。
  * 画面はサーバー (Razor) が描いたものをそのまま使う (作り直さない)。TS がするのは次だけ:
  *
  * - `/api/page?…&view=1` の値 (選び直し・SSE の合図・絞り込みを替えたとき・期限が来たときに読む) を `bind` で入れ、
@@ -240,7 +240,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
       if (typeof at === "number" && p.live.now >= at) untrack(app.refresh);
     });
 
-    // 台風の確率は SSE で知らせないので、その節を開いている間は 10 分ごとに読み直す (Bun 版の TyphoonSection と同じ間隔)
+    // 台風の確率は SSE で知らせないので、その節を開いている間は読み直す
     const probTimer = setInterval(() => {
       if (detailBox?.querySelector('[data-testid="typhoon-probability"]'))
         app.refresh();
@@ -339,7 +339,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
       const map = untrack(() =>
         quakeMap(pane, mapProps(p, mini.slot.value ?? undefined)),
       );
-      // 地図の canvas は小さな枠より前に置く (DOM の並びは +page.svelte と同じ)
+      // 地図の canvas は小さな枠より前に置く
       const first = mini.slot.peek();
       if (first) pane.append(first);
       effect(() => map.update(mapProps(p, mini.slot.value ?? undefined)));

@@ -1,5 +1,5 @@
 /**
- * 要素を作る (Svelte のテンプレートの代わり)。字はいつも text で入れる (innerHTML は使わない。中身が決まったアイコンだけ `icon.ts` が使う)。
+ * 要素を作る。字はいつも text で入れる (innerHTML は使わない。中身が決まったアイコンだけ `icon.ts` が使う)。
  *
  * - `h("button", { type: "button", class: "ghost", onclick: f }, "字")`
  * - 属性の値が `true` なら空の属性、`false`・`null`・`undefined` なら付けない。`on` で始まる名前は出来事を受ける関数

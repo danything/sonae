@@ -1,5 +1,5 @@
 /**
- * 条件が真の間だけ描く (Svelte の `{#if}` の代わり)。返すのは目印のコメント 1 つを入れた DocumentFragment で、
+ * 条件が真の間だけ描く。返すのは目印のコメント 1 つを入れた DocumentFragment で、
  * `h()` の子にそのまま渡せる。描いた中身は条件が偽になるか、いまの持ち主が止まるときに止めて外す
  */
 import { computed, effect, onCleanup, root } from "../signal.ts";

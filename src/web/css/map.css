@@ -1,6 +1,6 @@
 /*
- * 地図の部品 (QuakeMap.svelte の <style> を写したもの)。根の要素 (`data-mount="map"` の枠) の `.c-map` を頭に付ける。
- * MapLibre の CSS も読む (Svelte 版は部品が import していた)
+ * 地図の部品 (src/web/map/・Slices/Map.cshtml)。根の要素 (`data-mount="map"` の枠) の `.c-map` を頭に付ける。
+ * MapLibre の CSS もここで読む
  */
 @import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -338,7 +338,7 @@
 .c-map .relay-note p {
   margin: 0;
 }
-/* 地図の吹き出し (MapLibre が DOM に置くので :global)。メニューと同じ面 */
+/* 地図の吹き出し (MapLibre が DOM に置く)。メニューと同じ面 */
 .c-map .map .maplibregl-popup-content {
   padding: var(--so-space-2) var(--so-space-3);
   border-radius: var(--so-item-radius);
@@ -440,7 +440,7 @@
   display: inline-block;
   border: 1px solid rgb(0 0 0 / 0.35);
 }
-/* 気象警報・注意報の吹き出しの種類の並び。ラベルは WarningLevel.svelte と同じ形 */
+/* 気象警報・注意報の吹き出しの種類の並び。ラベルは Slices/Details/Label.cshtml と同じ形 */
 .c-map .map .warning-kinds {
   display: flex;
   flex-direction: column;
@@ -574,7 +574,7 @@
 .c-map .map-credit:hover {
   text-decoration: underline;
 }
-/* 地図の上のラベル (MapLibre が DOM に置くので :global) */
+/* 地図の上のラベル (MapLibre が DOM に置く) */
 .c-map .map .int-label {
   display: inline-block;
   min-width: 1.9em;

@@ -1,5 +1,5 @@
 /**
- * 開いているときの通知・音・読み上げ (docs/design.md の 2.4)。Svelte 版 (`#lib/alerter.svelte.ts`) を自前の signal に移したもの。SSE で受けたイベントを、Web Push と同じ判定
+ * 開いているときの通知・音・読み上げ (docs/design.md の 2.4)。SSE で受けたイベントを、Web Push と同じ判定
  * (`#lib/notify.ts` の noticeOf・decideDaily) にかけ、鳴らすときだけ OS の通知と短い音 (`<audio>`) と読み上げをする。
  *
  * - OS の通知 (`showNotification`) は、通知の許可があれば操作の前でも OS の通知音で鳴る。中身は Web Push と
@@ -87,7 +87,7 @@ export class Alerter {
   declare settings: AlertSettings;
   declare prefs: PushPrefs;
   /**
-   * 地図の現在地が入る市町村等 (`#lib/push-client.ts` の `trackHere` が入れる)。気象の警報・注意報などを、
+   * 地図の現在地が入る市町村等 (`push-client.ts` の `trackHere` が入れる)。気象の警報・注意報などを、
    * 住んでいる地域に加えてここでも知らせる。メモリだけに持ち、サーバーに送らない。緯度・経度は持たない
    */
   declare here: Home | null;
@@ -454,7 +454,7 @@ export class Alerter {
   }
 
   /**
-   * 地図の現在地が入る市町村等が替わった (`#lib/push-client.ts` の `trackHere` が呼ぶ。`present` は
+   * 地図の現在地が入る市町村等が替わった (`push-client.ts` の `trackHere` が呼ぶ。`present` は
    * 画面が持ついまの気象警報・注意報・津波・噴火警報)。別の市町村等に入ったら、そこにもう出ているものを 1 度知らせる
    * (`planEntry`。同じ中身は控えで 1 度だけ)。開いてから初めて取れた市町村等は知らせず、控えだけ付ける
    * (開いたときに出ているものは画面で見える。住んでいる地域と同じ。開き直すたびに鳴らさない)。

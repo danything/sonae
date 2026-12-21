@@ -1,5 +1,5 @@
 /**
- * 地図の部品が受けるもの (+page.svelte が QuakeMap.svelte に渡していたものと同じ形)
+ * 地図の部品が受けるもの (画面 (page) が `map(el, props)` で渡す)
  */
 import type {
   Eew,
@@ -71,7 +71,7 @@ export interface MapProps {
   selected?: boolean;
 }
 
-/** 省いたものを埋めた形 (QuakeMap.svelte の $props の既定と同じ) */
+/** 省いたものを既定で埋めた形 */
 export type FullProps = Required<
   Omit<
     MapProps,

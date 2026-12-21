@@ -1,6 +1,6 @@
 /**
- * 通知の条件を覚えて送る処理と、住んでいる地域を探す処理 (画面だけで使う)。`#lib/push-client.ts` を Svelte に頼らない形にしたもの。
- * 「通知」の窓 (`PushSettings.svelte`) と、地図の右クリック・長押しのメニュー (`QuakeMap.svelte`) が同じものを使う。
+ * 通知の条件を覚えて送る処理と、住んでいる地域を探す処理 (画面だけで使う)。
+ * 「通知」の窓 (`settings/push.ts`) と、地図の右クリック・長押しのメニュー (`map/context-menu.ts`) が同じものを使う。
  *
  * - 条件はすぐ端末に覚え (`alerter.setPrefs`)、このブラウザが Web Push に登録してあればサーバーにも送る。
  *   続けて変えたときに前の送信と追い越さないよう、送るのは 1 つずつ順に (`queuePrefs`)
@@ -277,7 +277,7 @@ export async function trackHere(
 ): Promise<void> {
   const seq = ++hereSeq;
   if (!at) {
-    // 地図の $effect の中から同期で呼ばれるので、読む状態を effect の依存にしない
+    // 地図の effect の中から同期で呼ばれるので、読む状態を effect の依存にしない
     untrack(() => alerter.moveHere(null, live));
     return;
   }

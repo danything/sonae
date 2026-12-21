@@ -4,10 +4,10 @@
  *
  * 動画の ID は、配信をやり直すたびに替わる (2026-11 に数日おきに替わった)。そのため表には、チャンネルと、
  * いまの配信をタイトルで見分ける言葉 (`match`) を持ち、ID は目安 (`seed`) にとどめる。いま配信中の ID は、サーバーが
- * YouTube Data API で確かめる (`#lib/server/sources/youtube.ts`)。API のキーが無いサーバーでは、地図の中で
+ * YouTube Data API で確かめる (src/Sonae/Sources/Youtube.cs)。API のキーが無いサーバーでは、地図の中で
  * 再生せず、YouTube のチャンネルのページへのリンクだけを出す (終わった配信の録画を、いまの映像と取り違えないため)。
  *
- * ここは画面とサーバーの両方から読む。表と、URL の組み立てと、吹き出しの文
+ * ここは表 (サーバーは Youtube.cs に使う項目だけ写す。変えるときは両方) と、URL の組み立てと、吹き出しの文
  */
 
 import { jstTime } from "#lib/format.ts";

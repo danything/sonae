@@ -1,8 +1,8 @@
 /*
- * 詳しい内容 (src/lib/components/detail/*.svelte の <style>。src/web/detail/*.ts)。部品ごとに根の `.c-<部品>` を頭に付ける
+ * 詳しい内容 (src/Sonae/Slices/Details/*.cshtml)。部品ごとに根の `.c-<部品>` を頭に付ける
  */
 
-/* ---- 上の 1 行 (DetailBar) ---- */
+/* ---- 上の 1 行 (Pane.cshtml) ---- */
 .c-detail-bar.detail-bar {
   display: flex;
   align-items: center;
@@ -13,7 +13,7 @@
   display: none;
 }
 
-/* ---- 緊急地震速報 (EewDetail) ---- */
+/* ---- 緊急地震速報 (Eew.cshtml) ---- */
 /*
  * 訓練・試験の印。ページの中の通知と同じ淡い面で、地は塗らない (状態の赤は本物の警報だけ)。
  * 注意の色のアイコンと、詳しい内容の見出しより大きい字で、本物と取り違えないようにする
@@ -150,7 +150,7 @@
   }
 }
 
-/* ---- 地震 (QuakeDetail) ---- */
+/* ---- 地震 (Quake.cshtml) ---- */
 .c-quake .head {
   display: flex;
   align-items: flex-start;
@@ -195,7 +195,7 @@
   text-decoration: line-through;
 }
 
-/* ---- 台風の予報と確率 (TyphoonSection) ---- */
+/* ---- 台風の予報と確率 (Weather.cshtml・TyphoonProbability.cshtml) ---- */
 .c-typhoon table {
   margin-top: var(--so-space-1);
 }
@@ -210,7 +210,7 @@
   white-space: nowrap;
 }
 
-/* ---- 気象の報 (WeatherDetail) ---- */
+/* ---- 気象の報 (Weather.cshtml) ---- */
 .c-weather .station {
   margin: var(--so-space-3) 0 0;
 }
@@ -227,7 +227,7 @@
   text-align: end;
 }
 
-/* ---- 火山 (VolcanoDetail) ---- */
+/* ---- 火山 (Volcano.cshtml) ---- */
 .c-volcano .volcano {
   display: flex;
   align-items: baseline;
@@ -238,13 +238,13 @@
   flex-direction: column;
 }
 
-/* ---- 海外の地震 (ForeignDetail) ---- */
+/* ---- 海外の地震 (Foreign.cshtml) ---- */
 .c-foreign .plain li {
   display: flex;
   flex-direction: column;
 }
 
-/* ---- 気象警報・注意報 (WarningDetail) ---- */
+/* ---- 気象警報・注意報 (Warning.cshtml) ---- */
 .c-warning .kind {
   display: flex;
   flex-direction: column;
@@ -252,7 +252,7 @@
   gap: var(--so-space-1);
 }
 
-/* ---- 早期注意情報 (OutlookSection) ---- */
+/* ---- 早期注意情報 (Outlook.cshtml) ---- */
 .c-outlook .facts dd {
   display: flex;
   flex-direction: column;

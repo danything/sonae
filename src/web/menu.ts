@@ -1,5 +1,13 @@
 /**
- * **開いたり閉じたりするメニュー** (`Menu.svelte` を写したもの。振る舞いの説明はそちら)。部品の書き方の見本でもある。
+ * **開いたり閉じたりするメニュー。** 画面のメニューはどれもこれ 1 つで作る。部品の書き方の見本でもある。
+ *
+ * - 枠はブラウザの `popover` (`manual`)。最前面 (top layer) に出るので、ほかの重なりに隠れない。位置は CSS の
+ *   anchor positioning (`app.css` の `.menu`)
+ * - 外を押したら閉じるだけで、その押下は下へ渡さない (`swallowPress`)。`auto` の light dismiss に任せると、
+ *   閉じると同時に下のボタンや地図にも届く。引き金は外に数えない
+ * - Esc はこちらで受けて `preventDefault` する。popover に任せると、外側で Esc を受けるもの (開いている `<dialog>`) まで閉じる
+ * - キーボード: 引き金で Enter / Space / ↓ (↑ なら末尾から)、中は ↑↓・Home・End で動き、Esc で閉じて引き金へ戻る。
+ *   キーボードで開いたときだけ先頭の項目に入る (WAI-ARIA の menu button)。項目には `menu-item` の class を付ける
  *
  * HTML だけで書ける (Razor からも使える):
  *
@@ -13,7 +21,7 @@
  *
  * 引き金は `popovertarget` で結ぶので、スクリプトが動く前でも開く。`data-side` (top / bottom)・`data-align` (start / end)・
  * `data-nav` (リンクを並べるだけのナビ。role を付けない)・`data-focus-on-open="false"` で形を決める。
- * TS からは `mount(el, { open, … })` (`open` は開け閉めを双方向に写す signal。Svelte の `bind:open`)
+ * TS からは `mount(el, { open, … })` (`open` は開け閉めを双方向に写す signal)
  */
 import {
   effect,
@@ -35,7 +43,10 @@ export interface MenuProps {
   onclosed?: () => void;
 }
 
-/** 外を押した押下を、閉じるだけにして下へ渡さない (Menu.svelte の swallowPress) */
+/**
+ * 外を押した押下を、閉じるだけにして下へ渡さない。同じ押下の mousedown (フォーカスの移動・文字の選択)・pointerup・
+ * mouseup・click も止め、click (か押下の取り消し・次の押下・キー入力) で外す
+ */
 function swallowPress(first: PointerEvent): void {
   first.preventDefault();
   first.stopPropagation();
@@ -116,7 +127,8 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
       else el.hidePopover();
     });
 
-    // 枠の開け閉めを open に写す (beforetoggle で。Menu.svelte の説明)
+    // 枠の開け閉めを open に写す。toggle は後のタスクで届くので、beforetoggle で写す (待つと、その間に押した Esc を
+    // 受けられず、閉じた後に遅れてフォーカスを引き金へ戻して横取りする)
     const onbefore = (event: Event) => {
       shown = (event as ToggleEvent).newState === "open";
       if (!shown && el.contains(document.activeElement))
@@ -215,7 +227,7 @@ export function mount(el: HTMLElement, props: MenuProps = {}): () => void {
       t0?.removeEventListener("keydown", onTriggerKey);
     });
 
-    // 開いている間: 外を押したら閉じる・Esc で閉じる (置き場所は CSS の anchor positioning。3 つのエンジンがそろっている)
+    // 開いている間: 外を押したら閉じる・Esc で閉じる
     effect(() => {
       if (!open.value) return;
       const ondown = (event: PointerEvent) => {

@@ -1,4 +1,4 @@
-/* 一覧の 1 行 (Row.svelte の <style> を写したもの。parts/row.ts) */
+/* 一覧の 1 行 (Slices/Row.cshtml) */
 .c-row.row {
   position: relative;
   display: flex;

@@ -1,8 +1,9 @@
 /**
- * **一覧を絞る欄と場所の候補** (`SearchField.svelte` を写したもの。説明はそちら)。打つたびに一覧を絞り、欄の下に場所の候補
- * (combobox) を出す。市町村は手元の表から打つたびに、住所・地名は国土地理院の住所検索に (sonae の中継を通して)、
- * Enter か打つのが止まって少し経ってから問い合わせる。`value` は欄の字 (双方向。広い形とスマホの形の 2 つの欄が同じものを持つ)。
- * 欄と候補の箱はサーバー (Razor の Slices/SearchField) が描いた `.search-wrap` を拾って使う (作り直さない)。候補の行は TS が描く
+ * **一覧を絞る欄と場所の候補。** 打つたびに一覧を絞り、欄の下に場所の候補 (combobox。docs/map.md の「場所の検索」) を出す。
+ * 市町村は手元の表から打つたびに、住所・地名は国土地理院の住所検索に (sonae の中継を通して)、Enter か打つのが止まって
+ * 少し経ってから問い合わせる。↑↓で選び、Enter で決め、Esc で閉じる。`/` か Ctrl+K で欄へ移るのは `page/keys.ts`。
+ * `value` は欄の字 (双方向。広い形とスマホの形の 2 つの欄が同じものを持つ)。
+ * 欄と候補の箱はサーバー (Slices/SearchField.cshtml) が描いた `.search-wrap` を拾って使う (作り直さない)。候補の行は TS が描く
  */
 import type { Cities } from "#lib/home.ts";
 import type { OfficeTable } from "#lib/map/style.ts";
@@ -157,7 +158,7 @@ export function searchField(
     props.onplace(p);
   }
 
-  // サーバーは value="" を付けて描く (JS 無しの形)。字は value の property で持つ (Bun 版の bind:value と同じ)
+  // サーバーは value="" を付けて描く (JS 無しの形)。字は value の property で持つ
   field.removeAttribute("value");
   const input = take(field, {
     "aria-expanded": () => String(open.value),

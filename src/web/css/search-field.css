@@ -1,4 +1,4 @@
-/* 一覧を絞る欄と場所の候補 (SearchField.svelte の <style> を写したもの。parts/search-field.ts) */
+/* 一覧を絞る欄と場所の候補 (Slices/SearchField.cshtml・parts/search-field.ts) */
 .c-search.search-wrap {
   position: relative;
   width: 100%;

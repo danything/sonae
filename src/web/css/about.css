@@ -1,4 +1,4 @@
-/* 「出典と注意」の窓 (AboutDialog.svelte の <style> を写したもの。根は dialog の `.c-about`) */
+/* 「出典と注意」の窓 (Slices/About.cshtml。根は dialog の `.c-about`) */
 .c-about .body {
   margin-top: var(--so-space-3);
 }
