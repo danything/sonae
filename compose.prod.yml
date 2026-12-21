@@ -21,8 +21,6 @@ services:
       PORT: "3000"
       HOST: 0.0.0.0
       VOICEVOX_URL: http://voicevox:50021
-      # 前のリリース (Bun 版) のイメージ用。既定の 10 秒だと SSE (/api/stream) が切れる (.NET 版は読まない)
-      CONNECTION_IDLE_TIMEOUT: "255"
       # SSE は終わらないので、止めるときに長く待たない
       SHUTDOWN_TIMEOUT: "5"
     volumes:
