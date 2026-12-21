@@ -15,7 +15,6 @@ import {
   baseStyle,
   HIDDEN_UNDER_HAZARD,
   HIDDEN_UNDER_QUAKE,
-  MAP_LEGEND,
   overlayVisibility,
   rainShown,
   rainVisibility,
@@ -165,7 +164,7 @@ test("雨雲は重ねる図の 1 つ。選ぶと警報・注意報の塗りを�
   for (const l of HIDDEN_UNDER_QUAKE) expect(quake[l]).toBe(false);
 });
 
-test("凡例は気象庁の配色の指針にある降水量の 8 色、出典と地図の見方に雨雲がある", () => {
+test("凡例は気象庁の配色の指針にある降水量の 8 色、出典に雨雲がある", () => {
   expect(RAIN_LEGEND.map((l) => l.color)).toEqual([
     "rgb(180 0 104)",
     "rgb(255 40 0)",
@@ -181,7 +180,4 @@ test("凡例は気象庁の配色の指針にある降水量の 8 色、出典�
     "気象庁「高解像度降水ナウキャスト」を加工して作成",
   );
   expect(credit && creditText(credit)).toContain("予測は出さず");
-  expect(MAP_LEGEND.find((l) => l.label === "雨雲")?.note).toContain(
-    "地震を選んでいる間は雨雲を隠します",
-  );
 });

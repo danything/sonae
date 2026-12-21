@@ -16,7 +16,6 @@ import {
   intensityFill,
   intensityLabels,
   longPeriodLine,
-  MAP_LEGEND,
   matchExpr,
   meFeatures,
   mergeShelters,
@@ -120,7 +119,6 @@ test("重ねる図と、ハザードマップを重ねている間だけ出す�
     style.layers.find((l) => l.id === "hazard-afm")?.layout?.visibility,
   ).toBe("none");
   expect(Object.keys(style.sources)).not.toContain("pale");
-  expect(MAP_LEGEND.map((l) => l.label)).toContain("長周期地震動階級");
 });
 
 test("下地: 引いたときは Blue Marble、ズーム 9 から地理院の写真。境で 1 段重ねる", () => {
@@ -190,7 +188,6 @@ test("プレート境界: 付加情報のいちばん下に細い破線で引き
   // 半分透かす (震源の丸は不透明度 0.8)
   const alpha = Number(/,\s*([\d.]+)\)$/.exec(PLATE_COLOR)?.[1]);
   expect(alpha).toBeLessThan(0.8);
-  expect(MAP_LEGEND.map((l) => l.label)).toContain("プレート境界");
   // 配るファイルは線だけで、出典とライセンスの README が隣にある
   const fc = (await Bun.file(`static${PLATES_URL}`).json()) as {
     type: string;
@@ -404,13 +401,4 @@ test("地図の style は MapLibre の決まりに合う (式の形の誤りで�
     );
     expect(errors.map((e) => e.message)).toEqual([]);
   }
-});
-
-test("地図の見方: 津波予報の青い細い線と、段の分からない火山の字を書く", () => {
-  const note = (label: string) =>
-    MAP_LEGEND.find((l) => l.label === label)?.note ?? "";
-  expect(note("津波の警報・注意報")).toContain(
-    "津波予報 (若干の海面変動) は青い細い線",
-  );
-  expect(note("火山")).toContain("レベルが分からない火山");
 });

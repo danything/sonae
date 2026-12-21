@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Sonae.Slices;
 using static Sonae.Tests.SliceGoldenTests;
 
@@ -52,6 +53,21 @@ public sealed class HeaderSliceGoldenTests
     [DynamicData(nameof(Abouts))]
     public async Task 出典と注意をgoldenと同じに描く(string name) =>
         AssertSameHtml(name, await Markup.Render(About.Create(Model(ViewOf(name["about/".Length..]), Trusted))));
+
+    // 地図の見方の字は About.cshtml だけに書く。golden とは別に、残したい文を見出しごとに確かめる
+    [TestMethod]
+    [DataRow("長周期地震動階級", "階級 1 以上を観測した地域")]
+    [DataRow("津波の警報・注意報", "津波予報 (若干の海面変動) は青い細い線")]
+    [DataRow("火山", "レベルが分からない火山")]
+    [DataRow("プレート境界", "どの機関の公式の線でもありません")]
+    [DataRow("火山の監視カメラ", "気象庁が火山を見ているカメラの位置")]
+    [DataRow("雨雲", "地震を選んでいる間は雨雲を隠します")]
+    [DataRow("キキクル", "地震を選んでいる間はキキクルを隠します")]
+    public async Task 地図の見方に見出しと文がある(string label, string note)
+    {
+        var html = await Markup.Render(About.Create(Model(null, Trusted)));
+        Assert.MatchesRegex($"<dt>{Regex.Escape(label)}</dt> <dd>[^<]*{Regex.Escape(note)}", html);
+    }
 
     [TestMethod]
     public async Task 受信の状態の型は値を持たずbindの印だけ()

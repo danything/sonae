@@ -23,7 +23,6 @@ import {
   floodLayerZoom,
   HIDDEN_UNDER_HAZARD,
   HIDDEN_UNDER_QUAKE,
-  MAP_LEGEND,
   overlayVisibility,
   rainVisibility,
   readHazard,
@@ -194,7 +193,7 @@ test("層は偶数のズームの段ごと。選んだキキクルの URL を持
   ).toEqual(["none", "none", "none", "none"]);
 });
 
-test("凡例は気象庁の配色の指針にある表 1-1 の 4 色、出典と地図の見方にキキクルがある", () => {
+test("凡例は気象庁の配色の指針にある表 1-1 の 4 色、出典にキキクルがある", () => {
   expect(RISK_LEGEND.map((l) => [l.color, l.label])).toEqual([
     ["rgb(12 0 12)", "災害切迫"],
     ["rgb(170 0 170)", "危険"],
@@ -204,9 +203,6 @@ test("凡例は気象庁の配色の指針にある表 1-1 の 4 色、出典と
   const credit = CREDITS.find((c) => c.label === "キキクル");
   expect(credit && creditText(credit)).toContain(
     "気象庁「キキクル（危険度分布）」",
-  );
-  expect(MAP_LEGEND.find((l) => l.label === "キキクル")?.note).toContain(
-    "地震を選んでいる間はキキクルを隠します",
   );
 });
 
