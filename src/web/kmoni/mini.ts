@@ -18,7 +18,7 @@ import {
   kmoniOpen,
   miniShown,
 } from "../dialogs/state.ts";
-import { when } from "../dialogs/when.ts";
+import { when } from "../when.ts";
 import { h } from "../h.ts";
 import { icon } from "../icon.ts";
 import {

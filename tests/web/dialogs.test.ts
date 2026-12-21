@@ -15,7 +15,7 @@ import {
   pushOpen,
   setKmoniMini,
 } from "../../src/web/dialogs/state.ts";
-import { when } from "../../src/web/dialogs/when.ts";
+import { when } from "../../src/web/when.ts";
 import { h } from "../../src/web/h.ts";
 import { mount as mountKmoni } from "../../src/web/kmoni/dialog.ts";
 import {

@@ -12,7 +12,8 @@ import { mount as mountMenu } from "../menu.ts";
 import { onCleanup, signal } from "../signal.ts";
 import { homeAt, saveHome } from "../state/push-client.ts";
 import { closePopups, type MapCtx } from "./context.ts";
-import { part, styleOf, when } from "./dom.ts";
+import { part, styleOf } from "./dom.ts";
+import { when } from "../when.ts";
 
 export interface PlaceMenu {
   /** 押した所に置く点 (メニューの引き金と枠) */

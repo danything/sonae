@@ -8,7 +8,7 @@ import { KMONI_BASE_MAP, KMONI_SCALE, KMONI_SIZE } from "#lib/kmoni.ts";
 
 import { h } from "../h.ts";
 import type { KmoniShot } from "../state/kmoni-feed.ts";
-import { when } from "../dialogs/when.ts";
+import { when } from "../when.ts";
 
 /** 重ねる 1 枚 (3 枚とも同じ大きさ。参照元は付けない) */
 const layer = (
