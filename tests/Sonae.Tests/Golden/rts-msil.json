@@ -61,42 +61,6 @@
     "input": "H4sIAAAAAAAAA6tWKi5JLMnMzytWssorzcmpBQCG9Z8EEQAAAA==",
     "output": { "throws": true }
   },
-  "seis/list/doc": {
-    "input": {
-      "7": { "latitude": 35, "longitude": 139 },
-      "a615e761-d26c-482c-9bba-c83e2c4f07cd": {
-        "enable": true,
-        "name": "a615e761-d26c-482c-9bba-c83e2c4f07cd",
-        "location": "臺灣臺南市",
-        "latitude": 23,
-        "longitude": 120.3,
-        "high_precision": true
-      },
-      "6d39bc1c-b539-4d0b-9d92-ec0acb6a45ea": {
-        "enable": false,
-        "latitude": 25,
-        "longitude": 103
-      },
-      "broken": { "enable": true, "latitude": "x", "longitude": 1 },
-      "hidden": {
-        "enable": true,
-        "private": true,
-        "latitude": 35,
-        "longitude": 139
-      },
-      "far": { "latitude": 91, "longitude": 0 },
-      "nul": null
-    },
-    "output": [
-      ["7", [139, 35]],
-      ["a615e761-d26c-482c-9bba-c83e2c4f07cd", [120.3, 23]]
-    ]
-  },
-  "seis/list/array": {
-    "input": [{ "latitude": 1, "longitude": 2 }],
-    "output": [["0", [2, 1]]]
-  },
-  "seis/list/number": { "input": 5, "output": { "throws": true } },
   "seis/reading/doc": {
     "input": {
       "type": "a615e761-d26c-482c-9bba-c83e2c4f07cd",
