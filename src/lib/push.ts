@@ -84,7 +84,7 @@ export const DEFAULT_PREFS: PushPrefs = {
 };
 
 const code = (v: unknown, digits: number): string | null =>
-  typeof v === "string" && new RegExp(`^\\d{${digits}}$`).test(v) ? v : null;
+  typeof v === "string" && v.length === digits && /^\d+$/.test(v) ? v : null;
 const label = (v: unknown): string | null =>
   typeof v === "string" && v.length > 0 && v.length <= 40 ? v : null;
 

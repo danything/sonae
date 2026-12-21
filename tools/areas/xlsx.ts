@@ -27,14 +27,16 @@ export function sheetRows(
     if (!e) throw new Error(`xlsx に ${name} がありません`);
     return e.data().toString("utf8");
   };
-  const name = sheet.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const rid = new RegExp(`<sheet name="${name}"[^>]*r:id="([^"]+)"`).exec(
-    text("xl/workbook.xml"),
-  )?.[1];
+  // 属性は固定の正規表現で読み、値は文字列で比べる (シートの名前や xlsx の中身から正規表現を作らない)
+  const tags = (xml: string, re: RegExp) =>
+    [...xml.matchAll(re)].map((m) => m[0]);
+  const rid = tags(text("xl/workbook.xml"), /<sheet\b[^>]*>/g)
+    .find((t) => /\bname="([^"]*)"/.exec(t)?.[1] === sheet)
+    ?.match(/\br:id="([^"]+)"/)?.[1];
   const target = rid
-    ? new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`).exec(
-        text("xl/_rels/workbook.xml.rels"),
-      )?.[1]
+    ? tags(text("xl/_rels/workbook.xml.rels"), /<Relationship\b[^>]*>/g)
+        .find((t) => /\bId="([^"]+)"/.exec(t)?.[1] === rid)
+        ?.match(/\bTarget="([^"]+)"/)?.[1]
     : undefined;
   if (!target) throw new Error(`シート「${sheet}」がありません`);
   const strings = [
