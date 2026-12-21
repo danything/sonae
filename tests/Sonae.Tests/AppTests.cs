@@ -191,6 +191,10 @@ public sealed class AppTests
         Assert.IsNull(Header(form, "x-frame-options"));
         var json = await s.Http.SendAsync(Req("/health", "DELETE", accept: "application/json"), TestContext.CancellationToken);
         Assert.AreEqual("""{"message":"Cross-site DELETE form submissions are forbidden"}""", await json.Content.ReadAsStringAsync(TestContext.CancellationToken));
+        // <a ping> の送る型も前触れ無しで届くので止める
+        var ping = Req("/health", "POST");
+        ping.Content = new StringContent("PING", System.Text.Encoding.UTF8, "text/ping");
+        Assert.AreEqual(HttpStatusCode.Forbidden, (await s.Http.SendAsync(ping, TestContext.CancellationToken)).StatusCode);
         var self = Req("/health", "POST");
         self.Headers.TryAddWithoutValidation("origin", $"https://{s.Http.BaseAddress!.Authority}");
         Assert.AreEqual(HttpStatusCode.MethodNotAllowed, (await s.Http.SendAsync(self, TestContext.CancellationToken)).StatusCode);
