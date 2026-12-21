@@ -258,15 +258,7 @@ public sealed class RtsTests
 
     // SeisJS
 
-    // 2026-11-17 に受けた一覧と観測の形式 (値は短くした)
-    const string List = """
-        {
-          "a615e761-d26c-482c-9bba-c83e2c4f07cd": { "enable": true, "name": "a615e761-d26c-482c-9bba-c83e2c4f07cd", "location": "臺灣臺南市", "latitude": 23.0, "longitude": 120.3, "high_precision": true },
-          "6d39bc1c-b539-4d0b-9d92-ec0acb6a45ea": { "enable": false, "latitude": 25.0, "longitude": 103.0 },
-          "broken": { "enable": true, "latitude": "x", "longitude": 1 }
-        }
-        """;
-
+    // 2026-11-17 に受けた観測の形式 (値は短くした)
     static string Reading(Action<JsonObject>? change = null)
     {
         var o = new JsonObject
@@ -287,14 +279,6 @@ public sealed class RtsTests
     static JsonElement Doc(string text) => JsonDocument.Parse(text).RootElement.Clone();
 
     [TestMethod]
-    public void 観測点の一覧は使えるものだけ()
-    {
-        var m = SeisSource.ParseList(Doc(List));
-        Assert.AreSequenceEqual(new[] { "a615e761-d26c-482c-9bba-c83e2c4f07cd" }, m.Keys.ToArray());
-        Assert.AreEqual(new RtsStation(120.3, 23.0), m.Values.Single());
-    }
-
-    [TestMethod]
     public void 観測はCalcShindoを読みheartbeatと位置を隠した観測点の位置は読まない()
     {
         Assert.AreEqual(new SeisReading("a615e761-d26c-482c-9bba-c83e2c4f07cd", -1.2, new RtsStation(120.3, 23.0), false), SeisSource.Parse(Doc(Reading())));
@@ -303,6 +287,12 @@ public sealed class RtsTests
         var hidden = SeisSource.Parse(Doc(Reading(o => o["private"] = true)));
         Assert.IsNotNull(hidden);
         Assert.IsNull(hidden.At);
+        // 位置が分からないとき、配信元は緯度と経度を両方 0 にする
+        Assert.IsNull(SeisSource.Parse(Doc(Reading(o =>
+        {
+            o["latitude"] = 0;
+            o["longitude"] = 0;
+        })))!.At);
     }
 
     [TestMethod]
@@ -342,22 +332,17 @@ public sealed class RtsTests
     }
 
     [TestMethod]
-    public async Task 情報源は一覧を取り値をまとめて入れ位置を隠した観測点は一覧を取り直しても外す()
+    public async Task 情報源は観測の位置で観測点を置き値をまとめて入れ位置を隠した観測点と黙った観測点は外す()
     {
+        long now = 1_000_000;
         var board = new RtsBoard();
         var sockets = new List<FakeSocket>();
         using var cts = new CancellationTokenSource();
-        using var http = new HttpClient(new TremHttp((_, _) =>
-        {
-            var res = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(List) };
-            res.Headers.TryAddWithoutValidation("etag", "W/\"1\"");
-            return res;
-        }));
         var src = new SeisSource(board, new SeisOptions
         {
-            Http = http,
             FlushMs = 10,
-            ListEveryMs = 20,
+            StationTtlMs = 60_000,
+            Now = () => Interlocked.Read(ref now),
             Log = _ => { },
             Connect = _ =>
             {
@@ -367,12 +352,11 @@ public sealed class RtsTests
             },
         });
         var done = src.RunAsync(cts.Token);
-        await Until(() => Stations(board) == "[[120.3,23]]" && src.Status().State == "connected", "一覧とつながること");
+        await Until(() => { lock (sockets) return sockets.Count == 1; }, "つながること");
         FakeSocket ws;
         lock (sockets) ws = sockets[0];
         ws.Fire("""{"type":"heartbeat"}""");
         ws.Fire(Reading(o => o["CalcShindo"] = 2.04));
-        // 一覧に無くても、位置が付いていれば足す
         ws.Fire(Reading(o =>
         {
             o["type"] = "new";
@@ -380,15 +364,25 @@ public sealed class RtsTests
             o["longitude"] = 139;
             o["CalcShindo"] = 0.1;
         }));
+        // 位置を隠した観測点 (配信元は位置を 0 にして送る) は置かない
+        ws.Fire(Reading(o =>
+        {
+            o["type"] = "hidden";
+            o["latitude"] = 0;
+            o["longitude"] = 0;
+            o["private"] = true;
+        }));
         await Until(() => Points(board.Current()) == "[[120.3,23,2],[139,35,0.1]]", "まとめた値");
-        Assert.HasCount(2, board.Stations().Stations);
+        Assert.AreEqual("[[120.3,23],[139,35]]", Stations(board));
+        await Until(() => src.Status().State == "connected", "つながった状態");
 
         ws.Fire(Reading(o => o["private"] = true));
         await Until(() => Stations(board) == "[[139,35]]", "隠した観測点を外すこと");
         await Until(() => Points(board.Current()) == "[[139,35,0.1]]", "隠した観測点の値を外すこと");
-        // 一覧を取り直しても (ListEveryMs) 隠したまま
-        await Task.Delay(60, TestContext.CancellationToken);
-        Assert.AreEqual("[[139,35]]", Stations(board));
+
+        // 決めた間なにも送ってこない観測点は外す
+        Interlocked.Add(ref now, 60_000);
+        await Until(() => Stations(board) == "[]", "黙った観測点を外すこと");
 
         await cts.CancelAsync();
         await done;

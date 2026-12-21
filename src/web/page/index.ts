@@ -157,14 +157,12 @@ function setDetail(box: HTMLElement, html: string): boolean {
   return true;
 }
 
-/** 日ごとの行の数 (カレンダーの印)。view の timeline の、日の見出し (key "day:<日>") と次の行の並び */
+/** 日ごとの行の数 (カレンダーの印)。view の timeline の、日の箱 (key "day:<日>") の行の数 */
 function marksOf(v: PageView): Map<string, number> {
   const marks = new Map<string, number>();
-  let day: string | undefined;
-  for (const t of v.timeline) {
-    if (t.tpl === "day") day = String(t.key).slice("day:".length);
-    else if (day && Array.isArray(t.rows)) marks.set(day, t.rows.length);
-  }
+  for (const t of v.timeline)
+    if (Array.isArray(t.rows))
+      marks.set(String(t.key).slice("day:".length), t.rows.length);
   return marks;
 }
 

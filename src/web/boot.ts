@@ -46,7 +46,7 @@ export interface PageData {
 
 /** 画面の値 (src/Sonae/Views.cs の PageView と同じ形) */
 export interface PageView extends Values {
-  /** 日の見出し (tpl: "day") と、その日の行の並び (rows) が交互 */
+  /** 日ごとの箱 (見出しの id・label と、その日の行の並び rows) */
   timeline: Values[];
   /** 種類ごとの数と、すべて (all) */
   counts: Record<string, number>;

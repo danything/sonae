@@ -105,7 +105,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
             Add(IsOff("SONAE_TREM") ? null : new TremSource(Rts, new TremOptions { Http = client, OnStatus = OnStatus }),
                 "trem", "SONAE_TREM=off で切ってあります", "SONAE_TREM=off なので、TREM の受信は切ってあります");
             // 有志の観測点の揺れ (Wolfx SeisJS)。帯域を多く使う (観測点 1 か所あたり 1 日 110 MB ほど) ので切れるようにしておく
-            Add(IsOff("SONAE_SEISJS") ? null : new SeisSource(Seis, new SeisOptions { Http = client, OnStatus = OnStatus }),
+            Add(IsOff("SONAE_SEISJS") ? null : new SeisSource(Seis, new SeisOptions { OnStatus = OnStatus }),
                 "seisjs", "SONAE_SEISJS=off で切ってあります", "SONAE_SEISJS=off なので、SeisJS の受信は切ってあります");
             // 台湾の中央氣象署は授権碼が要る。無ければ作らない (docs/cwa.md)
             Add(Cwa.Source(this, client, settings.Env("CWA_API_KEY")), "cwa", "授権碼がありません",

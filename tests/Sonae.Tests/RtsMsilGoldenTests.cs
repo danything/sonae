@@ -29,8 +29,6 @@ public sealed class RtsMsilGoldenTests
                 return new JsonArray([.. TremSource.ParseStations((string)input!).Select(p => Pair(p.Key, Station(p.Value)))]);
             case "trem/rts":
                 return new JsonArray([.. TremSource.DecodeRts((string)input!).Select(p => Pair(p.Key, p.Value))]);
-            case "seis/list":
-                return new JsonArray([.. SeisSource.ParseList(Element(input)).Select(p => Pair(p.Key, Station(p.Value)))]);
             case "seis/reading":
                 {
                     var r = SeisSource.Parse(Element(input));
