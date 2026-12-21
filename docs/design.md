@@ -1466,6 +1466,7 @@ Leaflet の 1.9 は 3 年以上出ておらず、2.0 はまだ beta。
   echo '{"volumeMounts":[{"name":"sonae-data","mountPath":"/data"}]}' > sonae-db.json
   kubectl -n sonae debug "$pod" -it --image=alpine:3 --profile=baseline --custom=sonae-db.json -- \
     sh -c 'apk add -q sqlite && sqlite3 -readonly -box /data/sonae.db "<SQL>"'
+  rm sonae-db.json
   ```
 
 - **リリースの前に、この順で済ませる** (denpa の docs/development.md の「リリース」と同じ。持ち主の決定、2026-11-16)。
