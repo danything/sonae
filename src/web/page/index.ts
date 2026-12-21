@@ -178,10 +178,19 @@ export function mount(shell: HTMLElement, app: App): () => void {
     const marks = signal(new Map<string, number>());
     /** 地図に置けなかった観測点の 1 行 (下で足す。HTML を比べる前に外す) */
     let unplaced: HTMLParagraphElement | undefined;
+    // 移りが終わった回数 (読めなかった・やめたときも数える)。終わったら入れ直し、押した行に先に付けた選んだ印を値に戻す
+    const settled = signal(0);
+    let busy = false;
+    effect(() => {
+      const now = p.router.pending.value !== null;
+      if (busy && !now) untrack(() => settled.value++);
+      busy = now;
+    });
     effect(() => {
       const d = app.data.value;
       const v = d.view;
       if (!v) return;
+      void settled.value;
       const values = { ...v, ...browserValues(p, v) };
       untrack(() => {
         bind(shell, values);

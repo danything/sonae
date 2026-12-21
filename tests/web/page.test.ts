@@ -144,7 +144,7 @@ const SHELL = `<div class="shell c-shell" data-view="map" data-reset="false" dat
 <header class="navbar"><div class="header-search" data-slot="search">${SEARCH("places-header")}</div>
 <nav class="actions" aria-label="メニュー"><template data-if="trouble"><button type="button" class="ghost small trouble" data-testid="trouble"><span data-text="troubleText"></span></button></template><a class="button ghost small" href="/?about=1" data-set="href:aboutHref">出典と注意</a></nav></header>
 <main class="stage"><div class="list-col" data-slot="list"><div class="list-bar"><div class="chips bar" data-list="chips"><template><button type="button" class="chip" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label"></span> <span class="num" data-text="count"></span></button></template><button type="button" class="chip" aria-pressed="true" data-testid="filter-all" data-key="all" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label">すべて</span> <span class="num" data-text="count">1</span></button><button type="button" class="chip" aria-pressed="false" data-testid="filter-quake" data-key="quake" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label">地震</span> <span class="num" data-text="count">1</span></button></div></div>
-<section id="list" class="list-pane" aria-label="一覧" tabindex="-1" data-set="aria-label:paneLabel"><div class="phone-search">${SEARCH("places-list")}</div><div style="display: contents" data-list="timeline"><template><ol class="item-list" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href"><span data-text="title"></span></a></template></ol></template><ol class="item-list" data-key="rows:2026-11-14" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href"><span data-text="title"></span></a></template><a class="row" data-testid="row" href="/?q=a" data-key="a" data-set="href:href"><span data-text="title">千葉県北西部</span></a></ol></div><div style="display: contents" data-html="detail"></div></section></div><div class="map-pane" data-slot="map"></div></main>
+<section id="list" class="list-pane" aria-label="一覧" tabindex="-1" data-set="aria-label:paneLabel"><div class="phone-search">${SEARCH("places-list")}</div><div style="display: contents" data-list="timeline"><template><ol class="item-list" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href aria-current:current"><span data-text="title"></span></a></template></ol></template><ol class="item-list" data-key="rows:2026-11-14" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href aria-current:current"><span data-text="title"></span></a></template><a class="row" data-testid="row" href="/?q=a" data-key="a" data-set="href:href aria-current:current"><span data-text="title">千葉県北西部</span></a></ol></div><div style="display: contents" data-html="detail"></div></section></div><div class="map-pane" data-slot="map"></div></main>
 <div class="dock" role="toolbar" data-slot="dock"><template data-if="dockQuake"><a class="dock-quake" data-set="href:dockQuakeHref" data-action="tab:list"><span data-text="dockQuakeText"></span></a></template><template data-if="dockHint" data-on=""><span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span></template><span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span></div>
 <nav class="tabbar" data-slot="tabbar"><button type="button" class="tab" aria-current="page" data-testid="tab-map" data-set="aria-current:tabMapCurrent" data-action="tab:map">地図</button><button type="button" class="tab" data-testid="tab-list" data-set="aria-current:tabListCurrent" data-action="tab:list">一覧</button></nav></div>`;
 
@@ -201,7 +201,7 @@ function viewOf(over: Partial<PageView> = {}): PageView {
   };
 }
 
-function setup() {
+function setup(pending = signal<URL | null>(null)) {
   history.replaceState(null, "", "/");
   localStorage.clear();
   only.value = null;
@@ -225,7 +225,10 @@ function setup() {
   });
   const live = new Live();
   live.seed(data.value.snapshot);
-  const router = createRouter(async () => {});
+  const router = Object.assign(
+    createRouter(async () => {}),
+    { pending },
+  );
   let refreshed = 0;
   const app: App = {
     data,
@@ -313,6 +316,31 @@ describe("画面 1 枚", () => {
     expect(shell.dataset.view).toBe("list");
     expect(q1(shell, "tab-list")?.getAttribute("aria-current")).toBe("page");
     expect(q1(shell, "tab-map")?.hasAttribute("aria-current")).toBe(false);
+    stop();
+  });
+
+  test("押した行にすぐ選んだ印を付け、移りが終わったら (読めなかったときも) 値に戻す", async () => {
+    const pending = signal<URL | null>(null);
+    const { shell, data, stop } = setup(pending);
+    data.value = { ...data.value, view: viewOf() };
+    const row = shell.querySelector<HTMLElement>('a[data-testid="row"]');
+    expect(row?.hasAttribute("aria-current")).toBe(false);
+    // 画面は移らせない (このまねには Navigation API が無い)
+    const stay = (e: Event) => e.preventDefault();
+    document.addEventListener("click", stay, true);
+    row?.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+    document.removeEventListener("click", stay, true);
+    expect(row?.getAttribute("aria-current")).toBe("page");
+    // 読んでいる間は付いたまま
+    pending.value = new URL("http://localhost/?q=a");
+    await tick();
+    expect(row?.getAttribute("aria-current")).toBe("page");
+    // 読めずに終わった (URL も値も替わらない)。値 (選んでいない) に戻す
+    pending.value = null;
+    await tick();
+    expect(row?.hasAttribute("aria-current")).toBe(false);
     stop();
   });
 });
