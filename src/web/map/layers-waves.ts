@@ -3,12 +3,14 @@
  *
  * - 円を描く緊急地震速報 (`waveSources`) が出たときに、初めて走時表を読む
  * - 円は CSS で動かさず、地図のデータを 1 秒ごとに差し替える。画面 (タブ) が見えない間は止める
- * - ソフトウェアで描いている端末 (`data-lite`) と動きを減らす設定では 1 秒ごとには描き直さず、報が替わったときだけ描く
+ * - ソフトウェアで描いている端末 (`data-lite`) と動きを減らす設定では 1 秒ごとには描き直さず、報が替わったときと、
+ *   円が出る・消える時刻 (波が地表に届く・時間切れ) にだけ描く
  *   (強震モニタが出し始めに 1 枚だけ読んで止まるのと同じ。docs/design.md の 6.3)
  * - 取消・最終報・発生から `WAVE_MAX_MS` を過ぎたら消す
  */
 import { isLite } from "#lib/lite.ts";
 import {
+  nextWaveChange,
   TRAVEL_URL,
   type TravelTable,
   WAVE_TICK_MS,
@@ -75,23 +77,30 @@ export function setupWaveLayers(ctx: MapCtx): void {
     // 地図を作り直したら、前の地図に描いた印は使えない
     if (map !== drawnMap) drawnSig = "";
     drawnMap = map;
-    const draw = () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = (force: boolean) => {
       const now = Date.now();
       const ids = waveSources(eews, now).map((s) => s.eventId);
-      // 止めている端末は、報か描く地震の組が替わったときだけ描く
+      // 止めている端末は、報か描く地震の組が替わったときと、円が出る・消える時刻 (`nextWaveChange`) にだけ描く
       const next = sig(eewSig(eews), ids, t !== null);
-      if (!moving && next === drawnSig) return ids.length > 0;
-      drawnSig = next;
-      setData(map, "eew-waves", waveFeatures(eews, t, now));
-      return ids.length > 0;
-    };
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = () => {
+      if (moving || force || next !== drawnSig) {
+        drawnSig = next;
+        setData(map, "eew-waves", waveFeatures(eews, t, now));
+      }
       // 描く地震が無くなったら (取消・最終報・時間切れ) 消して止まる
-      if (draw() && moving && t)
-        timer = setTimeout(tick, WAVE_TICK_MS - (Date.now() % WAVE_TICK_MS));
+      if (ids.length === 0 || !t) return;
+      if (moving) {
+        timer = setTimeout(
+          () => tick(false),
+          WAVE_TICK_MS - (Date.now() % WAVE_TICK_MS),
+        );
+        return;
+      }
+      const at = nextWaveChange(eews, t, now);
+      if (at !== null)
+        timer = setTimeout(() => tick(true), at - Date.now() + 50);
     };
-    tick();
+    tick(false);
     return () => clearTimeout(timer);
   });
 }

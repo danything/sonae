@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { baseStyle } from "#lib/map/style.ts";
 import {
+  nextWaveChange,
   ring,
   type TravelTable,
   WAVE_MAX_MS,
@@ -162,5 +163,26 @@ describe("地点ごとの到達時刻・秒数を出さない (docs/design.md �
     const body = /export interface Eew \{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
     expect(body).not.toBe("");
     expect(body).not.toMatch(/^\s+(arriv|eta|countdown|remain|grace)\w*\??:/im);
+  });
+});
+
+describe("毎秒は描き直さない端末が描き直す時刻", () => {
+  const deep = quake({
+    hypocenter: { name: "千葉県東方沖", lat: 35.7, lon: 140.9, depthKm: 100 },
+  });
+  const surface = (ph: "p" | "s") =>
+    t0 + table[ph][table.depths.indexOf(100)]![0]! * 1000;
+
+  test("波が地表に届く時刻と、時間切れの時刻を順に返す", () => {
+    expect(nextWaveChange([deep], table, t0 + 1000)).toBe(surface("p"));
+    expect(nextWaveChange([deep], table, surface("p"))).toBe(surface("s"));
+    expect(nextWaveChange([deep], table, surface("s"))).toBe(
+      t0 + WAVE_MAX_MS + 1,
+    );
+  });
+
+  test("時間切れの後と、描く報が無いときは無い", () => {
+    expect(nextWaveChange([deep], table, t0 + WAVE_MAX_MS + 1)).toBeNull();
+    expect(nextWaveChange([], table, t0)).toBeNull();
   });
 });

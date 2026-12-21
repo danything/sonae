@@ -80,6 +80,19 @@ function bracket(xs: readonly number[], v: number): number {
   return Math.max(0, lo);
 }
 
+/** 深さ `depthKm` の走時の並び (距離の番号 → 秒)。走時表を深さで線形に補う */
+function timesAt(table: TravelTable, phase: Phase, depthKm: number) {
+  const rows = table[phase];
+  const d = Math.min(Math.max(depthKm, 0), table.depths.at(-1) ?? 0);
+  const i = bracket(table.depths, d);
+  const d0 = table.depths[i] ?? 0;
+  const d1 = table.depths[i + 1] ?? d0;
+  const w = d1 > d0 ? (d - d0) / (d1 - d0) : 0;
+  const a = rows[i] ?? [];
+  const b = rows[i + 1] ?? a;
+  return (j: number) => (a[j] ?? 0) * (1 - w) + (b[j] ?? 0) * w;
+}
+
 /**
  * 深さ `depthKm` の震源から、`elapsedS` 秒で波が広がった震央距離 (km)。走時表を深さで線形に補った走時の並びを、
  * 距離で線形に逆に引く。まだ地表に届いていない (震央の真上の走時より前)・表の外 (2000 km より先) なら null
@@ -90,15 +103,7 @@ export function waveRadiusKm(
   depthKm: number,
   elapsedS: number,
 ): number | null {
-  const rows = table[phase];
-  const d = Math.min(Math.max(depthKm, 0), table.depths.at(-1) ?? 0);
-  const i = bracket(table.depths, d);
-  const d0 = table.depths[i] ?? 0;
-  const d1 = table.depths[i + 1] ?? d0;
-  const w = d1 > d0 ? (d - d0) / (d1 - d0) : 0;
-  const a = rows[i] ?? [];
-  const b = rows[i + 1] ?? a;
-  const time = (j: number) => (a[j] ?? 0) * (1 - w) + (b[j] ?? 0) * w;
+  const time = timesAt(table, phase, depthKm);
   const last = table.dists.length - 1;
   if (elapsedS < time(0) || elapsedS > time(last)) return null;
   // 走時は距離とともに増える (試験で確かめる)
@@ -175,4 +180,25 @@ export function waveFeatures(
       }
     }
   return { type: "FeatureCollection", features };
+}
+
+/**
+ * 円の出る・消える次の時刻 (ms)。P 波・S 波が震央の真上 (地表) に届く時刻と、発生から `WAVE_MAX_MS` を過ぎる時刻の
+ * うち、`now` より後でいちばん早いもの。無ければ null。毎秒は描き直さない端末が、この時刻にだけ描き直すのに使う
+ */
+export function nextWaveChange(
+  eews: readonly Eew[],
+  table: TravelTable,
+  now: number,
+): number | null {
+  let next: number | null = null;
+  for (const src of waveSources(eews, now)) {
+    const at = [
+      src.origin + timesAt(table, "p", src.depthKm)(0) * 1000,
+      src.origin + timesAt(table, "s", src.depthKm)(0) * 1000,
+      src.origin + WAVE_MAX_MS + 1,
+    ];
+    for (const t of at) if (t > now && (next === null || t < next)) next = t;
+  }
+  return next;
 }
