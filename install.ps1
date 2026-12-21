@@ -196,7 +196,8 @@ function Stop-Part([string]$Task, [string[]]$Names, [string]$Under) {
     throw "$Task が止まりません ($Under の下のプロセスをタスク マネージャーで止めてから、もう一度流してください)"
 }
 
-# 起こす .cmd は $Prefix にある (前のバージョンは $Data に置いていたので、そちらで動いているものも止める)
+# 起こす .cmd は $Prefix にある (前のバージョンは $Data に置いていたので、そちらで動いているものも止める)。
+# bun.exe は v0.11 までの本体 (それを .NET の本体に入れ替えるときに止める)
 function Stop-Server {
     Stop-Part $ServerTask @('sonae.exe', 'bun.exe') "$Prefix\server\"
     Stop-Part $ServerTask @() "$Prefix\sonae.cmd"
@@ -228,9 +229,7 @@ function Get-Server([string]$Ref, [string]$Work) {
         Assert-Attestation $zip
     }
     Expand-Zip $zip "$Work\new\server"
-    # 前のリリース (Bun 版) の配布物は bun.exe と app\ (.NET 版に移る間だけ受ける)
-    $files = if (Test-Path -LiteralPath "$Work\new\server\bun.exe") { 'bun.exe', 'app\build\index.js' } else { 'bin\sonae.exe', 'share\sonae\assets.json' }
-    foreach ($file in $files + 'voicevox.txt') {
+    foreach ($file in 'bin\sonae.exe', 'share\sonae\assets.json', 'voicevox.txt') {
         if (-not (Test-Path -LiteralPath "$Work\new\server\$file")) { throw "sonae の zip に $file が入っていません" }
     }
     # ブラウザで落とした zip を手で渡されたときの「インターネットから来た」印を外す (SmartScreen に止められないように)
@@ -323,14 +322,7 @@ function Initialize-Env([string]$Server, [string]$Work) {
     }
     if (-not (Test-EnvKey $envFile 'VAPID_PRIVATE_JWK')) {
         Say 'Web Push の鍵 (VAPID) を作ります'
-        if (Test-Path -LiteralPath "$Server\bin\sonae.exe") {
-            $jwk = (& "$Server\bin\sonae.exe" --vapid-key | Select-Object -Last 1)
-        } else {
-            # Bun 版の配布物。引用符を含む JS は、PowerShell 5.1 から外のコマンドの引数にうまく渡せないので、ファイルにして渡す
-            $js = Join-Path $Work 'vapid.mjs'
-            Write-Text $js 'const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]); console.log(JSON.stringify(await crypto.subtle.exportKey("jwk", k.privateKey)))'
-            $jwk = (& "$Server\bun.exe" $js | Select-Object -Last 1)
-        }
+        $jwk = (& "$Server\bin\sonae.exe" --vapid-key | Select-Object -Last 1)
         if ($LASTEXITCODE -ne 0 -or -not $jwk -or $jwk -notmatch '"crv":"P-256"') { throw 'VAPID の鍵を作れませんでした' }
         Add-Line $envFile '# Web Push の鍵 (install.ps1 が作った。替えると、どのブラウザの購読にも送れなくなる。docs/push.md)'
         Add-Line $envFile "VAPID_PRIVATE_JWK=$($jwk.Trim())"
@@ -364,16 +356,9 @@ function Register-Server([string]$EnvFile) {
         VOICEVOX_URL = "http://127.0.0.1:$VoicevoxPort"
         SHUTDOWN_TIMEOUT = '5'
     }
-    if (Test-Path -LiteralPath "$server\bin\sonae.exe") {
-        # 若い世代の GC の目安 (Dockerfile と同じ)
-        $vars.DOTNET_GCgen0size = '0x400000'
-        $dir, $run = $server, "`"$server\bin\sonae.exe`""
-    } else {
-        # Bun 版の配布物 (前のリリース)。SSE が切れないように待つ秒数を延ばし、bun が変換したものを LOCAL SERVICE のフォルダへ溜めない
-        $vars.CONNECTION_IDLE_TIMEOUT = '255'
-        $vars.BUN_RUNTIME_TRANSPILER_CACHE_PATH = '0'
-        $dir, $run = "$server\app", "`"$server\bun.exe`" .\build\index.js"
-    }
+    # 若い世代の GC の目安 (Dockerfile と同じ)
+    $vars.DOTNET_GCgen0size = '0x400000'
+    $dir, $run = $server, "`"$server\bin\sonae.exe`""
     # 秘密は書かない (sonae.env を読むだけ)。LOCAL SERVICE が書き換えられないよう、管理者しか書けない $Prefix に置く
     $cmd = "$Prefix\sonae.cmd"
     Write-Loop $cmd $vars $EnvFile $dir $run "$Logs\sonae.log"
