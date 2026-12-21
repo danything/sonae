@@ -93,9 +93,6 @@ public static partial class Format
     /// <summary>津波の予報区の並びの出どころ (model.ts の tsunamiAreasSource)</summary>
     public static string? TsunamiAreasSource(Tsunami t) => t.AreasSource ?? (t.Sources.Contains("jma") ? "jma" : t.Sources.LastOrDefault());
 
-    /// <summary>JS の `${n}` (数の字)</summary>
-    public static string Num(double n) => Json.NumberText(n);
-
     /// <summary>JS の toFixed</summary>
     public static string Fixed(double n, int digits) => ForeignJs.ToFixed(n, digits);
 }

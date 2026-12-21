@@ -209,7 +209,7 @@ public sealed class TremSource : ISource
                     lock (gate)
                     {
                         if (done) return;
-                        log($"[trem] {Json.NumberText(ms / 1000)} 秒何も来ないので張り直します");
+                        log($"[trem] {JsNumber.Text(ms / 1000)} 秒何も来ないので張り直します");
                         status.Set("retrying", "無通信");
                         ctl.Cancel();
                     }
@@ -304,7 +304,7 @@ public sealed class TremSource : ISource
             var delay = Delay(attempt, r.Limited, o.Random);
             attempt += 1;
             status.Set("retrying");
-            log($"[trem] {Json.NumberText(ForeignJs.Round(delay / 100) / 10)} 秒後に張り直します");
+            log($"[trem] {JsNumber.Text(ForeignJs.Round(delay / 100) / 10)} 秒後に張り直します");
             await wait(delay, stop);
         }
         status.Set("stopped");

@@ -423,7 +423,7 @@ public static partial class Views
         Headline = NonEmpty(lp.Headline),
         Areas = ByLg(lp.Areas.Select(a => (a.Lg, a.Name))),
         StationsTitle = $"観測点の長周期地震動階級 ({lp.Stations.Count} 点)",
-        Stations = ByLg(lp.Stations.Select(x => (x.Lg, x.Sva is { } v ? $"{x.Name} ({Num(v)} cm/s)" : x.Name))),
+        Stations = ByLg(lp.Stations.Select(x => (x.Lg, x.Sva is { } v ? $"{x.Name} ({JsNumber.Text(v)} cm/s)" : x.Name))),
         Url = NonEmpty(lp.Url),
     };
 
@@ -527,7 +527,7 @@ public static partial class Views
     static string ForeignMag(double? m, string? type) =>
         m is not { } v ? "M 不明" : $"M{Fixed(v, 1)}{(type is { Length: > 0 } t ? $" ({t})" : "")}";
 
-    static string ForeignDepth(double? km) => km is not { } v ? "深さ 不明" : $"深さ 約 {Num(Math.Floor(v + 0.5))} km";
+    static string ForeignDepth(double? km) => km is not { } v ? "深さ 不明" : $"深さ 約 {JsNumber.Text(Math.Floor(v + 0.5))} km";
 
     static ForeignDetail ForeignOf(ForeignQuake q) => new()
     {
@@ -558,7 +558,7 @@ public static partial class Views
         Counts = a.Counts is { Count: > 0 } cs
             ? [.. cs.Select(c => new CountRow(
                 !string.IsNullOrEmpty(c.Start) || !string.IsNullOrEmpty(c.End) ? $"{Jst(c.Start)} から {Jst(c.End)}" : "—",
-                c.Type, c.Number is { } n ? Num(n) : "—", c.Felt is { } f ? Num(f) : "—"))]
+                c.Type, c.Number is { } n ? JsNumber.Text(n) : "—", c.Felt is { } f ? JsNumber.Text(f) : "—"))]
             : null,
         Text = NonEmpty(a.Text),
         Next = NonEmpty(a.Next),
@@ -612,14 +612,14 @@ public static partial class Views
                 Facts = NonEmpty(facts),
                 Remark = NonEmpty(t.Remark),
                 Location = t.Location is { Length: > 0 } loc
-                    ? $"{loc}{(t.Lat is { } lat && t.Lon is { } lon ? $" (北緯 {Num(lat)} 度・東経 {Num(lon)} 度)" : "")}"
+                    ? $"{loc}{(t.Lat is { } lat && t.Lon is { } lon ? $" (北緯 {JsNumber.Text(lat)} 度・東経 {JsNumber.Text(lon)} 度)" : "")}"
                     : null,
                 Move = !string.IsNullOrEmpty(t.Direction) || !string.IsNullOrEmpty(t.Speed) ? Facts(t.Direction, t.Speed) : null,
-                Pressure = t.PressureHpa is { } p ? $"{Num(p)} hPa" : null,
-                Wind = t.MaxWindMs is { } ws ? $"{Num(ws)} m/s{(t.MaxGustMs is { } g ? $" (最大瞬間風速 {Num(g)} m/s)" : "")}" : null,
+                Pressure = t.PressureHpa is { } p ? $"{JsNumber.Text(p)} hPa" : null,
+                Wind = t.MaxWindMs is { } ws ? $"{JsNumber.Text(ws)} m/s{(t.MaxGustMs is { } g ? $" (最大瞬間風速 {JsNumber.Text(g)} m/s)" : "")}" : null,
                 Forecasts = [.. fcs.Select(f => new TyphoonForecastRow(Jst(f.Time),
-                    f.PressureHpa is { } fp ? Num(fp) : "—", f.MaxWindMs is { } fw ? Num(fw) : "—",
-                    Num(CircleKm(f.Circle.Axes)), f.StormWarning is { } sw ? Num(CircleKm(sw)) : "なし"))],
+                    f.PressureHpa is { } fp ? JsNumber.Text(fp) : "—", f.MaxWindMs is { } fw ? JsNumber.Text(fw) : "—",
+                    JsNumber.Text(CircleKm(f.Circle.Axes)), f.StormWarning is { } sw ? JsNumber.Text(CircleKm(sw)) : "なし"))],
                 Probability = probability,
             };
         }
@@ -670,8 +670,8 @@ public static partial class Views
             Name = a?.Name ?? name,
             At = Jst(prob.ReportedAt),
             Zero = a is null,
-            Days = [.. prob.DayHours.Select((h, i) => (Num(h), Jst(Plus(prob.BaseTime, h)), Num(At(a?.Days, i))))],
-            Steps = first < 0 ? [] : [.. all[first..(last + 1)].Select(x => ($"{Jst(x.From)}〜{Tail(Jst(x.To))}", Num(x.P)))],
+            Days = [.. prob.DayHours.Select((h, i) => (JsNumber.Text(h), Jst(Plus(prob.BaseTime, h)), JsNumber.Text(At(a?.Days, i))))],
+            Steps = first < 0 ? [] : [.. all[first..(last + 1)].Select(x => ($"{Jst(x.From)}〜{Tail(Jst(x.To))}", JsNumber.Text(x.P)))],
         };
     }
 }

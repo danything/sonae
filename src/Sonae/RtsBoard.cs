@@ -156,7 +156,7 @@ public sealed class RtsBoard(Func<long>? clock = null, RtsEvents? events = null,
     /// <summary>画面での見た目 (観測点ごとの震度の階級)。同じなら配り直さなくてよい</summary>
     static string LookOf(List<double[]> points)
     {
-        var parts = points.Select(p => $"{Json.NumberText(p[0])},{Json.NumberText(p[1])}:{Class(p[2]) ?? ""}").ToList();
+        var parts = points.Select(p => $"{JsNumber.Text(p[0])},{JsNumber.Text(p[1])}:{Class(p[2]) ?? ""}").ToList();
         parts.Sort(string.CompareOrdinal);
         return string.Join(";", parts);
     }

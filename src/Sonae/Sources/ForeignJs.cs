@@ -91,46 +91,10 @@ internal static partial class ForeignJs
     [GeneratedRegex(@"^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)\z")]
     private static partial Regex DecimalPattern();
 
-    /// <summary>JS の <c>String(number)</c></summary>
-    public static string NumberText(double x)
-    {
-        if (x == 0) return "0";
-        if (double.IsNaN(x)) return "NaN";
-        if (double.IsInfinity(x)) return x > 0 ? "Infinity" : "-Infinity";
-        var sign = x < 0 ? "-" : "";
-        // 最短で戻る桁 (R) から、桁の並びと小数点の位置を取り出し、JS の決まりで書き直す
-        var r = Math.Abs(x).ToString("R", CultureInfo.InvariantCulture);
-        var e = 0;
-        var at = r.IndexOfAny(['E', 'e']);
-        if (at >= 0)
-        {
-            e = int.Parse(r[(at + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
-            r = r[..at];
-        }
-        var dot = r.IndexOf('.');
-        var digits = dot >= 0 ? r.Remove(dot, 1) : r;
-        var n = (dot >= 0 ? dot : r.Length) + e;
-        var trimmed = digits.TrimStart('0');
-        n -= digits.Length - trimmed.Length;
-        digits = trimmed.TrimEnd('0');
-        var k = digits.Length;
-        string s;
-        if (k <= n && n <= 21) s = digits + new string('0', n - k);
-        else if (0 < n && n <= 21) s = $"{digits[..n]}.{digits[n..]}";
-        else if (-6 < n && n <= 0) s = $"0.{new string('0', -n)}{digits}";
-        else
-        {
-            var exp = n - 1;
-            var es = exp < 0 ? $"-{-exp}" : $"+{exp}";
-            s = k == 1 ? $"{digits}e{es}" : $"{digits[0]}.{digits[1..]}e{es}";
-        }
-        return sign + s;
-    }
-
     /// <summary>JS の <c>Number.prototype.toFixed</c></summary>
     public static string ToFixed(double x, int digits)
     {
-        if (!double.IsFinite(x) || Math.Abs(x) >= 1e21) return NumberText(x);
+        if (!double.IsFinite(x) || Math.Abs(x) >= 1e21) return JsNumber.Text(x);
         // .NET の F は丁度半分を偶数へ丸める。JS は大きい方へ丸めるので、正確な 10 進の展開から自分で丸める
         var exact = Math.Abs(x).ToString("F1100", CultureInfo.InvariantCulture);
         var dot = exact.IndexOf('.');
@@ -218,7 +182,7 @@ internal static partial class ForeignJs
                 WriteString(sb, v.GetString() ?? "");
                 break;
             case JsonValueKind.Number:
-                sb.Append(v.TryGetDouble(out var d) && double.IsFinite(d) ? NumberText(d) : "null");
+                sb.Append(v.TryGetDouble(out var d) && double.IsFinite(d) ? JsNumber.Text(d) : "null");
                 break;
             case JsonValueKind.True:
                 sb.Append("true");

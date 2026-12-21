@@ -91,7 +91,7 @@ public sealed class SeisSource : ISource
             foreach (var (id, s) in stations) m[id] = s.At;
             var look = new StringBuilder();
             foreach (var (id, at) in m.OrderBy(p => p.Key, StringComparer.Ordinal))
-                look.Append(id).Append('\n').Append(Json.NumberText(at.Lon)).Append(',').Append(Json.NumberText(at.Lat)).Append('\n');
+                look.Append(id).Append('\n').Append(JsNumber.Text(at.Lon)).Append(',').Append(JsNumber.Text(at.Lat)).Append('\n');
             var text = look.ToString();
             if (text == shown) return;
             shown = text;

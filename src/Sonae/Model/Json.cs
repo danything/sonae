@@ -34,10 +34,6 @@ public static class Json
         if (v == Math.Floor(v) && Math.Abs(v) < 1e15) w.WriteNumberValue((long)v);
         else w.WriteNumberValue(v);
     }
-
-    /// <summary>JS の String(number)</summary>
-    public static string NumberText(double v) =>
-        v == Math.Floor(v) && Math.Abs(v) < 1e15 ? ((long)v).ToString(CultureInfo.InvariantCulture) : v.ToString("R", CultureInfo.InvariantCulture);
 }
 
 [JsonSourceGenerationOptions(

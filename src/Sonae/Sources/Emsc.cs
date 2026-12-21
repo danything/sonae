@@ -79,7 +79,7 @@ public sealed partial class EmscSource(ISourceContext ctx, EmscOptions? opts = n
         {
             Source = "emsc",
             // 更新の時刻が無い続報でも、M・位置・深さが変われば別の鍵にする
-            Key = $"{unid}@{report.UpdatedAt ?? $"{report.OriginTime}:{NumberText(mag.Value)}:{NumberText(lat.Value)}:{NumberText(lon.Value)}:{(depth is { } x ? NumberText(x) : "")}"}",
+            Key = $"{unid}@{report.UpdatedAt ?? $"{report.OriginTime}:{JsNumber.Text(mag.Value)}:{JsNumber.Text(lat.Value)}:{JsNumber.Text(lon.Value)}:{(depth is { } x ? JsNumber.Text(x) : "")}"}",
             Code = "websocket",
             Body = text,
             Items = [new ForeignItem(report)],

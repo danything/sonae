@@ -47,7 +47,7 @@ public sealed class DbAxisTokenStore(Database db) : IAxisTokenStore
 
     public double? RefreshedAt() => Read("axis-token-refresh-at") is { ValueKind: JsonValueKind.Number } v ? JsJson.Number(v) : null;
 
-    public void MarkRefresh(double at) => Write("axis-token-refresh-at", JsJson.NumberText(at));
+    public void MarkRefresh(double at) => Write("axis-token-refresh-at", JsNumber.Text(at));
 }
 
 public sealed record AxisOptions

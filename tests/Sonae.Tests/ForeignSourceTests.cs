@@ -306,12 +306,12 @@ public sealed class ForeignSourceTests
     [TestMethod]
     public void JSの数の書き方と読み方()
     {
-        Assert.AreEqual("1e+21", ForeignJs.NumberText(1e21));
-        Assert.AreEqual("100000000000000000000", ForeignJs.NumberText(1e20));
-        Assert.AreEqual("1e-7", ForeignJs.NumberText(1e-7));
-        Assert.AreEqual("0.000001", ForeignJs.NumberText(1e-6));
-        Assert.AreEqual("-1.5", ForeignJs.NumberText(-1.5));
-        Assert.AreEqual("1.5e+29", ForeignJs.NumberText(1.5e29));
+        Assert.AreEqual("1e+21", JsNumber.Text(1e21));
+        Assert.AreEqual("100000000000000000000", JsNumber.Text(1e20));
+        Assert.AreEqual("1e-7", JsNumber.Text(1e-7));
+        Assert.AreEqual("0.000001", JsNumber.Text(1e-6));
+        Assert.AreEqual("-1.5", JsNumber.Text(-1.5));
+        Assert.AreEqual("1.5e+29", JsNumber.Text(1.5e29));
         Assert.AreEqual("0.0", ForeignJs.ToFixed(-0.0, 1));
         Assert.AreEqual("1.00", ForeignJs.ToFixed(1.005, 2));
         Assert.AreEqual("4.3", ForeignJs.ToFixed(4.25, 1));

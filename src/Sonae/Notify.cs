@@ -497,7 +497,7 @@ public static partial class Notify
             long near = NearbyTsunamiRank(t, PlacesOf(prefs, here));
             var level = n.Level == GradeRank["major"] ? n.Level : Math.Min(near, n.Level);
             // 重さも中身の値に入れる (住んでいる地域の区分だけが上がったときに鳴らし直すため)
-            return n with { Level = level, ChangeKey = $"{ContentOf(n)}\nnearby:{Json.NumberText(level)}" };
+            return n with { Level = level, ChangeKey = $"{ContentOf(n)}\nnearby:{JsNumber.Text(level)}" };
         }
         return n;
     }

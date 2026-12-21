@@ -74,7 +74,7 @@ public static partial class AxisJmx
     static string? Scalar(JsonElement v) => v.ValueKind switch
     {
         JsonValueKind.String => JsJson.StringOf(v),
-        JsonValueKind.Number => JsJson.NumberText(JsJson.Number(v)),
+        JsonValueKind.Number => JsNumber.Text(JsJson.Number(v)),
         JsonValueKind.True => "true",
         JsonValueKind.False => "false",
         _ => null,

@@ -94,7 +94,7 @@ public static partial class BosaiTsunami
         var facts = new[]
         {
             item.Mag is { } mag ? $"M{ToFixed(mag, 1)}" : "",
-            item.Depth is { } depth ? $"深さ {NumberText(Round(depth))} km" : "",
+            item.Depth is { } depth ? $"深さ {JsNumber.Text(Round(depth))} km" : "",
             position,
         }.Where(s => s != "");
         var id = item.Fname.EndsWith(".txt", StringComparison.Ordinal) ? item.Fname[..^4] : item.Fname;

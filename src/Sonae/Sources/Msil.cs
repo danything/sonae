@@ -290,21 +290,7 @@ public static partial class Msil
     public const int TideMaxFetches = 30;
 
     public static string TideUrl(string code, string date) =>
-        $"{Api}/tide-prediction/v3/data?stationCode={FormEncode(code)}&date={FormEncode(date.Replace("-", "", StringComparison.Ordinal))}";
-
-    /// <summary>application/x-www-form-urlencoded の書き方 (英数字と *-._ はそのまま、空白は +、ほかは UTF-8 の %XX)</summary>
-    static string FormEncode(string s)
-    {
-        var sb = new StringBuilder();
-        foreach (var b in Encoding.UTF8.GetBytes(s))
-        {
-            if (b is (>= (byte)'0' and <= (byte)'9') or (>= (byte)'A' and <= (byte)'Z') or (>= (byte)'a' and <= (byte)'z') or (byte)'*' or (byte)'-' or (byte)'.' or (byte)'_')
-                sb.Append((char)b);
-            else if (b == (byte)' ') sb.Append('+');
-            else sb.Append('%').Append(b.ToString("X2", CultureInfo.InvariantCulture));
-        }
-        return sb.ToString();
-    }
+        $"{Api}/tide-prediction/v3/data?stationCode={WebUrl.FormEncode(code)}&date={WebUrl.FormEncode(date.Replace("-", "", StringComparison.Ordinal))}";
 
     /// <summary>
     /// 推算潮位の答え (<c>{ time, interval, stationCode, tide }</c>) を読む。形が違えば例外。

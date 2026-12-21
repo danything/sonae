@@ -343,7 +343,7 @@ public static class SocketLoop
             if (openedAt is { } at && Time.NowMs(time) - at >= o.StableMs) backoff.Reset();
             var delay = backoff.Next();
             o.Status.Set("retrying");
-            log($"[{o.Status.Get().Id}] 切れました。{Json.NumberText(Math.Round(delay / 100, MidpointRounding.AwayFromZero) / 10)} 秒後に張り直します");
+            log($"[{o.Status.Get().Id}] 切れました。{JsNumber.Text(Math.Round(delay / 100, MidpointRounding.AwayFromZero) / 10)} 秒後に張り直します");
             await wait(delay, stop);
         }
         if (!o.KeepStateOnStop) o.Status.Set("stopped");
@@ -376,7 +376,7 @@ public static class SocketLoop
         void TimedOut()
         {
             var limit = openedAt is null ? ConnectTimeout : o.IdleMs ?? 0;
-            log($"[{o.Status.Get().Id}] {Json.NumberText(limit / 1000)} 秒何も来ないので張り直します");
+            log($"[{o.Status.Get().Id}] {JsNumber.Text(limit / 1000)} 秒何も来ないので張り直します");
             o.Status.Set("retrying", "無通信");
         }
         try

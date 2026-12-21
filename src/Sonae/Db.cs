@@ -282,37 +282,23 @@ public static class Db
         if (dir is not null) Directory.CreateDirectory(dir);
         var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
         c.Open();
-        Exec(c, "PRAGMA journal_mode = WAL");
-        Exec(c, "PRAGMA busy_timeout = 5000");
-        Exec(c, "PRAGMA foreign_keys = ON");
+        Sql.Run(c, "PRAGMA journal_mode = WAL");
+        Sql.Run(c, "PRAGMA busy_timeout = 5000");
+        Sql.Run(c, "PRAGMA foreign_keys = ON");
         Migrate(c);
         return c;
     }
 
     public static void Migrate(SqliteConnection c)
     {
-        var version = Convert.ToInt32(Scalar(c, "PRAGMA user_version"), System.Globalization.CultureInfo.InvariantCulture);
+        var version = Convert.ToInt32(Sql.Scalar(c, "PRAGMA user_version"), System.Globalization.CultureInfo.InvariantCulture);
         for (var v = version; v < Migrations.Length; v++)
         {
             using var tx = c.BeginTransaction();
-            Exec(c, Migrations[v], tx);
-            Exec(c, $"PRAGMA user_version = {v + 1}", tx);
+            // 文の ? は Sql が値の置き場に読むので、移行の文には書かない
+            Sql.Run(c, Migrations[v]);
+            Sql.Run(c, $"PRAGMA user_version = {v + 1}");
             tx.Commit();
         }
-    }
-
-    internal static void Exec(SqliteConnection c, string sql, SqliteTransaction? tx = null)
-    {
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.Transaction = tx;
-        cmd.ExecuteNonQuery();
-    }
-
-    internal static object? Scalar(SqliteConnection c, string sql)
-    {
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = sql;
-        return cmd.ExecuteScalar();
     }
 }

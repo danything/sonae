@@ -29,8 +29,8 @@ public static partial class Format
     static string EveryText(double ms)
     {
         foreach (var (unit, name) in new[] { (24 * 60 * 60_000.0, "日"), (60 * 60_000.0, "時間"), (60_000.0, "分") })
-            if (ms >= unit && ms % unit == 0) return $"{Json.NumberText(ms / unit)} {name}ごと";
-        return $"{Json.NumberText(Math.Floor(ms / 1000 + 0.5))} 秒ごと";
+            if (ms >= unit && ms % unit == 0) return $"{JsNumber.Text(ms / unit)} {name}ごと";
+        return $"{JsNumber.Text(Math.Floor(ms / 1000 + 0.5))} 秒ごと";
     }
 
     /// <summary>情報源へのつなぎ方の一言 (受信の状態の名前の下)。「WebSocket」「SSE」「1 分ごとに取得」</summary>

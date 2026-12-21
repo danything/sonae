@@ -50,7 +50,7 @@ public static partial class BosaiEqvol
     static string? Str(JsonElement v) => v.ValueKind switch
     {
         JsonValueKind.String => JsJson.StringOf(v),
-        JsonValueKind.Number => JsJson.NumberText(JsJson.Number(v)),
+        JsonValueKind.Number => JsNumber.Text(JsJson.Number(v)),
         _ => null,
     };
 

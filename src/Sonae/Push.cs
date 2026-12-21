@@ -325,7 +325,7 @@ public sealed class Pusher
             var body = WebPush.Encrypt(WebPush.FromB64Url(sub.P256dh), WebPush.FromB64Url(sub.Auth), WebPush.PayloadJson(payload));
             using var req = new HttpRequestMessage(HttpMethod.Post, sub.Endpoint) { Content = new ByteArrayContent(body) };
             req.Headers.TryAddWithoutValidation("authorization", WebPush.Authorization(Vapid, sub.Endpoint, now() / 1000));
-            req.Headers.TryAddWithoutValidation("ttl", Json.NumberText(ttl > 0 ? ttl : 60));
+            req.Headers.TryAddWithoutValidation("ttl", JsNumber.Text(ttl > 0 ? ttl : 60));
             req.Headers.TryAddWithoutValidation("urgency", urgency);
             if (topic is { Length: > 0 }) req.Headers.TryAddWithoutValidation("topic", topic);
             req.Content.Headers.ContentEncoding.Add("aes128gcm");

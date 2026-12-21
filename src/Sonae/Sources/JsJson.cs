@@ -174,7 +174,7 @@ internal static class JsJson
                 WriteString(sb, StringOf(v));
                 break;
             case JsonValueKind.Number:
-                sb.Append(v.TryGetDouble(out var d) && double.IsFinite(d) ? NumberText(d) : "null");
+                sb.Append(v.TryGetDouble(out var d) && double.IsFinite(d) ? JsNumber.Text(d) : "null");
                 break;
             case JsonValueKind.True:
                 sb.Append("true");
@@ -237,45 +237,6 @@ internal static class JsJson
             }
         }
         sb.Append('"');
-    }
-
-    /// <summary>JS の <c>String(number)</c> (Number::toString。1e21 以上と 1e-7 以下は指数の形)</summary>
-    public static string NumberText(double v)
-    {
-        if (double.IsNaN(v)) return "NaN";
-        if (double.IsInfinity(v)) return v > 0 ? "Infinity" : "-Infinity";
-        if (v == 0) return "0";
-        var sign = v < 0 ? "-" : "";
-        // 一番短い往復できる桁と、小数点の位置 n (値 = 0.digits × 10^n)
-        var shortest = Math.Abs(v).ToString("R", CultureInfo.InvariantCulture);
-        string mant;
-        var exp = 0;
-        var e = shortest.IndexOfAny(['E', 'e']);
-        if (e >= 0)
-        {
-            mant = shortest[..e];
-            exp = int.Parse(shortest[(e + 1)..], CultureInfo.InvariantCulture);
-        }
-        else mant = shortest;
-        var dot = mant.IndexOf('.');
-        var intPart = dot >= 0 ? mant[..dot] : mant;
-        var frac = dot >= 0 ? mant[(dot + 1)..] : "";
-        var digits = (intPart + frac).TrimStart('0');
-        var lead = (intPart + frac).Length - digits.Length;
-        var n = intPart.Length - lead + exp;
-        digits = digits.TrimEnd('0');
-        var k = digits.Length;
-        string body;
-        if (k <= n && n <= 21) body = digits + new string('0', n - k);
-        else if (0 < n && n <= 21) body = digits[..n] + "." + digits[n..];
-        else if (-6 < n && n <= 0) body = "0." + new string('0', -n) + digits;
-        else
-        {
-            var x = n - 1;
-            var es = x < 0 ? "-" : "+";
-            body = (k == 1 ? digits : digits[..1] + "." + digits[1..]) + "e" + es + Math.Abs(x).ToString(CultureInfo.InvariantCulture);
-        }
-        return sign + body;
     }
 }
 
