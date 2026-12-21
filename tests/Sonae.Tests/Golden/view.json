@@ -9,12 +9,8 @@
       "timeline": [
         {
           "key": "day:2025-08-28",
-          "tpl": "day",
           "id": "day-2025-08-28",
-          "label": "8 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2025-08-28",
+          "label": "8 月 28 日 (木)",
           "rows": [
             {
               "key": "volcano:VFVO54-551-20250828050700",
@@ -27,12 +23,8 @@
         },
         {
           "key": "day:2024-07-18",
-          "tpl": "day",
           "id": "day-2024-07-18",
-          "label": "7 月 18 日 (木)"
-        },
-        {
-          "key": "rows:2024-07-18",
+          "label": "7 月 18 日 (木)",
           "rows": [
             {
               "key": "info:VYSE60-20240718163000",
@@ -45,12 +37,8 @@
         },
         {
           "key": "day:2022-05-10",
-          "tpl": "day",
           "id": "day-2022-05-10",
-          "label": "5 月 10 日 (火)"
-        },
-        {
-          "key": "rows:2022-05-10",
+          "label": "5 月 10 日 (火)",
           "rows": [
             {
               "key": "info:VXSE60-20220510173400",
@@ -58,18 +46,20 @@
               "time": "18:49",
               "title": "地震回数に関する情報",
               "meta": "地震回数に関する情報を取り消します。",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2022-05-09",
-          "tpl": "day",
           "id": "day-2022-05-09",
-          "label": "5 月 9 日 (月)"
-        },
-        {
-          "key": "rows:2022-05-09",
+          "label": "5 月 9 日 (月)",
           "rows": [
             {
               "key": "quake:20220509152315",
@@ -79,20 +69,24 @@
               "meta": "—・深さ 不明",
               "intNone": true,
               "tags": [
-                { "key": "取消", "label": "取消", "class": "tag error" },
-                { "key": "速報", "label": "速報", "class": "tag info" }
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                },
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
               ]
             }
           ]
         },
         {
           "key": "day:2021-08-05",
-          "tpl": "day",
           "id": "day-2021-08-05",
-          "label": "8 月 5 日 (木)"
-        },
-        {
-          "key": "rows:2021-08-05",
+          "label": "8 月 5 日 (木)",
           "rows": [
             {
               "key": "tsunami:20210805103531",
@@ -100,18 +94,20 @@
               "time": "12:56",
               "title": "津波の情報 (取消)",
               "meta": "",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2021-05-14",
-          "tpl": "day",
           "id": "day-2021-05-14",
-          "label": "5 月 14 日 (金)"
-        },
-        {
-          "key": "rows:2021-05-14",
+          "label": "5 月 14 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO55-506-20210514125100",
@@ -131,12 +127,8 @@
         },
         {
           "key": "day:2020-07-31",
-          "tpl": "day",
           "id": "day-2020-07-31",
-          "label": "7 月 31 日 (金)"
-        },
-        {
-          "key": "rows:2020-07-31",
+          "label": "7 月 31 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO51-350-20200731110600",
@@ -160,12 +152,8 @@
         },
         {
           "key": "day:2020-05-22",
-          "tpl": "day",
           "id": "day-2020-05-22",
-          "label": "5 月 22 日 (金)"
-        },
-        {
-          "key": "rows:2020-05-22",
+          "label": "5 月 22 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO50-315-20200522132600",
@@ -189,12 +177,8 @@
         },
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -207,12 +191,8 @@
         },
         {
           "key": "day:2019-11-11",
-          "tpl": "day",
           "id": "day-2019-11-11",
-          "label": "11 月 11 日 (月)"
-        },
-        {
-          "key": "rows:2019-11-11",
+          "label": "11 月 11 日 (月)",
           "rows": [
             {
               "key": "info:VXSE56-20191111170000",
@@ -225,12 +205,8 @@
         },
         {
           "key": "day:2014-09-27",
-          "tpl": "day",
           "id": "day-2014-09-27",
-          "label": "9 月 27 日 (土)"
-        },
-        {
-          "key": "rows:2014-09-27",
+          "label": "9 月 27 日 (土)",
           "rows": [
             {
               "key": "volcano:VFVO56-20140927120000_312-20140927120000",
@@ -240,18 +216,20 @@
               "meta": "御嶽山で噴火が発生したもよう",
               "level": "噴火速報",
               "levelStyle": "background: rgb(200 0 255); color: #fff;",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2011-03-13",
-          "tpl": "day",
           "id": "day-2011-03-13",
-          "label": "3 月 13 日 (日)"
-        },
-        {
-          "key": "rows:2011-03-13",
+          "label": "3 月 13 日 (日)",
           "rows": [
             {
               "key": "tsunami:20110311144640",
@@ -264,12 +242,8 @@
         },
         {
           "key": "day:2010-02-27",
-          "tpl": "day",
           "id": "day-2010-02-27",
-          "label": "2 月 27 日 (土)"
-        },
-        {
-          "key": "rows:2010-02-27",
+          "label": "2 月 27 日 (土)",
           "rows": [
             {
               "key": "quake:20100227153529",
@@ -283,12 +257,8 @@
         },
         {
           "key": "day:2009-11-06",
-          "tpl": "day",
           "id": "day-2009-11-06",
-          "label": "11 月 6 日 (金)"
-        },
-        {
-          "key": "rows:2009-11-06",
+          "label": "11 月 6 日 (金)",
           "rows": [
             {
               "key": "info:VZSE40-20091106160000",
@@ -301,12 +271,8 @@
         },
         {
           "key": "day:2009-08-11",
-          "tpl": "day",
           "id": "day-2009-08-11",
-          "label": "8 月 11 日 (火)"
-        },
-        {
-          "key": "rows:2009-08-11",
+          "label": "8 月 11 日 (火)",
           "rows": [
             {
               "key": "quake:20090811050711",
@@ -322,12 +288,8 @@
         },
         {
           "key": "day:2008-08-26",
-          "tpl": "day",
           "id": "day-2008-08-26",
-          "label": "8 月 26 日 (火)"
-        },
-        {
-          "key": "rows:2008-08-26",
+          "label": "8 月 26 日 (火)",
           "rows": [
             {
               "key": "info:VXSE60-20080824150500",
@@ -340,12 +302,8 @@
         },
         {
           "key": "day:2008-06-14",
-          "tpl": "day",
           "id": "day-2008-06-14",
-          "label": "6 月 14 日 (土)"
-        },
-        {
-          "key": "rows:2008-06-14",
+          "label": "6 月 14 日 (土)",
           "rows": [
             {
               "key": "quake:20080614084350",
@@ -355,8 +313,16 @@
               "meta": "—・深さ 不明",
               "intNone": true,
               "tags": [
-                { "key": "取消", "label": "取消", "class": "tag error" },
-                { "key": "速報", "label": "速報", "class": "tag info" }
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                },
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
               ]
             }
           ]
@@ -373,7 +339,12 @@
         "all": 20
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -457,12 +428,8 @@
       "timeline": [
         {
           "key": "day:2025-11-02",
-          "tpl": "day",
           "id": "day-2025-11-02",
-          "label": "11 月 2 日 (日)"
-        },
-        {
-          "key": "rows:2025-11-02",
+          "label": "11 月 2 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-810111000100-20251102153000",
@@ -475,12 +442,8 @@
         },
         {
           "key": "day:2025-08-10",
-          "tpl": "day",
           "id": "day-2025-08-10",
-          "label": "8 月 10 日 (日)"
-        },
-        {
-          "key": "rows:2025-08-10",
+          "label": "8 月 10 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-890904000300-20250810205000",
@@ -495,12 +458,8 @@
         },
         {
           "key": "day:2024-11-02",
-          "tpl": "day",
           "id": "day-2024-11-02",
-          "label": "11 月 2 日 (土)"
-        },
-        {
-          "key": "rows:2024-11-02",
+          "label": "11 月 2 日 (土)",
           "rows": [
             {
               "key": "weather:office-320000",
@@ -515,12 +474,8 @@
         },
         {
           "key": "day:2024-08-11",
-          "tpl": "day",
           "id": "day-2024-08-11",
-          "label": "8 月 11 日 (日)"
-        },
-        {
-          "key": "rows:2024-08-11",
+          "label": "8 月 11 日 (日)",
           "rows": [
             {
               "key": "weather:VPFT50-JPTC240001-20240811050000",
@@ -533,12 +488,8 @@
         },
         {
           "key": "day:2024-01-24",
-          "tpl": "day",
           "id": "day-2024-01-24",
-          "label": "1 月 24 日 (水)"
-        },
-        {
-          "key": "rows:2024-01-24",
+          "label": "1 月 24 日 (水)",
           "rows": [
             {
               "key": "weather:VPBS50-JPOD240001-20240124061313",
@@ -551,12 +502,8 @@
         },
         {
           "key": "day:2023-09-08",
-          "tpl": "day",
           "id": "day-2023-09-08",
-          "label": "9 月 8 日 (金)"
-        },
-        {
-          "key": "rows:2023-09-08",
+          "label": "9 月 8 日 (金)",
           "rows": [
             {
               "key": "weather:VPBS50-JPTE202309081000-20230908101900",
@@ -569,12 +516,8 @@
         },
         {
           "key": "day:2020-09-30",
-          "tpl": "day",
           "id": "day-2020-09-30",
-          "label": "9 月 30 日 (水)"
-        },
-        {
-          "key": "rows:2020-09-30",
+          "label": "9 月 30 日 (水)",
           "rows": [
             {
               "key": "weather:VPTW62-TC2003-20200930102500",
@@ -587,12 +530,8 @@
         },
         {
           "key": "day:2020-06-22",
-          "tpl": "day",
           "id": "day-2020-06-22",
-          "label": "6 月 22 日 (月)"
-        },
-        {
-          "key": "rows:2020-06-22",
+          "label": "6 月 22 日 (月)",
           "rows": [
             {
               "key": "weather:office-011000",
@@ -607,12 +546,8 @@
         },
         {
           "key": "day:2019-03-28",
-          "tpl": "day",
           "id": "day-2019-03-28",
-          "label": "3 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2019-03-28",
+          "label": "3 月 28 日 (木)",
           "rows": [
             {
               "key": "weather:VPOA50-JPSP201903281834-20190328195322",
@@ -625,12 +560,8 @@
         },
         {
           "key": "day:2017-10-16",
-          "tpl": "day",
           "id": "day-2017-10-16",
-          "label": "10 月 16 日 (月)"
-        },
-        {
-          "key": "rows:2017-10-16",
+          "label": "10 月 16 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1730-20171016094500",
@@ -643,12 +574,8 @@
         },
         {
           "key": "day:2017-09-18",
-          "tpl": "day",
           "id": "day-2017-09-18",
-          "label": "9 月 18 日 (月)"
-        },
-        {
-          "key": "rows:2017-09-18",
+          "label": "9 月 18 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1725-20170918215000",
@@ -661,12 +588,8 @@
         },
         {
           "key": "day:2015-07-17",
-          "tpl": "day",
           "id": "day-2015-07-17",
-          "label": "7 月 17 日 (金)"
-        },
-        {
-          "key": "rows:2015-07-17",
+          "label": "7 月 17 日 (金)",
           "rows": [
             {
               "key": "weather:VPHW50-110000-20150717092100",
@@ -696,7 +619,12 @@
         "all": 12
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -770,12 +698,8 @@
       "timeline": [
         {
           "key": "day:2025-11-02",
-          "tpl": "day",
           "id": "day-2025-11-02",
-          "label": "11 月 2 日 (日)"
-        },
-        {
-          "key": "rows:2025-11-02",
+          "label": "11 月 2 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-810111000100-20251102153000",
@@ -788,12 +712,8 @@
         },
         {
           "key": "day:2025-08-10",
-          "tpl": "day",
           "id": "day-2025-08-10",
-          "label": "8 月 10 日 (日)"
-        },
-        {
-          "key": "rows:2025-08-10",
+          "label": "8 月 10 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-890904000300-20250810205000",
@@ -808,12 +728,8 @@
         },
         {
           "key": "day:2024-11-02",
-          "tpl": "day",
           "id": "day-2024-11-02",
-          "label": "11 月 2 日 (土)"
-        },
-        {
-          "key": "rows:2024-11-02",
+          "label": "11 月 2 日 (土)",
           "rows": [
             {
               "key": "weather:office-320000",
@@ -828,12 +744,8 @@
         },
         {
           "key": "day:2024-08-11",
-          "tpl": "day",
           "id": "day-2024-08-11",
-          "label": "8 月 11 日 (日)"
-        },
-        {
-          "key": "rows:2024-08-11",
+          "label": "8 月 11 日 (日)",
           "rows": [
             {
               "key": "weather:VPFT50-JPTC240001-20240811050000",
@@ -846,12 +758,8 @@
         },
         {
           "key": "day:2024-01-24",
-          "tpl": "day",
           "id": "day-2024-01-24",
-          "label": "1 月 24 日 (水)"
-        },
-        {
-          "key": "rows:2024-01-24",
+          "label": "1 月 24 日 (水)",
           "rows": [
             {
               "key": "weather:VPBS50-JPOD240001-20240124061313",
@@ -864,12 +772,8 @@
         },
         {
           "key": "day:2023-09-08",
-          "tpl": "day",
           "id": "day-2023-09-08",
-          "label": "9 月 8 日 (金)"
-        },
-        {
-          "key": "rows:2023-09-08",
+          "label": "9 月 8 日 (金)",
           "rows": [
             {
               "key": "weather:VPBS50-JPTE202309081000-20230908101900",
@@ -882,12 +786,8 @@
         },
         {
           "key": "day:2020-09-30",
-          "tpl": "day",
           "id": "day-2020-09-30",
-          "label": "9 月 30 日 (水)"
-        },
-        {
-          "key": "rows:2020-09-30",
+          "label": "9 月 30 日 (水)",
           "rows": [
             {
               "key": "weather:VPTW62-TC2003-20200930102500",
@@ -900,12 +800,8 @@
         },
         {
           "key": "day:2020-06-22",
-          "tpl": "day",
           "id": "day-2020-06-22",
-          "label": "6 月 22 日 (月)"
-        },
-        {
-          "key": "rows:2020-06-22",
+          "label": "6 月 22 日 (月)",
           "rows": [
             {
               "key": "weather:office-011000",
@@ -920,12 +816,8 @@
         },
         {
           "key": "day:2019-03-28",
-          "tpl": "day",
           "id": "day-2019-03-28",
-          "label": "3 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2019-03-28",
+          "label": "3 月 28 日 (木)",
           "rows": [
             {
               "key": "weather:VPOA50-JPSP201903281834-20190328195322",
@@ -938,12 +830,8 @@
         },
         {
           "key": "day:2017-10-16",
-          "tpl": "day",
           "id": "day-2017-10-16",
-          "label": "10 月 16 日 (月)"
-        },
-        {
-          "key": "rows:2017-10-16",
+          "label": "10 月 16 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1730-20171016094500",
@@ -956,12 +844,8 @@
         },
         {
           "key": "day:2017-09-18",
-          "tpl": "day",
           "id": "day-2017-09-18",
-          "label": "9 月 18 日 (月)"
-        },
-        {
-          "key": "rows:2017-09-18",
+          "label": "9 月 18 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1725-20170918215000",
@@ -974,12 +858,8 @@
         },
         {
           "key": "day:2015-07-17",
-          "tpl": "day",
           "id": "day-2015-07-17",
-          "label": "7 月 17 日 (金)"
-        },
-        {
-          "key": "rows:2015-07-17",
+          "label": "7 月 17 日 (金)",
           "rows": [
             {
               "key": "weather:VPHW50-110000-20150717092100",
@@ -1009,7 +889,12 @@
         "all": 12
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -1083,12 +968,8 @@
       "timeline": [
         {
           "key": "day:2025-11-02",
-          "tpl": "day",
           "id": "day-2025-11-02",
-          "label": "11 月 2 日 (日)"
-        },
-        {
-          "key": "rows:2025-11-02",
+          "label": "11 月 2 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-810111000100-20251102153000",
@@ -1101,12 +982,8 @@
         },
         {
           "key": "day:2025-08-10",
-          "tpl": "day",
           "id": "day-2025-08-10",
-          "label": "8 月 10 日 (日)"
-        },
-        {
-          "key": "rows:2025-08-10",
+          "label": "8 月 10 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-890904000300-20250810205000",
@@ -1121,12 +998,8 @@
         },
         {
           "key": "day:2024-11-02",
-          "tpl": "day",
           "id": "day-2024-11-02",
-          "label": "11 月 2 日 (土)"
-        },
-        {
-          "key": "rows:2024-11-02",
+          "label": "11 月 2 日 (土)",
           "rows": [
             {
               "key": "weather:office-320000",
@@ -1141,12 +1014,8 @@
         },
         {
           "key": "day:2024-08-11",
-          "tpl": "day",
           "id": "day-2024-08-11",
-          "label": "8 月 11 日 (日)"
-        },
-        {
-          "key": "rows:2024-08-11",
+          "label": "8 月 11 日 (日)",
           "rows": [
             {
               "key": "weather:VPFT50-JPTC240001-20240811050000",
@@ -1159,12 +1028,8 @@
         },
         {
           "key": "day:2024-01-24",
-          "tpl": "day",
           "id": "day-2024-01-24",
-          "label": "1 月 24 日 (水)"
-        },
-        {
-          "key": "rows:2024-01-24",
+          "label": "1 月 24 日 (水)",
           "rows": [
             {
               "key": "weather:VPBS50-JPOD240001-20240124061313",
@@ -1177,12 +1042,8 @@
         },
         {
           "key": "day:2023-09-08",
-          "tpl": "day",
           "id": "day-2023-09-08",
-          "label": "9 月 8 日 (金)"
-        },
-        {
-          "key": "rows:2023-09-08",
+          "label": "9 月 8 日 (金)",
           "rows": [
             {
               "key": "weather:VPBS50-JPTE202309081000-20230908101900",
@@ -1195,12 +1056,8 @@
         },
         {
           "key": "day:2020-09-30",
-          "tpl": "day",
           "id": "day-2020-09-30",
-          "label": "9 月 30 日 (水)"
-        },
-        {
-          "key": "rows:2020-09-30",
+          "label": "9 月 30 日 (水)",
           "rows": [
             {
               "key": "weather:VPTW62-TC2003-20200930102500",
@@ -1213,12 +1070,8 @@
         },
         {
           "key": "day:2020-06-22",
-          "tpl": "day",
           "id": "day-2020-06-22",
-          "label": "6 月 22 日 (月)"
-        },
-        {
-          "key": "rows:2020-06-22",
+          "label": "6 月 22 日 (月)",
           "rows": [
             {
               "key": "weather:office-011000",
@@ -1233,12 +1086,8 @@
         },
         {
           "key": "day:2019-03-28",
-          "tpl": "day",
           "id": "day-2019-03-28",
-          "label": "3 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2019-03-28",
+          "label": "3 月 28 日 (木)",
           "rows": [
             {
               "key": "weather:VPOA50-JPSP201903281834-20190328195322",
@@ -1251,12 +1100,8 @@
         },
         {
           "key": "day:2017-10-16",
-          "tpl": "day",
           "id": "day-2017-10-16",
-          "label": "10 月 16 日 (月)"
-        },
-        {
-          "key": "rows:2017-10-16",
+          "label": "10 月 16 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1730-20171016094500",
@@ -1269,12 +1114,8 @@
         },
         {
           "key": "day:2017-09-18",
-          "tpl": "day",
           "id": "day-2017-09-18",
-          "label": "9 月 18 日 (月)"
-        },
-        {
-          "key": "rows:2017-09-18",
+          "label": "9 月 18 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1725-20170918215000",
@@ -1287,12 +1128,8 @@
         },
         {
           "key": "day:2015-07-17",
-          "tpl": "day",
           "id": "day-2015-07-17",
-          "label": "7 月 17 日 (金)"
-        },
-        {
-          "key": "rows:2015-07-17",
+          "label": "7 月 17 日 (金)",
           "rows": [
             {
               "key": "weather:VPHW50-110000-20150717092100",
@@ -1322,7 +1159,12 @@
         "all": 12
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -1396,12 +1238,8 @@
       "timeline": [
         {
           "key": "day:2026-11-14",
-          "tpl": "day",
           "id": "day-2026-11-14",
-          "label": "11 月 14 日 (土)"
-        },
-        {
-          "key": "rows:2026-11-14",
+          "label": "11 月 14 日 (土)",
           "rows": [
             {
               "key": "foreign:usgs-us7000ty43",
@@ -1428,12 +1266,8 @@
         },
         {
           "key": "day:2026-11-13",
-          "tpl": "day",
           "id": "day-2026-11-13",
-          "label": "11 月 13 日 (金)"
-        },
-        {
-          "key": "rows:2026-11-13",
+          "label": "11 月 13 日 (金)",
           "rows": [
             {
               "key": "foreign:cwa-115123",
@@ -1446,12 +1280,8 @@
         },
         {
           "key": "day:2026-11-04",
-          "tpl": "day",
           "id": "day-2026-11-04",
-          "label": "11 月 4 日 (水)"
-        },
-        {
-          "key": "rows:2026-11-04",
+          "label": "11 月 4 日 (水)",
           "rows": [
             {
               "key": "foreign:geonet-2026p829637",
@@ -1464,12 +1294,8 @@
         },
         {
           "key": "day:2026-11-03",
-          "tpl": "day",
           "id": "day-2026-11-03",
-          "label": "11 月 3 日 (火)"
-        },
-        {
-          "key": "rows:2026-11-03",
+          "label": "11 月 3 日 (火)",
           "rows": [
             {
               "key": "foreign:geonet-2026p826979",
@@ -1492,7 +1318,12 @@
         "all": 6
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -1566,12 +1397,8 @@
       "timeline": [
         {
           "key": "day:2022-08-11",
-          "tpl": "day",
           "id": "day-2022-08-11",
-          "label": "8 月 11 日 (木)"
-        },
-        {
-          "key": "rows:2022-08-11",
+          "label": "8 月 11 日 (木)",
           "rows": [
             {
               "key": "eew:20220811005302-normal",
@@ -1594,7 +1421,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -1668,12 +1500,8 @@
       "timeline": [
         {
           "key": "day:2022-08-11",
-          "tpl": "day",
           "id": "day-2022-08-11",
-          "label": "8 月 11 日 (木)"
-        },
-        {
-          "key": "rows:2022-08-11",
+          "label": "8 月 11 日 (木)",
           "rows": [
             {
               "key": "eew:20220811005302-normal",
@@ -1696,7 +1524,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -1770,12 +1603,8 @@
       "timeline": [
         {
           "key": "day:2022-08-11",
-          "tpl": "day",
           "id": "day-2022-08-11",
-          "label": "8 月 11 日 (木)"
-        },
-        {
-          "key": "rows:2022-08-11",
+          "label": "8 月 11 日 (木)",
           "rows": [
             {
               "key": "eew:20220811005302-normal",
@@ -1798,7 +1627,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -1872,12 +1706,8 @@
       "timeline": [
         {
           "key": "day:2022-08-11",
-          "tpl": "day",
           "id": "day-2022-08-11",
-          "label": "8 月 11 日 (木)"
-        },
-        {
-          "key": "rows:2022-08-11",
+          "label": "8 月 11 日 (木)",
           "rows": [
             {
               "key": "eew:20220811005302-normal",
@@ -1900,7 +1730,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -1974,12 +1809,8 @@
       "timeline": [
         {
           "key": "day:2022-08-11",
-          "tpl": "day",
           "id": "day-2022-08-11",
-          "label": "8 月 11 日 (木)"
-        },
-        {
-          "key": "rows:2022-08-11",
+          "label": "8 月 11 日 (木)",
           "rows": [
             {
               "key": "eew:20220811005302-normal",
@@ -2002,7 +1833,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2076,12 +1912,8 @@
       "timeline": [
         {
           "key": "day:2022-08-11",
-          "tpl": "day",
           "id": "day-2022-08-11",
-          "label": "8 月 11 日 (木)"
-        },
-        {
-          "key": "rows:2022-08-11",
+          "label": "8 月 11 日 (木)",
           "rows": [
             {
               "key": "eew:20220811005302-normal",
@@ -2089,7 +1921,13 @@
               "time": "00:53:24",
               "title": "宗谷地方北部",
               "meta": "緊急地震速報 (警報)・第 3 報・M5.5・最大予測震度 5弱程度・上川地方北部",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         }
@@ -2105,7 +1943,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2179,12 +2022,8 @@
       "timeline": [
         {
           "key": "day:2022-08-11",
-          "tpl": "day",
           "id": "day-2022-08-11",
-          "label": "8 月 11 日 (木)"
-        },
-        {
-          "key": "rows:2022-08-11",
+          "label": "8 月 11 日 (木)",
           "rows": [
             {
               "key": "eew:20220811005302-training",
@@ -2192,7 +2031,13 @@
               "time": "00:53:24",
               "title": "宗谷地方北部",
               "meta": "緊急地震速報 (警報)・第 5 報・M5.5・最大予測震度 5弱程度・上川地方北部",
-              "tags": [{ "key": "訓練", "label": "訓練", "class": "tag" }]
+              "tags": [
+                {
+                  "key": "訓練",
+                  "label": "訓練",
+                  "class": "tag"
+                }
+              ]
             },
             {
               "key": "eew:20220811005302-training",
@@ -2200,7 +2045,13 @@
               "time": "00:53:24",
               "title": "宗谷地方北部",
               "meta": "緊急地震速報 (警報)・第 5 報・M5.5・最大予測震度 5弱程度・上川地方北部",
-              "tags": [{ "key": "訓練", "label": "訓練", "class": "tag" }]
+              "tags": [
+                {
+                  "key": "訓練",
+                  "label": "訓練",
+                  "class": "tag"
+                }
+              ]
             }
           ]
         }
@@ -2216,7 +2067,12 @@
         "all": 2
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2290,12 +2146,8 @@
       "timeline": [
         {
           "key": "day:2009-08-11",
-          "tpl": "day",
           "id": "day-2009-08-11",
-          "label": "8 月 11 日 (火)"
-        },
-        {
-          "key": "rows:2009-08-11",
+          "label": "8 月 11 日 (火)",
           "rows": [
             {
               "key": "quake:20090811050711",
@@ -2321,7 +2173,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2395,12 +2252,8 @@
       "timeline": [
         {
           "key": "day:2008-06-14",
-          "tpl": "day",
           "id": "day-2008-06-14",
-          "label": "6 月 14 日 (土)"
-        },
-        {
-          "key": "rows:2008-06-14",
+          "label": "6 月 14 日 (土)",
           "rows": [
             {
               "key": "quake:20080614084350",
@@ -2411,7 +2264,13 @@
               "int": "6強",
               "intTitle": "震度6強",
               "intStyle": "background: rgb(165 0 33); color: #fff;",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         }
@@ -2427,7 +2286,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2510,7 +2374,12 @@
         "all": 0
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2587,12 +2456,8 @@
       "timeline": [
         {
           "key": "day:2011-03-13",
-          "tpl": "day",
           "id": "day-2011-03-13",
-          "label": "3 月 13 日 (日)"
-        },
-        {
-          "key": "rows:2011-03-13",
+          "label": "3 月 13 日 (日)",
           "rows": [
             {
               "key": "tsunami:20110311144640",
@@ -2615,7 +2480,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2689,12 +2559,8 @@
       "timeline": [
         {
           "key": "day:2011-03-11",
-          "tpl": "day",
           "id": "day-2011-03-11",
-          "label": "3 月 11 日 (金)"
-        },
-        {
-          "key": "rows:2011-03-11",
+          "label": "3 月 11 日 (金)",
           "rows": [
             {
               "key": "tsunami:p2p-20110311144930",
@@ -2719,7 +2585,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2832,12 +2703,8 @@
       "timeline": [
         {
           "key": "day:2011-03-11",
-          "tpl": "day",
           "id": "day-2011-03-11",
-          "label": "3 月 11 日 (金)"
-        },
-        {
-          "key": "rows:2011-03-11",
+          "label": "3 月 11 日 (金)",
           "rows": [
             {
               "key": "tsunami:20110311144640",
@@ -2862,7 +2729,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -2975,12 +2847,8 @@
       "timeline": [
         {
           "key": "day:2011-03-11",
-          "tpl": "day",
           "id": "day-2011-03-11",
-          "label": "3 月 11 日 (金)"
-        },
-        {
-          "key": "rows:2011-03-11",
+          "label": "3 月 11 日 (金)",
           "rows": [
             {
               "key": "tsunami:20110311144640",
@@ -2988,7 +2856,13 @@
               "time": "15:00",
               "title": "終わった津波予報",
               "meta": "岩手県",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         }
@@ -3004,7 +2878,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -3078,12 +2957,8 @@
       "timeline": [
         {
           "key": "day:2011-03-11",
-          "tpl": "day",
           "id": "day-2011-03-11",
-          "label": "3 月 11 日 (金)"
-        },
-        {
-          "key": "rows:2011-03-11",
+          "label": "3 月 11 日 (金)",
           "rows": [
             {
               "key": "tsunami:20110311144640",
@@ -3093,7 +2968,13 @@
               "meta": "福島県、青森県太平洋沿岸",
               "level": "津波警報",
               "levelStyle": "background: rgb(255 40 0); color: #fff;",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         }
@@ -3109,7 +2990,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -3194,7 +3080,10 @@
           ]
         }
       ],
-      "dockPin": { "href": "/?t=20110311144640", "label": "津波警報・福島県" }
+      "dockPin": {
+        "href": "/?t=20110311144640",
+        "label": "津波警報・福島県"
+      }
     }
   },
   "tsunami/p2p-then-wolfx": {
@@ -3207,12 +3096,8 @@
       "timeline": [
         {
           "key": "day:2011-03-11",
-          "tpl": "day",
           "id": "day-2011-03-11",
-          "label": "3 月 11 日 (金)"
-        },
-        {
-          "key": "rows:2011-03-11",
+          "label": "3 月 11 日 (金)",
           "rows": [
             {
               "key": "tsunami:p2p-20110311144900",
@@ -3222,7 +3107,13 @@
               "meta": "福島県、青森県太平洋沿岸",
               "level": "津波警報",
               "levelStyle": "background: rgb(255 40 0); color: #fff;",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         }
@@ -3238,7 +3129,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -3339,12 +3235,8 @@
       "timeline": [
         {
           "key": "day:2011-03-13",
-          "tpl": "day",
           "id": "day-2011-03-13",
-          "label": "3 月 13 日 (日)"
-        },
-        {
-          "key": "rows:2011-03-13",
+          "label": "3 月 13 日 (日)",
           "rows": [
             {
               "key": "tsunami:p2p-20110313060000",
@@ -3354,18 +3246,20 @@
               "meta": "福島県、青森県太平洋沿岸",
               "level": "津波警報",
               "levelStyle": "background: rgb(255 40 0); color: #fff;",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2011-03-11",
-          "tpl": "day",
           "id": "day-2011-03-11",
-          "label": "3 月 11 日 (金)"
-        },
-        {
-          "key": "rows:2011-03-11",
+          "label": "3 月 11 日 (金)",
           "rows": [
             {
               "key": "tsunami:p2p-20110311030000",
@@ -3375,7 +3269,13 @@
               "meta": "福島県、青森県太平洋沿岸",
               "level": "津波警報",
               "levelStyle": "background: rgb(255 40 0); color: #fff;",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         }
@@ -3391,7 +3291,12 @@
         "all": 2
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -3513,12 +3418,8 @@
       "timeline": [
         {
           "key": "day:2021-08-05",
-          "tpl": "day",
           "id": "day-2021-08-05",
-          "label": "8 月 5 日 (木)"
-        },
-        {
-          "key": "rows:2021-08-05",
+          "label": "8 月 5 日 (木)",
           "rows": [
             {
               "key": "tsunami:20210805103531",
@@ -3526,7 +3427,13 @@
               "time": "12:56",
               "title": "津波の情報 (取消)",
               "meta": "",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         }
@@ -3542,7 +3449,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -3616,12 +3528,8 @@
       "timeline": [
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -3634,12 +3542,8 @@
         },
         {
           "key": "day:2009-11-06",
-          "tpl": "day",
           "id": "day-2009-11-06",
-          "label": "11 月 6 日 (金)"
-        },
-        {
-          "key": "rows:2009-11-06",
+          "label": "11 月 6 日 (金)",
           "rows": [
             {
               "key": "info:VZSE40-20091106160000",
@@ -3662,7 +3566,12 @@
         "all": 2
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -3736,12 +3645,8 @@
       "timeline": [
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -3764,7 +3669,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -3838,12 +3748,8 @@
       "timeline": [
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -3866,7 +3772,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -3940,12 +3851,8 @@
       "timeline": [
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -3958,12 +3865,8 @@
         },
         {
           "key": "day:2020-05-11",
-          "tpl": "day",
           "id": "day-2020-05-11",
-          "label": "5 月 11 日 (月)"
-        },
-        {
-          "key": "rows:2020-05-11",
+          "label": "5 月 11 日 (月)",
           "rows": [
             {
               "key": "info:VYSE52-20200511170000",
@@ -3986,7 +3889,12 @@
         "all": 2
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -4060,12 +3968,8 @@
       "timeline": [
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -4078,12 +3982,8 @@
         },
         {
           "key": "day:2009-08-11",
-          "tpl": "day",
           "id": "day-2009-08-11",
-          "label": "8 月 11 日 (火)"
-        },
-        {
-          "key": "rows:2009-08-11",
+          "label": "8 月 11 日 (火)",
           "rows": [
             {
               "key": "quake:20090811050711",
@@ -4109,7 +4009,12 @@
         "all": 2
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -4192,7 +4097,12 @@
         "all": 0
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -4269,12 +4179,8 @@
       "timeline": [
         {
           "key": "day:2024-11-02",
-          "tpl": "day",
           "id": "day-2024-11-02",
-          "label": "11 月 2 日 (土)"
-        },
-        {
-          "key": "rows:2024-11-02",
+          "label": "11 月 2 日 (土)",
           "rows": [
             {
               "key": "weather:office-320000",
@@ -4299,7 +4205,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -4382,7 +4293,12 @@
         "all": 0
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -4459,12 +4375,8 @@
       "timeline": [
         {
           "key": "day:2024-08-11",
-          "tpl": "day",
           "id": "day-2024-08-11",
-          "label": "8 月 11 日 (日)"
-        },
-        {
-          "key": "rows:2024-08-11",
+          "label": "8 月 11 日 (日)",
           "rows": [
             {
               "key": "weather:VPFT50-JPTC240001-20240811050000",
@@ -4472,7 +4384,13 @@
               "time": "05:00",
               "title": "埼玉県熱中症警戒アラート",
               "meta": "熱中症警戒アラート",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         }
@@ -4488,7 +4406,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -4562,12 +4485,8 @@
       "timeline": [
         {
           "key": "day:2020-05-22",
-          "tpl": "day",
           "id": "day-2020-05-22",
-          "label": "5 月 22 日 (金)"
-        },
-        {
-          "key": "rows:2020-05-22",
+          "label": "5 月 22 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO50-306-20200522130300",
@@ -4577,7 +4496,13 @@
               "meta": "引上げ・群馬県嬬恋村、長野県小諸市、長野県軽井沢町、長野県御代田町",
               "level": "レベル3 入山規制",
               "levelStyle": "background: rgb(255 170 0); color: #000;",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         }
@@ -4593,7 +4518,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -4667,12 +4597,8 @@
       "timeline": [
         {
           "key": "day:2021-05-14",
-          "tpl": "day",
           "id": "day-2021-05-14",
-          "label": "5 月 14 日 (金)"
-        },
-        {
-          "key": "rows:2021-05-14",
+          "label": "5 月 14 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO54-506-20210514124000",
@@ -4680,7 +4606,13 @@
               "time": "12:31",
               "title": "桜島 降灰予報（速報）",
               "meta": "降灰予報 (速報)・１時間以内に鹿児島市（桜島）ではやや多量の降灰があり、降灰は鹿児島県鹿児島市まで予想されます。 また、火口から北方向およそ２ｋｍまでの範囲では、小さな噴石が風に流されて降るおそれがあります。",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         }
@@ -4696,7 +4628,12 @@
         "all": 1
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -4770,12 +4707,8 @@
       "timeline": [
         {
           "key": "day:2025-08-28",
-          "tpl": "day",
           "id": "day-2025-08-28",
-          "label": "8 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2025-08-28",
+          "label": "8 月 28 日 (木)",
           "rows": [
             {
               "key": "volcano:VFVO54-551-20250828050700",
@@ -4788,12 +4721,8 @@
         },
         {
           "key": "day:2024-07-18",
-          "tpl": "day",
           "id": "day-2024-07-18",
-          "label": "7 月 18 日 (木)"
-        },
-        {
-          "key": "rows:2024-07-18",
+          "label": "7 月 18 日 (木)",
           "rows": [
             {
               "key": "info:VYSE60-20240718163000",
@@ -4806,12 +4735,8 @@
         },
         {
           "key": "day:2022-05-10",
-          "tpl": "day",
           "id": "day-2022-05-10",
-          "label": "5 月 10 日 (火)"
-        },
-        {
-          "key": "rows:2022-05-10",
+          "label": "5 月 10 日 (火)",
           "rows": [
             {
               "key": "info:VXSE60-20220510173400",
@@ -4819,18 +4744,20 @@
               "time": "18:49",
               "title": "地震回数に関する情報",
               "meta": "地震回数に関する情報を取り消します。",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2022-05-09",
-          "tpl": "day",
           "id": "day-2022-05-09",
-          "label": "5 月 9 日 (月)"
-        },
-        {
-          "key": "rows:2022-05-09",
+          "label": "5 月 9 日 (月)",
           "rows": [
             {
               "key": "quake:20220509152315",
@@ -4841,20 +4768,24 @@
               "meta": "—・深さ 不明",
               "intNone": true,
               "tags": [
-                { "key": "取消", "label": "取消", "class": "tag error" },
-                { "key": "速報", "label": "速報", "class": "tag info" }
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                },
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
               ]
             }
           ]
         },
         {
           "key": "day:2021-08-05",
-          "tpl": "day",
           "id": "day-2021-08-05",
-          "label": "8 月 5 日 (木)"
-        },
-        {
-          "key": "rows:2021-08-05",
+          "label": "8 月 5 日 (木)",
           "rows": [
             {
               "key": "tsunami:20210805103531",
@@ -4862,18 +4793,20 @@
               "time": "12:56",
               "title": "津波の情報 (取消)",
               "meta": "",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2021-05-14",
-          "tpl": "day",
           "id": "day-2021-05-14",
-          "label": "5 月 14 日 (金)"
-        },
-        {
-          "key": "rows:2021-05-14",
+          "label": "5 月 14 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO55-506-20210514125100",
@@ -4893,12 +4826,8 @@
         },
         {
           "key": "day:2020-07-31",
-          "tpl": "day",
           "id": "day-2020-07-31",
-          "label": "7 月 31 日 (金)"
-        },
-        {
-          "key": "rows:2020-07-31",
+          "label": "7 月 31 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO51-350-20200731110600",
@@ -4922,12 +4851,8 @@
         },
         {
           "key": "day:2020-05-22",
-          "tpl": "day",
           "id": "day-2020-05-22",
-          "label": "5 月 22 日 (金)"
-        },
-        {
-          "key": "rows:2020-05-22",
+          "label": "5 月 22 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO50-315-20200522132600",
@@ -4951,12 +4876,8 @@
         },
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -4969,12 +4890,8 @@
         },
         {
           "key": "day:2019-11-11",
-          "tpl": "day",
           "id": "day-2019-11-11",
-          "label": "11 月 11 日 (月)"
-        },
-        {
-          "key": "rows:2019-11-11",
+          "label": "11 月 11 日 (月)",
           "rows": [
             {
               "key": "info:VXSE56-20191111170000",
@@ -4987,12 +4904,8 @@
         },
         {
           "key": "day:2014-09-27",
-          "tpl": "day",
           "id": "day-2014-09-27",
-          "label": "9 月 27 日 (土)"
-        },
-        {
-          "key": "rows:2014-09-27",
+          "label": "9 月 27 日 (土)",
           "rows": [
             {
               "key": "volcano:VFVO56-20140927120000_312-20140927120000",
@@ -5002,18 +4915,20 @@
               "meta": "御嶽山で噴火が発生したもよう",
               "level": "噴火速報",
               "levelStyle": "background: rgb(200 0 255); color: #fff;",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2011-03-13",
-          "tpl": "day",
           "id": "day-2011-03-13",
-          "label": "3 月 13 日 (日)"
-        },
-        {
-          "key": "rows:2011-03-13",
+          "label": "3 月 13 日 (日)",
           "rows": [
             {
               "key": "tsunami:20110311144640",
@@ -5026,12 +4941,8 @@
         },
         {
           "key": "day:2010-02-27",
-          "tpl": "day",
           "id": "day-2010-02-27",
-          "label": "2 月 27 日 (土)"
-        },
-        {
-          "key": "rows:2010-02-27",
+          "label": "2 月 27 日 (土)",
           "rows": [
             {
               "key": "quake:20100227153529",
@@ -5045,12 +4956,8 @@
         },
         {
           "key": "day:2009-11-06",
-          "tpl": "day",
           "id": "day-2009-11-06",
-          "label": "11 月 6 日 (金)"
-        },
-        {
-          "key": "rows:2009-11-06",
+          "label": "11 月 6 日 (金)",
           "rows": [
             {
               "key": "info:VZSE40-20091106160000",
@@ -5063,12 +4970,8 @@
         },
         {
           "key": "day:2009-08-11",
-          "tpl": "day",
           "id": "day-2009-08-11",
-          "label": "8 月 11 日 (火)"
-        },
-        {
-          "key": "rows:2009-08-11",
+          "label": "8 月 11 日 (火)",
           "rows": [
             {
               "key": "quake:20090811050711",
@@ -5084,12 +4987,8 @@
         },
         {
           "key": "day:2008-08-26",
-          "tpl": "day",
           "id": "day-2008-08-26",
-          "label": "8 月 26 日 (火)"
-        },
-        {
-          "key": "rows:2008-08-26",
+          "label": "8 月 26 日 (火)",
           "rows": [
             {
               "key": "info:VXSE60-20080824150500",
@@ -5102,12 +5001,8 @@
         },
         {
           "key": "day:2008-06-14",
-          "tpl": "day",
           "id": "day-2008-06-14",
-          "label": "6 月 14 日 (土)"
-        },
-        {
-          "key": "rows:2008-06-14",
+          "label": "6 月 14 日 (土)",
           "rows": [
             {
               "key": "quake:20080614084350",
@@ -5117,8 +5012,16 @@
               "meta": "—・深さ 不明",
               "intNone": true,
               "tags": [
-                { "key": "取消", "label": "取消", "class": "tag error" },
-                { "key": "速報", "label": "速報", "class": "tag info" }
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                },
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
               ]
             }
           ]
@@ -5135,7 +5038,12 @@
         "all": 20
       },
       "tab": "list",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "詳しい内容",
       "aboutHref": "/?q=20220509152315&about=1",
       "chips": [
@@ -5218,12 +5126,8 @@
       "timeline": [
         {
           "key": "day:2025-11-02",
-          "tpl": "day",
           "id": "day-2025-11-02",
-          "label": "11 月 2 日 (日)"
-        },
-        {
-          "key": "rows:2025-11-02",
+          "label": "11 月 2 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-810111000100-20251102153000",
@@ -5236,12 +5140,8 @@
         },
         {
           "key": "day:2025-08-10",
-          "tpl": "day",
           "id": "day-2025-08-10",
-          "label": "8 月 10 日 (日)"
-        },
-        {
-          "key": "rows:2025-08-10",
+          "label": "8 月 10 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-890904000300-20250810205000",
@@ -5256,12 +5156,8 @@
         },
         {
           "key": "day:2024-11-02",
-          "tpl": "day",
           "id": "day-2024-11-02",
-          "label": "11 月 2 日 (土)"
-        },
-        {
-          "key": "rows:2024-11-02",
+          "label": "11 月 2 日 (土)",
           "rows": [
             {
               "key": "weather:office-320000",
@@ -5276,12 +5172,8 @@
         },
         {
           "key": "day:2024-08-11",
-          "tpl": "day",
           "id": "day-2024-08-11",
-          "label": "8 月 11 日 (日)"
-        },
-        {
-          "key": "rows:2024-08-11",
+          "label": "8 月 11 日 (日)",
           "rows": [
             {
               "key": "weather:VPFT50-JPTC240001-20240811050000",
@@ -5294,12 +5186,8 @@
         },
         {
           "key": "day:2024-01-24",
-          "tpl": "day",
           "id": "day-2024-01-24",
-          "label": "1 月 24 日 (水)"
-        },
-        {
-          "key": "rows:2024-01-24",
+          "label": "1 月 24 日 (水)",
           "rows": [
             {
               "key": "weather:VPBS50-JPOD240001-20240124061313",
@@ -5312,12 +5200,8 @@
         },
         {
           "key": "day:2023-09-08",
-          "tpl": "day",
           "id": "day-2023-09-08",
-          "label": "9 月 8 日 (金)"
-        },
-        {
-          "key": "rows:2023-09-08",
+          "label": "9 月 8 日 (金)",
           "rows": [
             {
               "key": "weather:VPBS50-JPTE202309081000-20230908101900",
@@ -5330,12 +5214,8 @@
         },
         {
           "key": "day:2020-09-30",
-          "tpl": "day",
           "id": "day-2020-09-30",
-          "label": "9 月 30 日 (水)"
-        },
-        {
-          "key": "rows:2020-09-30",
+          "label": "9 月 30 日 (水)",
           "rows": [
             {
               "key": "weather:VPTW62-TC2003-20200930102500",
@@ -5348,12 +5228,8 @@
         },
         {
           "key": "day:2020-06-22",
-          "tpl": "day",
           "id": "day-2020-06-22",
-          "label": "6 月 22 日 (月)"
-        },
-        {
-          "key": "rows:2020-06-22",
+          "label": "6 月 22 日 (月)",
           "rows": [
             {
               "key": "weather:office-011000",
@@ -5369,12 +5245,8 @@
         },
         {
           "key": "day:2019-03-28",
-          "tpl": "day",
           "id": "day-2019-03-28",
-          "label": "3 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2019-03-28",
+          "label": "3 月 28 日 (木)",
           "rows": [
             {
               "key": "weather:VPOA50-JPSP201903281834-20190328195322",
@@ -5387,12 +5259,8 @@
         },
         {
           "key": "day:2017-10-16",
-          "tpl": "day",
           "id": "day-2017-10-16",
-          "label": "10 月 16 日 (月)"
-        },
-        {
-          "key": "rows:2017-10-16",
+          "label": "10 月 16 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1730-20171016094500",
@@ -5405,12 +5273,8 @@
         },
         {
           "key": "day:2017-09-18",
-          "tpl": "day",
           "id": "day-2017-09-18",
-          "label": "9 月 18 日 (月)"
-        },
-        {
-          "key": "rows:2017-09-18",
+          "label": "9 月 18 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1725-20170918215000",
@@ -5423,12 +5287,8 @@
         },
         {
           "key": "day:2015-07-17",
-          "tpl": "day",
           "id": "day-2015-07-17",
-          "label": "7 月 17 日 (金)"
-        },
-        {
-          "key": "rows:2015-07-17",
+          "label": "7 月 17 日 (金)",
           "rows": [
             {
               "key": "weather:VPHW50-110000-20150717092100",
@@ -5458,7 +5318,12 @@
         "all": 12
       },
       "tab": "list",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "詳しい内容",
       "aboutHref": "/?w=office-011000&about=1",
       "chips": [
@@ -5531,12 +5396,8 @@
       "timeline": [
         {
           "key": "day:2009-08-11",
-          "tpl": "day",
           "id": "day-2009-08-11",
-          "label": "8 月 11 日 (火)"
-        },
-        {
-          "key": "rows:2009-08-11",
+          "label": "8 月 11 日 (火)",
           "rows": [
             {
               "key": "quake:20090811050711",
@@ -5562,7 +5423,12 @@
         "all": 2
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -5645,7 +5511,12 @@
         "all": 0
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -5731,12 +5602,8 @@
       "timeline": [
         {
           "key": "day:2025-11-02",
-          "tpl": "day",
           "id": "day-2025-11-02",
-          "label": "11 月 2 日 (日)"
-        },
-        {
-          "key": "rows:2025-11-02",
+          "label": "11 月 2 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-810111000100-20251102153000",
@@ -5749,12 +5616,8 @@
         },
         {
           "key": "day:2025-08-10",
-          "tpl": "day",
           "id": "day-2025-08-10",
-          "label": "8 月 10 日 (日)"
-        },
-        {
-          "key": "rows:2025-08-10",
+          "label": "8 月 10 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-890904000300-20250810205000",
@@ -5769,12 +5632,8 @@
         },
         {
           "key": "day:2024-11-02",
-          "tpl": "day",
           "id": "day-2024-11-02",
-          "label": "11 月 2 日 (土)"
-        },
-        {
-          "key": "rows:2024-11-02",
+          "label": "11 月 2 日 (土)",
           "rows": [
             {
               "key": "weather:office-320000",
@@ -5789,12 +5648,8 @@
         },
         {
           "key": "day:2024-08-11",
-          "tpl": "day",
           "id": "day-2024-08-11",
-          "label": "8 月 11 日 (日)"
-        },
-        {
-          "key": "rows:2024-08-11",
+          "label": "8 月 11 日 (日)",
           "rows": [
             {
               "key": "weather:VPFT50-JPTC240001-20240811050000",
@@ -5807,12 +5662,8 @@
         },
         {
           "key": "day:2024-01-24",
-          "tpl": "day",
           "id": "day-2024-01-24",
-          "label": "1 月 24 日 (水)"
-        },
-        {
-          "key": "rows:2024-01-24",
+          "label": "1 月 24 日 (水)",
           "rows": [
             {
               "key": "weather:VPBS50-JPOD240001-20240124061313",
@@ -5825,12 +5676,8 @@
         },
         {
           "key": "day:2023-09-08",
-          "tpl": "day",
           "id": "day-2023-09-08",
-          "label": "9 月 8 日 (金)"
-        },
-        {
-          "key": "rows:2023-09-08",
+          "label": "9 月 8 日 (金)",
           "rows": [
             {
               "key": "weather:VPBS50-JPTE202309081000-20230908101900",
@@ -5843,12 +5690,8 @@
         },
         {
           "key": "day:2020-09-30",
-          "tpl": "day",
           "id": "day-2020-09-30",
-          "label": "9 月 30 日 (水)"
-        },
-        {
-          "key": "rows:2020-09-30",
+          "label": "9 月 30 日 (水)",
           "rows": [
             {
               "key": "weather:VPTW62-TC2003-20200930102500",
@@ -5861,12 +5704,8 @@
         },
         {
           "key": "day:2020-06-22",
-          "tpl": "day",
           "id": "day-2020-06-22",
-          "label": "6 月 22 日 (月)"
-        },
-        {
-          "key": "rows:2020-06-22",
+          "label": "6 月 22 日 (月)",
           "rows": [
             {
               "key": "weather:office-011000",
@@ -5881,12 +5720,8 @@
         },
         {
           "key": "day:2019-03-28",
-          "tpl": "day",
           "id": "day-2019-03-28",
-          "label": "3 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2019-03-28",
+          "label": "3 月 28 日 (木)",
           "rows": [
             {
               "key": "weather:VPOA50-JPSP201903281834-20190328195322",
@@ -5899,12 +5734,8 @@
         },
         {
           "key": "day:2017-10-16",
-          "tpl": "day",
           "id": "day-2017-10-16",
-          "label": "10 月 16 日 (月)"
-        },
-        {
-          "key": "rows:2017-10-16",
+          "label": "10 月 16 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1730-20171016094500",
@@ -5917,12 +5748,8 @@
         },
         {
           "key": "day:2017-09-18",
-          "tpl": "day",
           "id": "day-2017-09-18",
-          "label": "9 月 18 日 (月)"
-        },
-        {
-          "key": "rows:2017-09-18",
+          "label": "9 月 18 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1725-20170918215000",
@@ -5935,12 +5762,8 @@
         },
         {
           "key": "day:2015-07-17",
-          "tpl": "day",
           "id": "day-2015-07-17",
-          "label": "7 月 17 日 (金)"
-        },
-        {
-          "key": "rows:2015-07-17",
+          "label": "7 月 17 日 (金)",
           "rows": [
             {
               "key": "weather:VPHW50-110000-20150717092100",
@@ -5970,7 +5793,12 @@
         "all": 12
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -6044,12 +5872,8 @@
       "timeline": [
         {
           "key": "day:2025-11-02",
-          "tpl": "day",
           "id": "day-2025-11-02",
-          "label": "11 月 2 日 (日)"
-        },
-        {
-          "key": "rows:2025-11-02",
+          "label": "11 月 2 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-810111000100-20251102153000",
@@ -6062,12 +5886,8 @@
         },
         {
           "key": "day:2025-08-10",
-          "tpl": "day",
           "id": "day-2025-08-10",
-          "label": "8 月 10 日 (日)"
-        },
-        {
-          "key": "rows:2025-08-10",
+          "label": "8 月 10 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-890904000300-20250810205000",
@@ -6082,12 +5902,8 @@
         },
         {
           "key": "day:2024-11-02",
-          "tpl": "day",
           "id": "day-2024-11-02",
-          "label": "11 月 2 日 (土)"
-        },
-        {
-          "key": "rows:2024-11-02",
+          "label": "11 月 2 日 (土)",
           "rows": [
             {
               "key": "weather:office-320000",
@@ -6102,12 +5918,8 @@
         },
         {
           "key": "day:2024-08-11",
-          "tpl": "day",
           "id": "day-2024-08-11",
-          "label": "8 月 11 日 (日)"
-        },
-        {
-          "key": "rows:2024-08-11",
+          "label": "8 月 11 日 (日)",
           "rows": [
             {
               "key": "weather:VPFT50-JPTC240001-20240811050000",
@@ -6120,12 +5932,8 @@
         },
         {
           "key": "day:2024-01-24",
-          "tpl": "day",
           "id": "day-2024-01-24",
-          "label": "1 月 24 日 (水)"
-        },
-        {
-          "key": "rows:2024-01-24",
+          "label": "1 月 24 日 (水)",
           "rows": [
             {
               "key": "weather:VPBS50-JPOD240001-20240124061313",
@@ -6138,12 +5946,8 @@
         },
         {
           "key": "day:2023-09-08",
-          "tpl": "day",
           "id": "day-2023-09-08",
-          "label": "9 月 8 日 (金)"
-        },
-        {
-          "key": "rows:2023-09-08",
+          "label": "9 月 8 日 (金)",
           "rows": [
             {
               "key": "weather:VPBS50-JPTE202309081000-20230908101900",
@@ -6156,12 +5960,8 @@
         },
         {
           "key": "day:2020-09-30",
-          "tpl": "day",
           "id": "day-2020-09-30",
-          "label": "9 月 30 日 (水)"
-        },
-        {
-          "key": "rows:2020-09-30",
+          "label": "9 月 30 日 (水)",
           "rows": [
             {
               "key": "weather:VPTW62-TC2003-20200930102500",
@@ -6174,12 +5974,8 @@
         },
         {
           "key": "day:2020-06-22",
-          "tpl": "day",
           "id": "day-2020-06-22",
-          "label": "6 月 22 日 (月)"
-        },
-        {
-          "key": "rows:2020-06-22",
+          "label": "6 月 22 日 (月)",
           "rows": [
             {
               "key": "weather:office-011000",
@@ -6194,12 +5990,8 @@
         },
         {
           "key": "day:2019-03-28",
-          "tpl": "day",
           "id": "day-2019-03-28",
-          "label": "3 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2019-03-28",
+          "label": "3 月 28 日 (木)",
           "rows": [
             {
               "key": "weather:VPOA50-JPSP201903281834-20190328195322",
@@ -6212,12 +6004,8 @@
         },
         {
           "key": "day:2017-10-16",
-          "tpl": "day",
           "id": "day-2017-10-16",
-          "label": "10 月 16 日 (月)"
-        },
-        {
-          "key": "rows:2017-10-16",
+          "label": "10 月 16 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1730-20171016094500",
@@ -6230,12 +6018,8 @@
         },
         {
           "key": "day:2017-09-18",
-          "tpl": "day",
           "id": "day-2017-09-18",
-          "label": "9 月 18 日 (月)"
-        },
-        {
-          "key": "rows:2017-09-18",
+          "label": "9 月 18 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1725-20170918215000",
@@ -6248,12 +6032,8 @@
         },
         {
           "key": "day:2015-07-17",
-          "tpl": "day",
           "id": "day-2015-07-17",
-          "label": "7 月 17 日 (金)"
-        },
-        {
-          "key": "rows:2015-07-17",
+          "label": "7 月 17 日 (金)",
           "rows": [
             {
               "key": "weather:VPHW50-110000-20150717092100",
@@ -6283,7 +6063,12 @@
         "all": 12
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -6357,12 +6142,8 @@
       "timeline": [
         {
           "key": "day:2011-03-13",
-          "tpl": "day",
           "id": "day-2011-03-13",
-          "label": "3 月 13 日 (日)"
-        },
-        {
-          "key": "rows:2011-03-13",
+          "label": "3 月 13 日 (日)",
           "rows": [
             {
               "key": "tsunami:p2p-20110313060000",
@@ -6372,18 +6153,20 @@
               "meta": "福島県、青森県太平洋沿岸",
               "level": "津波警報",
               "levelStyle": "background: rgb(255 40 0); color: #fff;",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2011-03-11",
-          "tpl": "day",
           "id": "day-2011-03-11",
-          "label": "3 月 11 日 (金)"
-        },
-        {
-          "key": "rows:2011-03-11",
+          "label": "3 月 11 日 (金)",
           "rows": [
             {
               "key": "tsunami:p2p-20110311030000",
@@ -6393,7 +6176,13 @@
               "meta": "福島県、青森県太平洋沿岸",
               "level": "津波警報",
               "levelStyle": "background: rgb(255 40 0); color: #fff;",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         }
@@ -6409,7 +6198,12 @@
         "all": 2
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -6532,7 +6326,10 @@
           "state": "connected",
           "lastSeenAt": "2026-11-12T23:58:01.000Z",
           "since": "2026-11-12T20:00:00.000Z",
-          "transport": { "kind": "poll", "everyMs": 60000 }
+          "transport": {
+            "kind": "poll",
+            "everyMs": 60000
+          }
         },
         {
           "id": "wolfx",
@@ -6540,19 +6337,25 @@
           "lastSeenAt": "2026-11-12T23:40:00.000Z",
           "lastError": "WebSocket が閉じました",
           "since": "2026-11-12T23:41:00.000Z",
-          "transport": { "kind": "websocket" }
+          "transport": {
+            "kind": "websocket"
+          }
         },
         {
           "id": "p2p",
           "state": "connecting",
           "since": "2026-11-12T23:50:00.000Z",
-          "transport": { "kind": "websocket" }
+          "transport": {
+            "kind": "websocket"
+          }
         },
         {
           "id": "axis",
           "state": "connected",
           "since": "2026-11-12T20:00:00.000Z",
-          "transport": { "kind": "sse" }
+          "transport": {
+            "kind": "sse"
+          }
         },
         {
           "id": "cwa",
@@ -6565,7 +6368,10 @@
           "state": "standby",
           "reason": "気象庁 防災情報 XML が取れている間は取得しません",
           "since": "2026-11-12T20:00:00.000Z",
-          "transport": { "kind": "poll", "everyMs": 30000 }
+          "transport": {
+            "kind": "poll",
+            "everyMs": 30000
+          }
         },
         {
           "id": "roads",
@@ -6578,7 +6384,10 @@
             "manual": 1,
             "checkedAt": "2026-11-12T23:30:00.000Z"
           },
-          "transport": { "kind": "poll", "everyMs": 1800000 }
+          "transport": {
+            "kind": "poll",
+            "everyMs": 1800000
+          }
         }
       ],
       "relay": [
@@ -6587,7 +6396,10 @@
           "state": "ok",
           "lastOkAt": "2026-11-12T23:59:00.000Z"
         },
-        { "id": "gsi", "state": "idle" },
+        {
+          "id": "gsi",
+          "state": "idle"
+        },
         {
           "id": "gsi-vector",
           "state": "failing",
@@ -6607,12 +6419,8 @@
       "timeline": [
         {
           "key": "day:2025-08-28",
-          "tpl": "day",
           "id": "day-2025-08-28",
-          "label": "8 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2025-08-28",
+          "label": "8 月 28 日 (木)",
           "rows": [
             {
               "key": "volcano:VFVO54-551-20250828050700",
@@ -6625,12 +6433,8 @@
         },
         {
           "key": "day:2024-07-18",
-          "tpl": "day",
           "id": "day-2024-07-18",
-          "label": "7 月 18 日 (木)"
-        },
-        {
-          "key": "rows:2024-07-18",
+          "label": "7 月 18 日 (木)",
           "rows": [
             {
               "key": "info:VYSE60-20240718163000",
@@ -6643,12 +6447,8 @@
         },
         {
           "key": "day:2022-05-10",
-          "tpl": "day",
           "id": "day-2022-05-10",
-          "label": "5 月 10 日 (火)"
-        },
-        {
-          "key": "rows:2022-05-10",
+          "label": "5 月 10 日 (火)",
           "rows": [
             {
               "key": "info:VXSE60-20220510173400",
@@ -6656,18 +6456,20 @@
               "time": "18:49",
               "title": "地震回数に関する情報",
               "meta": "地震回数に関する情報を取り消します。",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2022-05-09",
-          "tpl": "day",
           "id": "day-2022-05-09",
-          "label": "5 月 9 日 (月)"
-        },
-        {
-          "key": "rows:2022-05-09",
+          "label": "5 月 9 日 (月)",
           "rows": [
             {
               "key": "quake:20220509152315",
@@ -6677,20 +6479,24 @@
               "meta": "—・深さ 不明",
               "intNone": true,
               "tags": [
-                { "key": "取消", "label": "取消", "class": "tag error" },
-                { "key": "速報", "label": "速報", "class": "tag info" }
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                },
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
               ]
             }
           ]
         },
         {
           "key": "day:2021-08-05",
-          "tpl": "day",
           "id": "day-2021-08-05",
-          "label": "8 月 5 日 (木)"
-        },
-        {
-          "key": "rows:2021-08-05",
+          "label": "8 月 5 日 (木)",
           "rows": [
             {
               "key": "tsunami:20210805103531",
@@ -6698,18 +6504,20 @@
               "time": "12:56",
               "title": "津波の情報 (取消)",
               "meta": "",
-              "tags": [{ "key": "速報", "label": "速報", "class": "tag info" }]
+              "tags": [
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2021-05-14",
-          "tpl": "day",
           "id": "day-2021-05-14",
-          "label": "5 月 14 日 (金)"
-        },
-        {
-          "key": "rows:2021-05-14",
+          "label": "5 月 14 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO55-506-20210514125100",
@@ -6729,12 +6537,8 @@
         },
         {
           "key": "day:2020-07-31",
-          "tpl": "day",
           "id": "day-2020-07-31",
-          "label": "7 月 31 日 (金)"
-        },
-        {
-          "key": "rows:2020-07-31",
+          "label": "7 月 31 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO51-350-20200731110600",
@@ -6758,12 +6562,8 @@
         },
         {
           "key": "day:2020-05-22",
-          "tpl": "day",
           "id": "day-2020-05-22",
-          "label": "5 月 22 日 (金)"
-        },
-        {
-          "key": "rows:2020-05-22",
+          "label": "5 月 22 日 (金)",
           "rows": [
             {
               "key": "volcano:VFVO50-315-20200522132600",
@@ -6787,12 +6587,8 @@
         },
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -6805,12 +6601,8 @@
         },
         {
           "key": "day:2019-11-11",
-          "tpl": "day",
           "id": "day-2019-11-11",
-          "label": "11 月 11 日 (月)"
-        },
-        {
-          "key": "rows:2019-11-11",
+          "label": "11 月 11 日 (月)",
           "rows": [
             {
               "key": "info:VXSE56-20191111170000",
@@ -6823,12 +6615,8 @@
         },
         {
           "key": "day:2014-09-27",
-          "tpl": "day",
           "id": "day-2014-09-27",
-          "label": "9 月 27 日 (土)"
-        },
-        {
-          "key": "rows:2014-09-27",
+          "label": "9 月 27 日 (土)",
           "rows": [
             {
               "key": "volcano:VFVO56-20140927120000_312-20140927120000",
@@ -6838,18 +6626,20 @@
               "meta": "御嶽山で噴火が発生したもよう",
               "level": "噴火速報",
               "levelStyle": "background: rgb(200 0 255); color: #fff;",
-              "tags": [{ "key": "取消", "label": "取消", "class": "tag error" }]
+              "tags": [
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                }
+              ]
             }
           ]
         },
         {
           "key": "day:2011-03-13",
-          "tpl": "day",
           "id": "day-2011-03-13",
-          "label": "3 月 13 日 (日)"
-        },
-        {
-          "key": "rows:2011-03-13",
+          "label": "3 月 13 日 (日)",
           "rows": [
             {
               "key": "tsunami:20110311144640",
@@ -6862,12 +6652,8 @@
         },
         {
           "key": "day:2010-02-27",
-          "tpl": "day",
           "id": "day-2010-02-27",
-          "label": "2 月 27 日 (土)"
-        },
-        {
-          "key": "rows:2010-02-27",
+          "label": "2 月 27 日 (土)",
           "rows": [
             {
               "key": "quake:20100227153529",
@@ -6881,12 +6667,8 @@
         },
         {
           "key": "day:2009-11-06",
-          "tpl": "day",
           "id": "day-2009-11-06",
-          "label": "11 月 6 日 (金)"
-        },
-        {
-          "key": "rows:2009-11-06",
+          "label": "11 月 6 日 (金)",
           "rows": [
             {
               "key": "info:VZSE40-20091106160000",
@@ -6899,12 +6681,8 @@
         },
         {
           "key": "day:2009-08-11",
-          "tpl": "day",
           "id": "day-2009-08-11",
-          "label": "8 月 11 日 (火)"
-        },
-        {
-          "key": "rows:2009-08-11",
+          "label": "8 月 11 日 (火)",
           "rows": [
             {
               "key": "quake:20090811050711",
@@ -6920,12 +6698,8 @@
         },
         {
           "key": "day:2008-08-26",
-          "tpl": "day",
           "id": "day-2008-08-26",
-          "label": "8 月 26 日 (火)"
-        },
-        {
-          "key": "rows:2008-08-26",
+          "label": "8 月 26 日 (火)",
           "rows": [
             {
               "key": "info:VXSE60-20080824150500",
@@ -6938,12 +6712,8 @@
         },
         {
           "key": "day:2008-06-14",
-          "tpl": "day",
           "id": "day-2008-06-14",
-          "label": "6 月 14 日 (土)"
-        },
-        {
-          "key": "rows:2008-06-14",
+          "label": "6 月 14 日 (土)",
           "rows": [
             {
               "key": "quake:20080614084350",
@@ -6953,8 +6723,16 @@
               "meta": "—・深さ 不明",
               "intNone": true,
               "tags": [
-                { "key": "取消", "label": "取消", "class": "tag error" },
-                { "key": "速報", "label": "速報", "class": "tag info" }
+                {
+                  "key": "取消",
+                  "label": "取消",
+                  "class": "tag error"
+                },
+                {
+                  "key": "速報",
+                  "label": "速報",
+                  "class": "tag info"
+                }
               ]
             }
           ]
@@ -7130,12 +6908,8 @@
       "timeline": [
         {
           "key": "day:2022-08-11",
-          "tpl": "day",
           "id": "day-2022-08-11",
-          "label": "8 月 11 日 (木)"
-        },
-        {
-          "key": "rows:2022-08-11",
+          "label": "8 月 11 日 (木)",
           "rows": [
             {
               "key": "eew:20220811005302-normal",
@@ -7159,7 +6933,12 @@
       },
       "expires": 1794528180000,
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -7248,12 +7027,8 @@
       "timeline": [
         {
           "key": "day:2020-05-12",
-          "tpl": "day",
           "id": "day-2020-05-12",
-          "label": "5 月 12 日 (火)"
-        },
-        {
-          "key": "rows:2020-05-12",
+          "label": "5 月 12 日 (火)",
           "rows": [
             {
               "key": "info:VYSE50-20200512162000",
@@ -7266,12 +7041,8 @@
         },
         {
           "key": "day:2009-11-06",
-          "tpl": "day",
           "id": "day-2009-11-06",
-          "label": "11 月 6 日 (金)"
-        },
-        {
-          "key": "rows:2009-11-06",
+          "label": "11 月 6 日 (金)",
           "rows": [
             {
               "key": "info:VZSE40-20091106160000",
@@ -7294,7 +7065,12 @@
         "all": 2
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -7381,12 +7157,8 @@
       "timeline": [
         {
           "key": "day:2025-11-02",
-          "tpl": "day",
           "id": "day-2025-11-02",
-          "label": "11 月 2 日 (日)"
-        },
-        {
-          "key": "rows:2025-11-02",
+          "label": "11 月 2 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-810111000100-20251102153000",
@@ -7399,12 +7171,8 @@
         },
         {
           "key": "day:2025-08-10",
-          "tpl": "day",
           "id": "day-2025-08-10",
-          "label": "8 月 10 日 (日)"
-        },
-        {
-          "key": "rows:2025-08-10",
+          "label": "8 月 10 日 (日)",
           "rows": [
             {
               "key": "weather:VXKO53-890904000300-20250810205000",
@@ -7419,12 +7187,8 @@
         },
         {
           "key": "day:2024-11-02",
-          "tpl": "day",
           "id": "day-2024-11-02",
-          "label": "11 月 2 日 (土)"
-        },
-        {
-          "key": "rows:2024-11-02",
+          "label": "11 月 2 日 (土)",
           "rows": [
             {
               "key": "weather:office-320000",
@@ -7439,12 +7203,8 @@
         },
         {
           "key": "day:2024-08-11",
-          "tpl": "day",
           "id": "day-2024-08-11",
-          "label": "8 月 11 日 (日)"
-        },
-        {
-          "key": "rows:2024-08-11",
+          "label": "8 月 11 日 (日)",
           "rows": [
             {
               "key": "weather:VPFT50-JPTC240001-20240811050000",
@@ -7457,12 +7217,8 @@
         },
         {
           "key": "day:2024-01-24",
-          "tpl": "day",
           "id": "day-2024-01-24",
-          "label": "1 月 24 日 (水)"
-        },
-        {
-          "key": "rows:2024-01-24",
+          "label": "1 月 24 日 (水)",
           "rows": [
             {
               "key": "weather:VPBS50-JPOD240001-20240124061313",
@@ -7475,12 +7231,8 @@
         },
         {
           "key": "day:2023-09-08",
-          "tpl": "day",
           "id": "day-2023-09-08",
-          "label": "9 月 8 日 (金)"
-        },
-        {
-          "key": "rows:2023-09-08",
+          "label": "9 月 8 日 (金)",
           "rows": [
             {
               "key": "weather:VPBS50-JPTE202309081000-20230908101900",
@@ -7493,12 +7245,8 @@
         },
         {
           "key": "day:2020-09-30",
-          "tpl": "day",
           "id": "day-2020-09-30",
-          "label": "9 月 30 日 (水)"
-        },
-        {
-          "key": "rows:2020-09-30",
+          "label": "9 月 30 日 (水)",
           "rows": [
             {
               "key": "weather:VPTW62-TC2003-20200930102500",
@@ -7511,12 +7259,8 @@
         },
         {
           "key": "day:2020-06-22",
-          "tpl": "day",
           "id": "day-2020-06-22",
-          "label": "6 月 22 日 (月)"
-        },
-        {
-          "key": "rows:2020-06-22",
+          "label": "6 月 22 日 (月)",
           "rows": [
             {
               "key": "weather:office-011000",
@@ -7531,12 +7275,8 @@
         },
         {
           "key": "day:2019-03-28",
-          "tpl": "day",
           "id": "day-2019-03-28",
-          "label": "3 月 28 日 (木)"
-        },
-        {
-          "key": "rows:2019-03-28",
+          "label": "3 月 28 日 (木)",
           "rows": [
             {
               "key": "weather:VPOA50-JPSP201903281834-20190328195322",
@@ -7549,12 +7289,8 @@
         },
         {
           "key": "day:2017-10-16",
-          "tpl": "day",
           "id": "day-2017-10-16",
-          "label": "10 月 16 日 (月)"
-        },
-        {
-          "key": "rows:2017-10-16",
+          "label": "10 月 16 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1730-20171016094500",
@@ -7567,12 +7303,8 @@
         },
         {
           "key": "day:2017-09-18",
-          "tpl": "day",
           "id": "day-2017-09-18",
-          "label": "9 月 18 日 (月)"
-        },
-        {
-          "key": "rows:2017-09-18",
+          "label": "9 月 18 日 (月)",
           "rows": [
             {
               "key": "weather:VPTW60-TC1725-20170918215000",
@@ -7585,12 +7317,8 @@
         },
         {
           "key": "day:2015-07-17",
-          "tpl": "day",
           "id": "day-2015-07-17",
-          "label": "7 月 17 日 (金)"
-        },
-        {
-          "key": "rows:2015-07-17",
+          "label": "7 月 17 日 (金)",
           "rows": [
             {
               "key": "weather:VPHW50-110000-20150717092100",
@@ -7620,7 +7348,12 @@
         "all": 12
       },
       "tab": "map",
-      "statusRows": [{ "key": "none", "tpl": "none" }],
+      "statusRows": [
+        {
+          "key": "none",
+          "tpl": "none"
+        }
+      ],
       "paneLabel": "一覧",
       "listing": true,
       "aboutHref": "/?about=1",
@@ -7704,7 +7437,10 @@
           "line": "松江市、浜田市、出雲市、益田市、大田市、安来市、江津市、雲南市、津和野町、吉賀町、奥出雲町、飯南町、川本町、美郷町、邑南町"
         }
       ],
-      "dockPin": { "href": "/?w=office-320000", "label": "島根県に特別警報" }
+      "dockPin": {
+        "href": "/?w=office-320000",
+        "label": "島根県に特別警報"
+      }
     }
   }
 }

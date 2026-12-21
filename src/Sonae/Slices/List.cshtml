@@ -37,13 +37,10 @@
             }
         }</div>
     }
-    void Day(TimelineItem? t)
+    // 1 日の箱 (見出しとその日の行)。貼り付く見出しは、この箱の間だけ貼り付く
+    async Task Day(TimelineItem? t)
     {
-        <h2 class="day-head" id="@t?.Id" @Markup.Attr("data-key", t?.Key)@Markup.Attr("data-tpl", t is null ? null : "day") data-set="id:id"><span class="day-head-chip" data-text="label">@t?.Label</span></h2>
-    }
-    async Task Rows(TimelineItem? t)
-    {
-        <ol class="item-list" @Markup.Attr("data-key", t?.Key) data-list="rows"><template>@await RenderPartialAsync(Row.Create(new RowSlot(null)))</template>@foreach (var r in t?.Rows ?? []) { await RenderPartialAsync(Row.Create(new RowSlot(r))); }</ol>
+        <section class="day-block" @Markup.Attr("data-key", t?.Key)><h2 class="day-head" id="@t?.Id" data-set="id:id"><span class="day-head-chip" data-text="label">@t?.Label</span></h2> <ol class="item-list" data-list="rows"><template>@await RenderPartialAsync(Row.Create(new RowSlot(null)))</template>@foreach (var r in t?.Rows ?? []) { await RenderPartialAsync(Row.Create(new RowSlot(r))); }</ol></section>
     }
     void Empty(PageView? x)
     {
@@ -60,7 +57,7 @@
     // 何も選んでいないときの一覧 (先頭に貼るもの・見出し・日ごとの行・空のとき)。x が null なら型
     async Task Listing(PageView? x)
     {
-        <template data-if="pinned"@Markup.On(x?.Pinned is not null)>@{ await Pinned(null); }</template>@if (x?.Pinned is not null) { await Pinned(x); } <template data-if="receiveGapLine">@{ ReceiveGap(); }</template> <template data-if="homeOutlook">@{ HomeOutlook(); }</template> <h1 class="visually-hidden">一覧</h1> <div style="display: contents" data-list="timeline"><template data-tpl="day">@{ Day(null); }</template><template>@{ await Rows(null); }</template>@foreach (var t in x?.Timeline ?? []) { if (t.Tpl == "day") { Day(t); } else { await Rows(t); } }</div><template data-if="empty"@Markup.On(x?.Empty == true)>@{ Empty(null); }</template>@if (x?.Empty == true) { Empty(x); }
+        <template data-if="pinned"@Markup.On(x?.Pinned is not null)>@{ await Pinned(null); }</template>@if (x?.Pinned is not null) { await Pinned(x); } <template data-if="receiveGapLine">@{ ReceiveGap(); }</template> <template data-if="homeOutlook">@{ HomeOutlook(); }</template> <h1 class="visually-hidden">一覧</h1> <div style="display: contents" data-list="timeline"><template>@{ await Day(null); }</template>@foreach (var t in x?.Timeline ?? []) { await Day(t); }</div><template data-if="empty"@Markup.On(x?.Empty == true)>@{ Empty(null); }</template>@if (x?.Empty == true) { Empty(x); }
     }
 }
 <div class="list-bar" role="toolbar" aria-label="出す種類と日付">@await RenderPartialAsync(Chips.Create(new ChipsSlot("bar", v.Chips))) <button id="menu-cal-trigger" popovertarget="menu-cal" aria-expanded="false" aria-controls="menu-cal" style="anchor-name: --menu-cal" type="button" class="ghost icon small" aria-label="日付で移る" title="日付で移る" data-testid="calendar-open">@Icons.Svg("calendar-days")</button> <div id="menu-cal" popover="manual" tabindex="-1" class="menu cal-menu" style="position-anchor: --menu-cal" data-side="bottom" data-align="end">@if (v.Calendar is not null) { await RenderPartialAsync(Calendar.Create(v.Calendar)); }</div></div> <section id="list" class="list-pane" aria-label="@v.PaneLabel" tabindex="-1" data-set="aria-label:paneLabel"><div class="phone-search">@await RenderPartialAsync(SearchField.Create("places-list"))</div> <template data-if="listing"@Markup.On(v.Listing == true)>@{ await Listing(null); }</template>@if (v.Listing == true) { await Listing(v); }<div style="display: contents" data-html="detail">@if (v.Listing != true) { await RenderPartialAsync(Detail.Create(Model)); }</div> <footer class="foot tiny muted"><p>@Views.NoticeText</p> <p>@Views.ShortCredit。全文は<a href="@v.AboutHref" data-testid="foot-credits" data-set="href:aboutHref">「出典と注意」</a>にあります。</p></footer></section>

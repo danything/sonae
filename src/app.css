@@ -524,6 +524,16 @@ button[data-on] {
   list-style: none;
 }
 
+/*
+ * ---- 日ごとの箱 (見出しとその日の行)。見出しはこの箱の間だけ貼り付き、次の日の箱が来たら押し上げられて出ていく。
+ * 箱が無いと、過ぎた日の見出しが全部同じ所に貼り付いたまま重なる ----
+ */
+.day-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--so-space-2);
+}
+
 /* ---- 日付の見出し。貼り付いて行がその裏を流れるときだけ小さなカプセル ---- */
 .day-head {
   position: sticky;

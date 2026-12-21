@@ -185,9 +185,12 @@
   padding: 0 var(--so-space-3) var(--so-space-4);
   outline: none;
 }
-.c-shell .list-pane > .day-head:first-of-type,
-/* サーバーが描いた一覧は bind の入れ物 (display: contents の箱) の中 */
-.c-shell .list-pane > [data-list="timeline"] > .day-head:first-of-type {
+/* 一覧は bind の入れ物 (display: contents の箱) の中の、日ごとの箱 */
+.c-shell
+  .list-pane
+  > [data-list="timeline"]
+  > .day-block:first-of-type
+  > .day-head {
   margin-top: 0;
 }
 .c-shell .alerts-in-list {

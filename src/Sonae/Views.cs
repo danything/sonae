@@ -76,7 +76,7 @@ public sealed record ClientPrefs(string? Only, string Find, string? HomeCode, st
 /// <summary>画面の値 (`/api/page?view=1` の view)。足すときは golden (tests/Sonae.Tests/Golden/view.json) も手で足す</summary>
 public sealed record PageView
 {
-    /// <summary>一覧: 日の見出し (tpl = day) と、その日の行の並び (rows) を交互に。data-list="timeline" に入れる</summary>
+    /// <summary>一覧: 日ごとのまとまり (日の見出しとその日の行の並び)。data-list="timeline" に入れる</summary>
     public required List<TimelineItem> Timeline { get; init; }
     /// <summary>種類ごとの数 (チップ)。all は「すべて」</summary>
     public required Dictionary<string, int> Counts { get; init; }
@@ -150,14 +150,16 @@ public sealed record StatusRow
     public string? Title { get; init; }
 }
 
-/// <summary>一覧の 1 つ。日の見出し (Tpl = "day"・Id・Label) か、その日の行の並び (Rows)</summary>
+/// <summary>
+/// 一覧の 1 日。見出し (Id・Label) とその日の行の並び (Rows)。見出しを日ごとの箱に入れるのは、貼り付く見出しを
+/// その日の行の間だけに留めるため (箱が無いと、過ぎた日の見出しが一覧の上に貼り付いたまま重なる)
+/// </summary>
 public sealed record TimelineItem
 {
     public required string Key { get; init; }
-    public string? Tpl { get; init; }
-    public string? Id { get; init; }
-    public string? Label { get; init; }
-    public List<RowView>? Rows { get; init; }
+    public required string Id { get; init; }
+    public required string Label { get; init; }
+    public required List<RowView> Rows { get; init; }
 }
 
 /// <summary>一覧の 1 行 (Slices/Row.cshtml)。左のラベルは Int (震度)・IntNone (震度なし)・Level (段のラベル) のどれか 1 つか無し</summary>
@@ -331,8 +333,7 @@ public static partial class Views
         foreach (var (day, group) in GroupByDay(NewestFirst(items, x => x.At), x => x.At))
         {
             days.Add((day, group.Count));
-            timeline.Add(new TimelineItem { Key = $"day:{day}", Tpl = "day", Id = $"day-{day}", Label = DayLabel(day) });
-            timeline.Add(new TimelineItem { Key = $"rows:{day}", Rows = [.. group.Select(x => x.Row())] });
+            timeline.Add(new TimelineItem { Key = $"day:{day}", Id = $"day-{day}", Label = DayLabel(day), Rows = [.. group.Select(x => x.Row())] });
         }
 
         var counts = new Dictionary<string, int>
