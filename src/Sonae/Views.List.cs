@@ -286,6 +286,6 @@ public static partial class Views
     /// <summary>画面の注意文 (notice.ts の NOTICE。docs/design.md の 5 章)</summary>
     public const string NoticeText = "このアプリは気象庁の公式のものではありません。情報は遅れたり欠けたりすることがあります。身の安全に関わる判断は、気象庁・自治体・テレビやラジオの公式の情報を優先してください。";
 
-    /// <summary>短い出典 (notice.ts の SHORT_CREDIT)</summary>
+    /// <summary>短い出典</summary>
     public const string ShortCredit = "出典: 気象庁ホームページ・国土地理院 ほか";
 }

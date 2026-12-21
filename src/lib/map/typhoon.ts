@@ -247,31 +247,6 @@ const TRACK_GAP_MS = 6 * 3600_000;
 const TYPHOON_PAST_COLOR = "#4a8cff";
 
 /**
- * 1 つの台風の報 (同じ series) から、これまでの経路の点を作る。取消・訓練・試験の報と、中心の無い報は使わない。
- * 同じ実況の時刻の報が幾つもあれば (訂正など)、あとに発表したものを採る。時刻の順。
- * 受けた報の実況をそのまま並べるだけで、点の間を補ったり、なめらかにしたりしない (docs/design.md の 5 章)
- */
-export function trackPoints(reports: readonly WeatherInfo[]): TrackPoint[] {
-  const byTime = new Map<string, { at: number; p: TrackPoint }>();
-  for (const w of reports) {
-    const t = w.typhoon;
-    if (w.kind !== "typhoon" || w.status !== "normal" || w.cancelled) continue;
-    if (!t || t.lat === undefined || t.lon === undefined) continue;
-    const ms = Date.parse(t.time ?? w.reportedAt);
-    // 読めない時刻の報は使わない (並べられない)
-    if (Number.isNaN(ms)) continue;
-    const time = new Date(ms).toISOString();
-    const at = Date.parse(w.reportedAt);
-    const prev = byTime.get(time);
-    if (prev && prev.at >= at) continue;
-    byTime.set(time, { at, p: { time, lat: t.lat, lon: t.lon } });
-  }
-  return [...byTime.values()]
-    .map((x) => x.p)
-    .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
-}
-
-/**
  * 点を、線でつなぐ区間に分ける。間が `TRACK_GAP_MS` を超えた所 (抜け) で切り、線を引かずに空ける。
  * 1 点だけの区間は線にしない (点は画面がどれも小さな丸で置くので、抜けの間の 1 通も見える)
  */

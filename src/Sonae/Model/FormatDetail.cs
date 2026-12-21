@@ -5,7 +5,7 @@ namespace Sonae.Model;
 // 詳しい内容 (Views.Detail) が使う字と決まり。format.ts・model.ts・notice.ts・map/typhoon.ts のうち、詳しい内容だけが使うもの
 public static partial class Format
 {
-    /// <summary>長周期地震動階級の「簡易な現象表現」(model.ts の lgWords)</summary>
+    /// <summary>長周期地震動階級の「簡易な現象表現」</summary>
     public static string LgWords(string lg) => lg switch
     {
         "0" => "階級 1 未満",
@@ -29,7 +29,7 @@ public static partial class Format
         _ => code,
     };
 
-    /// <summary>火山の情報の種類の名前 (model.ts の VOLCANO_LABEL)</summary>
+    /// <summary>火山の情報の種類の名前</summary>
     public static string VolcanoLabel(string code) => code switch
     {
         "VFVO50" => "噴火警報・予報",
@@ -90,7 +90,7 @@ public static partial class Format
         return Math.Floor((axes.Count == 0 ? double.NegativeInfinity : axes.Max(x => x.Km)) + 0.5);
     }
 
-    /// <summary>津波の予報区の並びの出どころ (model.ts の tsunamiAreasSource)</summary>
+    /// <summary>津波の予報区の並びの出どころ</summary>
     public static string? TsunamiAreasSource(Tsunami t) => t.AreasSource ?? (t.Sources.Contains("jma") ? "jma" : t.Sources.LastOrDefault());
 
     /// <summary>JS の `${n}` (数の字)</summary>

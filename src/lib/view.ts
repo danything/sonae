@@ -115,43 +115,6 @@ export function pickOnly(
   return pressed === current ? null : pressed;
 }
 
-/**
- * 前の画面の URL を、1 つの画面の URL に読み替える。読み替えるものが無ければ null。
- * 共有したリンクとブックマークを生かすため (サーバーが 301 で送る)
- */
-export function legacyRedirect(url: URL): string | null {
-  const path = url.pathname.replace(/\/+$/, "") || "/";
-  const params = url.searchParams;
-  /** `/quakes/[id]` の id (1 段だけ。読めない % の並びは読み替えない) */
-  const id = (prefix: string): string | null => {
-    const rest = path.startsWith(prefix) ? path.slice(prefix.length) : "";
-    if (rest === "" || rest.includes("/")) return null;
-    try {
-      return decodeURIComponent(rest);
-    } catch {
-      return null;
-    }
-  };
-  const empty = new URLSearchParams();
-  const quake = id("/quakes/");
-  if (quake !== null) return selectHref(empty, "quake", quake);
-  const tsunami = id("/tsunami/");
-  if (tsunami !== null) return selectHref(empty, "tsunami", tsunami);
-  switch (path) {
-    case "/map": {
-      const q = params.get("quake");
-      return q ? selectHref(empty, "quake", q) : "/";
-    }
-    case "/tsunami":
-    case "/eew":
-      return "/";
-    case "/about":
-      return "/?about=1";
-    default:
-      return null;
-  }
-}
-
 const dayFormat = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo",
   year: "numeric",

@@ -8,19 +8,6 @@
 import { jst, jstSeconds } from "#lib/format.ts";
 import type { RelaySourceId, RelayStatus } from "#lib/relay.ts";
 
-/** 受信の状態の行の名前 */
-export const RELAY_LABEL: Record<RelaySourceId, string> = {
-  jmatile: "気象庁 (雨雲などの図)",
-  volcam: "気象庁 (火山の監視カメラ)",
-  gsi: "国土地理院 (写真・避難場所など)",
-  "gsi-vector": "国土地理院 (地図の下地)",
-  "gsi-search": "国土地理院 (住所の検索)",
-  disaportal: "ハザードマップポータルサイト",
-  "disaportal-legend": "ハザードマップポータルサイト (凡例)",
-  gibs: "NASA GIBS (引いたときの下地)",
-  jshis: "防災科研 J-SHIS (地震の備えの図)",
-};
-
 /** 地図の注の配信元と、何が新しくならないか */
 const NOTE: Record<RelaySourceId, { from: string; what: string }> = {
   jmatile: { from: "気象庁", what: "雨雲などの図" },

@@ -1,7 +1,7 @@
 namespace Sonae;
 
 /// <summary>
-/// 前の画面の URL (<c>/quakes/[id]</c>・<c>/map</c> など) を、1 つの画面の URL に読み替える (src/lib/view.ts の legacyRedirect)。
+/// 前の画面の URL (<c>/quakes/[id]</c>・<c>/map</c> など) を、1 つの画面の URL に読み替える。
 /// 共有したリンクとブックマークを生かすため、ログインの後に 301 で送る
 /// </summary>
 public static class LegacyRedirect
