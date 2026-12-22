@@ -32,6 +32,8 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
     readonly Queue<string> wanted = [];
     /// <summary>作れなかった部品 (鍵が変わるまでやり直さない)</summary>
     readonly HashSet<string> failed = [];
+    /// <summary>合成がエラーになった回数。3 回で諦める</summary>
+    readonly Dictionary<string, int> errors = [];
     readonly HashSet<string> have = [];
     /// <summary>合成したが、読みの辞書が入っていたことをまだ確かめていない部品</summary>
     readonly List<(string Text, byte[] Wav)> held = [];
@@ -89,6 +91,7 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
             if (next == key) return;
             held.Clear();
             failed.Clear();
+            errors.Clear();
             have.Clear();
             wanted.Clear();
             var before = key;
@@ -165,6 +168,13 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
         }
     }
 
+    /// <summary>合成がエラーになった。同じ部品が 3 回続けて止めたら飛ばし、後ろの部品へ進む</summary>
+    public void Fail(string text)
+    {
+        lock (gate)
+            if ((errors[text] = errors.GetValueOrDefault(text) + 1) >= 3) failed.Add(text);
+    }
+
     /// <summary>いま預かっている数。辞書を確かめる前に数え、Confirm に渡す</summary>
     public int Held
     {
@@ -186,7 +196,12 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
             try
             {
                 // 書けるようになったかを見る (書けない間は部品を作らない)
-                if (broken) File.WriteAllBytes(Path.Combine(Dir, "test.tmp"), [0]);
+                if (broken)
+                {
+                    var test = Path.Combine(Dir, "test.tmp");
+                    File.WriteAllBytes(test, [0]);
+                    File.Delete(test);
+                }
                 broken = false;
                 var size = ready.Sum(p => (long)p.Wav.Length);
                 var was = full;

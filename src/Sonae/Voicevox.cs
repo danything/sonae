@@ -419,12 +419,14 @@ public sealed class Voicevox
         }
         _ = Task.Run(async () =>
         {
+            string? text = null;
             try
             {
-                while (available && parts.Next() is { } text) await Task.Delay(PartRest(await MakePart(text)));
+                while (available && (text = parts.Next()) is not null) await Task.Delay(PartRest(await MakePart(text)));
             }
             catch (Exception err)
             {
+                if (text is not null) parts.Fail(text);
                 // 次につながりを確かめたとき (1 分ごと) に続きから作る
                 Console.Error.WriteLine($"[voicevox] 部品を作れませんでした: {Fetching.Describe(err)}");
             }
@@ -723,6 +725,9 @@ public sealed class Voicevox
         {
             if (available) Console.Error.WriteLine($"[voicevox] つながりません: {Fetching.Describe(err)}");
             available = false;
+            // 辞書を入れたが返事だけ受けられなかったのかもしれない。辞書の無い間の音と区別できないので、合成中の音と預かった部品は持たない
+            lock (gate) generation++;
+            parts?.Confirm(0, false);
             return false;
         }
     }

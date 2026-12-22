@@ -27,6 +27,10 @@ public sealed class SpeechPartsTests
         public readonly List<string> Order = [];
         public readonly List<(double, double)> Edges = [];
         public string Version = "0.26.2";
+        /// <summary>辞書は入れるが、返事はエラーにする</summary>
+        public bool LoseImport;
+        /// <summary>この文の合成はエラーにする</summary>
+        public string? ErrorAt;
         /// <summary>この文の合成を始めたら知らせ、放すまで待つ</summary>
         public string? HoldAt;
         public readonly TaskCompletionSource Reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -61,12 +65,16 @@ public sealed class SpeechPartsTests
                         Order.Add(text);
                         if (q["prePhonemeLength"] is { } pre) Edges.Add(((double)pre, (double)q["postPhonemeLength"]!));
                     }
+                    if (text == ErrorAt) return new(HttpStatusCode.InternalServerError);
                     if (text == HoldAt)
                     {
                         Reached.TrySetResult();
                         await Release.Task.WaitAsync(cancellationToken);
                     }
                     return new(HttpStatusCode.OK) { Content = new ByteArrayContent(Wav(text)) };
+                case "/import_user_dict" when LoseImport:
+                    (await call.SendAsync(request, cancellationToken)).Dispose();
+                    return new(HttpStatusCode.GatewayTimeout);
                 default:
                     return await call.SendAsync(request, cancellationToken);
             }
@@ -185,6 +193,23 @@ public sealed class SpeechPartsTests
     }
 
     [TestMethod]
+    public async Task 辞書を入れた返事を受けられなくても_辞書の無い間に作った部品は書かない()
+    {
+        var e = new WavEngine();
+        var v = Make(e, Parts());
+        await v.Check();
+        await Settle(v);
+        e.Forget();
+        e.LoseImport = true;
+        Assert.IsFalse(await v.Check());
+        e.LoseImport = false;
+        await v.Check();
+        await Settle(v);
+        Assert.IsEmpty(Files());
+        Assert.AreEqual(2, e.Made.Count(t => t == "厚木市には、"));
+    }
+
+    [TestMethod]
     public async Task エンジンのバージョンが変わったら作り直し_そろってから前のものを消す()
     {
         var e = new WavEngine();
@@ -258,6 +283,21 @@ public sealed class SpeechPartsTests
         Assert.IsTrue(await v.Check());
         await Settle(v);
         Assert.HasCount(Readout.FixedTexts.Count, e.Made);
+        Assert.AreSequenceEqual(Wav(Sentence), await v.Audio(21, Sentence));
+    }
+
+    [TestMethod]
+    public async Task 合成できない部品が1つあっても_3回で飛ばして残りを作る()
+    {
+        var e = new WavEngine { ErrorAt = "厚木市には、" };
+        var v = Make(e, Parts());
+        for (var i = 0; i < 5; i++)
+        {
+            await v.Check();
+            await Settle(v);
+        }
+        Assert.AreEqual(3, e.Made.Count(t => t == "厚木市には、"));
+        Assert.HasCount(67, Files());
         Assert.AreSequenceEqual(Wav(Sentence), await v.Audio(21, Sentence));
     }
 
