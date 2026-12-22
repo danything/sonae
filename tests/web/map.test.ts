@@ -1,9 +1,9 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 
-import type { Quake } from "#lib/model.ts";
+import type { Eew, Quake } from "#lib/model.ts";
 
 import type * as QuakeMap from "../../src/web/map/quake-map.ts";
-import { quake } from "../events.ts";
+import { eew, quake } from "../events.ts";
 
 import { useDom } from "./dom.ts";
 import { mapBox } from "./map-box.ts";
@@ -167,6 +167,12 @@ function fakeFetch(): void {
       return Response.json({
         features: [{ properties: { code: "341", name: "千葉県北西部" } }],
       });
+    if (u === "/traveltime/jma2001.json")
+      return Response.json(
+        await Bun.file(
+          new URL("../../static/traveltime/jma2001.json", import.meta.url),
+        ).json(),
+      );
     if (u.endsWith(".json") || u.endsWith(".geojson"))
       return Response.json({}, { status: 404 });
     return new Response("", { status: 503 });
@@ -306,6 +312,52 @@ describe("地図の部品", () => {
     expect(FakeMarker.live.size).toBe(0);
     expect(m.removed).toBe(true);
     expect([...el.children].map((c) => c.className)).toEqual(["kmoni-slot"]);
+  });
+
+  test("緊急地震速報の P 波・S 波の円を地図の画像のすぐ上に重ね、取消で消す", async () => {
+    useFakes();
+    const el = host();
+    handle = M.map(el, props());
+    for (let i = 0; i < 20 && !FakeMap.last; i++) await Bun.sleep(1);
+    const m = FakeMap.last!;
+    m.options.container.append(m.canvas);
+    // 円は画面にかかる所だけを描くので、箱の大きさが要る
+    for (const [name, value] of [
+      ["clientWidth", 800],
+      ["clientHeight", 600],
+    ] as const)
+      Object.defineProperty(m.options.container, name, { value });
+    m.project = () => ({ x: 400, y: 300 });
+    m.fire("load");
+    const e = eew({
+      originTime: new Date(Date.now() - 60_000).toISOString(),
+      hypocenter: { name: "千葉県北西部", lat: 35.7, lon: 140.1, depthKm: 50 },
+    }).data as Eew;
+    handle?.update(props({ eews: [e] }));
+    const rings = () => [...el.querySelectorAll<SVGElement>(".eew-wave")];
+    for (let i = 0; i < 100 && rings().length === 0; i++) await Bun.sleep(5);
+    expect(rings().map((r) => r.getAttribute("class"))).toEqual([
+      "eew-wave p",
+      "eew-wave s",
+    ]);
+    for (const r of rings())
+      for (const path of r.querySelectorAll("path"))
+        expect(path.getAttribute("d")).toStartWith("M");
+    const layer = m.canvas.nextElementSibling!;
+    expect(layer.className).toBe("eew-waves");
+    expect(layer.getAttribute("aria-hidden")).toBe("true");
+    expect(layer.textContent).toBe("");
+    // 続報で震源が替わったら、同じ円を描き直す
+    const d = rings()[1]!.style.left;
+    handle?.update(
+      props({
+        eews: [{ ...e, serial: 9, hypocenter: { ...e.hypocenter!, lon: 142 } }],
+      }),
+    );
+    expect(rings()).toHaveLength(2);
+    expect(rings()[1]!.style.left).not.toBe(d);
+    handle?.update(props({ eews: [{ ...e, serial: 10, cancelled: true }] }));
+    expect(rings()).toHaveLength(0);
   });
 
   test("寄せる動き (easeTo) は人が動かしたことに数えず、閉じたら戻す。人が動かしたら戻さない", async () => {

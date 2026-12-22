@@ -596,6 +596,45 @@
   background: #e8590c;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
 }
+/*
+ * 緊急地震速報の P 波・S 波の広がりの円 (src/web/map/layers-waves.ts)。地図の画像のすぐ上、印 (震央の × など) の下。
+ * 塗らずに、淡い光 (幅の違う薄い線を 3 本重ねる) の上に細い線。P 波は淡い青の破線、S 波は赤の実線
+ */
+.c-map .map .eew-waves {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.c-map .map .eew-waves > div {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.c-map .map .eew-wave {
+  position: absolute;
+  max-width: none;
+  overflow: hidden;
+  fill: none;
+  stroke: #ff5f4d;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.c-map .map .eew-wave.p {
+  stroke: #7cc0ff;
+  stroke-width: 1.5;
+}
+.c-map .map .eew-wave .glow {
+  stroke-opacity: 0.08;
+  stroke-width: 6.7;
+}
+.c-map .map .eew-wave .glow:nth-child(2) {
+  stroke-width: 4;
+}
+.c-map .map .eew-wave .glow:nth-child(3) {
+  stroke-width: 1.3;
+}
 /* 震央の × */
 .c-map .map .epicenter {
   display: block;

@@ -2,11 +2,17 @@ import { describe, expect, test } from "bun:test";
 
 import { baseStyle } from "#lib/map/style.ts";
 import {
+  mercatorOffset,
   nextWaveChange,
-  ring,
+  ringBounds,
+  ringBox,
+  ringPath,
+  ringPoint,
+  ringTransform,
   type TravelTable,
   WAVE_MAX_MS,
-  waveFeatures,
+  waveKm,
+  waveMotion,
   waveRadiusKm,
   waveSources,
 } from "#lib/map/waves.ts";
@@ -92,10 +98,36 @@ describe("波の広がりの半径", () => {
     expect(waveRadiusKm(table, "p", 10, 400)).toBeNull();
   });
 
-  test("円は震央から同じ距離の閉じた線", () => {
-    const pts = ring(139.9, 36.1, 120);
-    expect(pts[0]).toEqual(pts.at(-1)!);
-    for (const pt of pts) expect(km([139.9, 36.1], pt)).toBeCloseTo(120, 0);
+  test("円の点は、どの方位でも震央から同じ距離", () => {
+    for (let b = 0; b < 360; b += 15) {
+      const [x, y] = ringPoint(36.1, 120, (b * Math.PI) / 180);
+      const top = Math.asinh(Math.tan((36.1 * Math.PI) / 180));
+      const at: [number, number] = [
+        139.9 + (x * 180) / Math.PI,
+        (Math.atan(Math.sinh(top - y)) * 180) / Math.PI,
+      ];
+      expect(km([139.9, 36.1], at)).toBeCloseTo(120, 6);
+      const [u, v] = mercatorOffset([139.9, 36.1], at);
+      expect(Math.hypot(u - x, v - y)).toBeLessThan(1e-9);
+    }
+  });
+
+  test("画面に出す半径は、止まらずに広がり、走時表の半径から離れない", () => {
+    for (const phase of ["p", "s"] as const)
+      for (const depth of [10, 50, 100]) {
+        let last = 0;
+        for (let n = 0; n < 3600; n++) {
+          const t = n / 20;
+          const shown = waveKm(table, phase, depth, t);
+          const exact = waveRadiusKm(table, phase, depth, t);
+          expect(shown === null).toBe(exact === null);
+          if (shown === null || exact === null) continue;
+          if (last > 0) expect(shown).toBeGreaterThan(last);
+          last = shown;
+          // 地表に届いた直後は急に広がるので、直線で結ぶとずれる
+          expect(Math.abs(shown - exact)).toBeLessThan(shown > 100 ? 0.5 : 8);
+        }
+      }
   });
 });
 
@@ -128,32 +160,97 @@ describe("円を描く緊急地震速報", () => {
       eventId: "20261114090830",
       hypocenter: { name: "日向灘", lat: 32.0, lon: 132.0, depthKm: 30 },
     });
-    const f = waveFeatures([quake(), other], table, t0 + 40_000).features;
-    expect(f.map((x) => x.properties.phase)).toEqual(["p", "s", "p", "s"]);
+    expect(
+      waveSources([quake(), other], t0 + 40_000).map((x) => x.eventId),
+    ).toEqual([quake().eventId, other.eventId]);
+  });
+});
+
+describe("transform で広げる動き", () => {
+  /** ズーム 5 と 9 の、`ringPoint` の単位 1 あたりの px */
+  const units = [5, 9].map((z) => (512 * 2 ** z) / (2 * Math.PI));
+  const src = { lat: 36.1, depthKm: 50 };
+
+  test("transform で合わせた円が、その半径の円に重なる (1,400 km まで)", () => {
+    for (const unit of units)
+      for (const drawn of [50, 300, 700, 1400]) {
+        const to = drawn / 1.1;
+        const { ty, sx, sy } = ringTransform(src.lat, drawn, to, unit);
+        for (let b = 0; b < 360; b += 5) {
+          const [x, y] = ringPoint(src.lat, drawn, (b * Math.PI) / 180);
+          const top = Math.asinh(Math.tan((src.lat * Math.PI) / 180));
+          const lat =
+            (Math.atan(Math.sinh(top - (y * sy + ty / unit))) * 180) / Math.PI;
+          const at = km([0, src.lat], [(x * sx * 180) / Math.PI, lat]);
+          // 線の太さ (1.5px) より小さいずれ
+          const px = (Math.abs(at - to) / 6371) * unit * 1.3;
+          expect(px).toBeLessThan(1);
+        }
+      }
   });
 
-  test("走時表を読めていなければ何も描かない", () => {
-    expect(waveFeatures([quake()], null, t0 + 40_000).features).toHaveLength(0);
+  test("描き直しの前後で半径がつながる", () => {
+    for (const unit of units)
+      for (const phase of ["p", "s"] as const)
+        for (let t = 20; t < 170;) {
+          const m = waveMotion(table, phase, src, t, unit)!;
+          const next = waveMotion(table, phase, src, t + m.redrawS, unit)!;
+          expect(next.frames[0]!.km).toBeCloseTo(m.drawnKm, 6);
+          expect(m.frames[0]!.offset).toBe(0);
+          expect(m.frames.at(-1)!.offset).toBe(1);
+          expect(m.lengthS).toBeGreaterThan(m.redrawS);
+          t += m.redrawS;
+        }
+  });
+
+  test("線の太さが変わりすぎる前に描き直し、広がりきったら数秒に 1 度で足りる", () => {
+    const [unit] = units as [number];
+    const m = waveMotion(table, "s", src, 100, unit)!;
+    expect(m.drawnKm / m.frames[0]!.km).toBeLessThanOrEqual(1.11);
+    expect(m.redrawS).toBeGreaterThanOrEqual(5);
+    expect(waveMotion(table, "s", src, 5, unit)).toBeNull();
+  });
+
+  test("描く範囲は、広げている間も画面を埋める", () => {
+    const view = { left: -900, top: -200, right: 380, bottom: 520 };
+    const to = { ty: 12, sx: 0.9, sy: 0.91 };
+    const box = ringBox(view, [to]);
+    expect(box.left * to.sx).toBeLessThanOrEqual(view.left);
+    expect(box.right * to.sx).toBeGreaterThanOrEqual(view.right);
+    expect(box.top * to.sy + to.ty).toBeLessThanOrEqual(view.top);
+    expect(box.bottom * to.sy + to.ty).toBeGreaterThanOrEqual(view.bottom);
+  });
+
+  test("円が画面にかからなければ線は無い。寄せても線の数は増えすぎない", () => {
+    const unit = (512 * 2 ** 14) / (2 * Math.PI);
+    const inside = { left: -600, top: -400, right: 600, bottom: 400 };
+    expect(ringPath(36, 300, unit, inside, false)).toBe("");
+    const edge = ringPoint(36, 300, Math.PI / 2)[0] * unit;
+    const onLine = { ...inside, left: edge - 600, right: edge + 600 };
+    expect(ringBounds(36, 300, unit, onLine)).not.toBeNull();
+    for (const dashed of [true, false]) {
+      const d = ringPath(36, 300, unit, onLine, dashed);
+      expect(d).toStartWith("M");
+      expect(d.length).toBeLessThan(200_000);
+    }
+  });
+
+  test("円が画面に全部入れば、範囲は円の大きさまで", () => {
+    const [unit] = units as [number];
+    const wide = { left: -9999, top: -9999, right: 9999, bottom: 9999 };
+    const b = ringBounds(36, 100, unit, wide)!;
+    expect(b.right - b.left).toBeLessThan(150);
   });
 });
 
 describe("地点ごとの到達時刻・秒数を出さない (docs/design.md の 5 章)", () => {
-  test("円の地物が持つのは P か S かだけ", () => {
-    for (const f of waveFeatures([quake()], table, t0 + 40_000).features)
-      expect(Object.keys(f.properties)).toEqual(["phase"]);
-  });
-
-  test("円の層は字を描かない (symbol の層が無い)", () => {
-    const style = baseStyle() as {
-      layers: { id: string; type: string; source?: string }[];
-    };
-    const layers = style.layers.filter((l) => l.source === "eew-waves");
-    expect(layers.map((l) => l.id)).toEqual([
-      "eew-wave-glow",
-      "eew-wave-p",
-      "eew-wave-s",
-    ]);
-    for (const l of layers) expect(l.type).toBe("line");
+  test("円は字を描かず、地図の層にも持たない", async () => {
+    const src = await Bun.file(
+      new URL("../src/web/map/layers-waves.ts", import.meta.url),
+    ).text();
+    expect(src).not.toMatch(/textContent|"text"|"title"|\.title\b/);
+    const style = baseStyle() as { layers: { id: string }[] };
+    expect(style.layers.filter((l) => l.id.includes("wave"))).toEqual([]);
   });
 
   test("緊急地震速報の型に、到達時刻・猶予・カウントダウンの項目が無い", async () => {
@@ -166,7 +263,7 @@ describe("地点ごとの到達時刻・秒数を出さない (docs/design.md �
   });
 });
 
-describe("毎秒は描き直さない端末が描き直す時刻", () => {
+describe("動かさない端末が描き直す時刻", () => {
   const deep = quake({
     hypocenter: { name: "千葉県東方沖", lat: 35.7, lon: 140.9, depthKm: 100 },
   });
