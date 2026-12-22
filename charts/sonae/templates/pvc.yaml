@@ -27,3 +27,23 @@ spec:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 {{- end }}
+{{- if .Values.persistence.speech.enabled }}
+---
+# 読み上げの部品。作り直せるので、バックアップも消えない印も付けない
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sonae-speech
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sonae.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with .Values.persistence.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.speech.size }}
+{{- end }}

@@ -37,7 +37,7 @@ public static partial class ApiRoutes
             UseCookies = false,
         });
         services.AddSingleton(sp => new Speech(Voicevox.FromEnv(sp.GetRequiredService<Settings>(), sp.GetRequiredService<Database>(),
-            sp.GetRequiredService<IHttpClientFactory>().CreateClient("voicevox"))));
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient("voicevox"), sp.GetRequiredService<WebAssets>())));
         services.AddSingleton<Tides>();
     }
 
