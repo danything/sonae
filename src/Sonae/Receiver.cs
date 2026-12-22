@@ -68,6 +68,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     /// <summary>情報源を起こすか、切ってあれば状態 off を並べてログに出す</summary>
     void Add(ISource? s, string id, string reason, string log)
     {
+        if (settings.Public && PublicMode.Skips(id)) return;
         if (s is not null)
         {
             sources.Add(s);
@@ -103,20 +104,18 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                 BosaiTsunami.Source(this, client),
                 Geonet.Source(this, client),
             ]);
-            // 公開モードで受けない源 (PublicMode)。受信の状態にも並べない
-            if (settings.Public) Console.WriteLine("[receiver] 公開モードなので、AXIS・TREM・SeisJS は受けません");
             // 台湾の観測点の揺れ。受けたものは Rts に入れるだけ (通知には届かない)。非商用の条件のデータなので、
             // 同意の無いまま商用や公開のインスタンスで立てるときに SONAE_TREM=off で切れるようにしておく (docs/design.md の 2.9)
-            if (!settings.Public) Add(IsOff("SONAE_TREM") ? null : new TremSource(Rts, new TremOptions { Http = client, OnStatus = OnStatus }),
+            Add(IsOff("SONAE_TREM") ? null : new TremSource(Rts, new TremOptions { Http = client, OnStatus = OnStatus }),
                 "trem", "SONAE_TREM=off で切ってあります", "SONAE_TREM=off なので、TREM の受信は切ってあります");
             // 有志の観測点の揺れ (Wolfx SeisJS)。帯域を多く使う (観測点 1 か所あたり 1 日 110 MB ほど) ので切れるようにしておく
-            if (!settings.Public) Add(IsOff("SONAE_SEISJS") ? null : new SeisSource(Seis, new SeisOptions { OnStatus = OnStatus }),
+            Add(IsOff("SONAE_SEISJS") ? null : new SeisSource(Seis, new SeisOptions { OnStatus = OnStatus }),
                 "seisjs", "SONAE_SEISJS=off で切ってあります", "SONAE_SEISJS=off なので、SeisJS の受信は切ってあります");
             // 台湾の中央氣象署は授権碼が要る。無ければ作らない (docs/cwa.md)
             Add(Cwa.Source(this, client, settings.Env("CWA_API_KEY")), "cwa", "授権碼がありません",
                 "授権碼 (CWA_API_KEY) が無いので、中央氣象署の受信は切ってあります");
             // AXIS は家庭ごとに登録したトークンが要る。月末に替わるトークンは DB の設定に覚える (docs/design.md の 2.1)
-            if (!settings.Public) Add(Axis.Source(this, Axis.TokenFrom(settings.Env("AXIS_TOKEN")), new DbAxisTokenStore(db), new AxisOptions { Http = client }),
+            Add(Axis.Source(this, Axis.TokenFrom(settings.Env("AXIS_TOKEN")), new DbAxisTokenStore(db), new AxisOptions { Http = client }),
                 "axis", "トークンがありません", "AXIS のトークン (AXIS_TOKEN) が無いので、AXIS の受信は切ってあります");
             // 海しるの点の層。キーが無ければ層を出さないだけ。取ったものは layer_cache に置くだけ (docs/design.md の 2.11)
             Add(Msil.Source(db, Msil.Key(settings.Env), new MsilOptions { Http = manual, OnStatus = OnStatus }),

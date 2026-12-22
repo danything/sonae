@@ -13,6 +13,9 @@ public static class PublicMode
     /// <summary>P2P の緊急地震速報 (警報) を出すか。仕様書が無保証・警報としての利活用は非推奨とするので出さない</summary>
     static bool P2pEew => false;
 
+    /// <summary>受けない源 (受信の状態にも並べない)</summary>
+    public static bool Skips(string source) => source is "axis" or "trem" or "seisjs";
+
     /// <summary>出してよいものか (受けたものを DB に入れる前に見る)</summary>
     public static bool Accepts(Normalized item) => P2pEew || item is not EewItem { Report.Source: "p2p" };
 
@@ -50,9 +53,9 @@ public static class PublicMode
     // 画面の文
 
     public const string About =
-        "個人が自宅のサーバーで動かしているサービスです。止まる・遅れる・欠けることがあり、稼働は保証しません。緊急地震速報も、届かないことや遅れることがあります。";
+        "個人が自宅のサーバーで動かしている無料のサービスです。止まる・遅れる・欠けることがあり、稼働は保証しません。緊急地震速報も、届かないことや遅れることがあります。";
     public const string Advice =
-        "災害のときは、テレビ・ラジオ・自治体・気象庁など、いくつもの情報を見て自分で判断してください。避難は自治体の情報に従ってください。";
+        "災害のときは、いくつもの情報を見て自分で判断してください。避難は自治体の情報に従ってください。";
     public const string Purpose =
         "防災の情報は、誰でも無料で受け取れるものであってほしいと思って作っています。広告は付けません。";
     public const string EewNotice =
@@ -104,10 +107,12 @@ public sealed class PublicGate(Settings settings, ILogger<PublicGate> log) : IDi
     {
         var peer = http.Connection.RemoteIpAddress?.ToString().Split('%')[0] ?? "";
         var ip = Address.ResolveClient(peer, App.HeaderOf(http.Request)("x-forwarded-for"), settings.Trust.Proxies);
-        if (ip.Length > 0 && !Address.InAny(ip, Address.Private)) return Address.Site(ip);
+        // Cloudflare が伝える接続元と違えば、Cloudflare の範囲を TRUSTED_PROXIES に書いていない (大勢を 1 つの IP に数えてしまう)
+        var real = App.HeaderOf(http.Request)("cf-connecting-ip");
+        if (ip.Length > 0 && !Address.InAny(ip, Address.Private) && (real is null || real == ip)) return Address.Site(ip);
         if (Interlocked.Exchange(ref warned, 1) == 0)
-            log.LogWarning("接続元 ({Address}) が内側のアドレスなので、IP ごとの上限を掛けません。前段の後ろなら TRUSTED_PROXIES を確かめてください", ip);
-        return null;
+            log.LogWarning("接続元 ({Address}) を見分けられません。前段をすべて TRUSTED_PROXIES に書いてください", ip);
+        return ip.Length == 0 || Address.InAny(ip, Address.Private) ? null : Address.Site(ip);
     }
 
     static RateLimitLease? Take(PartitionedRateLimiter<string> limiter, string? ip) => ip is null ? null : limiter.AttemptAcquire(ip);

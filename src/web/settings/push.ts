@@ -679,7 +679,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
               ),
             ),
             h("p", { class: "small muted", "data-testid": "home-note" }, () =>
-              homeNote(prefs.value.home),
+              homeNote(prefs.value.home, !isPublic()),
             ),
           ),
           scopeRows,

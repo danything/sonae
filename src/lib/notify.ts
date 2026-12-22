@@ -907,9 +907,11 @@ export function payloadOf(n: Notice, renotify: boolean): PushPayload {
 
 /**
  * 「通知」の窓の住んでいる地域の下に出す文。何で照らすか (地震の細分区域・津波予報区) と、
- * 選んでいないときに「住んでいる地域と現在地」がどうなるかを言う
+ * 選んでいないときに「住んでいる地域と現在地」がどうなるかを言う。`push` は、閉じている間も知らせるか (公開モードは false)
  */
-export function homeNote(home: Home | null): string {
+export function homeNote(home: Home | null, push = true): string {
+  if (!home && !push)
+    return "選んでいないと、「住んでいる地域と現在地のものだけ」の種類は、地図の現在地を出している間だけ知らせます。";
   if (!home)
     return "選んでいないと、「住んでいる地域と現在地のものだけ」の種類は、開いている画面で地図の現在地を出している間だけ知らせます。その種類の Web Push と Webhook には、どこに出ても知らせるもの (大津波警報・噴火警報・特別警報など) だけが届きます。";
   const parts = [home.name];

@@ -42,7 +42,8 @@ public static class PageRoutes
         });
     }
 
-    /// <summary>ブラウザに渡す緊急地震速報。公開モードでは、いま出ているものだけを画面に要る項目で渡す</summary>
+    /// <summary>ブラウザに渡す緊急地震速報。公開モードでは、いま出ているものだけを画面に要る項目で渡す
+    /// (終わったものは、一覧をサーバーが描き、選んだ 1 つは eew で渡すので、要らない)</summary>
     static string EewsOf(PageRead page, IReadOnlyList<Eew> eews) =>
         Arr(page.View.Public ? eews.Where(ActiveOf(page.View)).Select(PublicMode.Slim) : eews);
 

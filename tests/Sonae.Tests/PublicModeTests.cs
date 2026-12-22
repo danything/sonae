@@ -29,7 +29,7 @@ public sealed class PublicModeTests
         }
     }
 
-    async Task<Server> Start(PublicLimits? limits = null, bool open = true, Voicevox? voice = null)
+    async Task<Server> Start(PublicLimits? limits = null, bool open = true, Voicevox? voice = null, TimeProvider? time = null)
     {
         var dir = Directory.CreateTempSubdirectory("sonae-").FullName;
         var settings = new Settings
@@ -44,6 +44,7 @@ public sealed class PublicModeTests
         };
         var app = App.Build(settings, b =>
         {
+            if (time is not null) b.Services.AddSingleton(time);
             if (voice is not null) b.Services.AddSingleton(new Speech(voice));
         });
         await app.StartAsync(TestContext.CancellationToken);
@@ -113,6 +114,40 @@ public sealed class PublicModeTests
         Assert.DoesNotContain("public-note\"", family);
         foreach (var kept in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.Contains(kept, family, kept);
         Assert.DoesNotContain("s-maxage", CacheOf(await Send(home, "/")) ?? "");
+    }
+
+    sealed class Later : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow().AddMinutes(10);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task 緊急地震速報は出ている間だけ画面に要る項目で渡し終わっても一覧には残す(bool ended)
+    {
+        await using var s = await Start(time: ended ? new Later() : null);
+        var at = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+        s.App.Services.GetRequiredService<Store>().Ingest(new()
+        {
+            Source = "wolfx",
+            Key = "k1",
+            Code = "jma_eew",
+            Items = [new EewItem(new()
+            {
+                EventId = "20261222090000", Serial = 1, IssuedAt = at, Kind = "forecast", Final = true, Cancelled = false, Status = "normal",
+                Assumed = false, OriginTime = at, Hypocenter = new() { Name = "相模湾", Lat = 35, Lon = 139, DepthKm = 10 }, Magnitude = 5,
+                AreaInts = [new() { Name = "神奈川県西部", Upper = "4" }], WarnAreas = [], Source = "wolfx",
+            })],
+        });
+        using var json = System.Text.Json.JsonDocument.Parse(
+            await (await Send(s, "/api/page?view=1")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+        var history = json.RootElement.GetProperty("eewHistory");
+        Assert.AreEqual(ended ? 0 : 1, history.GetArrayLength());
+        Assert.Contains("相模湾", json.RootElement.GetProperty("view").GetRawText());
+        if (ended) return;
+        Assert.IsTrue(history[0].TryGetProperty("originTime", out _));
+        Assert.IsFalse(history[0].TryGetProperty("areaInts", out var ints) && ints.ValueKind != System.Text.Json.JsonValueKind.Null);
     }
 
     [TestMethod]
