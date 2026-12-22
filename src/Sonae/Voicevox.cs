@@ -100,6 +100,8 @@ public sealed class Voicevox
     const int CheckMs = 60_000;
     /// <summary>合成してよい文 (受けた事象の原稿) を覚える数 (気象警報・注意報は 1 通で市町村等ごとの文を通すので多めに)</summary>
     const int AllowedTextsMax = 20_000;
+    /// <summary>人が開いた事象の報を覚える数 (府県予報区は種別ごとに 1 つ)</summary>
+    internal const int OpenedMax = 300;
 
     sealed record Job(string Key, Func<Task> Run);
 
@@ -133,6 +135,8 @@ public sealed class Voicevox
     /// <summary>いま走っている確かめ (重ねて走らせない)</summary>
     Task<bool>? checking;
     readonly OrderedDictionary<string, bool> allowed = [];
+    /// <summary>人が開いた事象の文 (報ごと)。別に持ち、古い事象を次々に開かれても、受けた事象の文 (allowed) を押し出さない</summary>
+    readonly OrderedDictionary<string, HashSet<string>> opened = [];
 
     public Voicevox(string url, HttpClient http, IVoiceStore? store = null, Func<double>? now = null, long maxBytes = 64L * 1024 * 1024)
     {
@@ -223,7 +227,7 @@ public sealed class Voicevox
 
     public bool IsAllowed(string text)
     {
-        lock (gate) return allowed.ContainsKey(text);
+        lock (gate) return allowed.ContainsKey(text) || opened.Values.Any(t => t.Contains(text));
     }
 
     public bool IsCached(int speaker, string text)
@@ -260,6 +264,42 @@ public sealed class Voicevox
         var speaker = Speaker;
         foreach (var p in parts)
             if (!Readout.IsFixed(p)) Forget(Audio(speaker, p, true));
+    }
+
+    /// <summary>
+    /// 人が開いた詳しい内容の原稿を、合成してよい文に足す (「読み上げを聞く」。起動し直した後と、古い事象でも読めるように)。
+    /// 文は DB にある事象からサーバーが作り、画面からは受けない。合成は画面がリクエストしたときだけ
+    /// </summary>
+    public void Open(IEnumerable<NoticeEvent> events)
+    {
+        foreach (var e in events)
+        {
+            // 画面は開いている間、何度も読み直す。同じ報の原稿は作り直さない (市町村の多い府県予報区は重い)
+            var key = e.Data switch
+            {
+                Eew x => $"{e.Type}\n{x.EventId}\n{x.UpdatedAt}",
+                Quake x => $"{e.Type}\n{x.Id}\n{x.UpdatedAt}",
+                Tsunami x => $"{e.Type}\n{x.Id}\n{x.UpdatedAt}",
+                Advisory x => $"{e.Type}\n{x.Id}\n{x.UpdatedAt}",
+                Volcano x => $"{e.Type}\n{x.Id}\n{x.UpdatedAt}",
+                WeatherWarning x => $"{e.Type}\n{x.Id}\n{x.UpdatedAt}",
+                WeatherInfo x => $"{e.Type}\n{x.Id}\n{x.UpdatedAt}",
+                _ => null,
+            };
+            if (key is null) continue;
+            HashSet<string>? texts;
+            lock (gate) opened.TryGetValue(key, out texts);
+            // 古さは見ない。読んでよいか (終わった緊急地震速報など) は画面が決める (src/lib/listen.ts)
+            texts ??= Notify.NoticeOf(e, double.NegativeInfinity) is { } n ? [.. Readout.Candidates(n)] : [];
+            if (texts.Count == 0) continue;
+            lock (gate)
+            {
+                // 開いたばかりのものを後ろへ (古いものから捨てる)
+                opened.Remove(key);
+                opened.Add(key, texts);
+                if (opened.Count > OpenedMax) opened.RemoveAt(0);
+            }
+        }
     }
 
     void Allow(string text)
