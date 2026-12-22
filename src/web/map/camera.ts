@@ -3,7 +3,7 @@
  *
  * - 0.3 秒の easeTo で寄せる。寄せ先が画面の外で遠いとき・ズームが大きく替わるときは、少し引いてから寄せる flyTo (0.45 秒)
  * - 動きを減らす設定 (`prefers-reduced-motion: reduce`) と、ソフトウェアで描いている端末 (`data-lite`) は、今までどおり jumpTo
- * - JS の動きを使わない決まり (CSS の透明度と transform だけ) の例外は、地図のカメラだけ (持ち主の決定、2026-12-21。
+ * - JS の動きを使わない決まり (CSS の透明度と transform だけ) の例外 (持ち主の決定、2026-12-21。
  *   MapLibre が描くので重くならない)
  * - どれも `originalEvent` の無い動き (movestart にも付かない) なので、「人が動かした」の見分け (context-menu.ts) は替わらない
  */
