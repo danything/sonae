@@ -66,9 +66,10 @@ import {
   normalizePrefs,
   type PushPrefs,
 } from "#lib/push.ts";
-import { CONNECTION, readoutOfAll, SAMPLE } from "#lib/readout.ts";
+import { CONNECTION, FIXED_TEXTS, readoutOfAll, SAMPLE } from "#lib/readout.ts";
 import { creditOf, type SpeechInfo } from "#lib/voices.ts";
 
+import { isPublic } from "../public.ts";
 import { effect, fields, root } from "../signal.ts";
 
 /** 控えを持つ数の上限 (長く開いたままでも増え続けない) */
@@ -77,6 +78,8 @@ const SENT_MAX = 200;
 const LEFT_MAX = 20;
 /** 音 (チャイムか OS の通知音) の後に読み上げるまでの間 (ミリ秒。音と声を重ねない) */
 const SPEAK_AFTER_MS = 750;
+/** 公開モードで、読む番が来てから音を待つ長さ */
+const VOICE_WAIT_MS = 1500;
 /** チャイムが鳴り始めるのを待つ長さ。過ぎたら鳴らなかったとみなし、通知を OS の通知音で出す */
 const CHIME_WAIT_MS = 300;
 
@@ -115,6 +118,8 @@ export class Alerter {
 
   private audio: HTMLAudioElement | undefined;
   private voiceAudio: HTMLAudioElement | undefined;
+  /** 公開モードで、冒頭の決まった文を取りに行ったか */
+  private openings = false;
   private url: string | undefined;
   private readonly sent = new Map<string, Sent>();
   /** 受信が切れた・戻ったを知らせるかの判定 (start で作り直す) */
@@ -250,6 +255,19 @@ export class Alerter {
     };
   }
 
+  /** 1 つの文の音。公開モードは、CDN とブラウザに覚えさせるので GET で取る */
+  private askVoice(text: string): Promise<Response> {
+    if (isPublic())
+      return fetch(
+        `/api/speech?${new URLSearchParams({ voice: String(this.voiceId), text })}`,
+      );
+    return fetch("/api/speech", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+  }
+
   /** 選べる声と、この家で読む声を読む */
   private async loadSpeech(): Promise<void> {
     try {
@@ -309,11 +327,7 @@ export class Alerter {
       const key = `${voice}\n${text}`;
       if (this.kept.has(key)) continue;
       try {
-        const res = await fetch("/api/speech", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text }),
-        });
+        const res = await this.askVoice(text);
         // 取得している間に声が替わったら、前の声の音は持たない
         if (!res.ok || res.headers.get("x-voice") !== String(voice)) continue;
         this.kept.set(key, await res.blob());
@@ -321,6 +335,13 @@ export class Alerter {
         // 取れなければ、切れたときは端末の読み上げで読む
       }
     }
+    // 公開モードは、冒頭の決まった文もブラウザに覚えさせておく (地震のときに大勢が同時に取らないように、時をばらす)
+    if (!isPublic() || this.openings) return;
+    this.openings = true;
+    setTimeout(
+      () => void this.fetchAll([...FIXED_TEXTS]),
+      Math.random() * 60_000,
+    );
   }
 
   /**
@@ -720,11 +741,7 @@ export class Alerter {
       if (out.has(text)) continue;
       out.set(
         text,
-        fetch("/api/speech", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text }),
-        })
+        this.askVoice(text)
           .then((r) => (r.ok ? r.blob() : null))
           .catch(() => null),
       );
@@ -747,7 +764,13 @@ export class Alerter {
     try {
       for (const text of parts) {
         if (id !== this.speaking) return;
-        const blob = await pending.get(text);
+        // 公開モードは、遅ければ待たずに端末の読み上げで読む
+        const blob = isPublic()
+          ? await Promise.race([
+              pending.get(text),
+              new Promise<null>((r) => setTimeout(r, VOICE_WAIT_MS, null)),
+            ])
+          : await pending.get(text);
         if (id !== this.speaking) return;
         if (blob) await this.play(blob);
         else await this.say(text);

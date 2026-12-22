@@ -36,7 +36,7 @@
 }
 <p>@Views.NoticeText</p>
 <p>@(full ? Sonae.Model.Format.EewNotice : PublicMode.EewNotice)</p>
-<template data-if="axisOn"@Markup.On(axis)>@{ AxisNotice(); }</template>@if (axis) { AxisNotice(); }
+@if (full) {<text><template data-if="axisOn"@Markup.On(axis)>@{ AxisNotice(); }</template>@if (axis) { AxisNotice(); }</text>}
 <p class="small">緊急地震速報の最大予測震度と地域ごとの予測震度は、気象庁の発表の値のまま出しています。気象庁の説明では、予測震度には
         ±1 程度の誤差があります (<a href="https://www.jma.go.jp/jma/kishou/know/jishin/eew/shikumi/shousai.html" target="_blank" rel="noopener">緊急地震速報 (警報) 及び (予報) について</a>)。sonae は、地点ごとの震度や到達時刻を自分で予想しません。</p> 
 <h2>受信の状態</h2> 
@@ -116,7 +116,7 @@
 <li><span class="bold">海底地殻変動観測点・海域火山・海上保安部署・潮汐推算:</span> 出典：海洋状況表示システム（<a href="https://www.msil.go.jp/" target="_blank" rel="noopener">https://www.msil.go.jp/</a>）。海しるの「海底地殻変動観測点」「海域火山DB」「海上保安部署等」「潮汐推算」を加工して作成 (点の属性を選んで並べ、表示用に整えています。点はサーバーが 1 日 1 回取ります。潮汐推算の値は地点を押したときにサーバーが取り、満潮・干潮の時刻と高さを値の並びから読み取って 1 日の図にしています)。潮汐推算は月と太陽の動きから計算した推算の潮位で、津波や高潮の観測ではありません。航海には海上保安庁の「潮汐表」を使ってください。<!---->このサービスは、海しるAPIを利用して取得した情報をもとに作成しているが、サービスの内容は海上保安庁によって保証されたものではない。<!---->海しるの API のキーがあるサーバーでだけ出します</li>
 <li><span class="bold">災害時の通行止め・通れた道 (目安):</span> 出典：国土交通省「<a href="https://www.mlit.go.jp/road/index.html" target="_blank" rel="noopener">通れるマップ</a>」(災害ごとのページ。道路規制情報・ETC2.0速度データ)。国土交通省のデータを加工して作成 (全面通行止めで解除されていない区間と、平均速度の区分を選んで表示)。国土交通省 道路局のページで見つけた災害 (と、サーバーの管理者が登録した URL) の分を出します。ここに無くても通れるとは限りません</li>
 <li><span class="bold">渋滞・通行規制 (外のサイト):</span> <a href="https://www.road-info-prvs.mlit.go.jp/roadinfo/pc/" target="_blank" rel="noopener">道路情報提供システム (国土交通省)</a>・<a href="https://www.jartic.or.jp/" target="_blank" rel="noopener">日本道路交通情報センター (JARTIC)</a>・<a href="https://www.driveplaza.com/traffic/" target="_blank" rel="noopener">NEXCO 東日本 (ドラぷら)</a>・<a href="https://www.c-ihighway.jp/" target="_blank" rel="noopener">NEXCO 中日本 (アイハイウェイ中日本)</a>・<a href="https://ihighway.jp/" target="_blank" rel="noopener">NEXCO 西日本 (アイハイウェイ)</a>。sonae には取り込んでいません</li>
-<li><span class="bold">緊急地震速報:</span> Wolfx Project@if (full) {<text>・P2P地震情報</text>}</li>
+@if (full) {<text><li><span class="bold">緊急地震速報:</span> Wolfx Project・P2P地震情報</li></text>} else {<text><li><span class="bold">緊急地震速報:</span> Wolfx Project</li></text>}
 <li><span class="bold">地震情報・津波予報の速報:</span> P2P地震情報</li>
 <li><span class="bold">地震情報の速報 (P2P地震情報の予備):</span> Wolfx Project</li>
 <li><span class="bold">津波予報の速報 (P2P地震情報の予備):</span> Wolfx Project が中継した気象庁の情報。気象庁「防災情報XML」の津波警報・注意報・予報を加工して作成 (予報区の種類・第 1 波の時刻・予想の高さの文だけを使い、Wolfx が独自に決めた状態は使いません)。気象庁 XML が届いたら、そちらに置き換えます</li>
@@ -133,7 +133,7 @@
 <li><a href="https://www.data.jma.go.jp/developer/xml/feed/" target="_blank" rel="noopener">気象庁防災情報 XML</a> (<a href="https://www.jma.go.jp/jma/kishou/info/coment.html" target="_blank" rel="noopener">気象庁ホームページの利用規約</a>)</li> 
 <li><a href="https://www.p2pquake.net/" target="_blank" rel="noopener">P2P地震情報</a></li> 
 <li><a href="https://wolfx.jp/" target="_blank" rel="noopener">Wolfx Project</a></li> 
-<template data-if="axisOn"@Markup.On(axis)>@{ AxisCredit(); }</template>@if (axis) { AxisCredit(); }
+@if (full) {<text><template data-if="axisOn"@Markup.On(axis)>@{ AxisCredit(); }</template>@if (axis) { AxisCredit(); }</text>}
 <li><a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS Earthquake Hazards Program</a> (<a href="https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits" target="_blank" rel="noopener">利用条件</a>)</li> 
 <li><a href="https://www.seismicportal.eu/" target="_blank" rel="noopener">EMSC-CSEM SeismicPortal</a> (<a href="https://www.seismicportal.eu/terms.html" target="_blank" rel="noopener">利用条件</a>、<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>)</li> 
 <li><a href="https://www.geonet.org.nz/" target="_blank" rel="noopener">GeoNet</a> (<a href="https://www.geonet.org.nz/policy" target="_blank" rel="noopener">利用条件</a>、<a href="https://creativecommons.org/licenses/by/3.0/nz/" target="_blank" rel="noopener">CC BY 3.0 NZ</a>)</li> 

@@ -744,6 +744,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
         when(
           () =>
             alerter.settings.speech &&
+            !isPublic() &&
             alerter.voicevox &&
             alerter.speech !== undefined,
           voiceBlock,

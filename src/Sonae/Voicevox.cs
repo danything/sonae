@@ -132,10 +132,14 @@ public sealed class Voicevox
     bool working;
     /// <summary>いま走っている確かめ (重ねて走らせない)</summary>
     Task<bool>? checking;
+    /// <summary>値は、ほかの文より先に合成するか (緊急地震速報・津波・地震の文。公開モードだけで見る)</summary>
     readonly OrderedDictionary<string, bool> allowed = [];
+    /// <summary>公開モード。声は既定の 1 つに決め、待っている緊急の文を先に合成する</summary>
+    readonly bool shared;
 
-    public Voicevox(string url, HttpClient http, IVoiceStore? store = null, Func<double>? now = null, long maxBytes = 64L * 1024 * 1024)
+    public Voicevox(string url, HttpClient http, IVoiceStore? store = null, Func<double>? now = null, long maxBytes = 64L * 1024 * 1024, bool shared = false)
     {
+        this.shared = shared;
         Url = url.TrimEnd('/');
         this.http = http;
         this.now = now ?? (() => Time.NowMs());
@@ -172,7 +176,7 @@ public sealed class Voicevox
     }
 
     /// <summary>画面に渡す情報</summary>
-    public SpeechInfo Info() => new(available, DefaultSpeaker, Speaker, VoiceList);
+    public SpeechInfo Info() => new(available, DefaultSpeaker, Speaker, shared ? [.. VoiceList.Where(v => v.Id == DefaultSpeaker)] : VoiceList);
 
     /// <summary>読む声が替わったら呼ぶ (開いている画面へ SSE で知らせる)。やめる関数を返す</summary>
     public Action OnVoice(Action<int> fn)
@@ -255,18 +259,19 @@ public sealed class Voicevox
         if (n is null) return;
         var parts = Readout.Of(n);
         // 気象警報・注意報は住んでいる地域で文が変わるので、市町村等ごとの文も通す (合成は画面がリクエストしたときだけ)
-        foreach (var p in Readout.Candidates(n)) Allow(p);
+        var first = e.Type is "eew" or "tsunami" or "quake";
+        foreach (var p in Readout.Candidates(n)) Allow(p, first);
         if (!available) return;
         var speaker = Speaker;
         foreach (var p in parts)
             if (!Readout.IsFixed(p)) Forget(Audio(speaker, p, true));
     }
 
-    void Allow(string text)
+    void Allow(string text, bool first)
     {
         lock (gate)
         {
-            if (!allowed.TryAdd(text, true)) return;
+            if (!allowed.TryAdd(text, first)) return;
             if (allowed.Count <= AllowedTextsMax + Readout.FixedTexts.Count) return;
             for (var i = 0; i < allowed.Count; i++)
             {
@@ -320,7 +325,8 @@ public sealed class Voicevox
                     done.SetException(err);
                 }
             });
-            (urgent ? this.urgent : background).Add(job);
+            if (urgent) Queue(job);
+            else background.Add(job);
             pending[key] = done.Task;
         }
         Pump();
@@ -333,7 +339,15 @@ public sealed class Voicevox
         if (i < 0) return;
         var job = background[i];
         background.RemoveAt(i);
-        urgent.Add(job);
+        Queue(job);
+    }
+
+    /// <summary>急ぐ列に足す (gate の中で呼ぶ)。公開モードでは、先に合成する文をほかの文の前に入れる</summary>
+    void Queue(Job job)
+    {
+        bool First(Job j) => allowed.GetValueOrDefault(TextOfKey(j.Key));
+        var at = shared && First(job) ? urgent.FindIndex(j => !First(j)) : -1;
+        urgent.Insert(at < 0 ? urgent.Count : at, job);
     }
 
     void Pump()
@@ -605,7 +619,7 @@ public sealed class Voicevox
         {
             // 消せなくても読まないだけ
         }
-        return new Voicevox(url, http, new DbVoiceStore(db));
+        return settings.Public ? new Voicevox(url, http, shared: true) : new Voicevox(url, http, new DbVoiceStore(db));
     }
 }
 

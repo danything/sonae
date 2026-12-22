@@ -11,7 +11,7 @@ namespace Sonae;
 public static class PublicMode
 {
     /// <summary>P2P の緊急地震速報 (警報) を出すか。仕様書が無保証・警報としての利活用は非推奨とするので出さない</summary>
-    static readonly bool P2pEew;
+    static bool P2pEew => false;
 
     /// <summary>出してよいものか (受けたものを DB に入れる前に見る)</summary>
     public static bool Accepts(Normalized item) => P2pEew || item is not EewItem { Report.Source: "p2p" };
@@ -42,7 +42,10 @@ public static class PublicMode
 
     /// <summary>答えを数秒覚えて使い回す道 (<see cref="App"/> の出力の控え)</summary>
     public static bool Shares(PathString path) =>
-        path.Value is { } p && p is not ("/health" or "/privacy" or "/terms" or "/api/stream") && Paths.Contains(p);
+        path.Value is { } p && p is not ("/health" or "/privacy" or "/terms" or "/api/stream" or "/api/speech") && Paths.Contains(p);
+
+    /// <summary>まだ無い音の合成を待たせる上限</summary>
+    public static readonly TimeSpan SpeechWait = TimeSpan.FromSeconds(10);
 
     // 画面の文
 

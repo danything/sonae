@@ -95,7 +95,11 @@ spec:
             - name: OIDC_CLIENT_ID
               value: {{ . | quote }}
             {{- end }}
-            {{- if .Values.secrets.name }}
+            {{- if .Values.sonae.public }}
+            - name: SONAE_PUBLIC
+              value: "on"
+            {{- end }}
+            {{- if and .Values.secrets.name (not .Values.sonae.public) }}
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
