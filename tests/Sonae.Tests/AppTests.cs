@@ -221,12 +221,12 @@ public sealed class AppTests
         {
             using (var c = Db.Open(Path.Combine(dir, "sonae.db")))
             {
-                Assert.AreEqual(16L, Sql.Scalar(c, "PRAGMA user_version"));
+                Assert.AreEqual(17L, Sql.Scalar(c, "PRAGMA user_version"));
                 Assert.AreEqual("wal", Sql.Scalar(c, "PRAGMA journal_mode"));
                 Assert.AreEqual(1L, Sql.Scalar(c, "SELECT count(*) FROM sqlite_master WHERE name = 'volcano_ash'"));
             }
             // 開き直しても上げ直さない
-            using (var c = Db.Open(Path.Combine(dir, "sonae.db"))) Assert.AreEqual(16L, Sql.Scalar(c, "PRAGMA user_version"));
+            using (var c = Db.Open(Path.Combine(dir, "sonae.db"))) Assert.AreEqual(17L, Sql.Scalar(c, "PRAGMA user_version"));
         }
         finally
         {

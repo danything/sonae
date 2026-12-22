@@ -284,14 +284,14 @@ public static partial class Views
             var outlooks = office is null ? [] : s.Outlooks.Where(o => o.Office.Code == office).ToList();
             var o = office is null ? null : Weathers.ByOffice(d.Warnings).FirstOrDefault(x => x.Office.Code == office);
             var lifted = o is null && office is not null && s.Lifted(office) is { } l && l.Office.Code == office ? l : null;
-            if (o is not null) body = WarningOf(o, outlooks, d.Now, d.Client.HomeIchiji);
+            if (o is not null) body = WarningOf(o, outlooks, d.Now, d.Client.IchijiIn(office));
             else if (kind == "weather" && office is null && (d.WeatherInfos.FirstOrDefault(x => x.Id == id) ?? s.WeatherInfo(id)) is { } w)
                 body = WeatherOf(w, d.Now, ProbabilityOf(w, d.Client, s));
             else if (outlooks.Count > 0)
                 body = new OutlookDetail(
                     $"{outlooks[0].Office.Name}の警報級の可能性",
                     lifted is not null ? $"警報・注意報は {JstFull(lifted.ReportedAt)} に解除されました" : "いま出ている警報・注意報はありません",
-                    OutlookOf(outlooks, d.Now, d.Client.HomeIchiji));
+                    OutlookOf(outlooks, d.Now, d.Client.IchijiIn(office)));
             else if (lifted is not null)
                 body = new LiftedDetail(
                     $"{lifted.Office.Name}の警報・注意報は解除されました",

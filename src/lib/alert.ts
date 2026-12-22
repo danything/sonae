@@ -12,12 +12,15 @@ import {
   type WeatherWarning,
 } from "./model.ts";
 import {
-  ADVISORY_QUOTA,
   advisoryQuotaTag,
   contentOf,
   decideDaily,
+  type DailyPlan,
   hereNoticeFor,
+  isQuotaTag,
+  type Judged,
   keptLevel,
+  mergeNotices,
   type Notice,
   noticeFor,
   noticeOf,
@@ -31,6 +34,7 @@ import {
   normalizePrefs,
   type NotificationShape,
   type PushPrefs,
+  registeredPlaces,
   toNotification,
 } from "./push.ts";
 
@@ -142,26 +146,36 @@ export function planAlerts(
   // 通知が 1 つで、「住んでいる地域と現在地」の判定に現在地も使う (mark が decide に渡す)。
   // 府県予報区ごとに知らせる段が終わったことを伝える通知も足す (Web Push と同じ `noticesFor`)
   const own = noticesFor(base, prefs, here);
-  const notices: { notice: Notice; quiet: boolean }[] = own.map((notice) => ({
-    notice,
-    quiet: false,
-  }));
-  if (
-    here &&
-    here.code !== prefs.home?.code &&
-    !(e.type === "weather" && own.length > 0)
-  ) {
+  const places = registeredPlaces(prefs);
+  const registered = (h: Home) => places.some((p) => p.code === h.code);
+  const notices: { notice: Notice; quiet: boolean }[] = [];
+  if (here && !registered(here) && !(e.type === "weather" && own.length > 0)) {
     const h = hereNoticeFor(base, prefs, here);
     if (h) notices.push({ notice: h, quiet: false });
   }
   for (const l of left) {
-    if (l.code === here?.code || l.code === prefs.home?.code) continue;
+    if (l.code === here?.code || registered(l)) continue;
     const h = hereNoticeFor(base, prefs, l, true);
     if (h && sent.has(h.tag)) notices.push({ notice: h, quiet: true });
   }
   const plans: AlertPlan[] = [];
-  const seen = new Set<string>();
-  for (const { notice: n, quiet } of notices) {
+  // 登録した地域ごとに決め、出すのは 1 つにまとめる (Web Push と同じ)。府県予報区ごとの終わりは別の通知
+  const ends = own.filter((n) => n.special && n.closing);
+  const merged = mergeNotices(
+    own
+      .filter((n) => !ends.includes(n))
+      .map((n) => judge(n, prefs, sent, here, now)),
+    prefs,
+  );
+  if (merged) {
+    for (const j of merged.members) record(j, sent);
+    plans.push({ notice: merged.notice, renotify: merged.renotify });
+  }
+  const seen = new Set<string>(merged ? [merged.notice.tag] : []);
+  for (const { notice: n, quiet } of [
+    ...ends.map((notice) => ({ notice, quiet: false })),
+    ...notices,
+  ]) {
     // 記録的短時間大雨情報・竜巻注意情報は、地域が違っても同じ tag (先に並ぶほうだけ)
     if (seen.has(n.tag)) continue;
     seen.add(n.tag);
@@ -182,21 +196,39 @@ function mark(
   here: Home | null,
   now: number,
 ): AlertPlan | null {
+  const j = judge(n, prefs, sent, here, now);
+  if (!j.plan.send) return null;
+  record(j, sent);
+  return { notice: n, renotify: j.plan.renotify };
+}
+
+/** 知らせるかを決める (控えはまだ付けない) */
+function judge(
+  n: Notice,
+  prefs: PushPrefs,
+  sent: Map<string, Sent>,
+  here: Home | null,
+  now: number,
+): Judged<DailyPlan> {
   const prev = sent.get(n.tag);
-  const digest = contentOf(n);
-  const qTag = advisoryQuotaTag(n);
-  const p = decideDaily(n, prefs, prev, digest, here, sent.get(qTag), now);
-  if (!p.send) return null;
+  const quota = sent.get(advisoryQuotaTag(n));
+  const plan = decideDaily(n, prefs, prev, contentOf(n), here, quota, now);
+  return { notice: n, prev, plan };
+}
+
+/** 出した通知を控える */
+function record(j: Judged<DailyPlan>, sent: Map<string, Sent>): void {
+  const { notice: n, prev, plan: p } = j;
   // Map は書き直しても並びが変わらないので、消してから足す。古い控えから捨てる (`trimSent`) ときに、
   // 長く続く事象 (津波・気象) の控えを先に捨てて、次の続報を初めてとして鳴らさないため
   sent.delete(n.tag);
-  sent.set(n.tag, { level: keptLevel(prev, n), digest });
-  if (p.day) {
+  sent.set(n.tag, { level: keptLevel(prev, n), digest: contentOf(n) });
+  if (p.send && p.day) {
     // 数えた日の控えも同じく、いちばん新しい所へ置き直す
+    const qTag = advisoryQuotaTag(n);
     sent.delete(qTag);
     sent.set(qTag, { level: 0, digest: p.day });
   }
-  return { notice: n, renotify: p.renotify };
 }
 
 /**
@@ -214,8 +246,8 @@ export function loadQuota(raw: string | null, sent: Map<string, Sent>): void {
   } catch {
     return;
   }
-  for (const tag of Object.values(ADVISORY_QUOTA)) {
-    const day = o[tag];
+  for (const [tag, day] of Object.entries(o)) {
+    if (!isQuotaTag(tag)) continue;
     if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
     const mine = sent.get(tag)?.digest;
     if (mine === undefined || mine < day) {
@@ -228,10 +260,7 @@ export function loadQuota(raw: string | null, sent: Map<string, Sent>): void {
 /** 控えから、localStorage に書く値を作る */
 export function quotaJson(sent: Map<string, Sent>): string {
   const o: Record<string, string> = {};
-  for (const tag of Object.values(ADVISORY_QUOTA)) {
-    const day = sent.get(tag)?.digest;
-    if (day) o[tag] = day;
-  }
+  for (const [tag, s] of sent) if (isQuotaTag(tag)) o[tag] = s.digest;
   return JSON.stringify(o);
 }
 
@@ -295,7 +324,7 @@ export function planEntry(
   here: Home,
   now: number = Date.now(),
 ): AlertPlan[] {
-  if (here.code === prefs.home?.code) return [];
+  if (registeredPlaces(prefs).some((p) => p.code === here.code)) return [];
   const plans: AlertPlan[] = [];
   for (const e of events) {
     // 古さは見ない (いま出ているもの)。訓練・試験は noticeOf が外す

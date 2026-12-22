@@ -143,11 +143,19 @@ public static partial class Views
         var empty = days.Count == 0;
         // 絞っている (検索の言葉か種類) ときの空は「当てはまるもの」が無い
         var narrowed = c.Find.Trim().Length > 0 || c.Only is not null;
-        // 住んでいる地域の、今日から先の警報級の可能性 (「高」「中」の日)。気象を出しているときだけ
+        // 登録した地域の、今日から先の警報級の可能性 (「高」「中」の日)。気象を出しているときだけ
         var today = JstDate(d.Now);
-        var outlook = c.HomeOffice is { } office && c.Shown("weather")
-            ? Weathers.OutlookFor(d.Outlooks, office, c.HomeIchiji).Where(x => string.CompareOrdinal(x.Date, today) >= 0).ToList()
-            : [];
+        var outlooks = new List<OutlookLine>();
+        foreach (var (i, p) in (c.Shown("weather") ? c.Places : []).Index())
+        {
+            var key = $"{p.Office},{p.Ichiji}";
+            if (p.Office is not { } office || outlooks.Any(o => o.Key == key)) continue;
+            var ahead = Weathers.OutlookFor(d.Outlooks, office, p.Ichiji).Where(x => string.CompareOrdinal(x.Date, today) >= 0).ToList();
+            if (ahead.Count == 0) continue;
+            outlooks.Add(new(key, $"{(i == 0 && c.HasHome ? "住んでいる地域" : p.Name)}の警報級の可能性",
+                string.Join("、", ahead.Select(x => $"{OutlookDay(x.Date, d.Now)} {string.Join("・", x.Kinds.Select(k => $"{k.Name} {k.Rank}"))}")),
+                HrefOf("weather", $"{OfficePrefix}{office}")));
+        }
         // いま出ている緊急地震速報が出ている間を過ぎる時刻 (過ぎたら TS が読み直す)
         var expires = v.Expires;
         foreach (var e in liveEews)
@@ -157,10 +165,7 @@ public static partial class Views
         return v with
         {
             Expires = expires,
-            HomeOutlook = outlook.Count > 0
-                ? string.Join("、", outlook.Select(x => $"{OutlookDay(x.Date, d.Now)} {string.Join("・", x.Kinds.Select(k => $"{k.Name} {k.Rank}"))}"))
-                : null,
-            HomeOutlookHref = outlook.Count > 0 ? HrefOf("weather", $"{OfficePrefix}{c.HomeOffice}") : null,
+            Outlooks = outlooks.Count > 0 ? outlooks : null,
             PaneLabel = selected is null ? "一覧" : "詳しい内容",
             Listing = selected is null ? true : null,
             AboutHref = ViewHref(d.Query, ("about", "1")),

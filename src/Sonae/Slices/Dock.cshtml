@@ -19,6 +19,11 @@
     {
         <span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span>
     }
+    // 登録した地域と違う市町村にいるときに、今日だけ足すかを聞く。TS だけが出す
+    void Away()
+    {
+        <button type="button" class="ghost dock-quake dock-selected" data-testid="dock-away" data-action="away-add"><span class="truncate" data-text="awayShort"></span></button><template data-if="awayOffer"><button type="button" class="ghost icon small" data-action="away-no" aria-label="受け取らない" title="受け取らない">@Icons.Svg("x")</button></template>
+    }
     // 端末どうしで設定をそろえるときに、この端末の設定が違った。TS だけが出す
     void Ask()
     {
@@ -26,4 +31,4 @@
     }
 }
 @if (v is null) { return; }
-<template data-if="dockChips"@Markup.On(chips)>@await RenderPartialAsync(Chips.Create(new ChipsSlot("scroll", [])))</template>@if (chips) { await RenderPartialAsync(Chips.Create(new ChipsSlot("scroll", v.Chips))); }<template data-if="dockSelected"><button type="button" data-testid="dock-selected" data-set="class:dockSelectedClass" data-action="tab:list"><template data-if="dockSelectedEew">@Icons.Svg("triangle-alert", 1)</template><span class="truncate" data-text="dockSelectedText"></span></button></template><template data-if="dockQuake"><a class="dock-quake" data-set="href:dockQuakeHref" data-action="tab:list"><template data-if="dockQuakeInt"><span class="int sm c-intensity" data-set="style:dockQuakeIntStyle title:dockQuakeIntTitle"><span class="visually-hidden">震度</span><span data-text="dockQuakeInt"></span></span></template><template data-if="dockQuakeIntNone"><span class="int none sm c-intensity" title="震度の情報なし">—</span></template><span class="truncate" data-text="dockQuakeText"></span></a></template><template data-if="dockPin"@Markup.On(pin is not null)>@{ Pin(null); }</template>@if (pin is not null) { Pin(pin); }<template data-if="dockHint"@Markup.On(hint)>@{ Hint(); }</template>@if (hint) { Hint(); }<template data-if="dockAsk">@{ Ask(); }</template><template data-if="trouble">@await RenderPartialAsync(Trouble.Create(false))</template>
+<template data-if="dockChips"@Markup.On(chips)>@await RenderPartialAsync(Chips.Create(new ChipsSlot("scroll", [])))</template>@if (chips) { await RenderPartialAsync(Chips.Create(new ChipsSlot("scroll", v.Chips))); }<template data-if="dockSelected"><button type="button" data-testid="dock-selected" data-set="class:dockSelectedClass" data-action="tab:list"><template data-if="dockSelectedEew">@Icons.Svg("triangle-alert", 1)</template><span class="truncate" data-text="dockSelectedText"></span></button></template><template data-if="dockQuake"><a class="dock-quake" data-set="href:dockQuakeHref" data-action="tab:list"><template data-if="dockQuakeInt"><span class="int sm c-intensity" data-set="style:dockQuakeIntStyle title:dockQuakeIntTitle"><span class="visually-hidden">震度</span><span data-text="dockQuakeInt"></span></span></template><template data-if="dockQuakeIntNone"><span class="int none sm c-intensity" title="震度の情報なし">—</span></template><span class="truncate" data-text="dockQuakeText"></span></a></template><template data-if="dockPin"@Markup.On(pin is not null)>@{ Pin(null); }</template>@if (pin is not null) { Pin(pin); }<template data-if="dockHint"@Markup.On(hint)>@{ Hint(); }</template>@if (hint) { Hint(); }<template data-if="dockAsk">@{ Ask(); }</template><template data-if="dockAway">@{ Away(); }</template><template data-if="trouble">@await RenderPartialAsync(Trouble.Create(false))</template>

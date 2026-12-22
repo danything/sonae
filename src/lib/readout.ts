@@ -389,6 +389,8 @@ export function readoutCandidates(n: Notice): string[] {
  * 知らない種類 (これから足す種類) は、通知の見出しと本文を読む。
  */
 export function readoutOf(n: Notice): string[] {
+  // 幾つかの地域をまとめた通知は、鳴らす地域ごとの原稿を続けて読む (同じ文は 1 度だけ)
+  if (n.parts) return readoutOfAll(n.parts);
   if (n.closing) return [];
   const e = n.event;
   let parts: string[];

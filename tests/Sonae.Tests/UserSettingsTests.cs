@@ -93,6 +93,22 @@ public sealed class UserSettingsTests
     }
 
     [TestMethod]
+    public void ほかの地域は並びごとに後勝ちで範囲を替えても残り住んでいる地域と重なれば外れる()
+    {
+        using var k = new Kit();
+        k.Shared.Put("u", All(PushPrefs.Default with { Home = PushKit.Tokyo }));
+        var work = Maebashi with { Label = "職場" };
+        k.Shared.Put("u", new SettingsChange { Places = ([work], 0) });
+        // ほかの地域を知らない前の版の端末が、範囲を替えた
+        var r = k.Shared.Put("u", new SettingsChange { Scopes = (PushPrefs.Default with { Eew = "off" }, 0) })!;
+        Assert.AreEqual("職場 (群馬県前橋市)", r.Prefs.Places.Single().Shown);
+        // つながらない間に外したものは、後から替えたほうに負ける
+        k.Clock.Now = k.Clock.Now.AddHours(1);
+        Assert.HasCount(1, k.Shared.Put("u", new SettingsChange { Places = ([], 2 * Hour) })!.Prefs.Places);
+        Assert.IsEmpty(k.Shared.Put("u", new SettingsChange { Home = (Maebashi, 0) })!.Prefs.Places);
+    }
+
+    [TestMethod]
     public void 購読の条件はそろえていたものと送ってきたブラウザのものだけ替わる()
     {
         using var k = new Kit();
@@ -161,7 +177,7 @@ public sealed class UserSettingsTests
     }
 
     [TestMethod]
-    public void 前の版のDBには表を足すだけで前からある表は変えない()
+    public void 前の版のDBから上げても前の版に戻しても読み書きできる()
     {
         var dir = Directory.CreateTempSubdirectory("sonae-db-").FullName;
         try
@@ -176,15 +192,14 @@ public sealed class UserSettingsTests
                 Sql.Run(c, "INSERT INTO push_subscriptions VALUES ('e', 'u', 'p', 'a', '{\"eew\":\"warning\"}', 'l', 1, 2)");
             }
             using var now = Db.Open(path);
-            Assert.AreEqual(16L, Sql.Scalar(now, "PRAGMA user_version"));
+            Assert.AreEqual((long)Db.Migrations.Length, Sql.Scalar(now, "PRAGMA user_version"));
             Assert.AreEqual(0L, Sql.Scalar(now, "SELECT count(*) FROM user_settings"));
             Assert.AreEqual("{\"eew\":\"warning\"}", Sql.Text(now, "SELECT prefs FROM push_subscriptions"));
-            // 前の版に戻しても読み書きできるよう、前からある表の形は変えない (前の版は知らない表を見ない)
-            using var before = new SqliteConnection("Data Source=:memory:");
-            before.Open();
-            foreach (var sql in Db.Migrations.Take(15)) Sql.Run(before, sql);
-            const string Tables = "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND tbl_name <> 'user_settings' ORDER BY name";
-            Assert.AreSequenceEqual(Sql.Texts(before, Tables).ToArray(), Sql.Texts(now, Tables).ToArray());
+            // 前の版に戻しても、前の版の文 (列の名前を書いて足す) がそのまま通る。足した列は空か既定の値
+            Sql.Run(now, "INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at) VALUES ('f', 'u', 'p', 'a', '{}', 'l', 1, 2)");
+            Sql.Run(now, "INSERT INTO user_settings (subject, prefs, list_only, home_at, scopes_at, only_at, rev, used_at) VALUES ('u', '{}', NULL, 1, 1, 1, 1, 1)");
+            Assert.AreEqual(2L, Sql.Scalar(now, "SELECT count(*) FROM push_subscriptions WHERE away IS NULL AND away_until IS NULL"));
+            Assert.AreEqual(0L, Sql.Scalar(now, "SELECT places_at FROM user_settings"));
         }
         finally
         {
@@ -307,7 +322,7 @@ public sealed class UserSettingsTests
 
         // DB に持つのは sub と設定 (と替えた・使った時刻) だけ
         var columns = s.App.Services.GetRequiredService<Database>().Use(c => Sql.Texts(c, "SELECT name FROM pragma_table_info('user_settings')"));
-        Assert.AreSequenceEqual(new[] { "subject", "prefs", "list_only", "home_at", "scopes_at", "only_at", "rev", "used_at" }, columns.ToArray());
+        Assert.AreSequenceEqual(new[] { "subject", "prefs", "list_only", "home_at", "scopes_at", "only_at", "rev", "used_at", "places_at" }, columns.ToArray());
 
         Assert.AreEqual($$$"""{"who":"{{{who}}}","settings":null}""", (await Send(s, Req("DELETE", "/api/settings", me, $$$"""{"who":"{{{who}}}"}"""))).Body);
         // 消した後に、そろえているつもりの端末が送っても作り直さない
