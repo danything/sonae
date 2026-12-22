@@ -84,6 +84,8 @@ secrets:
     # AXIS (合同会社プリオリス) のトークン。任意。家庭ごとに AXIS に登録して取る。無ければ AXIS の受信だけを切って動く
     # (docs/install.md の「AXIS のトークン」)
     axisToken: axis-token
+    # 公開モードで、前段 (CDN) が付ける合言葉。任意。無ければ、前段を通らない接続も受ける (docs/install.md の「公開モード」)
+    frontSecret: front-secret
 
 # 読み上げの声を作る VOICEVOX のエンジン (docs/design.md の 2.4)。公式のイメージを別の Pod で動かす。
 # 止まっていても sonae は動き、画面は端末の読み上げで読む。false にすると出さない (VOICEVOX_URL も渡さない)

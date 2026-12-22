@@ -1,4 +1,6 @@
 using System.Collections.Frozen;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.RateLimiting;
 using Sonae.Model;
 
@@ -84,6 +86,24 @@ public sealed class PublicGate(Settings settings, ILogger<PublicGate> log) : IDi
     readonly PartitionedRateLimiter<string> streamsPerIp = PartitionedRateLimiter.Create<string, string>(ip =>
         RateLimitPartition.GetConcurrencyLimiter(ip, _ => new() { PermitLimit = settings.PublicLimits.StreamsPerIp }));
     int warned;
+
+    public const string FrontHeader = "x-sonae-front";
+
+    /// <summary>
+    /// 前段 (CDN) を通ったものだけを受ける。通らずに直接つなげると、X-Forwarded-For を偽って IP ごとの上限を逃げられるため。
+    /// /health は kubelet が直接読むので通す
+    /// </summary>
+    public static Func<HttpContext, RequestDelegate, Task> Front(string secret)
+    {
+        var want = Encoding.UTF8.GetBytes(secret);
+        return (http, next) =>
+        {
+            if (http.Request.Path == "/health" || CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(http.Request.Headers[FrontHeader].ToString()), want))
+                return next(http);
+            http.Response.Headers.CacheControl = "no-store";
+            return App.Plain(http, 403, "この道からは開けません");
+        };
+    }
 
     static ConcurrencyLimiter AtOnce(int n) => new(new() { PermitLimit = n });
 
