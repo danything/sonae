@@ -44,10 +44,11 @@ export function mountBands(shell: HTMLElement, p: Page): void {
     },
     after ?? null,
   );
-  // 読み上げている間だけ浮かせる。押すといまの読み上げを止める (Esc でも止まる)
+  // 読み上げている間だけ浮かせる。押すといまの読み上げを止める (Esc でも止まる)。
+  // 詳しい内容の「止める」(page/listen.ts) が見えていれば、そちらに任せる
   show(
     shell,
-    () => a.reading,
+    () => a.reading && !p.stopInView.value,
     () =>
       h(
         "button",

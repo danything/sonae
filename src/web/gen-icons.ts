@@ -23,6 +23,7 @@ export const NAMES = [
   "search",
   "square",
   "triangle-alert",
+  "volume-2",
   "volume-x",
   "x",
 ] as const;

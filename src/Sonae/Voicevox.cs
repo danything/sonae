@@ -262,6 +262,18 @@ public sealed class Voicevox
             if (!Readout.IsFixed(p)) Forget(Audio(speaker, p, true));
     }
 
+    /// <summary>
+    /// 人が開いた詳しい内容の原稿を、合成してよい文に足す (「読み上げを聞く」。起動し直した後と、古い事象でも読めるように)。
+    /// 文は DB にある事象からサーバーが作り、画面からは受けない。合成は画面がリクエストしたときだけ
+    /// </summary>
+    public void Open(IEnumerable<NoticeEvent> events)
+    {
+        foreach (var e in events)
+            // 古さは見ない。読んでよいか (終わった緊急地震速報など) は画面が決める (src/lib/listen.ts)
+            if (Notify.NoticeOf(e, double.NegativeInfinity) is { } n)
+                foreach (var p in Readout.Candidates(n)) Allow(p);
+    }
+
     void Allow(string text)
     {
         lock (gate)
