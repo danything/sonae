@@ -50,6 +50,11 @@
     {
         <a class="outlook-line small receive-gap" data-testid="receive-gap" data-set="href:aboutHref"><span class="bold"><span class="gap-mark">@Icons.Svg("triangle-alert")</span>受けられていない情報源があります</span> <span data-text="receiveGapLine"></span></a>
     }
+    // 端末どうしで設定をそろえるときに、この端末の設定が違った (押すと「通知」の窓で選ぶ)
+    void SettingsAsk()
+    {
+        <button type="button" class="ghost small settings-ask" data-testid="settings-ask" data-dialog-open="push">設定がほかの端末と違います</button>
+    }
     void HomeOutlook()
     {
         <a class="outlook-line small" data-testid="home-outlook" data-set="href:homeOutlookHref"><span class="muted">住んでいる地域の警報級の可能性</span> <span data-text="homeOutlook"></span></a>
@@ -57,7 +62,7 @@
     // 何も選んでいないときの一覧 (先頭に貼るもの・見出し・日ごとの行・空のとき)。x が null なら型
     async Task Listing(PageView? x)
     {
-        <template data-if="pinned"@Markup.On(x?.Pinned is not null)>@{ await Pinned(null); }</template>@if (x?.Pinned is not null) { await Pinned(x); } <template data-if="receiveGapLine">@{ ReceiveGap(); }</template> <template data-if="homeOutlook">@{ HomeOutlook(); }</template> <h1 class="visually-hidden">一覧</h1> <div style="display: contents" data-list="timeline"><template>@{ await Day(null); }</template>@foreach (var t in x?.Timeline ?? []) { await Day(t); }</div><template data-if="empty"@Markup.On(x?.Empty == true)>@{ Empty(null); }</template>@if (x?.Empty == true) { Empty(x); }
+        <template data-if="pinned"@Markup.On(x?.Pinned is not null)>@{ await Pinned(null); }</template>@if (x?.Pinned is not null) { await Pinned(x); } <template data-if="receiveGapLine">@{ ReceiveGap(); }</template> <template data-if="settingsAsk">@{ SettingsAsk(); }</template> <template data-if="homeOutlook">@{ HomeOutlook(); }</template> <h1 class="visually-hidden">一覧</h1> <div style="display: contents" data-list="timeline"><template>@{ await Day(null); }</template>@foreach (var t in x?.Timeline ?? []) { await Day(t); }</div><template data-if="empty"@Markup.On(x?.Empty == true)>@{ Empty(null); }</template>@if (x?.Empty == true) { Empty(x); }
     }
 }
 <div class="list-bar" role="toolbar" aria-label="出す種類と日付">@await RenderPartialAsync(Chips.Create(new ChipsSlot("bar", v.Chips))) <button id="menu-cal-trigger" popovertarget="menu-cal" aria-expanded="false" aria-controls="menu-cal" style="anchor-name: --menu-cal" type="button" class="ghost icon small" aria-label="日付で移る" title="日付で移る" data-testid="calendar-open">@Icons.Svg("calendar-days")</button> <div id="menu-cal" popover="manual" tabindex="-1" class="menu cal-menu" style="position-anchor: --menu-cal" data-side="bottom" data-align="end">@if (v.Calendar is not null) { await RenderPartialAsync(Calendar.Create(v.Calendar)); }</div></div> <section id="list" class="list-pane" aria-label="@v.PaneLabel" tabindex="-1" data-set="aria-label:paneLabel"><div class="phone-search">@await RenderPartialAsync(SearchField.Create("places-list"))</div> <template data-if="listing"@Markup.On(v.Listing == true)>@{ await Listing(null); }</template>@if (v.Listing == true) { await Listing(v); }<div style="display: contents" data-html="detail">@if (v.Listing != true) { await RenderPartialAsync(Detail.Create(Model)); }</div> <footer class="foot tiny muted"><p>@Views.NoticeText</p> <p>@Views.ShortCredit。全文は<a href="@v.AboutHref" data-testid="foot-credits" data-set="href:aboutHref">「出典と注意」</a>にあります。</p></footer></section>

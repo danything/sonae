@@ -14,7 +14,6 @@ sealed class FakeEngine(bool down = false) : HttpMessageHandler
     /// <summary>最後に受けた /synthesis の本文と型</summary>
     public (string Body, string? Type) LastSynthesis;
     public readonly Dictionary<string, (string Surface, string Pronunciation, int Accent)> Dict = [];
-    int n;
 
     static HttpResponseMessage Json(string json) => new(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
@@ -45,18 +44,13 @@ sealed class FakeEngine(bool down = false) : HttpMessageHandler
                     foreach (var (id, w) in Dict)
                         o[id] = new JsonObject { ["surface"] = w.Surface, ["pronunciation"] = w.Pronunciation, ["accent_type"] = w.Accent };
                     return Json(o.ToJsonString());
-                case "POST /user_dict_word":
-                    var wid = $"w{++n}";
-                    Dict[wid] = (Q("surface"), Q("pronunciation"), int.Parse(Q("accent_type"), System.Globalization.CultureInfo.InvariantCulture));
-                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(wid) };
+                case "POST /import_user_dict":
+                    foreach (var (id, w) in JsonNode.Parse(request.Content!.ReadAsStream(cancellationToken))!.AsObject())
+                        Dict[id] = ((string)w!["surface"]!, (string)w["pronunciation"]!, (int)w["accent_type"]!);
+                    return new HttpResponseMessage(HttpStatusCode.NoContent);
                 case "POST /audio_query":
                     // エンジンの答えは空白と 1.0 の入った JSON (TS は JSON.stringify で詰めて送り返す)
                     return Json($$"""{"text": {{JsonValue.Create(Q("text")).ToJsonString(Model.Json.Options)}}, "speaker": "{{Q("speaker")}}", "speedScale": 1.0}""");
-            }
-            if (request.Method == HttpMethod.Put && url.AbsolutePath.StartsWith("/user_dict_word/", StringComparison.Ordinal))
-            {
-                Dict[url.AbsolutePath.Split('/')[^1]] = (Q("surface"), Q("pronunciation"), int.Parse(Q("accent_type"), System.Globalization.CultureInfo.InvariantCulture));
-                return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
         }
         if (request.Method == HttpMethod.Post && url.AbsolutePath == "/synthesis")
@@ -130,6 +124,14 @@ public sealed class VoicevoxTests
         Assert.AreEqual(0, await v.SyncDictionary(words));
         Assert.AreEqual(1, await v.SyncDictionary([new("日向灘", "ヒュウガナダ", 0)]));
         Assert.HasCount(1, e.Dict);
+    }
+
+    [TestMethod]
+    public void 辞書に同じ語が二つ無い()
+    {
+        // 二つあると、つながりを確かめるたびに読みを入れ替え続ける
+        var twice = Readings.All.GroupBy(r => r.Surface).Where(g => g.Count() > 1).Select(g => g.Key).ToArray();
+        Assert.IsEmpty(twice, string.Join("、", twice));
     }
 
     [TestMethod]

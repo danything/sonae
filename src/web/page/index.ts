@@ -23,6 +23,7 @@ import { mount as mountMenu, mountMenus } from "../menu.ts";
 import { calendar } from "../parts/calendar.ts";
 import { searchField } from "../parts/search-field.ts";
 import { effect, onCleanup, root, signal, untrack } from "../signal.ts";
+import { sync } from "../state/sync.ts";
 import { mountAutoOpen } from "./auto-open.ts";
 import { only, query } from "./client.ts";
 import { getters } from "./dom.ts";
@@ -99,7 +100,9 @@ function browserValues(p: Page, v: PageView): Values {
       }
     | undefined;
   const pin = v.dockPin;
-  // dock の形: 一覧のタブはチップ。地図のタブは選んだもの・地震・命に関わるいま出ているもの・選び方の案内の順
+  // 端末どうしで設定をそろえるときに、どちらを使うか選んでもらう (`state/sync.ts`)
+  const ask = sync.state === "ask";
+  // dock の形: 一覧のタブはチップ。地図のタブは選んだもの・地震・命に関わるいま出ているもの・設定を選んでもらう 1 行・選び方の案内の順
   const dock =
     tab === "list"
       ? "chips"
@@ -109,7 +112,9 @@ function browserValues(p: Page, v: PageView): Values {
           ? "quake"
           : pin
             ? "pin"
-            : "hint";
+            : ask
+              ? "ask"
+              : "hint";
   return {
     trouble: v.trouble === true || !connected,
     troubleText: ` ${troubleLabel(connected)}`,
@@ -143,6 +148,8 @@ function browserValues(p: Page, v: PageView): Values {
     dockPinHref: pin?.href,
     dockPinLabel: pin?.label,
     dockHint: dock === "hint",
+    dockAsk: dock === "ask",
+    settingsAsk: ask,
   };
 }
 

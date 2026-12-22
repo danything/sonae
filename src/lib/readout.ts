@@ -287,6 +287,21 @@ const kindNames = (a: WarningArea, min = 1) =>
 const wideLevel = (n: Notice): number =>
   n.special ? n.level : n.level >= 5 ? 5 : 0;
 
+/** 同じ字で読みが違う町村 (南牧村は群馬県が「なんもくむら」、長野県が「みなみまきむら」) */
+const SAME_NAMES = new Set([
+  "南牧村",
+  "明和町",
+  "朝日町",
+  "池田町",
+  "川西町",
+  "広川町",
+  "松前町",
+]);
+
+/** 市町村等の名前。同じ字で読みが違うものは、読み分けられるよう府県予報区の名前を付ける (「群馬県南牧村」) */
+const cityName = (name: string, w: WeatherWarning) =>
+  SAME_NAMES.has(name) ? w.office.name + name : name;
+
 /**
  * 気象警報・注意報。住んでいる地域の段 (危険警報・警報・注意報) か、どこかの特別警報・危険警報。
  * 種類の名前と見出しは電文のまま読み、雨や風を予想する文は足さない (docs/design.md の 5 章)。
@@ -302,7 +317,7 @@ function warningParts(n: Notice, w: WeatherWarning): string[] {
     out.push(`${clean(w.office.name)}に、${names.join("、")}が出ています。`);
     out.push(
       `対象の市町村は、${listOf(
-        special.map((a) => a.name),
+        special.map((a) => cityName(a.name, w)),
         "市町村",
       )}です。`,
     );
@@ -315,7 +330,9 @@ function warningParts(n: Notice, w: WeatherWarning): string[] {
     const kinds = kindNames(n.area);
     if (kinds.length > 0) {
       if (n.here) out.push(HERE);
-      out.push(`${clean(n.area.name)}には、${kinds.join("、")}が出ています。`);
+      out.push(
+        `${clean(cityName(n.area.name, w))}には、${kinds.join("、")}が出ています。`,
+      );
     }
   }
   out.push(...sentences(clean(w.headline)));

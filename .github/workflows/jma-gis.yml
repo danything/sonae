@@ -1,7 +1,7 @@
 name: JMA GIS
 
 # 気象庁の予報区等 GIS データとコード表に新しいバージョンが出ていたら、tools/areas/update.sh で static/areas/ を作り直し、
-# PR を出す (docs/map.md の「GIS データの更新を取り込む」)。static/areas/ が変わったら、区域の形を人が確かめるので
+# PR を出す (docs/map.md の「GIS データの更新を取り込む」)。static/areas/ か地名の読み (tools/readings/names.tsv) が変わったら、人が確かめるので
 # 自分でマージしない。記録と日付だけが変わったら、試験を通してから自分でマージする。
 # ページの構成が変わったり、ページか zip を取れなかったりして作れなかったら、issue を立てて知らせる
 on:
@@ -45,14 +45,14 @@ jobs:
         run: |
           set -eu
           # build が static/areas/ に新しい名前のファイルを足したときも差分に出るよう、追跡に入れておく
-          git add -N static/areas
+          git add -N static/areas tools/readings
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git diff --stat
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          if git diff --quiet -- static; then
+          if git diff --quiet -- static tools/readings; then
             echo "areas=false" >> "$GITHUB_OUTPUT"
           else
             echo "areas=true" >> "$GITHUB_OUTPUT"
@@ -84,7 +84,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add static/areas docs/map.md tools/areas/sources.txt
+          git add static/areas tools/readings docs/map.md tools/areas/sources.txt
           title="chore: 気象庁の GIS データの新しいバージョンで区域を作り直す"
           git commit -m "$title"
           git push --force origin "$BRANCH"
@@ -98,9 +98,9 @@ jobs:
             echo '```'
             echo
             if [ "$AREAS" = true ]; then
-              echo "\`static/areas/\` が変わったので、自分でマージしません。地図で、警報で塗った区域と現在地の市町村等を見て、区域の形が変わっていたら簡略化の間隔 (docs/map.md の「区域の簡略化」) が合っているかを確かめてからマージしてください。更新履歴に書かれた区域の説明が docs/map.md の表 (「令和 8 年 5 月下旬からの区域」など) と合わなくなっていたら直してください。"
+              echo "\`static/areas/\` か地名の読みが変わったので、自分でマージしません。地図で、警報で塗った区域と現在地の市町村等を見て、区域の形が変わっていたら簡略化の間隔 (docs/map.md の「区域の簡略化」) が合っているかを確かめてからマージしてください。更新履歴に書かれた区域の説明が docs/map.md の表 (「令和 8 年 5 月下旬からの区域」など) と合わなくなっていたら直してください。\`tools/readings/names.tsv\` (地名の読み) が変わったら、Actions の Readings をこのブランチで流し、違いが出たら \`tools/readings/check.ts\` で直してください。"
             else
-              echo "\`static/areas/\` は変わらず、使った zip の記録 (tools/areas/sources.txt) と docs/map.md の日付だけが変わったので、試験を通してから自分でマージします。"
+              echo "\`static/areas/\` も地名の読みも変わらず、使った zip の記録 (tools/areas/sources.txt) と docs/map.md の日付だけが変わったので、試験を通してから自分でマージします。"
             fi
             echo
             echo "lint・check・\`bun test tests\`・build は、この PR を作った run で通しました: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"

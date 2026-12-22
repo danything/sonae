@@ -36,6 +36,7 @@ public static class App
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<Database>();
         builder.Services.AddSingleton<Sessions>();
+        builder.Services.AddSingleton<UserSettings>();
         // 配信元へ出る HTTP。gzip は gzip のまま受け (中継は中身を変えない)、転送は追わず、Cookie は送らない。
         // 起動時に作って持ち続けるので、接続は 5 分で作り直して DNS の変化を拾う
         builder.Services.AddHttpClient("upstream").ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
@@ -162,6 +163,7 @@ public static class App
         app.MapMethods("/relay/{source}/{**path}", ["GET", "HEAD"], RelayEndpoint);
         PushRoutes.Map(app);
         ApiRoutes.Map(app);
+        UserSettings.Map(app);
         AuthRoutes.Map(app);
         PageRoutes.Map(app);
         foreach (var pattern in new[] { "/health", "/privacy", "/relay/{source}/{**path}", "/api/stream" })
@@ -306,6 +308,10 @@ public static class App
             return;
         }
 
+        var https = RequestOrigin(http, settings).StartsWith("https:", StringComparison.Ordinal);
+        var cookie = Sessions.CookieName(https);
+        var session = settings.OidcEnabled ? http.RequestServices.GetRequiredService<Sessions>().Find(req.Cookies[cookie]) : null;
+
         var trust = settings.Trust;
         TrustResult? outside = null;
         if (trust.Enabled)
@@ -321,9 +327,13 @@ public static class App
                     await Plain(http, 403, "ほかのサイトからの書き込みは受けません");
                     return;
                 }
-                http.Items[typeof(User)] = new User(Trust.TrustedSubject, Trust.TrustedName);
-                await Pass();
-                return;
+                // ログインしている人は、信頼するネットワークの中でもその人として扱う (設定と購読を人ごとに続ける)
+                if (session is null)
+                {
+                    http.Items[typeof(User)] = new User(Trust.TrustedSubject, Trust.TrustedName);
+                    await Pass();
+                    return;
+                }
             }
             if (r.Reason == "host")
                 Trust.ReportForeignHost(http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("auth"), r.Address, r.Host ?? "");
@@ -334,7 +344,7 @@ public static class App
         {
             if (settings.AuthSkipped)
             {
-                http.Items[typeof(User)] = new User("dev", "開発");
+                http.Items[typeof(User)] = new User("dev", "開発", Account: true);
                 await Pass();
                 return;
             }
@@ -349,12 +359,9 @@ public static class App
             return;
         }
 
-        var https = RequestOrigin(http, settings).StartsWith("https:", StringComparison.Ordinal);
-        var cookie = Sessions.CookieName(https);
-        var session = http.RequestServices.GetRequiredService<Sessions>().Find(req.Cookies[cookie]);
         if (session is not null)
         {
-            http.Items[typeof(User)] = new User(session.Subject, session.Name);
+            http.Items[typeof(User)] = new User(session.Subject, session.Name, Account: true);
             // 使うたびに延ばす (延ばしたときだけ Cookie を書き直す)
             if (session.Extended) res.Headers.Append("set-cookie", SetCookie(cookie, session.Id, Sessions.Ttl, https));
             await Pass();
@@ -385,9 +392,10 @@ public static class App
     /// SSE (docs/design.md の 2.3)。Last-Event-ID (張り直したとき) か ?after= (最初の接続) より後を DB から送ってから、
     /// 生の配信に移る。30 秒ごとに : ping と情報源の状況 (event: status) と中継の源の様子 (event: relay、2.14) を送る。
     /// 中継の源の様子は、変わったときにも送る。読み上げの声 (event: voice、{ voice }) は、つないだときと替わったときに送る (2.4)。
+    /// 端末どうしでそろえる設定 (event: settings) も同じで、その人の画面にだけ送る。
     /// どれも番号を付けず、埋め直しもしない (いまの値だけ)
     /// </summary>
-    static Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, Speech speech, ILoggerFactory logs)
+    static Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, Speech speech, UserSettings shared, ILoggerFactory logs)
     {
         if (HttpMethods.IsHead(http.Request.Method))
         {
@@ -417,6 +425,8 @@ public static class App
                     send(VoiceFrame(voice.Speaker));
                     stops.Add(voice.OnVoice(id => send(VoiceFrame(id))));
                 }
+                // その人の端末どうしでそろえる設定も、つないだときと替わったときに送る (2.4)
+                if (http.Items[typeof(User)] is User { Account: true } user) stops.Add(shared.Connect(user.Subject, send));
                 // 観測点の表といまの揺れは、つないだときと替わったときに送る (2.9・2.10)
                 foreach (var board in new[] { receiver.Rts, receiver.Seis })
                 {
@@ -454,5 +464,8 @@ public static class App
     }
 }
 
-/// <summary>通した人 (ログインした人・信頼するネットワークの人・手元の開発)</summary>
-public sealed record User(string Subject, string Name);
+/// <summary>
+/// 通した人 (ログインした人・信頼するネットワークの人・手元の開発)。Account は 1 人の人と決まるか
+/// (信頼するネットワークの人は全員で 1 人の扱いなので false。設定を端末どうしでそろえない)
+/// </summary>
+public sealed record User(string Subject, string Name, bool Account = false);

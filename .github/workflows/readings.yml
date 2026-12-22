@@ -1,0 +1,42 @@
+name: Readings
+
+# 読み上げのエンジン (VOICEVOX) に sonae の辞書を入れて、地名と警報の名前を全部読ませ、気象庁の「ふりがな」と比べる
+# (docs/design.md の 2.4 の「地名の読み」)。イメージが 2.4 GB あるので、読みに関わるものが変わる PR だけで走らせる。
+# エンジンのバージョンは compose.prod.yml のもの
+on:
+  pull_request:
+    paths:
+      - src/Sonae/Readings*.cs
+      - tools/readings/**
+      - compose.prod.yml
+      - .github/workflows/readings.yml
+  # jma-gis.yml の PR (GITHUB_TOKEN で作るので自動では走らない) を確かめるときに手で流す
+  workflow_dispatch:
+
+concurrency:
+  group: readings-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  readings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - name: Start VOICEVOX
+        run: |
+          image=$(sed -nE 's#^ *image: (voicevox/voicevox_engine:[^ ]+)$#\1#p' compose.prod.yml)
+          docker run -d --name voicevox -p 127.0.0.1:50021:50021 "$image"
+          for _ in $(seq 60); do
+            if curl -fsS --max-time 5 http://127.0.0.1:50021/version; then exit 0; fi
+            sleep 2
+          done
+          docker logs voicevox
+          exit 1
+      - run: bun tools/readings/check.ts http://127.0.0.1:50021

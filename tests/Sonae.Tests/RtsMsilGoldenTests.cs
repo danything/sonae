@@ -51,8 +51,6 @@ public sealed class RtsMsilGoldenTests
                     var now = input["now"] is { } n ? (long)n : DateTimeOffset.Parse("2026-11-16T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture).ToUnixTimeMilliseconds();
                     return new JsonArray([.. TideProbe.Triggers(s, now).Select(x => JsonValue.Create(x))]);
                 }
-            case "readings":
-                return new JsonArray([.. Readings.All.Select(r => new JsonObject { ["surface"] = r.Surface, ["pronunciation"] = r.Pronunciation, ["accent"] = r.Accent })]);
             case "msil/height":
                 return new JsonArray([.. input.AsArray().Select(h => Msil.HeightOf((string)h!) is { } v ? JsonValue.Create(v) : null)]);
             default:

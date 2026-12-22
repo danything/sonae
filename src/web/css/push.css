@@ -25,6 +25,21 @@
   gap: var(--so-space-2);
 }
 
+/* どちらの設定を使うかを選ぶ所 (端末どうしでそろえるとき)。面は付けず、線で囲む */
+.c-push .sync-choice {
+  padding: var(--so-space-3);
+  border: 1px solid var(--so-line);
+  border-radius: var(--so-radius);
+}
+.c-push .sync-choice table {
+  margin: 0;
+  table-layout: fixed;
+}
+.c-push .sync-choice :is(th, td) {
+  padding-inline: 0 var(--so-space-2);
+  background: none;
+}
+
 /* ---- Webhook の節 ---- */
 .c-push .hooks {
   display: flex;
