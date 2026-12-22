@@ -29,7 +29,7 @@ public sealed class PublicModeTests
         }
     }
 
-    async Task<Server> Start(PublicLimits? limits = null, bool open = true, Voicevox? voice = null, TimeProvider? time = null)
+    async Task<Server> Start(PublicLimits? limits = null, bool open = true, Voicevox? voice = null, TimeProvider? time = null, string front = "")
     {
         var dir = Directory.CreateTempSubdirectory("sonae-").FullName;
         var settings = new Settings
@@ -40,6 +40,7 @@ public sealed class PublicModeTests
             Public = open,
             AuthDisabledRequested = !open,
             PublicLimits = limits ?? new(),
+            FrontSecret = front,
             Trust = TrustConfig.From(k => k == "TRUSTED_PROXIES" ? "127.0.0.1, 173.245.48.0/20" : null),
         };
         var app = App.Build(settings, b =>
@@ -106,14 +107,15 @@ public sealed class PublicModeTests
         Assert.Contains("data-testid=\"public-note\"", page);
         Assert.Contains("緊急地震速報も、届かないことや遅れることがあります", page);
         Assert.Contains("data-dialog-open=\"kmoni\"", page);
-        foreach (var gone in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.DoesNotContain(gone, page, gone);
+        Assert.Contains("地域ごとの震度は気象庁の情報が届いてから出ます", page);
+        foreach (var gone in new[] { "P2P", "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.DoesNotContain(gone, page, gone);
         Assert.AreEqual("public, max-age=0, s-maxage=5, no-transform", CacheOf(await Send(s, "/")));
 
         await using var home = await Start(open: false);
         var family = await (await Send(home, "/")).Content.ReadAsStringAsync(TestContext.CancellationToken);
         Assert.Contains("<html lang=\"ja\">", family);
         Assert.DoesNotContain("public-note\"", family);
-        foreach (var kept in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.Contains(kept, family, kept);
+        foreach (var kept in new[] { "P2P", "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.Contains(kept, family, kept);
         Assert.DoesNotContain("s-maxage", CacheOf(await Send(home, "/")) ?? "");
     }
 
@@ -142,6 +144,18 @@ public sealed class PublicModeTests
         await using var home = await Start(open: false);
         Assert.AreEqual(HttpStatusCode.NotFound, (await Send(home, "/api/snapshot")).StatusCode);
         Assert.Contains("\"quakes\":", await (await Send(home, "/api/page")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+    }
+
+    [TestMethod]
+    [DataRow(null, HttpStatusCode.Forbidden)]
+    [DataRow("aiko", HttpStatusCode.Forbidden)]
+    [DataRow("aikotoba", HttpStatusCode.OK)]
+    public async Task 合言葉を決めたら前段を通ったものだけを受ける(string? sent, HttpStatusCode want)
+    {
+        await using var s = await Start(front: "aikotoba");
+        if (sent is not null) s.Http.DefaultRequestHeaders.Add(PublicGate.FrontHeader, sent);
+        foreach (var path in new[] { "/", "/api/page", "/terms" }) Assert.AreEqual(want, (await Send(s, path)).StatusCode, path);
+        Assert.AreEqual(HttpStatusCode.OK, (await Send(s, "/health")).StatusCode);
     }
 
     sealed class Later : TimeProvider
@@ -272,6 +286,8 @@ public sealed class PublicModeTests
     [TestMethod]
     public void 出さない源と渡さない項目()
     {
+        Assert.IsTrue(PublicMode.Skips("p2p"));
+        Assert.IsFalse(PublicMode.Skips("wolfx"));
         Assert.IsFalse(PublicMode.Relays.ContainsKey("jshis"));
         Assert.HasCount(RelaySources.All.Count - 1, PublicMode.Relays);
         Assert.IsTrue(PublicMode.Relays["gsi-search"].Store);
@@ -280,7 +296,7 @@ public sealed class PublicModeTests
     }
 
     [TestMethod]
-    public void 緊急地震速報は画面に要る形だけを渡しP2Pの分は受けない()
+    public void 緊急地震速報は画面に要る形だけを渡す()
     {
         var hypocenter = new Hypocenter { Name = "能登半島沖", Lat = 37.5, Lon = 137.2 };
         var eew = new Eew
@@ -308,21 +324,6 @@ public sealed class PublicModeTests
         Assert.IsNull(slim.AreaInts);
         Assert.AreEqual(eew.MaxInt, slim.MaxInt);
         Assert.AreEqual(hypocenter, slim.Hypocenter);
-        static EewItem From(string source) => new(new()
-        {
-            EventId = "1",
-            Serial = 1,
-            IssuedAt = "2026-12-22T00:00:00Z",
-            Kind = "warning",
-            Final = false,
-            Cancelled = false,
-            Status = "normal",
-            Assumed = false,
-            WarnAreas = [],
-            Source = source,
-        });
-        Assert.IsTrue(PublicMode.Accepts(From("wolfx")));
-        Assert.IsFalse(PublicMode.Accepts(From("p2p")));
     }
 
     [TestMethod]

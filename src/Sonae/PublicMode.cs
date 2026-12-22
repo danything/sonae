@@ -1,4 +1,6 @@
 using System.Collections.Frozen;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.RateLimiting;
 using Sonae.Model;
 
@@ -10,14 +12,8 @@ namespace Sonae;
 /// </summary>
 public static class PublicMode
 {
-    /// <summary>P2P の緊急地震速報 (警報) を出すか。仕様書が無保証・警報としての利活用は非推奨とするので出さない</summary>
-    static bool P2pEew => false;
-
     /// <summary>受けない源 (受信の状態にも並べない)</summary>
-    public static bool Skips(string source) => source is "axis" or "trem" or "seisjs";
-
-    /// <summary>出してよいものか (受けたものを DB に入れる前に見る)</summary>
-    public static bool Accepts(Normalized item) => P2pEew || item is not EewItem { Report.Source: "p2p" };
+    public static bool Skips(string source) => source is "p2p" or "axis" or "trem" or "seisjs";
 
     /// <summary>
     /// ブラウザに渡す緊急地震速報。画面の TS が使わない項目を外す (速報のデータをそのまま配る口にしない。字は Razor が描く)。
@@ -60,6 +56,8 @@ public static class PublicMode
         "防災の情報は、誰でも無料で受け取れるものであってほしいと思って作っています。広告は付けません。";
     public const string EewNotice =
         "緊急地震速報は、Wolfx Project が中継したものを表示しています。気象庁の公式の配信ではなく、無保証です。遅れたり届かなかったりすることがあります。到達予測時刻は表示しません。";
+    public const string QuakeNotice =
+        "地震情報は、震源と最大震度が先に出て、地域ごとの震度は気象庁の情報が届いてから出ます。1〜2 分ほど遅れることがあります。";
 }
 
 /// <summary>公開モードの上限。IP ごとの分は、携帯の回線などで大勢が 1 つの IP を使うことを見込んで緩くする</summary>
@@ -88,6 +86,24 @@ public sealed class PublicGate(Settings settings, ILogger<PublicGate> log) : IDi
     readonly PartitionedRateLimiter<string> streamsPerIp = PartitionedRateLimiter.Create<string, string>(ip =>
         RateLimitPartition.GetConcurrencyLimiter(ip, _ => new() { PermitLimit = settings.PublicLimits.StreamsPerIp }));
     int warned;
+
+    public const string FrontHeader = "x-sonae-front";
+
+    /// <summary>
+    /// 前段 (CDN) を通ったものだけを受ける。通らずに直接つなげると、X-Forwarded-For を偽って IP ごとの上限を逃げられるため。
+    /// /health は kubelet が直接読むので通す
+    /// </summary>
+    public static Func<HttpContext, RequestDelegate, Task> Front(string secret)
+    {
+        var want = Encoding.UTF8.GetBytes(secret);
+        return (http, next) =>
+        {
+            if (http.Request.Path == "/health" || CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(http.Request.Headers[FrontHeader].ToString()), want))
+                return next(http);
+            http.Response.Headers.CacheControl = "no-store";
+            return App.Plain(http, 403, "この道からは開けません");
+        };
+    }
 
     static ConcurrencyLimiter AtOnce(int n) => new(new() { PermitLimit = n });
 

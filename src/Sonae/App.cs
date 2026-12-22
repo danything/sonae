@@ -104,7 +104,9 @@ public static class App
         var app = builder.Build();
         Startup(app, settings);
 
-        // 画面のファイル (ほかの何より前。ログインより前に配る)
+        if (settings is { Public: true, FrontSecret.Length: > 0 }) app.Use(PublicGate.Front(settings.FrontSecret));
+
+        // 画面のファイル (ログインより前に配る)
         var assets = app.Services.GetRequiredService<WebAssets>();
         app.Use(async (http, next) =>
         {

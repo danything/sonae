@@ -430,6 +430,39 @@ public sealed partial class StoreTests
         Assert.IsEmpty(m.Store.Ingest(WolfxTsunami(("report", TsunamiReport("later", "2011-03-11T06:00:00.000Z")))));
     }
 
+    /// <summary>公開モードは P2P を受けない (docs/design.md の 2.15)</summary>
+    [TestMethod]
+    public void P2Pが無くても地震の一覧と津波と地域ごとの震度は欠けない()
+    {
+        (Quake Early, Quake Quake, Tsunami Forecast, Tsunami Tsunami) Run(bool p2p)
+        {
+            using var m = new Mem();
+            m.Store.Ingest(WolfxIwate());
+            if (p2p) m.Store.Ingest(P2pIwate());
+            var early = m.Store.Quakes().Single();
+            m.Store.Ingest(QuakeXml());
+            var quake = m.Store.Quakes().Single();
+            var first = First<Tsunami>(m.Store.Ingest(WolfxTsunami()));
+            if (p2p) m.Store.Ingest(P2pTsunami("2011/03/11 14:49:30", "p2p-t1"));
+            var tsunami = First<Tsunami>(m.Store.Ingest(Jma("32-39_11_02_250206_VTSE41.xml")));
+            return (early, quake, first, tsunami);
+        }
+        var a = Run(false);
+        // XML が届くまでは、Wolfx の震源と最大震度・津波の予報区を出す
+        Assert.AreEqual("岩手県内陸南部", NN(a.Early.Hypocenter).Name);
+        Assert.AreEqual("6+", a.Early.MaxInt);
+        Assert.IsNotEmpty(a.Forecast.Areas);
+        Assert.IsNotEmpty(a.Quake.Areas);
+        // 届いた後は、P2P も受けたときと、出典と P2P の報のほかは同じ
+        var b = Run(true);
+        static string Rest(Quake q) => Model.Json.Write(q with { Sources = [], Reports = [.. q.Reports.Where(r => r.Source != "p2p")] });
+        Assert.AreEqual(Rest(b.Quake), Rest(a.Quake));
+        Assert.AreEqual(Model.Json.Write(b.Tsunami with { Sources = [] }), Model.Json.Write(a.Tsunami with { Sources = [] }));
+        // 震度速報は、XML だけで地域ごとの震度が出る
+        using var scale = new Mem();
+        Assert.IsNotEmpty(First<Quake>(scale.Store.Ingest(Jma("32-35_01_01_100806_VXSE51.xml"))).Areas);
+    }
+
     [TestMethod]
     public void Wolfxの津波の同じ報の送り直しは採らず新しい報は採る()
     {
