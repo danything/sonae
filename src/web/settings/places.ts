@@ -85,7 +85,7 @@ export function placesSection(p: PlacesProps): Node {
     h(
       "p",
       { class: "small muted" },
-      `職場や実家など。住んでいる地域と同じに知らせます。${PLACES_MAX} つまで足せます。`,
+      `住んでいる地域と同じに知らせます (${PLACES_MAX} つまで)。`,
     ),
     rows,
     when(
@@ -225,7 +225,7 @@ function awaySection({ alerter }: PlacesProps): Node {
     h(
       "p",
       { class: "small muted" },
-      "いまいる市町村の情報も、次の朝 5 時までこの端末で受け取ります。サーバーに送るのは市町村だけで、時刻が来たら消えます。",
+      "この端末だけに知らせ、次の朝 5 時に消えます。",
     ),
     when(
       () => alerter.away,
