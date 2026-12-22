@@ -183,10 +183,11 @@ export class Alerter {
     else removePref("away");
   }
 
-  /** お出かけ先を期限まで持つ (前のお出かけ先の控えは捨てる) */
+  /** お出かけ先を期限まで持つ。前のお出かけ先の控えは捨てる (同じ所なら残し、鳴らし直さない。サーバーの SetAway と同じ) */
   private holdAway(next: Away | null): void {
-    for (const tag of [...this.sent.keys()])
-      if (isAwayTag(tag)) this.sent.delete(tag);
+    if (!next || next.place.code !== this.away?.place.code)
+      for (const tag of [...this.sent.keys()])
+        if (isAwayTag(tag)) this.sent.delete(tag);
     clearTimeout(this.awayTimer);
     this.away = next;
     if (next)

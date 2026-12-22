@@ -111,6 +111,13 @@ test("ほかのタブで足した・消したお出かけ先に合わせる", as
   expect(alerter.away?.place.code).toBe(muroto.code);
   const { sent } = alerter as unknown as { sent: Map<string, unknown> };
   sent.set("warning:away:VPWW55", { level: 3, digest: "x" });
+  // 同じ所の期限だけが替わったら控えは残し、別の所か消したなら捨てる
+  tell(raw);
+  await setAway(muroto);
+  expect(sent.has("warning:away:VPWW55")).toBe(true);
+  await setAway(kochi);
+  expect(sent.has("warning:away:VPWW55")).toBe(false);
+  sent.set("warning:away:VPWW55", { level: 3, digest: "x" });
   tell(null);
   expect(alerter.away).toBeNull();
   expect(sent.has("warning:away:VPWW55")).toBe(false);
