@@ -16,7 +16,7 @@ import { root, signal } from "../../src/web/signal.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
 import { Live } from "../../src/web/state/live.ts";
 import { swap } from "../../src/web/when.ts";
-import { quake } from "../events.ts";
+import { eew, quake } from "../events.ts";
 
 import { useDom } from "./dom.ts";
 
@@ -346,5 +346,83 @@ describe("画面 1 枚", () => {
     await tick();
     expect(row?.hasAttribute("aria-current")).toBe(false);
     stop();
+  });
+
+  test("詳しい内容の「読み上げを聞く」は、押すと読んで「止める」になり、続報で残り、閉じると止まる", async () => {
+    const spoken: { text: string; done: () => void }[] = [];
+    let cancelled = 0;
+    const g = globalThis as unknown as Record<string, unknown>;
+    g.SpeechSynthesisUtterance = class {
+      volume = 1;
+      onend: (() => void) | undefined;
+      constructor(public text: string) {}
+    };
+    g.speechSynthesis = {
+      speaking: false,
+      getVoices: () => [],
+      cancel: () => cancelled++,
+      speak: (u: { text: string; onend?: () => void }) => {
+        if (u.text) spoken.push({ text: u.text, done: () => u.onend?.() });
+      },
+    };
+    const pending = signal<URL | null>(null);
+    const { shell, data, app, stop } = setup(pending);
+    const id = app.live.quakes[0]?.id;
+    const html = (more = "") =>
+      `<div class="detail-bar"><a data-testid="back" href="/">一覧</a></div><p>詳しい内容${more}</p>`;
+    const detail = html();
+    data.value = { ...data.value, view: viewOf(), detail };
+    // 選んだものが無ければ出さない
+    expect(q1(shell, "listen")).toBeNull();
+    pending.value = new URL(`http://localhost/?q=${id}`);
+    const b = q1(shell, "listen") as HTMLButtonElement;
+    expect(b.textContent).toBe("読み上げを聞く");
+    expect(b.getAttribute("aria-label")).toBe("読み上げを聞く");
+    // 音と読み上げがオフの端末でも、押せば読む (勝手には読まない)
+    expect(app.alerter.settings.speech).toBe(false);
+    expect(spoken).toEqual([]);
+    b.focus();
+    b.click();
+    await tick();
+    expect(spoken.map((x) => x.text)).toEqual(["地震情報です。"]);
+    expect(b.textContent).toBe("止める");
+    expect(b.getAttribute("aria-label")).toBe("読み上げを止める");
+    expect(q1(shell, "speech-stop")).toBeNull();
+    // 続報で HTML が替わっても、同じボタンのまま (フォーカスも残る)。読んでいる文も続く
+    data.value = { ...data.value, detail: html("の続報") };
+    expect(shell.querySelector(".detail-bar + p")?.textContent).toBe(
+      "詳しい内容の続報",
+    );
+    expect(q1(shell, "listen")).toBe(b);
+    expect(document.activeElement).toBe(b);
+    spoken.at(-1)?.done();
+    await tick();
+    expect(spoken).toHaveLength(2);
+    // もう一度押すと止まる
+    b.click();
+    expect(app.alerter.reading).toBe(false);
+    expect(b.textContent).toBe("読み上げを聞く");
+    // 聞いている間に緊急地震速報が出たら止める
+    b.click();
+    await tick();
+    expect(app.alerter.listening).toBe(true);
+    const now = new Date().toISOString();
+    app.alerter.handle(eew({ issuedAt: now, updatedAt: now }));
+    expect(app.alerter.reading).toBe(false);
+    // 閉じたら止めて、ボタンも外す
+    b.click();
+    await tick();
+    const before = cancelled;
+    pending.value = new URL("http://localhost/");
+    expect(app.alerter.reading).toBe(false);
+    expect(cancelled).toBeGreaterThan(before);
+    expect(q1(shell, "listen")).toBeNull();
+    // 自動の読み上げがほかの報を読んでいる間は、浮かせた「読み上げ中断」を出す
+    app.alerter.readingOf = "/?q=other";
+    app.alerter.reading = true;
+    expect(q1(shell, "speech-stop")).not.toBeNull();
+    stop();
+    delete g.speechSynthesis;
+    delete g.SpeechSynthesisUtterance;
   });
 });

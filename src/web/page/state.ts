@@ -2,11 +2,17 @@
  * 画面 1 枚ぶんの、ブラウザで持つ状態。選んだもの・地図に渡すもの・
  * 題・カレンダー・スマホの形のタブ。一覧・数・先頭に貼るもの・dock の字はサーバーが view で渡す (bind で入れる)
  */
+import { targetOf } from "#lib/auto-open.ts";
 import { activeEews } from "#lib/eew.ts";
 import { evacPortalFor } from "#lib/evac.ts";
 import { jst, quakeName, weatherTitle } from "#lib/format.ts";
 import { typhoonsOnMap } from "#lib/map/typhoon.ts";
-import { isTsunamiActive, type Quake, warningsByOffice } from "#lib/model.ts";
+import {
+  isTsunamiActive,
+  type Quake,
+  type SonaeEvent,
+  warningsByOffice,
+} from "#lib/model.ts";
 import { PHONE_FORM } from "#lib/phone-form.ts";
 import type { Place } from "#lib/places.ts";
 import { removePref } from "#lib/prefs.ts";
@@ -173,6 +179,35 @@ export function createPage(app: App) {
           mine(data.value.weatherInfo, (x) => x.id))
       : null;
   });
+  /** 選んだもの (「読み上げを聞く」が読むもの)。府県予報区は、出ている種別ごとの報 */
+  const selEvents = computed((): SonaeEvent[] => {
+    const seq = 0;
+    const q = selQuake.value;
+    if (q) return [{ seq, type: "quake", data: q }];
+    const t = selTsunami.value;
+    if (t) return [{ seq, type: "tsunami", data: t }];
+    const e = selEew.value;
+    if (e) return [{ seq, type: "eew", data: e }];
+    const v = selVolcano.value;
+    if (v) return [{ seq, type: "volcano", data: v }];
+    const i = selInfo.value;
+    if (i) return [{ seq, type: "advisory", data: i }];
+    const w = selWeather.value;
+    if (w) return [{ seq, type: "weather", data: w }];
+    const office = selOffice.value?.office.code;
+    return snap.value.warnings
+      .filter((x) => x.office.code === office)
+      .map((data) => ({ seq, type: "warning", data }));
+  });
+  /** いま読んでいるものが、開いている詳しい内容か (「読み上げを聞く」が「止める」になる) */
+  const readingShown = computed(() => {
+    const { reading, readingOf } = alerter;
+    const s = sel();
+    const r = reading && readingOf ? targetOf(readingOf) : null;
+    return r !== null && r.kind === s?.kind && r.id === s.id;
+  });
+  /** 詳しい内容の「止める」が見えている (浮かせた「読み上げ中断」を出さない) */
+  const stopInView = signal(false);
   const backHref = computed(() => viewHref(params.value, { ...UNSELECT }));
 
   // ---- 地図 (地震は選んだときだけ。docs/map.md の「何も選んでいないとき」) ----
@@ -306,6 +341,9 @@ export function createPage(app: App) {
     selForeign,
     selOffice,
     selWeather,
+    selEvents,
+    readingShown,
+    stopInView,
     evacPortal,
     mapQuake,
     mapLongPeriod,

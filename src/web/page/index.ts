@@ -29,6 +29,7 @@ import { only, query } from "./client.ts";
 import { getters } from "./dom.ts";
 import { mountBands } from "./header.ts";
 import { mountKeys } from "./keys.ts";
+import { createListen, type Listen, mountListen } from "./listen.ts";
 import { mountScroll } from "./scroll.ts";
 import { createPage, type Page } from "./state.ts";
 
@@ -152,15 +153,24 @@ function browserValues(p: Page, v: PageView): Values {
   };
 }
 
-/** 詳しい内容の箱の中身を、HTML が替わったときだけ差し替える (同じなら触らない。フォーカスと巻いた位置が残る) */
-function setDetail(box: HTMLElement, html: string): boolean {
+/**
+ * 詳しい内容の箱の中身を、HTML が替わったときだけ差し替える (同じなら触らない。フォーカスと巻いた位置が残る)。
+ * TS が足した「読み上げを聞く」は、比べるときは写しを入れ、差し替えたら入れ直す (続報が来ても、押している所を失わない)
+ */
+function setDetail(box: HTMLElement, html: string, listen: Listen): boolean {
   const t = document.createElement("template");
   // サーバー (Razor の Slices/Detail) が描いた HTML。利用者の字は Razor が逃がしている
   t.innerHTML = html;
   const next = box.cloneNode(false) as HTMLElement;
   next.append(t.content);
+  const { button, place } = listen;
+  const placed = box.contains(button);
+  if (placed) place(next, button.cloneNode(true));
   if (next.isEqualNode(box)) return false;
+  const focused = document.activeElement === button;
+  if (placed) next.querySelector('[data-testid="listen"]')?.replaceWith(button);
   box.replaceChildren(...next.childNodes);
+  if (focused) button.focus({ preventScroll: true });
   return true;
 }
 
@@ -180,6 +190,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
 
     // ---- 値を入れる ----
     const detailBox = shell.querySelector<HTMLElement>('[data-html="detail"]');
+    const listen = createListen(p);
     const marks = signal(new Map<string, number>());
     /** 地図に置けなかった観測点の 1 行 (下で足す。HTML を比べる前に外す) */
     let unplaced: HTMLParagraphElement | undefined;
@@ -200,7 +211,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
       untrack(() => {
         bind(shell, values);
         unplaced?.remove();
-        if (detailBox) setDetail(detailBox, d.detail ?? "");
+        if (detailBox) setDetail(detailBox, d.detail ?? "", listen);
         // bind が型から写したメニュー (受信の注意の印) と、詳しい内容の中のメニューを動かす
         mountMenus(shell);
         marks.value = marksOf(v);
@@ -224,6 +235,8 @@ export function mount(shell: HTMLElement, app: App): () => void {
         if (unplaced.parentElement !== at) at.append(unplaced);
       });
     });
+
+    if (detailBox) mountListen(detailBox, p, listen, () => app.data.value);
 
     // ---- 読み直す合図 ----
     // 絞り込み (出す種類・検索の言葉) と住んでいる地域を替えた (最初の 1 回は、開いたときの値を読む)

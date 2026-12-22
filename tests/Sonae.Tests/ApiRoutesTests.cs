@@ -3,6 +3,8 @@ using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Sonae.Model;
+using Sonae.Sources;
 
 namespace Sonae.Tests;
 
@@ -126,6 +128,29 @@ public sealed class ApiRoutesTests
         Assert.AreEqual("""{"status":400,"message":"text (500 字まで) が要ります"}""", tooLong.Body);
         var notJson = await Send(s, Req("/api/speech", "POST", "x", accept: "application/json"));
         Assert.AreEqual("""{"status":400,"message":"JSON の本文が要ります"}""", notJson.Body);
+    }
+
+    [TestMethod]
+    public async Task 起動し直した後でも詳しい内容を開いた事象の原稿だけは音を返す()
+    {
+        var v = await Connected(new FakeEngine());
+        await using var s = await Start(v);
+        var store = s.App.Services.GetRequiredService<Store>();
+        const string file = "jma/32-35_06_04_240613_VXSE53.xml";
+        var body = Golden.Fixture(file);
+        store.Ingest(new Incoming { Source = "jma", Key = file, Code = "VXSE53", Body = body, Items = JmaXml.ParseJmaXml(body, "VXSE53") });
+        var quake = store.Quakes(1).Single();
+        var text = Readout.Of(Notify.NoticeOf(new NoticeEvent("quake", quake), double.NegativeInfinity)!).First(p => !Readout.IsFixed(p));
+        var ask = $$"""{"text":"{{text}}"}""";
+        // 起動した後に受けていない事象の文は、まだ読ませない。一覧を開いただけでも足さない
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Send(s, Req("/api/speech", "POST", ask))).Status);
+        await Send(s, Req("/api/page?view=1"));
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Send(s, Req("/api/speech", "POST", ask))).Status);
+        await Send(s, Req($"/api/page?q={quake.Id}&view=1"));
+        var wav = await Send(s, Req("/api/speech", "POST", ask));
+        Assert.AreEqual(HttpStatusCode.OK, wav.Status);
+        Assert.AreEqual($"21:{text}", wav.Body);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Send(s, Req("/api/speech", "POST", """{"text":"勝手な文です。"}"""))).Status);
     }
 
     [TestMethod]

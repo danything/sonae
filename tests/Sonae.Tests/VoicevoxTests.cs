@@ -208,6 +208,17 @@ public sealed class VoicevoxTests
     }
 
     [TestMethod]
+    public void 古い事象を次々に開かれても受けた事象の文は残り開いた文は古いものから捨てる()
+    {
+        var v = Make(new FakeEngine());
+        v.Handle(Warning("日向灘", []));
+        v.Open(Enumerable.Range(0, Voicevox.OpenedMax + 1).Select(i => new NoticeEvent("eew", PushKit.BaseEew with { EventId = $"{i}", Kind = "warning", Hypocenter = new Hypocenter { Name = $"所{i}" } })));
+        Assert.IsTrue(v.IsAllowed("震源は日向灘です。"));
+        Assert.IsTrue(v.IsAllowed($"震源は所{Voicevox.OpenedMax}です。"));
+        Assert.IsFalse(v.IsAllowed("震源は所0です。"));
+    }
+
+    [TestMethod]
     public async Task つながらないときは使えないと返す()
     {
         var v = Make(new FakeEngine(down: true));
