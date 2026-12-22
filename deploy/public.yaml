@@ -21,7 +21,7 @@ spec:
       valuesObject:
         image:
           # application.yaml と同じく docker-publish.yml が書き換える
-          tag: d5b28a3471776e0b05c2df61f02f5600863ba50b
+          tag: aa98926726ee6724ba2ba5fbf8fee24ae0a0d77d
           pullPolicy: IfNotPresent
 
         sonae:
@@ -41,7 +41,7 @@ spec:
               cpu: "4"
               memory: 1Gi
 
-        # 任意の 3 つ (cwa-api-key・msil-api-key・youtube-api-key) だけを入れる Secret。無くても、その 3 つを切って動く。
+        # 任意の 4 つ (cwa-api-key・msil-api-key・youtube-api-key・front-secret) だけを入れる Secret。無くても動く。
         # 家族用の Secret (OIDC・VAPID・AXIS) は渡さない
         secrets:
           name: sonae-public-secrets
