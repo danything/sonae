@@ -16,10 +16,11 @@ public static class PageRoutes
 
     public static void Map(WebApplication app)
     {
-        app.MapMethods("/", ["GET", "HEAD"], async Task<IResult> (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time) =>
+        app.MapMethods("/", ["GET", "HEAD"], async Task<IResult> (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time, Speech speech) =>
         {
             using var turn = await Turn(http, settings);
             var page = Read(http, store, settings, time, receiver, relay);
+            speech.Voice?.Open(Spoken(page, store));
             var slice = Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay))
             {
                 Public = settings.Public,
@@ -30,7 +31,7 @@ public static class PageRoutes
             // 細切れに書き出すと圧縮が効かない (br では gzip より大きくなる) ので、公開モードではまとめて書く
             return settings.Public ? Results.Bytes(Encoding.UTF8.GetBytes(await Slices.Markup.Render(slice)), "text/html; charset=utf-8") : slice;
         });
-        app.MapMethods("/api/page", ["GET", "HEAD"], async (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time) =>
+        app.MapMethods("/api/page", ["GET", "HEAD"], async (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time, Speech speech) =>
         {
             http.Response.ContentType = "application/json";
             http.Response.Headers.CacheControl = "private, no-store";
@@ -38,6 +39,7 @@ public static class PageRoutes
             using (await Turn(http, settings))
             {
                 var page = Read(http, store, settings, time, receiver, relay);
+                speech.Voice?.Open(Spoken(page, store));
                 var json = Data(http, page, store, receiver, relay);
                 // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
                 if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
@@ -161,6 +163,39 @@ public static class PageRoutes
             Outlooks = store.Outlooks(),
             Public = settings.Public,
         };
+    }
+
+    /// <summary>
+    /// 選んだもの (詳しい内容の「読み上げを聞く」が読むもの)。府県予報区は出ている種別ごとの報。
+    /// 続報が別の id になる火山と気象の報は、画面が新しいほうを読む (src/lib/listen.ts の newest) ので、続きになりうる報も入れる
+    /// </summary>
+    internal static List<NoticeEvent> Spoken(PageRead page, Store store)
+    {
+        if (page.Selected is not var (kind, id)) return [];
+        static List<NoticeEvent> Of(string type, params IEnumerable<object?> data) => [.. data.OfType<object>().Select(d => new NoticeEvent(type, d))];
+        switch (kind)
+        {
+            case "quake":
+                return Of("quake", store.Quake(id));
+            case "tsunami":
+                return Of("tsunami", store.Tsunami(id));
+            case "eew":
+                return Of("eew", store.Eew(id));
+            case "info":
+                return Of("advisory", store.Advisory(id));
+            case "volcano":
+                return store.Volcano(id) is { } v
+                    ? Of("volcano", [v, .. page.View.Volcanoes.Where(x => x.Volcanoes.Any(a => v.Volcanoes.Any(b => a.Code == b.Code)))])
+                    : [];
+            case "weather" when id.StartsWith(OfficePrefix, StringComparison.Ordinal):
+                return Of("warning", page.View.Warnings.Where(w => w.Office.Code == id[OfficePrefix.Length..]));
+            case "weather":
+                return store.WeatherInfo(id) is { } i
+                    ? Of("weather", [i, .. page.View.WeatherInfos.Where(x => x.Kind == i.Kind && x.Series == i.Series)])
+                    : [];
+            default:
+                return [];
+        }
     }
 
     /// <summary>選んだものの時刻 (カレンダーの選んだ日に使う)。府県予報区は引かない</summary>

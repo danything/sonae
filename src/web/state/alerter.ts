@@ -9,6 +9,7 @@
  * - 読み上げの原稿は `#lib/readout.ts` で作る。声はサーバーが VOICEVOX で合成したもの (`/api/speech`) を
  *   文ごとに取って順に鳴らす。VOICEVOX が止まっている・取れない文は、端末の読み上げ (`speechSynthesis`) で読む。
  *   読み始めるときに `onread` を呼び、画面がその報の詳しい内容を開く (`#lib/auto-open.ts`)。
+ * - 詳しい内容の「読み上げを聞く」は、音と読み上げがオフの端末でも、押した操作の中で読み始める (`listen`)。
  * - 「音と読み上げ」の選択と鳴らす条件は端末ごとに localStorage に持つ (既定は「オフ」)。
  *   条件は Web Push と同じ形 (`PushPrefs`)。声はこの家で 1 つで、サーバーに持つ
  *   (`PUT /api/speech`。替わったら SSE の `event: voice` で届く)。
@@ -56,6 +57,7 @@ import {
   ADVISORY_QUOTA,
   contentOf,
   type Notice,
+  noticeOf,
   type Sent,
 } from "#lib/notify.ts";
 import { readPref, writePref } from "#lib/prefs.ts";
@@ -78,10 +80,14 @@ const SENT_MAX = 200;
 const LEFT_MAX = 20;
 /** 音 (チャイムか OS の通知音) の後に読み上げるまでの間 (ミリ秒。音と声を重ねない) */
 const SPEAK_AFTER_MS = 750;
-/** 公開モードで、読む番が来てから音を待つ長さ */
-const VOICE_WAIT_MS = 1500;
+/** 公開モードの自動の読み上げで、読む番が来てから音を待つ長さ */
+const PUBLIC_WAIT_MS = 1500;
 /** チャイムが鳴り始めるのを待つ長さ。過ぎたら鳴らなかったとみなし、通知を OS の通知音で出す */
 const CHIME_WAIT_MS = 300;
+/** 「読み上げを聞く」で音を待っていると出すまでの間 (すぐ取れるときにちらつかせない) */
+const WAITING_AFTER_MS = 300;
+/** 「読み上げを聞く」で 1 つの文の音を待つ長さ。過ぎたら、残りは端末の読み上げで読む */
+const VOICE_WAIT_MS = 5000;
 
 const permissionNow = (): Permission =>
   typeof Notification === "undefined" ? "unsupported" : Notification.permission;
@@ -135,6 +141,12 @@ export class Alerter {
    * 最初の文の音を取得している間も含む
    */
   declare reading: boolean;
+  /** 読んでいる報の開く所 (`Notice.url`)。試しの文と、受信が切れた・戻ったの文では null */
+  declare readingOf: string | null;
+  /** いま読んでいるのは「読み上げを聞く」で人が始めたもの */
+  declare listening: boolean;
+  /** 「読み上げを聞く」で、音がまだ取れずに待っている */
+  declare waiting: boolean;
 
   constructor() {
     fields(this, {
@@ -147,6 +159,9 @@ export class Alerter {
       speech: undefined,
       permission: "unsupported",
       reading: false,
+      readingOf: null,
+      listening: false,
+      waiting: false,
     });
   }
 
@@ -165,9 +180,12 @@ export class Alerter {
     return this.speech?.voice;
   }
 
-  /** 読む声のクレジット。この端末で VOICEVOX で読み上げていないときは空 */
+  /**
+   * 読む声のクレジット。VOICEVOX が使えないときは空。読み上げがオフの端末でも「読み上げを聞く」で
+   * 聞けるので、設定によらず出す
+   */
   get credits(): string[] {
-    if (!this.settings.speech || !this.speech?.available) return [];
+    if (!this.speech?.available) return [];
     const v = this.speech.voices.find((x) => x.id === this.speech?.voice);
     return v ? [creditOf(v)] : [];
   }
@@ -440,6 +458,11 @@ export class Alerter {
 
   /** SSE で受けたイベント (live が新しいと判定したものだけ) */
   handle(e: SonaeEvent): void {
+    // 「読み上げを聞く」の間に緊急地震速報が出たら、そちらを優先する (読み上げがオフの端末でも、聞いているものを止める)
+    if (this.listening && e.type === "eew") {
+      const n = noticeOf(e, Date.now());
+      if (n && !n.closing && n.url !== this.readingOf) this.stopReading();
+    }
     // オフの間も控えは付ける (オンにした直後に、前から続いている事象の続報で鳴らさない)。
     // 注意報の 1 日 1 回は、知らせるもの (通知・音・読み上げ) がオンの間だけ数える (鳴らせなかった分は数えない)
     const plan = () =>
@@ -545,14 +568,31 @@ export class Alerter {
     if (primeAudio && this.settings.sound) this.prime(this.element());
     if (this.settings.speech) {
       // 声の `<audio>` は、鳴らしている最中でなければいつも無音で動かす
-      const v = this.voiceElement();
-      if (v.paused && !this.reading) this.prime(v);
-      if (this.speechSupported && !speechSynthesis.speaking) {
-        const u = new SpeechSynthesisUtterance("");
-        u.volume = 0;
-        speechSynthesis.speak(u);
-      }
+      if (!this.reading) this.prime(this.voiceElement());
+      this.primeSpeech();
     }
+  }
+
+  private primeSpeech(): void {
+    if (!this.speechSupported || speechSynthesis.speaking) return;
+    const u = new SpeechSynthesisUtterance("");
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  }
+
+  /**
+   * 詳しい内容の「読み上げを聞く」。押した操作の中で呼ぶ。音と読み上げがオフの端末でも読み、設定は変えない。
+   * 読んでいるものがあれば止めて読む。`url` は開いている詳しい内容 (`readingOf`)
+   */
+  listen(ns: Notice[], url: string): void {
+    const parts = readoutOfAll(ns);
+    if (parts.length === 0 || !this.canSpeak) return;
+    this.activated = true;
+    this.failed = false;
+    void this.speak(parts, this.fetchAll(parts), url, true);
+    // 音が取れるのは操作の後なので、操作の中のいま無音で動かしておく (前の読み上げを止めた後に)
+    if (this.voicevox) this.prime(this.voiceElement());
+    this.primeSpeech();
   }
 
   private prime(a: HTMLAudioElement): void {
@@ -646,7 +686,7 @@ export class Alerter {
     if (!pending) return;
     const go = () => {
       if (n) this.onread?.(n);
-      void this.speak(parts, pending);
+      void this.speak(parts, pending, n?.url);
     };
     if (sound || notified) setTimeout(go, SPEAK_AFTER_MS);
     else go();
@@ -751,32 +791,73 @@ export class Alerter {
 
   /**
    * 文を順に読む。VOICEVOX の音が取れた文はそれを鳴らし、取れなかった文は端末の読み上げで読む。
-   * 新しい読み上げが始まったら、そこで止める
+   * 新しい読み上げが始まったら、そこで止める。`of` は読む報の開く所。
+   * `listening` (「読み上げを聞く」) は、音が遅いか取れなければ、残りも端末の読み上げで読む (文ごとに声を行き来しない)
    */
   private async speak(
     parts: string[],
-    pending = this.fetchAll(parts),
+    pending: Map<string, Promise<Blob | null>>,
+    of: string | null = null,
+    listening = false,
   ): Promise<void> {
     const id = ++this.speaking;
     this.voiceAudio?.pause();
     if (this.speechSupported) speechSynthesis.cancel();
+    // listening は読むものを替える前に下ろし、替えた後に立てる (画面は、聞いているものと開いているものが違えば止める)
+    this.listening = false;
+    this.waiting = false;
+    this.readingOf = of;
     this.reading = true;
+    this.listening = listening;
+    let device = false;
     try {
       for (const text of parts) {
         if (id !== this.speaking) return;
-        // 公開モードは、遅ければ待たずに端末の読み上げで読む
-        const blob = isPublic()
-          ? await Promise.race([
-              pending.get(text),
-              new Promise<null>((r) => setTimeout(r, VOICE_WAIT_MS, null)),
-            ])
-          : await pending.get(text);
+        const got = device ? null : pending.get(text);
+        const blob = await (got && (listening || isPublic())
+          ? this.soon(got, id, listening ? VOICE_WAIT_MS : PUBLIC_WAIT_MS)
+          : got);
         if (id !== this.speaking) return;
         if (blob) await this.play(blob);
-        else await this.say(text);
+        else {
+          device = listening && this.speechSupported;
+          await this.say(text);
+        }
       }
     } finally {
-      if (id === this.speaking) this.reading = false;
+      if (id === this.speaking) this.endReading();
+    }
+  }
+
+  private endReading(): void {
+    this.listening = false;
+    this.waiting = false;
+    this.reading = false;
+    this.readingOf = null;
+  }
+
+  /** 音を待つ。待っていることを画面に出し、端末の読み上げがあれば `wait` であきらめる (null) */
+  private async soon(
+    got: Promise<Blob | null>,
+    id: number,
+    wait: number,
+  ): Promise<Blob | null> {
+    const show = setTimeout(() => {
+      if (id === this.speaking) this.waiting = true;
+    }, WAITING_AFTER_MS);
+    let late: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (!this.speechSupported) return await got;
+      return await Promise.race([
+        got,
+        new Promise<null>((r) => {
+          late = setTimeout(() => r(null), wait);
+        }),
+      ]);
+    } finally {
+      clearTimeout(show);
+      clearTimeout(late);
+      if (id === this.speaking) this.waiting = false;
     }
   }
 
@@ -788,7 +869,7 @@ export class Alerter {
     if (!this.reading) return;
     // 回数を進めると、読み上げの繰り返しが次の文へ進まずに抜ける
     this.speaking++;
-    this.reading = false;
+    this.endReading();
     this.voiceAudio?.pause();
     if (this.speechSupported) speechSynthesis.cancel();
   }
@@ -804,12 +885,16 @@ export class Alerter {
         const done = () => {
           a.removeEventListener("ended", done);
           a.removeEventListener("error", done);
-          a.removeEventListener("pause", done);
+          a.removeEventListener("pause", onpause);
           resolve();
+        };
+        // 無音で動かした (prime) のを止めた pause が、鳴らし始めた後に届くことがある
+        const onpause = () => {
+          if (a.paused) done();
         };
         a.addEventListener("ended", done);
         a.addEventListener("error", done);
-        a.addEventListener("pause", done);
+        a.addEventListener("pause", onpause);
         a.play().catch((err: unknown) => {
           if (err instanceof DOMException && err.name === "NotAllowedError")
             this.failed = true;

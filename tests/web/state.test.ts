@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Quake, SonaeEvent, WeatherWarning } from "#lib/model.ts";
+import { noticeOf } from "#lib/notify.ts";
 
 import { effect, root } from "../../src/web/signal.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
@@ -12,7 +13,7 @@ import {
 } from "../../src/web/state/live.ts";
 import { trackHere } from "../../src/web/state/push-client.ts";
 import { alerter } from "../../src/web/state/alerter.ts";
-import { quake, warningEvent } from "../events.ts";
+import { NOW, quake, warningEvent } from "../events.ts";
 
 import { useDom } from "./dom.ts";
 
@@ -176,6 +177,54 @@ describe("alerter", () => {
     dispose();
     stop();
     globalThis.fetch = prevFetch;
+  });
+});
+
+describe("読み上げを聞く", () => {
+  test("音が遅ければ待っていると分かり、取れなければ残りも端末の読み上げで読む", async () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    const spoken: string[] = [];
+    g.SpeechSynthesisUtterance = class {
+      volume = 1;
+      onend: (() => void) | undefined;
+      constructor(public text: string) {}
+    };
+    g.speechSynthesis = {
+      speaking: false,
+      getVoices: () => [],
+      cancel: () => {},
+      speak: (u: { text: string; onend?: () => void }) => {
+        if (!u.text) return;
+        spoken.push(u.text);
+        setTimeout(() => u.onend?.(), 0);
+      },
+    };
+    const realFetch = globalThis.fetch;
+    const asked: string[] = [];
+    const answers: ((r: Response) => void)[] = [];
+    globalThis.fetch = ((_: string, init: RequestInit) => {
+      asked.push((JSON.parse(String(init.body)) as { text: string }).text);
+      return new Promise<Response>((r) => answers.push(r));
+    }) as unknown as typeof fetch;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const a = new Alerter();
+    a.speech = { available: true, defaultSpeaker: 21, voice: 21, voices: [] };
+    const n = noticeOf(quake(), NOW);
+    if (!n) throw new Error("通知になりません");
+    a.listen([n], n.url);
+    expect([a.reading, a.listening, a.waiting]).toEqual([true, true, false]);
+    await wait(350);
+    expect(a.waiting).toBe(true);
+    // 1 つ目が合成してよい文に無い (404)。残りは音が取れても端末の声のまま
+    answers[0]?.(new Response("", { status: 404 }));
+    for (const r of answers.slice(1)) r(new Response("wav"));
+    await wait(100);
+    expect(spoken).toEqual(asked);
+    expect([a.reading, a.listening, a.waiting]).toEqual([false, false, false]);
+    expect(a.readingOf).toBeNull();
+    globalThis.fetch = realFetch;
+    delete g.speechSynthesis;
+    delete g.SpeechSynthesisUtterance;
   });
 });
 
