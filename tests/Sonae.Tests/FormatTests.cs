@@ -154,4 +154,138 @@ public sealed class FormatTests
         Assert.AreEqual("VFVO99", Format.VolcanoLabel("VFVO99"));
         Assert.AreEqual("x", Format.SourceName("x"));
     }
+
+    static SourceStatus Src(string id, string state = "connected", string since = "2026-11-28T00:00:00.000Z", string? lastSeenAt = null, string? reason = null) =>
+        new() { Id = id, State = state, Since = since, LastSeenAt = lastSeenAt, Reason = reason };
+
+    [TestMethod]
+    public void 受信の状態の1行は受信中なら最後に受けた時刻でオフなら理由()
+    {
+        Assert.AreEqual("受信中・11/13 23:41:07", Format.SourceStateText(Src("jma", lastSeenAt: "2026-11-13T14:41:07Z")));
+        Assert.AreEqual("再接続中", Format.SourceStateText(Src("p2p", "retrying")));
+        Assert.AreEqual("オフ (授権碼がありません)", Format.SourceStateText(Src("cwa", "off", reason: "授権碼がありません")));
+    }
+
+    [TestMethod]
+    public void つなぎ方の一言()
+    {
+        static string Poll(double ms) => Format.TransportText(new() { Kind = "poll", EveryMs = ms });
+        Assert.AreEqual("WebSocket", Format.TransportText(new() { Kind = "websocket" }));
+        Assert.AreEqual("SSE", Format.TransportText(new() { Kind = "sse" }));
+        Assert.AreEqual("1 分ごとに取得", Poll(60_000));
+        Assert.AreEqual("30 分ごとに取得", Poll(30 * 60_000));
+        Assert.AreEqual("1 日ごとに取得", Poll(24 * 60 * 60_000));
+        Assert.AreEqual("90 秒ごとに取得", Poll(90_000));
+        Assert.AreEqual("", Format.TransportText(null));
+    }
+
+    [TestMethod]
+    public void 設定で切ってある情報源は問題にしない()
+    {
+        Assert.IsFalse(Format.SourceInTrouble(Src("jma")));
+        Assert.IsFalse(Format.SourceInTrouble(Src("cwa", "off")));
+        Assert.IsTrue(Format.SourceInTrouble(Src("wolfx", "stopped")));
+        Assert.IsTrue(Format.SourceInTrouble(Src("usgs", "connecting")));
+    }
+
+    [TestMethod]
+    public void 一覧の先頭に受けられていない情報源を書く()
+    {
+        var now = Sources.Time.Parse("2026-11-28T01:10:00.000Z");
+        Assert.IsNull(Format.ReceiveGapText([Src("jma"), Src("p2p"), Src("cwa", "off")], now));
+        // 地図だけの源 (trem) と、起こしてすぐの「接続中」(wolfx) は出さない
+        Assert.AreEqual("気象庁 防災情報 XML (11/28 10:04 から)・USGS (米国地質調査所) (11/28 10:00 から)", Format.ReceiveGapText(
+        [
+            Src("jma", "retrying", lastSeenAt: "2026-11-28T01:04:00.000Z"),
+            Src("p2p"),
+            Src("trem", "retrying"),
+            Src("wolfx", "connecting", "2026-11-28T01:09:30.000Z"),
+            Src("usgs", "connecting", "2026-11-28T01:00:00.000Z"),
+        ], now));
+    }
+
+    [TestMethod]
+    public void 中継の源の様子の一言()
+    {
+        Assert.AreEqual("まだ読んでいません", Format.RelayStateText(new("jmatile", "idle")));
+        Assert.AreEqual("取得できています・11/28 10:00:00", Format.RelayStateText(new("jmatile", "ok", LastOkAt: "2026-11-28T01:00:00.000Z")));
+        Assert.AreEqual("取れません (11/28 10:05 から)・古いものを出しています", Format.RelayStateText(
+            new("jmatile", "failing", "2026-11-28T01:05:00.000Z", "2026-11-28T01:00:00.000Z", StaleAt: "2026-11-28T01:06:00.000Z")));
+        Assert.AreEqual("混んでいるので控えています (11/28 10:12:00 まで)", Format.RelayStateText(
+            new("gsi", "blocked", "2026-11-28T01:05:00.000Z", RetryAt: "2026-11-28T01:12:00.000Z")));
+    }
+
+    [TestMethod]
+    public void 緊急地震速報の箱にある震源の行は無いものを中黒でつながない()
+    {
+        var e = new Eew
+        {
+            EventId = "x",
+            Serial = 1,
+            IssuedAt = "",
+            Kind = "forecast",
+            Final = false,
+            Cancelled = false,
+            Status = "normal",
+            Assumed = false,
+            WarnAreas = [],
+            Sources = [],
+            UpdatedAt = "",
+        };
+        var h = new Hypocenter { Name = "石川県能登地方", DepthKm = 10 };
+        Assert.AreEqual("震源 石川県能登地方・深さ 約 10 km・M5.6", Format.EewSourceLine(e with { Hypocenter = h, Magnitude = 5.6 }));
+        Assert.AreEqual("震源 石川県能登地方・深さ 約 10 km", Format.EewSourceLine(e with { Hypocenter = h, Magnitude = null }));
+        Assert.AreEqual("M5.6", Format.EewSourceLine(e with { Hypocenter = null, Magnitude = 5.6 }));
+        Assert.AreEqual("", Format.EewSourceLine(e with { Hypocenter = null, Magnitude = null }));
+    }
+
+    [TestMethod]
+    public void 訓練と試験の緊急地震速報は本物と取り違えない文を出す()
+    {
+        Assert.AreEqual("", Format.EewDrillNote("normal"));
+        Assert.AreEqual("訓練の緊急地震速報です。実際の地震ではありません。", Format.EewDrillNote("training"));
+        Assert.AreEqual("試験の緊急地震速報です。実際の地震ではありません。", Format.EewDrillNote("test"));
+    }
+
+    [TestMethod]
+    public void 一覧の行の水位は基準観測所の実況だけ()
+    {
+        static RiverStation S(string name, bool isBase, double? m) => new()
+        {
+            Name = name,
+            Code = name,
+            Base = isBase,
+            Levels = [new() { Time = "2025-11-02T14:50:00+09:00", Label = "現況", M = m }],
+            Criteria = [],
+        };
+        Assert.AreEqual("上川沿 6.19 m (14:50)", Format.FloodStationsText(
+            Info("flood") with { Stations = [S("上川沿", true, 6.19), S("北見", false, 54.7), S("妙見橋", true, null)] }));
+        Assert.AreEqual("", Format.FloodStationsText(Info("flood")));
+        Assert.AreEqual("5.30 m", Format.WaterLevelText(5.3));
+        Assert.AreEqual("—", Format.WaterLevelText(null));
+    }
+
+    [TestMethod]
+    public void 地域ごとの予測震度は範囲ごとにまとめ強いほうから並べる()
+    {
+        static PredictedArea A(string name, string upper, string? lower = null, bool? over = null) =>
+            new() { Name = name, Upper = upper, Lower = lower, Over = over };
+        var groups = Format.PredictedGroups(
+        [
+            A("宗谷地方北部", "4", "3"),
+            A("上川地方北部", "5-", "4"),
+            A("留萌地方中北部", "4", "3"),
+            A("上川地方南部", "5-", over: true),
+            A("網走地方", "5-"),
+            A("網走地方", "5-"),
+        ]);
+        Assert.AreSequenceEqual(new[]
+        {
+            "震度5弱程度以上: 上川地方南部",
+            "震度5弱程度: 網走地方",
+            "震度4から5弱程度: 上川地方北部",
+            "震度3から4程度: 宗谷地方北部、留萌地方中北部",
+        }, groups.Select(g => $"{g.Text}: {string.Join("、", g.Names)}").ToArray());
+        Assert.IsEmpty(Format.PredictedGroups([]));
+    }
 }

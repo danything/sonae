@@ -4,13 +4,8 @@ import {
   type Eew,
   type Hypocenter,
   intensityLabel,
-  intensityRank,
   type PredictedArea,
   type Quake,
-  type SourceId,
-  type SourceStatus,
-  type SourceTransport,
-  type Status,
   type WeatherInfo,
 } from "./model.ts";
 
@@ -77,162 +72,6 @@ export const quakeName = (q: Pick<Quake, "hypocenter" | "areas">) =>
   q.hypocenter?.name ??
   (q.areas[0] ? `${q.areas[0].name} など` : placeName(undefined));
 
-/** 訓練・試験の印 (通常は空) */
-export const STATUS_LABEL: Record<Status, string> = {
-  normal: "",
-  training: "訓練",
-  test: "試験",
-};
-
-/**
- * 訓練・試験の緊急地震速報の詳しい内容の先頭に、大きく出す文 (通常は空)。
- * 訓練・試験は一覧と地図に出さなくても (`SONAE_TRAINING` がオフ)、`?e=<識別番号>` のリンクでは開くので、
- * 本物と取り違えないようにする (docs/design.md の 2.2)
- */
-export const EEW_DRILL_NOTE: Record<Status, string> = {
-  normal: "",
-  training: "訓練の緊急地震速報です。実際の地震ではありません。",
-  test: "試験の緊急地震速報です。実際の地震ではありません。",
-};
-
-/** 情報源の名前 (受信の状態・詳しい内容・起動のログ) */
-export const SOURCE_LABEL: Record<SourceId, string> = {
-  jma: "気象庁 防災情報 XML",
-  "jma-weather": "気象庁 防災情報 XML (気象)",
-  p2p: "P2P地震情報",
-  wolfx: "Wolfx Project",
-  axis: "AXIS (プリオリス)",
-  usgs: "USGS (米国地質調査所)",
-  emsc: "EMSC (欧州地中海地震センター)",
-  geonet: "GeoNet (ニュージーランド)",
-  cwa: "中央氣象署 (台湾)",
-  ptwc: "PTWC (米国 太平洋津波警報センター)",
-  "jma-bosai": "気象庁ホームページ (国際津波)",
-  "jma-bosai-eqvol":
-    "気象庁ホームページ (津波と噴火警報・噴火速報。地震火山 XML の予備)",
-  "jma-bosai-weather":
-    "気象庁ホームページ (警報・注意報と気象防災速報。気象 XML の予備)",
-  trem: "ExpTech TREM (台湾の観測点の揺れ・非公式)",
-  seisjs: "Wolfx SeisJS (有志の観測点の揺れ・非公式)",
-  msil: "海しる (海上保安庁。海底地殻変動観測点・海域火山・海上保安部署・潮汐推算)",
-  roads: "国土交通省 (災害時の通行止め)",
-  youtube: "YouTube Data API (ライブカメラの配信の確かめ)",
-};
-
-const SOURCE_STATE: Record<SourceStatus["state"], string> = {
-  connecting: "接続中",
-  connected: "受信中",
-  retrying: "再接続中",
-  stopped: "停止",
-  off: "オフ",
-  standby: "待機中",
-};
-
-/** 情報源の受信の状態の 1 行 (「受信中・11/13 08:43:12」「オフ (授権碼がありません)」「待機中 (…)」) */
-export function sourceStateText(s: SourceStatus): string {
-  const state = SOURCE_STATE[s.state] ?? s.state;
-  if (s.state === "off" || s.state === "standby")
-    return s.reason ? `${state} (${s.reason})` : state;
-  const road = roadDiscoverText(s, state);
-  if (road) return road;
-  return s.lastSeenAt ? `${state}・${jstSeconds(s.lastSeenAt)}` : state;
-}
-
-/** 「1 分ごと」「30 分ごと」「1 日ごと」(割り切れるいちばん大きい単位で) */
-function everyText(ms: number): string {
-  const units: [number, string][] = [
-    [24 * 60 * 60_000, "日"],
-    [60 * 60_000, "時間"],
-    [60_000, "分"],
-  ];
-  for (const [unit, name] of units)
-    if (ms >= unit && ms % unit === 0) return `${ms / unit} ${name}ごと`;
-  return `${Math.round(ms / 1000)} 秒ごと`;
-}
-
-/** 情報源へのつなぎ方の一言 (受信の状態の名前の下)。「WebSocket」「SSE」「1 分ごとに取得」 */
-export function transportText(t: SourceTransport | undefined): string {
-  if (!t) return "";
-  if (t.kind === "websocket") return "WebSocket";
-  if (t.kind === "sse") return "SSE";
-  return `${everyText(t.everyMs)}に取得`;
-}
-
-/**
- * 災害時の通行止めを自動で見つけているときの 1 行 (docs/design.md の 2.12)。
- * 「受信中・令和8年熊本地震 (1 件)・11/21 10:00:23 に一覧を確かめた」「災害の通行止めはありません (11/21 10:00:23 に確かめた)」
- * 「一覧が読めません (最後に読めたのは 11/21 07:00:23)」。自動の発見を使っていなければ undefined
- */
-function roadDiscoverText(s: SourceStatus, state: string): string | undefined {
-  const r = s.roads;
-  if (s.id !== "roads" || !r?.discover || s.state === "stopped")
-    return undefined;
-  if (r.problem)
-    return r.checkedAt
-      ? `${r.problem} (最後に読めたのは ${jstSeconds(r.checkedAt)})`
-      : r.problem;
-  if (!r.checkedAt) return "一覧を確かめています";
-  const at = jstSeconds(r.checkedAt);
-  const manual = r.manual > 0 ? `登録した URL ${r.manual} 件` : undefined;
-  const n = r.disasters.length;
-  if (n === 0)
-    return manual
-      ? `${state}・${manual}・一覧に災害はありません (${at} に確かめた)`
-      : `災害の通行止めはありません (${at} に確かめた)`;
-  const found = `${r.disasters.join("、")} (${n} 件)`;
-  return `${state}・${manual ? `${found}、${manual}` : found}・${at} に一覧を確かめた`;
-}
-
-/** 注意の色で出す状態か。受信中と、設定で切ってあるものと、待機中の予備は問題ではない。通行止めの一覧が読めないときは出す */
-export const sourceInTrouble = (s: SourceStatus) =>
-  (s.state !== "connected" && s.state !== "off" && s.state !== "standby") ||
-  (s.id === "roads" && s.state !== "off" && !!s.roads?.problem);
-
-/** 一覧に行を出す情報源 (地図だけの源 (観測点の揺れ・海しる・通行止め・YouTube) は入れない) */
-const LIST_SOURCES: ReadonlySet<SourceId> = new Set<SourceId>([
-  "jma",
-  "jma-weather",
-  "p2p",
-  "wolfx",
-  "axis",
-  "usgs",
-  "emsc",
-  "geonet",
-  "cwa",
-  "ptwc",
-  "jma-bosai",
-  "jma-bosai-eqvol",
-  "jma-bosai-weather",
-]);
-/** 起こしてすぐの「接続中」は数えない長さ */
-const CONNECTING_GRACE_MS = 60_000;
-
-/**
- * 一覧の先頭に出す、受けられていない情報源の 1 行 (docs/ui.md の「一覧」)。古い情報を今の情報と取り違えないよう、
- * どの源をいつから受けられていないか (最後に受けた・確かめた時刻) を書く。問題が無ければ undefined。
- * 「気象庁 防災情報 XML (11/28 10:04 から)・P2P地震情報 (11/28 10:05 から)」
- */
-export function receiveGapText(
-  statuses: SourceStatus[],
-  now: number,
-): string | undefined {
-  const gaps = statuses.filter((s) => {
-    if (!LIST_SOURCES.has(s.id)) return false;
-    if (s.state === "retrying" || s.state === "stopped") return true;
-    return (
-      s.state === "connecting" &&
-      now - (Date.parse(s.since) || now) >= CONNECTING_GRACE_MS
-    );
-  });
-  if (gaps.length === 0) return undefined;
-  return gaps
-    .map((s) => {
-      const at = s.lastSeenAt ?? s.since;
-      return `${SOURCE_LABEL[s.id] ?? s.id}${at ? ` (${jst(at)} から)` : ""}`;
-    })
-    .join("・");
-}
-
 /** M の書き方 (「M3.5」)。M が無ければ電文の文のまま、それも無ければ「—」 */
 export function magnitudeText(
   q: Pick<Quake, "magnitude" | "magnitudeText">,
@@ -240,23 +79,6 @@ export function magnitudeText(
   if (typeof q.magnitude === "number") return `M${q.magnitude.toFixed(1)}`;
   // 「Ｍ不明」「Ｍ８を超える巨大地震」は電文の文のまま
   return q.magnitudeText ?? "—";
-}
-
-/**
- * いま出ている緊急地震速報の箱の震源の行 (「震源 石川県能登地方・深さ 約 10 km・M5.6」)。
- * 震源も M も無ければ空
- */
-export function eewSourceLine(
-  e: Pick<Quake, "hypocenter" | "magnitude" | "magnitudeText">,
-): string {
-  return [
-    e.hypocenter
-      ? `震源 ${e.hypocenter.name}・深さ ${depthText(e.hypocenter)}`
-      : "",
-    e.magnitude !== undefined ? magnitudeText(e) : "",
-  ]
-    .filter(Boolean)
-    .join("・");
 }
 
 /**
@@ -282,32 +104,6 @@ export function eewMaxIntText(e: Pick<Eew, "maxInt" | "maxIntOver">): string {
 export function eewMaxIntLine(e: Pick<Eew, "maxInt" | "maxIntOver">): string {
   const t = eewMaxIntText(e);
   return t === "" ? "" : `最大予測震度 ${t}`;
-}
-
-/**
- * 地域ごとの予測震度を、同じ範囲 (「震度4から5弱程度」) ごとにまとめる。
- * 強いほう (上限・「以上」・下限の順) から並べ、地域は電文の順のまま
- */
-export function predictedGroups(
-  areas: PredictedArea[],
-): { text: string; names: string[] }[] {
-  const groups = new Map<string, { rank: number; names: string[] }>();
-  for (const a of areas) {
-    const text = predictedText(a);
-    const g = groups.get(text);
-    if (g) {
-      if (!g.names.includes(a.name)) g.names.push(a.name);
-      continue;
-    }
-    const lower = a.over ? a.upper : (a.lower ?? a.upper);
-    // 順位は 0〜8 なので、上限・「以上」・下限の桁を分けて 1 つの数にする
-    const rank =
-      intensityRank(a.upper) * 100 + (a.over ? 10 : 0) + intensityRank(lower);
-    groups.set(text, { rank, names: [a.name] });
-  }
-  return [...groups]
-    .sort(([, x], [, y]) => y.rank - x.rank)
-    .map(([text, g]) => ({ text, names: g.names }));
 }
 
 /** 気象庁の「震度の色」(配色の指針 表 2-2) と、その上に置く字の色 */
@@ -375,26 +171,6 @@ export const kindText = (name: string) =>
   name.replace(/[０-９]/g, (c) =>
     String.fromCharCode(c.charCodeAt(0) - 0xfee0),
   );
-
-/** 水位 (m)。電文と同じ小数 2 桁。値の無いもの (欠測など) は「—」 */
-export const waterLevelText = (m: number | undefined) =>
-  m === undefined ? "—" : `${m.toFixed(2)} m`;
-
-/**
- * 一覧の行に添える、基準観測所の実況の水位 (「上川沿 6.19 m (14:50)」)。
- * 基準観測所が無い・実況の値が無いときは空
- */
-export function floodStationsText(w: Pick<WeatherInfo, "stations">): string {
-  return (w.stations ?? [])
-    .filter((s) => s.base)
-    .flatMap((s) => {
-      const now = s.levels[0];
-      return now?.m === undefined
-        ? []
-        : [`${s.name} ${waterLevelText(now.m)} (${jstTime(now.time)})`];
-    })
-    .join("・");
-}
 
 /**
  * 気象の報のタイトル。台風は電文のタイトルがどれも「台風解析・予報情報」なので、台風番号と名前にする

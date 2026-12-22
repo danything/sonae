@@ -4,17 +4,11 @@ import {
   CREDITS,
   creditText,
   mapCredit,
-  NOTICE,
   SEIS_MAP_CREDIT,
   showsGrus,
   showsStations,
   TREM_MAP_CREDIT,
 } from "#lib/notice.ts";
-
-test("注意文は非公式であることと、公式の情報を優先することを言う", () => {
-  expect(NOTICE).toContain("公式のものではありません");
-  expect(NOTICE).toContain("優先してください");
-});
 
 const all = CREDITS.map(creditText).join("\n");
 const links = CREDITS.flatMap((c) =>
@@ -116,4 +110,13 @@ test("出典: プレート境界は ODC Attribution License の 4.3 の文とラ
   expect(links).toContain("https://opendatacommons.org/licenses/by/1-0/");
   // 研究の模型で、公式の線ではないことも添える
   expect(all).toContain("公式の線でもありません");
+});
+
+test("出典の全文は、サーバーが描く「出典と注意」の窓と同じ", async () => {
+  const cshtml = await Bun.file("src/Sonae/Slices/About.cshtml").text();
+  const plain = (s: string) => s.replaceAll(/\s+/g, "");
+  const shown = plain(
+    cshtml.replaceAll(/@\*[\s\S]*?\*@|<[^>]*>/g, "").replaceAll("&amp;", "&"),
+  );
+  for (const c of CREDITS) expect(shown).toContain(plain(creditText(c)));
 });
