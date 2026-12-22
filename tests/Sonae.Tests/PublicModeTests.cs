@@ -198,7 +198,7 @@ public sealed class PublicModeTests
         var v = new Voicevox("http://vv:50021", new HttpClient(new FakeEngine()), now: () => PushKit.Now, shared: true);
         Assert.IsTrue(await v.Check());
         await using var s = await Start(voice: v);
-        Assert.AreEqual("""{"available":true,"defaultSpeaker":21,"voice":21,"voices":[{"id":21,"name":"剣崎雌雄","style":"ノーマル"}]}""",
+        Assert.AreEqual("""{"available":true,"defaultSpeaker":21,"voice":21,"voices":[{"id":21,"name":"剣崎雌雄","style":"ノーマル"}],"rev":"REV"}""".Replace("REV", SpeechParts.KeyOf("0.26.1", 21), StringComparison.Ordinal),
             await (await Send(s, "/api/speech")).Content.ReadAsStringAsync(TestContext.CancellationToken));
         var wav = await Send(s, "/api/speech?voice=52&text=" + Uri.EscapeDataString(Readout.Sample));
         Assert.AreEqual(HttpStatusCode.OK, wav.StatusCode);

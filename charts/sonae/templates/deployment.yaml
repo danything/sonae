@@ -188,6 +188,10 @@ spec:
           volumeMounts:
             - name: sonae-data
               mountPath: /data
+            {{- if .Values.persistence.speech.enabled }}
+            - name: sonae-speech
+              mountPath: /data/speech
+            {{- end }}
             - name: tmp
               mountPath: /tmp
       {{- with .Values.sonae.nodeSelector }}
@@ -206,5 +210,10 @@ spec:
         - name: sonae-data
           persistentVolumeClaim:
             claimName: {{ include "sonae.pvcName" . }}
+        {{- if .Values.persistence.speech.enabled }}
+        - name: sonae-speech
+          persistentVolumeClaim:
+            claimName: sonae-speech
+        {{- end }}
         - name: tmp
           emptyDir: {}

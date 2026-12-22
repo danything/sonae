@@ -12,8 +12,8 @@ namespace Sonae;
 /// <summary>選べる声 1 つ (キャラクターとスタイルの組。id は VOICEVOX のスタイルの id)</summary>
 public sealed record Voice(int Id, string Name, string Style);
 
-/// <summary>声の情報 (GET /api/speech)</summary>
-public sealed record SpeechInfo(bool Available, int DefaultSpeaker, int Voice, IReadOnlyList<Voice> Voices)
+/// <summary>声の情報 (GET /api/speech)。Rev は公開モードだけで、エンジン・声・読み・アクセントのどれかが変わると変わる (覚えさせた音を取り直させる)</summary>
+public sealed record SpeechInfo(bool Available, int DefaultSpeaker, int Voice, IReadOnlyList<Voice> Voices, string? Rev = null)
 {
     public void Write(Utf8JsonWriter w)
     {
@@ -31,6 +31,7 @@ public sealed record SpeechInfo(bool Available, int DefaultSpeaker, int Voice, I
             w.WriteEndObject();
         }
         w.WriteEndArray();
+        if (Rev is not null) w.WriteString("rev", Rev);
         w.WriteEndObject();
     }
 }
@@ -132,18 +133,25 @@ public sealed class Voicevox
     readonly Dictionary<string, Task<byte[]>> pending = [];
     readonly List<Job> urgent = [];
     readonly List<Job> background = [];
+    /// <summary>部品作り。ほかに合成するものが無いときだけ、1 つずつ</summary>
+    Job? part;
+    readonly SpeechParts? parts;
+    bool building;
+    string version = "";
+    string? rev;
     bool working;
     /// <summary>いま走っている確かめ (重ねて走らせない)</summary>
     Task<bool>? checking;
-    /// <summary>値は、ほかの文より先に合成するか (緊急地震速報・津波・地震の文。公開モードだけで見る)</summary>
+    /// <summary>値は、ほかの文より先に合成するか (緊急地震速報・津波・地震の文)</summary>
     readonly OrderedDictionary<string, bool> allowed = [];
-    /// <summary>公開モード。声は既定の 1 つに決め、待っている緊急の文を先に合成する</summary>
+    /// <summary>公開モード。声は既定の 1 つに決める</summary>
     readonly bool shared;
     /// <summary>人が開いた事象の文 (報ごと)。別に持ち、古い事象を次々に開かれても、受けた事象の文 (allowed) を押し出さない</summary>
     readonly OrderedDictionary<string, HashSet<string>> opened = [];
 
-    public Voicevox(string url, HttpClient http, IVoiceStore? store = null, Func<double>? now = null, long maxBytes = 64L * 1024 * 1024, bool shared = false)
+    public Voicevox(string url, HttpClient http, IVoiceStore? store = null, Func<double>? now = null, long maxBytes = 64L * 1024 * 1024, SpeechParts? parts = null, bool shared = false)
     {
+        this.parts = parts;
         this.shared = shared;
         Url = url.TrimEnd('/');
         this.http = http;
@@ -181,7 +189,7 @@ public sealed class Voicevox
     }
 
     /// <summary>画面に渡す情報</summary>
-    public SpeechInfo Info() => new(available, DefaultSpeaker, Speaker, shared ? [.. VoiceList.Where(v => v.Id == DefaultSpeaker)] : VoiceList);
+    public SpeechInfo Info() => new(available, DefaultSpeaker, Speaker, shared ? [.. VoiceList.Where(v => v.Id == DefaultSpeaker)] : VoiceList, rev);
 
     /// <summary>読む声が替わったら呼ぶ (開いている画面へ SSE で知らせる)。やめる関数を返す</summary>
     public Action OnVoice(Action<int> fn)
@@ -208,7 +216,11 @@ public sealed class Voicevox
     {
         var s = Speaker;
         Console.WriteLine($"[voicevox] 読む声を {s} にしました");
-        if (available) Warm(s);
+        if (available)
+        {
+            Warm(s);
+            BuildParts(s);
+        }
         Action<int>[] listeners;
         lock (gate) listeners = [.. voiceListeners];
         foreach (var fn in listeners)
@@ -245,7 +257,7 @@ public sealed class Voicevox
     {
         get
         {
-            lock (gate) return working || pending.Count > 0 || checking is not null;
+            lock (gate) return working || building || pending.Count > 0 || checking is not null;
         }
     }
 
@@ -262,13 +274,17 @@ public sealed class Voicevox
     {
         var n = Notify.NoticeOf(e, now());
         if (n is null) return;
-        var parts = Readout.Of(n);
+        var texts = Readout.Of(n);
         // 気象警報・注意報は住んでいる地域で文が変わるので、市町村等ごとの文も通す (合成は画面がリクエストしたときだけ)
         var first = e.Type is "eew" or "tsunami" or "quake";
-        foreach (var p in Readout.Candidates(n)) Allow(p, first);
+        foreach (var p in Readout.Candidates(n))
+        {
+            Allow(p, first);
+            parts?.Want(p);
+        }
         if (!available) return;
         var speaker = Speaker;
-        foreach (var p in parts)
+        foreach (var p in texts)
             if (!Readout.IsFixed(p)) Forget(Audio(speaker, p, true));
     }
 
@@ -329,6 +345,8 @@ public sealed class Voicevox
     /// </summary>
     public Task<byte[]> Audio(int speaker, string text, bool urgent = true)
     {
+        // 部品がそろっていれば、エンジンを待たずにつないで返す
+        if (parts?.Join(speaker, text) is { } joined) return Task.FromResult(joined);
         var key = KeyOf(speaker, text);
         TaskCompletionSource<byte[]> done;
         lock (gate)
@@ -383,12 +401,69 @@ public sealed class Voicevox
         Queue(job);
     }
 
-    /// <summary>急ぐ列に足す (gate の中で呼ぶ)。公開モードでは、先に合成する文をほかの文の前に入れる</summary>
+    /// <summary>急ぐ列に足す (gate の中で呼ぶ)。緊急地震速報・津波・地震の文は、ほかの文の前に入れる</summary>
     void Queue(Job job)
     {
         bool First(Job j) => allowed.GetValueOrDefault(TextOfKey(j.Key));
-        var at = shared && First(job) ? urgent.FindIndex(j => !First(j)) : -1;
+        var at = First(job) ? urgent.FindIndex(j => !First(j)) : -1;
         urgent.Insert(at < 0 ? urgent.Count : at, job);
+    }
+
+    /// <summary>部品を作った後に休む時間。合成にかかった時間の 3 倍 (エンジンを使うのは長くて 4 分の 1)</summary>
+    internal Func<TimeSpan, TimeSpan> PartRest { get; init; } = took => took * 3 < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : took * 3;
+
+    /// <summary>この声の部品で足りないものを、1 つずつ間を空けて作る。もう作っていれば何もしない</summary>
+    void BuildParts(int speaker)
+    {
+        if (parts is null) return;
+        parts.Use(version, speaker);
+        lock (gate)
+        {
+            if (building) return;
+            building = true;
+        }
+        _ = Task.Run(async () =>
+        {
+            string? text = null;
+            try
+            {
+                while (available && (text = parts.Next()) is not null) await Task.Delay(PartRest(await MakePart(text)));
+            }
+            catch (Exception err)
+            {
+                if (text is not null) parts.Fail(text);
+                // 次につながりを確かめたとき (1 分ごと) に続きから作る
+                Console.Error.WriteLine($"[voicevox] 部品を作れませんでした: {Fetching.Describe(err)}");
+            }
+            lock (gate) building = false;
+        });
+    }
+
+    /// <summary>部品を 1 つ作る。かかった時間を返す</summary>
+    async Task<TimeSpan> MakePart(string text)
+    {
+        var done = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (gate)
+            part = new Job("", async () =>
+            {
+                try
+                {
+                    var speaker = Speaker;
+                    int gen;
+                    lock (gate) gen = generation;
+                    var started = Stopwatch.GetTimestamp();
+                    var wav = await SynthesizeOnce(speaker, text, SpeechParts.Edge(text));
+                    lock (gate)
+                        if (gen == generation) parts!.Hold(speaker, text, wav);
+                    done.SetResult(Stopwatch.GetElapsedTime(started));
+                }
+                catch (Exception err)
+                {
+                    done.SetException(err);
+                }
+            });
+        Pump();
+        return await done.Task;
     }
 
     void Pump()
@@ -405,14 +480,22 @@ public sealed class Voicevox
                 Job? job;
                 lock (gate)
                 {
-                    var from = urgent.Count > 0 ? urgent : background.Count > 0 ? background : null;
-                    if (from is null)
+                    var from = urgent.Count > 0 ? urgent : background;
+                    if (from.Count > 0)
+                    {
+                        job = from[0];
+                        from.RemoveAt(0);
+                    }
+                    else if (part is not null)
+                    {
+                        job = part;
+                        part = null;
+                    }
+                    else
                     {
                         working = false;
                         return;
                     }
-                    job = from[0];
-                    from.RemoveAt(0);
                 }
                 try
                 {
@@ -486,7 +569,7 @@ public sealed class Voicevox
         return content;
     }
 
-    async Task<byte[]> SynthesizeOnce(int speaker, string text)
+    async Task<byte[]> SynthesizeOnce(int speaker, string text, (double Before, double After)? edge = null)
     {
         var sp = speaker.ToString(CultureInfo.InvariantCulture);
         var q = YoutubeSource.Form([("speaker", sp), ("text", text)]);
@@ -511,6 +594,13 @@ public sealed class Voicevox
                     Console.Error.WriteLine($"[voicevox] アクセントを直せませんでした: {Fetching.Describe(e)}");
                 }
             }
+        }
+        if (edge is { } silence)
+        {
+            var node = JsonNode.Parse(query)!.AsObject();
+            node["prePhonemeLength"] = silence.Before;
+            node["postPhonemeLength"] = silence.After;
+            query = node.ToJsonString(Json.NodeOptions);
         }
         using var content = JsonContent(query);
         using var synth = await Call($"/synthesis?speaker={sp}", HttpMethod.Post, content);
@@ -616,14 +706,17 @@ public sealed class Voicevox
     {
         try
         {
-            using (await Call("/version", timeout: 5_000)) { }
+            version = (await JsonOf(await Call("/version", timeout: 5_000))).ToString();
+            var held = parts?.Held ?? 0;
             var was = available;
             var before = Speaker;
             await LoadVoices();
             var changed = await SyncDictionary();
             if (changed > 0) Clear();
+            parts?.Confirm(held, changed == 0);
             available = true;
             var speaker = Speaker;
+            if (shared) rev = SpeechParts.KeyOf(version, speaker);
             if (!was || changed > 0)
             {
                 Console.WriteLine($"[voicevox] つながりました (選べる声 {VoiceList.Count}、辞書に足した語 {changed}、読む声 {speaker})");
@@ -631,12 +724,16 @@ public sealed class Voicevox
             }
             // 声の一覧を読んで、選んである声が読めるようになった (または無くなった)
             if (speaker != before) VoiceChanged();
+            else BuildParts(speaker);
             return true;
         }
         catch (Exception err)
         {
             if (available) Console.Error.WriteLine($"[voicevox] つながりません: {Fetching.Describe(err)}");
             available = false;
+            // 辞書を入れたが返事だけ受けられなかったのかもしれない。辞書の無い間の音と区別できないので、合成中の音と預かった部品は持たない
+            lock (gate) generation++;
+            parts?.Confirm(0, false);
             return false;
         }
     }
@@ -695,7 +792,7 @@ public sealed class Voicevox
     /// 環境変数から作る。VOICEVOX_URL が空なら作らない (画面は端末の読み上げで読む)。選んである声は DB に持つ。
     /// 前の VOICEVOX_SPEAKER は読まない (声は画面で選ぶ)
     /// </summary>
-    public static Voicevox? FromEnv(Settings settings, Database db, HttpClient http)
+    public static Voicevox? FromEnv(Settings settings, Database db, HttpClient http, WebAssets assets)
     {
         var url = settings.Env("VOICEVOX_URL") is { } raw ? ForeignJs.Trim(raw) : "";
         if (url.Length == 0) return null;
@@ -708,7 +805,8 @@ public sealed class Voicevox
         {
             // 消せなくても読まないだけ
         }
-        return settings.Public ? new Voicevox(url, http, shared: true) : new Voicevox(url, http, new DbVoiceStore(db));
+        var parts = new SpeechParts(Path.Combine(settings.DataDir, "speech"), () => SpeechParts.CityNames(assets.Files.GetValueOrDefault("/areas/cities.json")?.FullPath));
+        return new Voicevox(url, http, settings.Public ? null : new DbVoiceStore(db), parts: parts, shared: settings.Public);
     }
 }
 

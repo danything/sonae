@@ -114,6 +114,9 @@ public static class Accents
         "ツルギ'チョオ/イチウ",
     ];
 
+    /// <summary>表の中身 (部品を作り直すかを見るのに使う)</summary>
+    internal static string Source => string.Join('\n', Forms);
+
     /// <summary>1 つの拍を、句の頭か・核かと一緒に持つ</summary>
     readonly record struct Beat(string Text, bool Head, bool Peak);
 
@@ -185,7 +188,7 @@ public static class Accents
         foreach (var (inside, form) in Rules)
             for (var at = 0; at + form.Length <= beats.Count; at++)
             {
-                if (done[at] || !Matches(beats, at, form)) continue;
+                if (!Matches(beats, at, form)) continue;
                 var end = at + form.Length;
                 if (Array.IndexOf(done, true, at, form.Length) >= 0) continue;
                 for (var i = 0; i < form.Length; i++)

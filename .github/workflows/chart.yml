@@ -62,7 +62,7 @@ jobs:
           # 素のマニフェストのころと同じ名前のリソースが出ること (Argo CD が同じ名前のものを引き取るため。
           # 名前が変わると PVC を作り直してデータが消える)
           for want in Deployment/sonae Deployment/voicevox Service/sonae Service/voicevox \
-            PersistentVolumeClaim/sonae-data HTTPRoute/sonae NetworkPolicy/sonae-egress NetworkPolicy/voicevox \
+            PersistentVolumeClaim/sonae-data PersistentVolumeClaim/sonae-speech HTTPRoute/sonae NetworkPolicy/sonae-egress NetworkPolicy/voicevox \
             Job/sonae-prepull; do
             got=$(yq -N "select(.kind + \"/\" + .metadata.name == \"$want\") | .kind" "$RUNNER_TEMP/home-rendered.yaml")
             if [ -z "$got" ]; then

@@ -144,6 +144,11 @@ persistence:
   # **PVC を Argo CD に消させない** (Prune=false,Delete=false)。消えると DB (Web Push の購読・セッション・履歴) が消える
   # ので既定は true。false にすると、マニフェストから外れた時点でボリュームごと消えるので、先にバックアップを用意する
   protectFromPruning: true
+  # 読み上げの部品 (声 1 つで 130 MB ほど) を別の PVC (sonae-speech) に置く。無くなっても 1〜2 時間で作り直すので、
+  # sonae-data だけをバックアップすればよくなる。false なら sonae-data の中 (/data/speech) に置く
+  speech:
+    enabled: false
+    size: 1Gi
 
 service:
   port: 3000
