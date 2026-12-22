@@ -124,6 +124,30 @@ public sealed class UserSettings(Database db, TimeProvider time)
         }
     }
 
+    /// <summary>
+    /// 共用の人 (信頼するネットワーク) として登録したブラウザの購読を、ログインした人に移す。移したら true。
+    /// そのブラウザだけが知る鍵まで同じものだけ。そろえた設定があれば条件を合わせ、控えとお出かけ先は続ける
+    /// </summary>
+    public bool Adopt(string subject, Subscription sub)
+    {
+        lock (gate)
+        {
+            return db.Use(c =>
+            {
+                using var tx = c.BeginTransaction();
+                var now = Now;
+                var moved = Sql.Run(c, """
+                    UPDATE push_subscriptions SET subject = ?, updated_at = ?
+                    WHERE endpoint = ? AND p256dh = ? AND auth = ? AND subject = ?
+                      AND (SELECT count(*) FROM push_subscriptions WHERE subject = ?) < ?
+                    """, subject, now, sub.Endpoint, sub.P256dh, sub.Auth, Trust.TrustedSubject, subject, Pusher.MaxPerUser) > 0;
+                if (moved && Read(c, subject) is { } row) Follow(c, subject, row, row, sub.Endpoint, now);
+                tx.Commit();
+                return moved;
+            });
+        }
+    }
+
     /// <summary>その人の設定を消し、開いている端末に知らせる。端末の設定と、購読の条件はそのまま</summary>
     public void Remove(string subject)
     {
@@ -212,7 +236,7 @@ public sealed class UserSettings(Database db, TimeProvider time)
 
     // --- /api/settings (読むのは SSE の event: settings。ここは書くだけ) ---
 
-    public static readonly (string Path, string[] Methods)[] Routes = [("/api/settings", ["PUT", "DELETE"])];
+    public static readonly (string Path, string[] Methods)[] Routes = [("/api/settings", ["PUT", "DELETE"]), ("/api/settings/push", ["PUT"])];
 
     public static void Map(WebApplication app)
     {
@@ -220,6 +244,9 @@ public sealed class UserSettings(Database db, TimeProvider time)
         app.MapMethods("/api/settings", ["DELETE"], (HttpContext http, UserSettings s) => PushRoutes.Handle(http, () => DeleteRoute(http, s)));
         app.MapMethods("/api/settings", ["GET", "HEAD", "POST", "PATCH", "OPTIONS"], (HttpContext http) =>
             App.Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "PUT, DELETE")));
+        app.MapMethods("/api/settings/push", ["PUT"], (HttpContext http, UserSettings s) => PushRoutes.Handle(http, () => AdoptRoute(http, s)));
+        app.MapMethods("/api/settings/push", ["GET", "HEAD", "POST", "PATCH", "DELETE", "OPTIONS"], (HttpContext http) =>
+            App.Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "PUT")));
     }
 
     /// <summary>
@@ -244,6 +271,20 @@ public sealed class UserSettings(Database db, TimeProvider time)
     {
         var (subject, b) = await Asked(http);
         await Reply(http, subject, s.Put(subject, ReadChange(b)));
+    }
+
+    /// <summary>{ who, subscription: PushSubscription.toJSON() }。{ moved } を返す</summary>
+    static async Task AdoptRoute(HttpContext http, UserSettings s)
+    {
+        var (subject, b) = await Asked(http);
+        var sub = WebPush.ParseSubscription(PushRoutes.Prop(b, "subscription")) ?? throw new HttpError(400, "購読を読めません");
+        var moved = s.Adopt(subject, sub);
+        await PushRoutes.Json(http, w =>
+        {
+            w.WriteStartObject();
+            w.WriteBoolean("moved", moved);
+            w.WriteEndObject();
+        });
     }
 
     static async Task DeleteRoute(HttpContext http, UserSettings s)
