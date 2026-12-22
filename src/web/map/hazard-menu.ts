@@ -159,6 +159,9 @@ export function setupHazardMenu(
     ...RISKS,
   ])
     hazardItem(x);
+  // 覚えていた図がこのサーバーに無ければ (公開モードの J-SHIS)、重ねない
+  if (hazard.peek() !== "none" && !at(`hazard-${hazardChoice(hazard.peek())}`))
+    hazard.value = "none";
   // 洪水の浸水が続く時間と家屋倒壊等は、選択肢に並べずに洪水の凡例の上で切り替える (docs/map.md)
   for (const x of HAZARD_CHOICES)
     item(

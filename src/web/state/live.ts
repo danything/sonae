@@ -5,7 +5,7 @@
  */
 
 import { Backoff } from "#lib/backoff.ts";
-import { isStale, STABLE_MS } from "#lib/connection.ts";
+import { fullWait, isStale, STABLE_MS } from "#lib/connection.ts";
 import type {
   Advisory,
   Eew,
@@ -34,6 +34,7 @@ import {
   type RtsStations,
 } from "#lib/rts.ts";
 
+import { isPublic } from "../public.ts";
 import { batch, fields } from "../signal.ts";
 
 export interface Snapshot {
@@ -57,6 +58,10 @@ export interface Snapshot {
   /** 中継の源ごとの、配信元との様子 (docs/design.md の 2.14) */
   relay: RelayStatus[];
 }
+
+/** 情報源・中継の源の、名前と状態だけの並び */
+const shapeOf = (xs: { id: string; state: string }[]): string =>
+  xs.map((x) => `${x.id}:${x.state}`).join();
 
 type Keyed = { id: string } | { eventId: string };
 const keyOf = (v: Keyed) => ("id" in v ? v.id : v.eventId);
@@ -112,6 +117,8 @@ export class Live {
   /** 新しく受けたもの (イベント・情報源の状況・中継の様子) の数。画面の値を読み直す合図 (seed では増えない) */
   declare changes: number;
   declare connected: boolean;
+  /** 公開モードで、つなぐ数の上限を超えて断られている */
+  declare full: boolean;
   /** 画面のデータの snapshot を入れた (入れる前は `view` が渡されたものをそのまま返す) */
   declare seeded: boolean;
   /** いまの時刻 (有効期限と「いま出ている」の判定に使う。10 秒ごとに進める) */
@@ -139,12 +146,17 @@ export class Live {
       seis: null,
       changes: 0,
       connected: false,
+      full: false,
       seeded: false,
       now: Date.now(),
     });
   }
 
   private lastSeq = 0;
+  /** 最後に受けた番号 */
+  get seq(): number {
+    return this.lastSeq;
+  }
   private source: EventSource | undefined;
 
   /** 画面のデータの snapshot を入れる (読み直すたびに、新しいほうを採る) */
@@ -340,7 +352,8 @@ export class Live {
     };
     /** すぐ張り直す (オンラインに戻った・画面に戻った・何も届かない) */
     const reconnect = () => {
-      if (stopped) return;
+      // 満員で待っている間は、画面に戻っても待ち続ける
+      if (stopped || this.full) return;
       backoff.reset();
       down();
       open();
@@ -352,6 +365,8 @@ export class Live {
       retry = undefined;
       if (stopped) return;
       this.source?.close();
+      // 満員の間は、つないでみるたびに一覧を読み直す
+      if (this.full) this.changes++;
       lastSeen = Date.now();
       const es = new EventSource(`/api/stream?after=${this.lastSeq}`);
       this.source = es;
@@ -381,14 +396,17 @@ export class Live {
       on("outlook");
       es.addEventListener("status", (m) => {
         seen();
+        const before = shapeOf(this.statuses);
         this.statuses = JSON.parse((m as MessageEvent).data) as SourceStatus[];
-        this.changes++;
+        // 公開モードは、最後に受けた時刻が進んだだけでは読み直さない (大勢が 30 秒ごとに読むため)
+        if (!isPublic() || shapeOf(this.statuses) !== before) this.changes++;
       });
       // 中継の源ごとの様子 (変わったときと 30 秒ごと。docs/design.md の 2.14)
       es.addEventListener("relay", (m) => {
         seen();
+        const before = shapeOf(this.relay);
         this.relay = JSON.parse((m as MessageEvent).data) as RelayStatus[];
-        this.changes++;
+        if (!isPublic() || shapeOf(this.relay) !== before) this.changes++;
       });
       // この家の読み上げの声 (つないだときと、どこかの端末で替えたとき。docs/design.md の 2.4)
       es.addEventListener("voice", (m) => {
@@ -415,22 +433,36 @@ export class Live {
           );
         });
       }
+      // 満員 (公開モード)。間を空けて張り直す
+      es.addEventListener("full", () => {
+        if (this.source !== es) return;
+        down();
+        this.full = true;
+        clearTimeout(retry);
+        retry = setTimeout(open, fullWait());
+      });
       es.addEventListener("resync", () => {
         seen();
         onResync();
       });
-      es.addEventListener("open", () => {
+      const up = () => {
         if (this.source !== es) return;
         seen();
         this.connected = true;
+        this.full = false;
         onHealth(true);
         clearTimeout(stable);
         stable = setTimeout(() => backoff.reset(), STABLE_MS);
+      };
+      // 公開モードは満員でも 200 で開くので、最初の状況 (status) が来てから、つながったとみなす
+      es.addEventListener(isPublic() ? "status" : "open", up, {
+        once: isPublic(),
       });
       // EventSource は、サーバーが 200 の text/event-stream 以外 (502・503・ログインが切れた 401 など) を
       // 返すと張り直さずに止まる (CLOSED)。止まり方を見分けず、いつも閉じて自分で間を空けて張り直す
       es.addEventListener("error", () => {
         if (this.source !== es) return;
+        this.full = false;
         down();
         schedule();
       });

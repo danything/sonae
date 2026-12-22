@@ -8,6 +8,7 @@ import { fetchPage, readBoot } from "./boot.ts";
 import { mountMenus } from "./menu.ts";
 import { clientUrl } from "./page/client.ts";
 import { parts } from "./parts/index.ts";
+import { isPublic } from "./public.ts";
 import { createRouter } from "./router.ts";
 import { batch, signal } from "./signal.ts";
 import { alerter } from "./state/alerter.ts";
@@ -15,6 +16,8 @@ import { live } from "./state/live.ts";
 
 /** 読み直しを間引く長さ (SSE が続けて来たとき・打っている間) */
 const REFRESH_MS = 200;
+/** 公開モードで、SSE の合図の後に読み直すまでの長さをばらす幅 (地震のときに全員が同時に読まないように) */
+const SPREAD_MS = 3000;
 
 const data = signal(readBoot());
 live.seed(data.value.snapshot);
@@ -31,8 +34,14 @@ const router = createRouter(async (to) => take(await load(to)));
 
 // いまの URL の値を読み直す。続けて呼ばれたら REFRESH_MS に 1 回 (読んでいる間に移ったら捨てる)
 let timer: ReturnType<typeof setTimeout> | undefined;
-const refresh = (): void => {
-  if (timer !== undefined) return;
+let due = 0;
+const refresh = (spread = false): void => {
+  const wait =
+    REFRESH_MS + (spread && isPublic() ? Math.random() * SPREAD_MS : 0);
+  // ばらして待っている間に、待たない読み直し (人の操作など) が来たら、そちらを先にする
+  if (timer !== undefined && due <= Date.now() + wait) return;
+  clearTimeout(timer);
+  due = Date.now() + wait;
   timer = setTimeout(() => {
     timer = undefined;
     const at = router.url.peek();
@@ -43,7 +52,7 @@ const refresh = (): void => {
       .catch(() => {
         // 次の合図で読み直す
       });
-  }, REFRESH_MS);
+  }, wait);
 };
 
 const app: App = { data, router, live, alerter, refresh };

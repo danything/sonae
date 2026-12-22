@@ -30,6 +30,7 @@ import {
   signal,
 } from "../signal.ts";
 import type { KmoniFeed } from "../state/kmoni-feed.ts";
+import { isPublic } from "../public.ts";
 import { kmoniFigure } from "./figure.ts";
 
 export interface KmoniMiniProps {
@@ -156,13 +157,15 @@ export function mountKmoniSlot(
 ): { slot: ReadSignal<HTMLDivElement | null>; dispose: () => void } {
   const current = signal<HTMLDivElement | null>(null);
   const dispose = root((d) => {
-    const shown = computed(() =>
-      kmoniMiniShown({
-        hidden: !kmoniMiniPref.value,
-        eew: p.eew(),
-        phone: p.phone(),
-        mapTab: p.mapTab(),
-      }),
+    const shown = computed(
+      () =>
+        !isPublic() &&
+        kmoniMiniShown({
+          hidden: !kmoniMiniPref.value,
+          eew: p.eew(),
+          phone: p.phone(),
+          mapTab: p.mapTab(),
+        }),
     );
     effect(() => {
       if (!shown.value) return;

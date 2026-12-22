@@ -21,6 +21,7 @@ public static class PageRoutes
             var page = Read(http, store, settings, time, receiver, relay);
             return Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay))
             {
+                Public = settings.Public,
                 View = Views.Of(page.View),
                 // いま出ている緊急地震速報の箱は、最初の HTML では描かない (JS 無しでも同じ形)
                 Detail = Views.Detail(page.View, DetailSources(store, _ => false)),
@@ -40,6 +41,10 @@ public static class PageRoutes
             return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : http.Response.Body.WriteAsync(bytes).AsTask();
         });
     }
+
+    /// <summary>ブラウザに渡す緊急地震速報。公開モードでは、いま出ているものだけを画面に要る項目で渡す</summary>
+    static string EewsOf(PageRead page, IReadOnlyList<Eew> eews) =>
+        Arr(page.View.Public ? eews.Where(ActiveOf(page.View)).Select(PublicMode.Slim) : eews);
 
     /// <summary>画面の slice (型は text/html)。model.Data が無ければ 404 の画面</summary>
     public static RazorSlices.RazorSlice Page(PageModel model)
@@ -103,7 +108,7 @@ public static class PageRoutes
     {
         // view=1 は /api/page の読み方の印で、画面の query ではない (行や「出典と注意」のリンクに入れない)
         // only・find・home・now は TS が足す端末に覚えるものと端末の時計 (ClientPrefs)。これも画面の query ではない
-        var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view")]);
+        var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view" && !(settings.Public && p.Key == "seq"))]);
         var training = settings.Env("SONAE_TRAINING")?.Trim() == "on";
         var view = new ViewInput
         {
@@ -128,6 +133,7 @@ public static class PageRoutes
             PickedAt = PickedAt(store, Selected(query)),
             Outlooks = store.Outlooks(),
             Client = client,
+            Public = settings.Public,
         };
         return new PageRead(Selected(query), view);
     }
@@ -193,7 +199,7 @@ public static class PageRoutes
         var sb = new StringBuilder();
         sb.Append("{\"user\":").Append(user is null ? "null" : $"{{\"subject\":{Str(user.Subject)},\"name\":{Str(user.Name)}}}");
         sb.Append(",\"snapshot\":{\"lastSeq\":").Append(store.LastSeq());
-        sb.Append(",\"eews\":").Append(Arr(v.Eews));
+        sb.Append(",\"eews\":").Append(EewsOf(page, v.Eews));
         sb.Append(",\"quakes\":").Append(Arr(v.Quakes));
         sb.Append(",\"tsunamis\":").Append(Arr(v.Tsunamis));
         sb.Append(",\"advisories\":").Append(Arr(v.Advisories));
@@ -207,7 +213,7 @@ public static class PageRoutes
         sb.Append(",\"statuses\":").Append(Json.Write(receiver.Statuses()));
         sb.Append(",\"relay\":").Append(Json.Write(relay.Statuses()));
         sb.Append("},\"training\":").Append(v.Training ? "true" : "false");
-        sb.Append(",\"eewHistory\":").Append(Arr(v.EewHistory));
+        sb.Append(",\"eewHistory\":").Append(EewsOf(page, v.EewHistory));
         sb.Append(",\"quake\":").Append(OrNull(quake));
         sb.Append(",\"longPeriod\":").Append(OrNull(lp));
         sb.Append(",\"tsunami\":").Append(OrNull(kind == "tsunami" ? store.Tsunami(id) : null));
@@ -217,7 +223,8 @@ public static class PageRoutes
         sb.Append(",\"weatherInfo\":").Append(OrNull(kind == "weather" && !id.StartsWith(OfficePrefix, StringComparison.Ordinal) ? store.WeatherInfo(id) : null));
         sb.Append(",\"foreign\":").Append(OrNull(kind == "foreign" ? store.ForeignQuake(id) : null));
         // 訓練・試験は SONAE_TRAINING がオフでも、リンクで開けば出す (docs/design.md の 2.2)
-        sb.Append(",\"eew\":").Append(OrNull(kind == "eew" ? store.Eew(id) ?? store.Eew(id, "training") ?? store.Eew(id, "test") : null));
+        var eew = kind == "eew" ? store.Eew(id) ?? store.Eew(id, "training") ?? store.Eew(id, "test") : null;
+        sb.Append(",\"eew\":").Append(OrNull(eew is not null && v.Public ? PublicMode.Slim(eew) : eew));
         sb.Append('}');
         return sb.ToString();
     }
@@ -253,6 +260,9 @@ public sealed record PageRead((string Kind, string Id)? Selected, ViewInput View
 public sealed record PageModel(WebAssets Assets, User? User, string? Data)
 {
     public PageView? View { get; init; }
+
+    /// <summary>公開モード (<see cref="PublicMode"/>)</summary>
+    public bool Public { get; init; }
 
     /// <summary>選んだものの詳しい内容 (Slices/Detail.cshtml)。選んでいなければ null</summary>
     public DetailView? Detail { get; init; }

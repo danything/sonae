@@ -41,6 +41,7 @@ import { modal } from "../dialogs/modal.ts";
 import { when } from "../when.ts";
 import { type Child, h } from "../h.ts";
 import { list } from "../list.ts";
+import { isPublic } from "../public.ts";
 import {
   computed,
   effect,
@@ -262,9 +263,10 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       setPrefs(normalizePrefs(structuredClone(prefs.peek())));
       alerter.setPrefs(prefs.peek());
       // Webhook にも同じ条件を使う (この人の Webhook 全部。無ければ送らない)
-      void syncWebhookPrefs(structuredClone(prefs.peek())).then((failed) => {
-        if (failed) prefsMessage.value = `${note}${failed}`;
-      });
+      if (!isPublic())
+        void syncWebhookPrefs(structuredClone(prefs.peek())).then((failed) => {
+          if (failed) prefsMessage.value = `${note}${failed}`;
+        });
       if (!registered.peek()) {
         prefsMessage.value = `${note}保存しました`;
         return;
@@ -638,7 +640,9 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
         h("h1", { id: "push-title" }, "通知"),
         small(
           " muted",
-          "条件はこのブラウザごとに覚え、開いているときの通知・音・読み上げと、Web Push・Webhook に使います。訓練・試験は知らせません。",
+          isPublic()
+            ? "条件はこのブラウザごとに覚え、開いているときの通知・音・読み上げに使います。閉じている間は知らせません。訓練・試験も知らせません。"
+            : "条件はこのブラウザごとに覚え、開いているときの通知・音・読み上げと、Web Push・Webhook に使います。訓練・試験は知らせません。",
         ),
         // 条件は変えたらすぐ覚える (change はここまで上がってくる)
         h(
@@ -650,7 +654,9 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
             h("legend", null, "住んでいる地域"),
             small(
               " muted",
-              "下の「住んでいる地域と現在地」に使います。タブを閉じていても通知を送るため、サーバーに市町村だけを覚えさせます。",
+              isPublic()
+                ? "下の「住んでいる地域と現在地」に使います。この端末に覚えます。"
+                : "下の「住んでいる地域と現在地」に使います。タブを閉じていても通知を送るため、サーバーに市町村だけを覚えさせます。",
             ),
             h(
               "div",
@@ -774,13 +780,19 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
             }`,
         ),
 
-        h("h2", { class: "section-head" }, "Web Push (タブを閉じていても届く)"),
+        isPublic()
+          ? null
+          : h(
+              "h2",
+              { class: "section-head" },
+              "Web Push (タブを閉じていても届く)",
+            ),
         when(
-          () => !info.value,
+          () => !isPublic() && !info.value,
           () => small(" muted", "読んでいます…"),
         ),
         when(
-          () => info.value?.enabled === false,
+          () => !isPublic() && info.value?.enabled === false,
           () =>
             small(
               "",
@@ -869,7 +881,9 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
           return frag;
         }),
         status(() => message.value),
-        webhookSection({ open: p.open, prefs: () => prefs.value }),
+        isPublic()
+          ? null
+          : webhookSection({ open: p.open, prefs: () => prefs.value }),
         // 通知が出せないときに、ブラウザが答えている状態をそのまま見せる (設定の画面と食い違うときの手がかり)
         h(
           "details",

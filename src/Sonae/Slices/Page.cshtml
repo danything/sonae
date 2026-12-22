@@ -5,7 +5,7 @@
 *@
 <!doctype html>
 <!-- テーマ (data-theme) は下のスクリプトが描く前に付ける。スクリプトが動かなければ明るいテーマ (app.css) -->
-<html lang="ja">
+<html lang="ja"@Markup.Attr("data-public", Model.Public ? "" : null)>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -64,6 +64,14 @@
           );
         };
         paint();
+        @if (Model.Public)
+        {
+        <text>try {
+          root.toggleAttribute("data-note-read", localStorage.getItem("sonae.public.note") === "1");
+        } catch {
+          // 閉じたかを読めなければ出す
+        }</text>
+        }
         // 端末に合わせているときは、開いている間に端末の設定が変わっても付け直す
         scheme.addEventListener("change", paint);
       })();
@@ -103,6 +111,10 @@
             {
             <button type="button" class="ghost small" aria-haspopup="dialog" data-testid="push-open" data-dialog-open="push">通知</button>
             }
+            @if (Model.Public)
+            {
+            <button type="button" class="ghost small" aria-haspopup="dialog" data-testid="push-open" data-dialog-open="push">通知</button>
+            }
             <button type="button" class="ghost small" id="menu-user-trigger" popovertarget="menu-user" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-user" style="anchor-name: --menu-user" data-testid="user-menu">@(user?.Name ?? "メニュー")</button>
             <div id="menu-user" class="menu" popover="manual" role="menu" aria-labelledby="menu-user-trigger" tabindex="-1" style="position-anchor: --menu-user" data-side="bottom" data-menu data-align="end" data-mount="theme">
               <button type="button" role="menuitem" class="menu-item" aria-haspopup="dialog" data-testid="kmoni" data-dialog-open="kmoni">強震モニタ</button><template data-if="evac"><a role="menuitem" class="menu-item evac" target="_blank" rel="noopener noreferrer" data-testid="evac-portal" data-set="href:evacHref"><span data-text="evacText"></span>@Icons.Svg("external-link", 0.875)</a></template>
@@ -119,6 +131,11 @@
             </div>
           </nav>
         </header>
+        @if (Model.Public)
+        {
+        <!-- 公開モードの断り書き。閉じたら端末に覚え、同じ文を「出典と注意」に残す -->
+        <aside class="public-note" aria-label="このサービスについて" data-testid="public-note"><p>@PublicMode.About@PublicMode.Advice</p><button type="button" class="small">閉じる</button></aside>
+        }
         <!-- 一覧・dock・下のタブ・窓・地図の箱は Razor の slice が描き、TS は値を入れて動かす (地図は MapLibre、通知と強震モニタの窓は TS が描き直す) -->
         <main class="stage">
           <div class="list-col" data-slot="list">@await RenderPartialAsync(List.Create(Model))</div>

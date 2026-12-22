@@ -3,6 +3,7 @@
  * (ヘッダーそのものはサーバーの Page.cshtml が描き、値は page の組が bind で入れる)
  */
 import { mutedText } from "#lib/alert.ts";
+import { writePref } from "#lib/prefs.ts";
 
 import { h } from "../h.ts";
 import { icon } from "../icon.ts";
@@ -11,6 +12,12 @@ import type { Page } from "./state.ts";
 
 /** `shell` は外枠 (`.shell`) */
 export function mountBands(shell: HTMLElement, p: Page): void {
+  // 公開モードの断り書き (サーバーが描く)。閉じたら端末に覚える (次からは Page.cshtml の頭のスクリプトが隠す)
+  const note = shell.querySelector<HTMLElement>(".public-note");
+  note?.querySelector("button")?.addEventListener("click", () => {
+    writePref("public.note", "1");
+    note.remove();
+  });
   const header = shell.querySelector<HTMLElement>(".navbar");
   // ヘッダーのすぐ下 (スマホの形は画面の上の端) の帯。音か読み上げがオンなのに、ブラウザが音を止めている
   const after = header?.nextSibling ?? shell.querySelector("main");

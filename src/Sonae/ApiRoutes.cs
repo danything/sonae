@@ -36,7 +36,8 @@ public static partial class ApiRoutes
             AllowAutoRedirect = false,
             UseCookies = false,
         });
-        services.AddSingleton(sp => new Speech(Voicevox.FromEnv(sp.GetRequiredService<Settings>(), sp.GetRequiredService<Database>(),
+        // 公開モードは端末の読み上げだけにする (合成に CPU を使わせない)
+        services.AddSingleton(sp => new Speech(sp.GetRequiredService<Settings>().Public ? null : Voicevox.FromEnv(sp.GetRequiredService<Settings>(), sp.GetRequiredService<Database>(),
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("voicevox"))));
         services.AddSingleton<Tides>();
     }
