@@ -505,3 +505,31 @@
     font-size: var(--so-text-xs);
   }
 }
+/* ---- 公開モード (docs/design.md の 2.15) ---- */
+/* 断り書き。音の帯と同じく中身に重ねず押し下げる (塗らない) */
+.c-shell .public-note {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--so-space-3);
+  margin: 0;
+  padding: var(--so-space-2) var(--so-space-4) var(--so-space-3);
+  font-size: var(--so-text-sm);
+  line-height: 1.6;
+}
+.c-shell .public-note p {
+  flex: 1 1 0%;
+  margin: 0;
+}
+.c-shell .public-note button {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+:where(html[data-phone]) .c-shell .public-note {
+  align-items: flex-end;
+  padding-top: calc(env(safe-area-inset-top) + var(--so-space-3));
+}
+html[data-note-read] .c-shell .public-note {
+  display: none;
+}

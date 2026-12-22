@@ -43,7 +43,8 @@ public static partial class ApiRoutes
 
     public static void Map(WebApplication app)
     {
-        app.MapMethods("/api/speech", ["GET", "HEAD"], (HttpContext http, Speech s) => PushRoutes.Handle(http, () => SpeechGet(http, s)));
+        app.MapMethods("/api/speech", ["GET", "HEAD"], (HttpContext http, Speech s, Settings settings) =>
+            PushRoutes.Handle(http, () => settings.Public && http.Request.Query["text"] is [{ } text] ? ServeSpeech(http, s.Voice, text, true) : SpeechGet(http, s)));
         app.MapMethods("/api/speech", ["PUT"], (HttpContext http, Speech s) => PushRoutes.Handle(http, () => ChangeVoice(http, s.Voice)));
         app.MapMethods("/api/speech", ["POST"], (HttpContext http, Speech s) => PushRoutes.Handle(http, () => SpeechPost(http, s)));
         // 引数が HttpContext だけだと RequestDelegate に読まれ、道の生成器と合わない。使わない Settings を受ける
@@ -206,11 +207,12 @@ public static partial class ApiRoutes
 
     /// <summary>
     /// 1 つの文の音を、選んである声で返す。合成してよい文 (決まった文と、受けた事象の原稿) でなければ 404。
-    /// たいていは合成が済んでいる。まだなら待つ。どの声かは x-voice で返す
+    /// たいていは合成が済んでいる。まだなら待つ。どの声かは x-voice で返す。
+    /// shared は公開モード: CDN とブラウザに覚えさせ、列が詰まっていたら 503 (画面は端末の読み上げで読む。合成は続ける)
     /// </summary>
-    internal static async Task ServeSpeech(HttpContext http, Voicevox v, string text)
+    internal static async Task ServeSpeech(HttpContext http, Voicevox? v, string text, bool shared = false)
     {
-        if (!v.IsAllowed(text))
+        if (v is null || !v.IsAllowed(text))
         {
             await TextReply(http, 404, "この文は読み上げられません");
             return;
@@ -224,7 +226,13 @@ public static partial class ApiRoutes
         byte[] wav;
         try
         {
-            wav = await v.Audio(speaker, text, true);
+            var audio = v.Audio(speaker, text, true);
+            wav = await (shared ? audio.WaitAsync(PublicMode.SpeechWait, http.RequestAborted) : audio);
+        }
+        catch (TimeoutException)
+        {
+            await TextReply(http, 503, "合成が混み合っています");
+            return;
         }
         catch (Exception err)
         {
@@ -233,7 +241,7 @@ public static partial class ApiRoutes
         }
         var res = http.Response;
         res.ContentType = "audio/wav";
-        res.Headers.CacheControl = "private, no-store";
+        res.Headers.CacheControl = shared ? "public, max-age=86400" : "private, no-store";
         res.Headers["x-voice"] = speaker.ToString(CultureInfo.InvariantCulture);
         res.ContentLength = wav.Length;
         await res.Body.WriteAsync(wav, http.RequestAborted);

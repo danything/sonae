@@ -8,7 +8,7 @@
  * - 押したときの動き (`data-action`) は外枠で 1 か所に受ける
  * - 地図・検索の欄・カレンダー・巻いた位置・自動で開く・キー
  */
-import { troubleLabel } from "#lib/connection.ts";
+import { FULL_TEXT, troubleLabel } from "#lib/connection.ts";
 import { TYPHOON_PROBABILITY_REFRESH_MS } from "#lib/typhoon-prob.ts";
 import type { Kind } from "#lib/view.ts";
 
@@ -22,6 +22,7 @@ import { map as quakeMap, type MapProps } from "../map/quake-map.ts";
 import { mount as mountMenu, mountMenus } from "../menu.ts";
 import { calendar } from "../parts/calendar.ts";
 import { searchField } from "../parts/search-field.ts";
+import { isPublic } from "../public.ts";
 import { effect, onCleanup, root, signal, untrack } from "../signal.ts";
 import { answerAway, awayNote, awayOffer, watchAway } from "../state/away.ts";
 import { sync } from "../state/sync.ts";
@@ -85,6 +86,7 @@ function mapProps(p: Page, corner: HTMLElement | undefined): MapProps {
  */
 function browserValues(p: Page, v: PageView): Values {
   const connected = p.live.connected;
+  const full = p.live.full;
   const tab = p.tab.value;
   const portal = p.evacPortal.value;
   const credits = p.alerter.credits;
@@ -104,8 +106,10 @@ function browserValues(p: Page, v: PageView): Values {
   // 端末どうしで設定をそろえるときに、どちらを使うか選んでもらう (`state/sync.ts`)
   const ask = sync.state === "ask";
   // 登録した地域のどれとも違う市町村にいるときに、今日だけ足すかを聞く (`state/away.ts`)
-  const offer = awayOffer.value;
-  const note = awayNote.value;
+  const moved = sync.note;
+  const offer = moved ? null : awayOffer.value;
+  // 結果の文 (購読をログインした人に移した・お出かけ先を足した)。お出かけ先と同じ所に出す
+  const note = moved || awayNote.value;
   // dock の形: 一覧のタブはチップ。地図のタブは選んだもの・地震・命に関わるいま出ているもの・設定を選んでもらう 1 行・お出かけ先を足すか聞く 1 行・選び方の案内の順
   const dock =
     tab === "list"
@@ -123,10 +127,10 @@ function browserValues(p: Page, v: PageView): Values {
                 : "hint";
   return {
     trouble: v.trouble === true || !connected,
-    troubleText: ` ${troubleLabel(connected)}`,
-    troubleShort: troubleLabel(connected, true),
-    troubleLabel: troubleLabel(connected),
-    sseText: connected ? "受信中" : "再接続しています",
+    troubleText: ` ${troubleLabel(connected, false, full)}`,
+    troubleShort: troubleLabel(connected, true, full),
+    troubleLabel: troubleLabel(connected, false, full),
+    sseText: connected ? "受信中" : full ? FULL_TEXT : "再接続しています",
     sseClass: `side-sub${connected ? "" : " bad"}`,
     voiceCredit:
       credits.length > 0 ? `読み上げの声: ${credits.join("・")}` : undefined,
@@ -257,19 +261,20 @@ export function mount(shell: HTMLElement, app: App): () => void {
       void p.alerter.conditions;
       app.refresh();
     });
-    watchAway();
+    if (!isPublic()) watchAway();
     // SSE で新しいものが来た (イベント・情報源の状況・中継の様子)
     let seen = untrack(() => p.live.changes);
     effect(() => {
       const n = p.live.changes;
       if (n === seen) return;
       seen = n;
-      app.refresh();
+      app.refresh(true);
     });
     // いちばん近い有効期限が来た (いま出ている緊急地震速報・津波・気象の報。live.now は 10 秒ごとに進む)
     effect(() => {
       const at = app.data.value.view?.expires;
-      if (typeof at === "number" && p.live.now >= at) untrack(app.refresh);
+      if (typeof at === "number" && p.live.now >= at)
+        untrack(() => app.refresh(true));
     });
 
     // 台風の確率は SSE で知らせないので、その節を開いている間は読み直す

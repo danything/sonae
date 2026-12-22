@@ -68,8 +68,20 @@ public static class App
         PushRoutes.AddNotify(builder.Services);
         ApiRoutes.AddApi(builder.Services);
         AuthRoutes.AddAuth(builder.Services);
+        if (settings.Public)
+        {
+            builder.Services.AddSingleton<PublicGate>();
+            builder.Services.AddSingleton<SharedPage>();
+            builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
+            // 同じ URL の答えを 5 秒使い回す (地震のときは、つないでいる全員が同じものを読み直す)
+            builder.Services.AddOutputCache(o =>
+            {
+                o.SizeLimit = 32 * 1024 * 1024;
+                o.AddBasePolicy(b => b.Expire(TimeSpan.FromSeconds(5)).SetVaryByHost(false).SetVaryByHeader("accept-encoding"));
+            });
+        }
         builder.Services.AddSingleton(sp => new Relay(
-            RelaySources.All,
+            settings.Public ? PublicMode.Relays : RelaySources.All,
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("upstream"),
             sp.GetRequiredService<ILoggerFactory>().CreateLogger("relay"),
             maxBytes: settings.RelayCacheBytes,
@@ -145,6 +157,11 @@ public static class App
             return next(http);
         });
         app.Use(Guard);
+        if (settings.Public)
+        {
+            app.Use(app.Services.GetRequiredService<PublicGate>().Invoke);
+            app.UseWhen(http => PublicMode.Shares(http.Request.Path), b => b.UseOutputCache().UseResponseCompression());
+        }
 
         // HEAD は本文も Content-Length も付けず、Content-Type も自分で書いたものだけ
         app.MapMethods("/health", ["GET", "HEAD"], (HttpContext http) =>
@@ -153,12 +170,14 @@ public static class App
             http.Response.ContentType = "text/plain;charset=utf-8";
             return Write(http, "ok");
         });
-        app.MapMethods("/privacy", ["GET", "HEAD"], (HttpContext http) =>
+        static Task Document(HttpContext http, string html)
         {
             http.Response.Headers.CacheControl = "public, max-age=3600";
             http.Response.ContentType = "text/html; charset=utf-8";
-            return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : Write(http, Privacy.Html);
-        });
+            return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : Write(http, html);
+        }
+        app.MapMethods("/privacy", ["GET", "HEAD"], (HttpContext http) => Document(http, settings.Public ? PublicPages.Privacy : Privacy.Html));
+        if (settings.Public) app.MapMethods("/terms", ["GET", "HEAD"], (HttpContext http) => Document(http, PublicPages.Terms));
         app.MapMethods("/api/stream", ["GET", "HEAD"], StreamEndpoint);
         app.MapMethods("/relay/{source}/{**path}", ["GET", "HEAD"], RelayEndpoint);
         PushRoutes.Map(app);
@@ -177,12 +196,12 @@ public static class App
                 await Text(http, 404, "Not Found", ("vary", "Sec-Fetch-Dest"));
                 return;
             }
-            await ((IResult)PageRoutes.Page(new PageModel(web, null, null))).ExecuteAsync(http);
+            await ((IResult)PageRoutes.Page(new PageModel(web, null, null) { Public = settings.Public })).ExecuteAsync(http);
         }).WithDisplayName(NotFound);
         return app;
     }
 
-    const string NotFound = "not-found";
+    internal const string NotFound = "not-found";
 
     /// <summary>エラーの画面を描けない読み込み (Sec-Fetch-Dest)</summary>
     static readonly FrozenSet<string> NonHtmlDestinations = new[]
@@ -204,13 +223,15 @@ public static class App
         var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("sonae");
         foreach (var w in settings.Warnings) log.LogWarning("{Warning}", w);
         foreach (var w in Trust.Warnings(settings.Trust)) log.LogWarning("[auth] {Warning}", w);
-        if (settings.Trust.Enabled)
+        if (settings.Public)
+            log.LogWarning("SONAE_PUBLIC=on なので、誰でもログインなしで見られます (見るだけ。docs/install.md の「公開モード」)");
+        else if (settings.Trust.Enabled)
             log.LogWarning("[auth] 信頼するネットワーク ({Networks}) からは、ログインなしで開けます。その中の誰でも設定を変えられます (docs/install.md の「ログイン」)", string.Join(", ", settings.Trust.Networks));
-        if (!settings.OidcEnabled && !settings.Trust.Enabled)
+        if (!settings.Public && !settings.OidcEnabled && !settings.Trust.Enabled)
             log.LogWarning(settings.AuthSkipped
                 ? "AUTH_DISABLED=1 なので、ログイン無しで開けます (手元の開発だけ)"
                 : "OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET が揃っていません。画面は開きません (/health など、ログイン無しで開ける所だけ答えます)");
-        if (settings.Production && settings.PublicUrl.Length == 0)
+        if (!settings.Public && settings.Production && settings.PublicUrl.Length == 0)
             log.LogWarning("PUBLIC_URL が空です。ログインの戻り先を要求の Host から組みます (本番では sonae を開く URL (例: https://sonae.example.com) を入れてください)");
         if (settings.PublicUrlBroken)
             log.LogWarning("PUBLIC_URL ({Url}) を URL として読めません。ログインできず、Webhook の本文にも URL を付けません (例: https://sonae.example.com)", settings.PublicUrl);
@@ -307,6 +328,12 @@ public static class App
             await next(http);
             return;
         }
+        // 公開モードはログインを使わない。通す道は次の PublicGate が決める
+        if (settings.Public)
+        {
+            await Pass();
+            return;
+        }
 
         var https = RequestOrigin(http, settings).StartsWith("https:", StringComparison.Ordinal);
         var cookie = Sessions.CookieName(https);
@@ -395,7 +422,7 @@ public static class App
     /// 端末どうしでそろえる設定 (event: settings) も同じで、その人の画面にだけ送る。
     /// どれも番号を付けず、埋め直しもしない (いまの値だけ)
     /// </summary>
-    static Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, Speech speech, UserSettings shared, ILoggerFactory logs)
+    static Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, Speech speech, UserSettings shared, Settings settings, ILoggerFactory logs)
     {
         if (HttpMethods.IsHead(http.Request.Method))
         {
@@ -410,7 +437,7 @@ public static class App
         string RelayFrame() => Sse.Frame(Sonae.Model.Json.Write(relay.Statuses()), "relay");
         return Sse.Stream(http, new SseOptions
         {
-            Backlog = limit => store.EventsAfter(after, limit),
+            Backlog = limit => settings.Public ? [.. store.EventsAfter(after, limit).Select(PublicMode.Slim)] : store.EventsAfter(after, limit),
             LatestSeq = store.LastSeq,
             Subscribe = broker.Subscribe,
             Status = () => Sse.Frame(Sonae.Model.Json.Write(receiver.Statuses()), "status") + RelayFrame(),
@@ -461,7 +488,7 @@ public static class App
         var rawRest = slash < 0 ? "" : rest[(slash + 1)..];
         var source = WebUrl.DecodeUriComponent(rawSource) ?? rawSource;
         var path = WebUrl.DecodeUriComponent(rawRest) ?? rawRest;
-        if (source == "jshis") news.Poke();
+        if (source == "jshis" && relay.Has(source)) news.Poke();
         var r = await relay.HandleAsync(source, path, WebUrl.ParseQuery(rawQuery), HeaderOf(http.Request), http.RequestAborted);
         var res = http.Response;
         res.StatusCode = r.Status;

@@ -42,6 +42,8 @@ public sealed record ViewInput
     public IReadOnlyList<WarningOutlook> Outlooks { get; init; } = [];
     /// <summary>端末に覚えるもの (出す種類・検索の言葉・住んでいる地域)。Query からは外してある (ClientPrefs.Split)</summary>
     public ClientPrefs Client { get; init; } = ClientPrefs.None;
+    /// <summary>公開モード (<see cref="PublicMode"/>)</summary>
+    public bool Public { get; init; }
 }
 
 /// <summary>

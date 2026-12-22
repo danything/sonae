@@ -97,7 +97,11 @@ public sealed class PlacesTests
 
         // 同じブラウザで別の人がログインしたら、前の人のお出かけ先は残さない
         pusher.SetAway("u", A, PushKit.Tokyo);
-        pusher.Save("v", PushKit.Subscription(A), PushPrefs.Default, "");
+        var mine = pusher.List("u").Single(s => s.Endpoint == A);
+        // endpoint だけを知っている人には渡さない
+        Assert.AreEqual("other", pusher.Save("v", PushKit.Subscription(A), PushPrefs.Default, ""));
+        Assert.IsNotNull(pusher.List("u").Single(s => s.Endpoint == A).Away);
+        Assert.AreEqual("ok", pusher.Save("v", mine, PushPrefs.Default, ""));
         Assert.IsNull(pusher.List("v").Single().Away);
     }
 

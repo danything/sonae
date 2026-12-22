@@ -42,6 +42,7 @@ import { modal } from "../dialogs/modal.ts";
 import { when } from "../when.ts";
 import { type Child, h } from "../h.ts";
 import { list } from "../list.ts";
+import { isPublic } from "../public.ts";
 import {
   computed,
   effect,
@@ -239,6 +240,11 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       });
     });
 
+    // 窓を開いている間に、このブラウザの購読がログインした人に移ったら、登録の様子を読み直す
+    effect(() => {
+      if (sync.note) untrack(() => void load());
+    });
+
     /**
      * 条件は、端末どうしでそろえていれば端末に覚えた条件。そろえていなければ、このブラウザが Web Push に
      * 登録してあればその条件、無ければ端末に覚えた条件
@@ -289,9 +295,10 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       setPrefs(normalizePrefs(structuredClone(prefs.peek())));
       const shared = editPrefs(prefs.peek(), alerter);
       // Webhook にも同じ条件を使う (この人の Webhook 全部。無ければ送らない)
-      void syncWebhookPrefs(structuredClone(prefs.peek())).then((failed) => {
-        if (failed) prefsMessage.value = `${note}${failed}`;
-      });
+      if (!isPublic())
+        void syncWebhookPrefs(structuredClone(prefs.peek())).then((failed) => {
+          if (failed) prefsMessage.value = `${note}${failed}`;
+        });
       if (shared) {
         prefsMessage.value = `${note}保存しています…`;
         void shared.then((result) => (prefsMessage.value = `${note}${result}`));
@@ -644,9 +651,11 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
         h("h1", { id: "push-title" }, "通知"),
         syncChoice(alerter),
         small(" muted", () =>
-          sync.state === "synced"
-            ? "条件は、ログインした端末どうしで同じになります。"
-            : "条件は、ブラウザごとに覚えます。",
+          isPublic()
+            ? "条件は、この端末だけに覚えます。閉じている間は知らせません。"
+            : sync.state === "synced"
+              ? "条件は、ログインした端末どうしで同じになります。"
+              : "条件は、ブラウザごとに覚えます。",
         ),
         // 条件は変えたらすぐ覚える (change はここまで上がってくる)
         h(
@@ -656,7 +665,9 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
             "fieldset",
             { class: "home", "data-testid": "home" },
             h("legend", null, "住んでいる地域"),
-            small(" muted", "緯度・経度は送らず、市町村だけを送ります。"),
+            isPublic()
+              ? null
+              : small(" muted", "緯度・経度は送らず、市町村だけを送ります。"),
             h(
               "div",
               { class: "home-pick" },
@@ -741,6 +752,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
         when(
           () =>
             alerter.settings.speech &&
+            !isPublic() &&
             alerter.voicevox &&
             alerter.speech !== undefined,
           voiceBlock,
@@ -772,13 +784,19 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
               : "地図の現在地がオフか、まだ取れていません。",
         ),
 
-        h("h2", { class: "section-head" }, "Web Push (タブを閉じていても届く)"),
+        isPublic()
+          ? null
+          : h(
+              "h2",
+              { class: "section-head" },
+              "Web Push (タブを閉じていても届く)",
+            ),
         when(
-          () => !info.value,
+          () => !isPublic() && !info.value,
           () => small(" muted", "読んでいます…"),
         ),
         when(
-          () => info.value?.enabled === false,
+          () => !isPublic() && info.value?.enabled === false,
           () =>
             small(
               "",
@@ -867,7 +885,9 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
           return frag;
         }),
         status(() => message.value),
-        webhookSection({ open: p.open, prefs: () => prefs.value }),
+        isPublic()
+          ? null
+          : webhookSection({ open: p.open, prefs: () => prefs.value }),
         // 通知が出せないときに、ブラウザが答えている状態をそのまま見せる (設定の画面と食い違うときの手がかり)
         h(
           "details",

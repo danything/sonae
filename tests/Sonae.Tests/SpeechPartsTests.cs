@@ -106,8 +106,8 @@ public sealed class SpeechPartsTests
 
     SpeechParts Parts(Func<long>? free = null) => new(root, () => ["厚木市", "群馬県南牧村"], free ?? (() => long.MaxValue));
 
-    static Voicevox Make(HttpMessageHandler e, SpeechParts parts) =>
-        new("http://vv:50021", new HttpClient(e), null, () => PushKit.Now, parts: parts) { PartRest = _ => TimeSpan.Zero };
+    static Voicevox Make(HttpMessageHandler e, SpeechParts parts, bool shared = false) =>
+        new("http://vv:50021", new HttpClient(e), null, () => PushKit.Now, parts: parts, shared: shared) { PartRest = _ => TimeSpan.Zero };
 
     async Task Settle(Voicevox v)
     {
@@ -173,6 +173,24 @@ public sealed class SpeechPartsTests
         // ほかの声の部品は使わない
         await v2.Audio(52, Sentence);
         Assert.AreEqual(Sentence, e2.Made[^1]);
+    }
+
+    [TestMethod]
+    public async Task 公開モードでも部品を作ってつなぐ()
+    {
+        var e = new WavEngine();
+        var v = Make(e, Parts(), shared: true);
+        await v.Check();
+        await Settle(v);
+        await v.Check();
+        var made = e.Made.Length;
+        Assert.AreSequenceEqual(Wav(Sentence), await v.Audio(v.Speaker, Sentence));
+        Assert.HasCount(made, e.Made);
+        var rev = v.Info().Rev;
+        Assert.AreEqual(SpeechParts.KeyOf("0.26.2", 21), rev);
+        e.Version = "0.27.0";
+        await v.Check();
+        Assert.AreNotEqual(rev, v.Info().Rev);
     }
 
     [TestMethod]

@@ -30,6 +30,8 @@ public sealed record RelaySource
     public RangeMode Range { get; init; }
     /// <summary>同時に配信元から取得する数</summary>
     public int Concurrency { get; init; } = 6;
+    /// <summary>1 分に配信元へ問い合わせる数の上限 (全体で)。超えたら、混んでいるのと同じに答える</summary>
+    public int? PerMinute { get; init; }
     /// <summary>期限の上限。全体の上限の代わりに使う。ブラウザに覚えさせるのは全体の上限まで</summary>
     public double? MaxTtl { get; init; }
     /// <summary>200 で受ける Content-Type。合わなければ落ちたのと同じに数え、覚えない</summary>
@@ -122,6 +124,7 @@ public sealed partial class Relay
     readonly Dictionary<string, (string Etag, int N)> rollbacks = [];
     readonly Dictionary<string, long> failedUntil = [];
     readonly Dictionary<string, long> purges = [];
+    readonly Dictionary<string, RateLimit> perMinute;
 
     public Relay(IReadOnlyDictionary<string, RelaySource> sources, HttpClient http, ILogger log, Func<long>? now = null,
         long maxBytes = 64L * 1024 * 1024, double maxTtl = 86_400, IRelayStore? store = null)
@@ -132,6 +135,7 @@ public sealed partial class Relay
         this.now = now ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         this.maxTtl = maxTtl;
         this.store = store ?? new MemoryRelayStore(maxBytes, this.now);
+        perMinute = sources.Where(s => s.Value.PerMinute is not null).ToDictionary(s => s.Key, s => new RateLimit(s.Value.PerMinute!.Value, 60_000, this.now));
         foreach (var (id, s) in sources)
         {
             var host = new Uri(s.Upstream).Authority;
@@ -139,6 +143,8 @@ public sealed partial class Relay
             hostLimits[host] = Math.Min(hostLimits.GetValueOrDefault(host, int.MaxValue), s.Concurrency);
         }
     }
+
+    public bool Has(string sourceId) => sources.ContainsKey(sourceId);
 
     public ValueTask<(long Bytes, int Entries)> StatsAsync() => store.StatsAsync();
 
@@ -518,6 +524,7 @@ public sealed partial class Relay
 
     async Task<RelayEntry> FetchUpstream(string sourceId, RelaySource source, string url, string? range, RelayEntry? cached)
     {
+        if (perMinute.TryGetValue(sourceId, out var limit) && limit.Take(sourceId) is > 0 and var wait) throw new BlockedException((int)wait);
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.TryAddWithoutValidation("user-agent", UserAgent);
         req.Headers.TryAddWithoutValidation("accept-encoding", "gzip");

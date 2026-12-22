@@ -12,8 +12,8 @@ namespace Sonae;
 /// <summary>選べる声 1 つ (キャラクターとスタイルの組。id は VOICEVOX のスタイルの id)</summary>
 public sealed record Voice(int Id, string Name, string Style);
 
-/// <summary>声の情報 (GET /api/speech)</summary>
-public sealed record SpeechInfo(bool Available, int DefaultSpeaker, int Voice, IReadOnlyList<Voice> Voices)
+/// <summary>声の情報 (GET /api/speech)。Rev は公開モードだけで、エンジン・声・読み・アクセントのどれかが変わると変わる (覚えさせた音を取り直させる)</summary>
+public sealed record SpeechInfo(bool Available, int DefaultSpeaker, int Voice, IReadOnlyList<Voice> Voices, string? Rev = null)
 {
     public void Write(Utf8JsonWriter w)
     {
@@ -31,6 +31,7 @@ public sealed record SpeechInfo(bool Available, int DefaultSpeaker, int Voice, I
             w.WriteEndObject();
         }
         w.WriteEndArray();
+        if (Rev is not null) w.WriteString("rev", Rev);
         w.WriteEndObject();
     }
 }
@@ -137,17 +138,21 @@ public sealed class Voicevox
     readonly SpeechParts? parts;
     bool building;
     string version = "";
+    string? rev;
     bool working;
     /// <summary>いま走っている確かめ (重ねて走らせない)</summary>
     Task<bool>? checking;
     /// <summary>値は、ほかの文より先に合成するか (緊急地震速報・津波・地震の文)</summary>
     readonly OrderedDictionary<string, bool> allowed = [];
+    /// <summary>公開モード。声は既定の 1 つに決める</summary>
+    readonly bool shared;
     /// <summary>人が開いた事象の文 (報ごと)。別に持ち、古い事象を次々に開かれても、受けた事象の文 (allowed) を押し出さない</summary>
     readonly OrderedDictionary<string, HashSet<string>> opened = [];
 
-    public Voicevox(string url, HttpClient http, IVoiceStore? store = null, Func<double>? now = null, long maxBytes = 64L * 1024 * 1024, SpeechParts? parts = null)
+    public Voicevox(string url, HttpClient http, IVoiceStore? store = null, Func<double>? now = null, long maxBytes = 64L * 1024 * 1024, SpeechParts? parts = null, bool shared = false)
     {
         this.parts = parts;
+        this.shared = shared;
         Url = url.TrimEnd('/');
         this.http = http;
         this.now = now ?? (() => Time.NowMs());
@@ -184,7 +189,7 @@ public sealed class Voicevox
     }
 
     /// <summary>画面に渡す情報</summary>
-    public SpeechInfo Info() => new(available, DefaultSpeaker, Speaker, VoiceList);
+    public SpeechInfo Info() => new(available, DefaultSpeaker, Speaker, shared ? [.. VoiceList.Where(v => v.Id == DefaultSpeaker)] : VoiceList, rev);
 
     /// <summary>読む声が替わったら呼ぶ (開いている画面へ SSE で知らせる)。やめる関数を返す</summary>
     public Action OnVoice(Action<int> fn)
@@ -711,6 +716,7 @@ public sealed class Voicevox
             parts?.Confirm(held, changed == 0);
             available = true;
             var speaker = Speaker;
+            if (shared) rev = SpeechParts.KeyOf(version, speaker);
             if (!was || changed > 0)
             {
                 Console.WriteLine($"[voicevox] つながりました (選べる声 {VoiceList.Count}、辞書に足した語 {changed}、読む声 {speaker})");
@@ -799,8 +805,8 @@ public sealed class Voicevox
         {
             // 消せなくても読まないだけ
         }
-        return new Voicevox(url, http, new DbVoiceStore(db),
-            parts: new SpeechParts(Path.Combine(settings.DataDir, "speech"), () => SpeechParts.CityNames(assets.Files.GetValueOrDefault("/areas/cities.json")?.FullPath)));
+        var parts = new SpeechParts(Path.Combine(settings.DataDir, "speech"), () => SpeechParts.CityNames(assets.Files.GetValueOrDefault("/areas/cities.json")?.FullPath));
+        return new Voicevox(url, http, settings.Public ? null : new DbVoiceStore(db), parts: parts, shared: settings.Public);
     }
 }
 
