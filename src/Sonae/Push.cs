@@ -242,7 +242,7 @@ public static class WebPush
 public sealed class Pusher
 {
     /// <summary>1 人が持てる購読の数 (ブラウザ・端末の数)</summary>
-    const int MaxPerUser = 20;
+    public const int MaxPerUser = 20;
 
     readonly Database db;
     readonly HttpClient http;
@@ -259,7 +259,10 @@ public sealed class Pusher
         this.now = now ?? ((Func<long>)(static () => Time.NowMs()));
     }
 
-    /// <summary>登録・更新。同じ endpoint を別の人が登録したら、その人のものにする (同じブラウザでログインし直した)</summary>
+    /// <summary>
+    /// 登録・更新。同じ endpoint を別の人が登録したら、その人のものにする (同じブラウザでログインし直した)。
+    /// 奪えないよう、前の登録と鍵が同じ (その購読を持つブラウザ) ときだけで、違えば "other"
+    /// </summary>
     public string Save(string subject, Subscription sub, PushPrefs prefs, string label)
     {
         var at = now();
@@ -272,17 +275,25 @@ public sealed class Pusher
                 tx.Commit();
                 return "full";
             }
-            // 持ち主が替わるなら、前の人に送った控えは捨てる
-            Sql.Run(c, """
-                DELETE FROM push_log WHERE endpoint = ? AND EXISTS (
-                  SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND subject <> ?)
-                """, sub.Endpoint, sub.Endpoint, subject);
+            var before = Sql.Rows(c, "SELECT subject, p256dh, auth FROM push_subscriptions WHERE endpoint = ?",
+                r => (Subject: r.GetString(0), P256dh: r.GetString(1), Auth: r.GetString(2)), sub.Endpoint);
+            var moved = before.Count > 0 && before[0].Subject != subject;
+            if (moved && (before[0].P256dh != sub.P256dh || before[0].Auth != sub.Auth))
+            {
+                tx.Commit();
+                return "other";
+            }
+            // 持ち主が替わるなら、前の人に送った控えとお出かけ先は捨てる。共用の人からなら、同じ人がログインしただけなので続ける
+            if (moved && before[0].Subject != Trust.TrustedSubject)
+            {
+                Sql.Run(c, "DELETE FROM push_log WHERE endpoint = ?", sub.Endpoint);
+                Sql.Run(c, "UPDATE push_subscriptions SET away = NULL, away_until = NULL WHERE endpoint = ?", sub.Endpoint);
+            }
             Sql.Run(c, """
                 INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (endpoint) DO UPDATE SET
-                  away = CASE WHEN subject = excluded.subject THEN away END,
-                  away_until = CASE WHEN subject = excluded.subject THEN away_until END,
+
                   subject = excluded.subject, p256dh = excluded.p256dh,
                   auth = excluded.auth, prefs = excluded.prefs, label = excluded.label,
                   updated_at = excluded.updated_at

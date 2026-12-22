@@ -188,6 +188,63 @@ describe("端末どうしでそろえる", () => {
     expect(savedHome()).toBe(maebashi.code);
   });
 
+  test("ログインせずに登録した購読は、どちらの設定を使うか決まってから 1 度だけ移す", async () => {
+    const real = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
+    const sub = {
+      endpoint: "https://push.example/a",
+      toJSON: () => ({ a: 1 }),
+    };
+    const getSubscription = async () => sub;
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        getRegistration: async () => ({ pushManager: { getSubscription } }),
+      },
+    });
+    const settings = globalThis.fetch;
+    const moves: unknown[] = [];
+    let status = 500;
+    globalThis.fetch = (async (path: string, init: RequestInit) => {
+      if (path === "/api/push") return Response.json({ subscriptions: [] });
+      if (path !== "/api/settings/push") return settings(path, init);
+      moves.push(JSON.parse(String(init.body)));
+      return Response.json({ moved: status === 200 }, { status });
+    }) as unknown as typeof fetch;
+    try {
+      cloud.saved = { prefs: prefs({ home: maebashi }), only: null, rev: 1 };
+      alerter.setPrefs(prefs({ home: tokyo }));
+      const s = new Sync();
+      hello(s);
+      await tick();
+      expect(s.state).toBe("ask");
+      expect(moves).toEqual([]);
+      // 移せなかったら、次に確かめるときにやり直す
+      s.choose("others");
+      await tick();
+      expect(moves[0]).toEqual({ who: "me", subscription: { a: 1 } });
+      expect(s.note).toBe("");
+      status = 200;
+      moves.length = 0;
+      hello(s);
+      await tick();
+      expect(s.note).toContain("あなたの設定に合わせました");
+      hello(s);
+      await tick();
+      expect(moves).toHaveLength(1);
+
+      // そろえていない (消した) ときも移す
+      await s.forget();
+      const off = new Sync();
+      hello(off);
+      await tick();
+      expect(off.state).toBe("off");
+      expect(moves).toHaveLength(2);
+    } finally {
+      if (real) Object.defineProperty(navigator, "serviceWorker", real);
+      else Reflect.deleteProperty(navigator, "serviceWorker");
+    }
+  });
+
   test("サーバーから何も届かなければ (信頼するネットワーク・前の版のサーバー)、端末だけで使える", async () => {
     const s = new Sync();
     expect(edit(s, prefs({ home: tokyo }))).toBeNull();

@@ -389,8 +389,11 @@ public static partial class PushRoutes
         var b = await JsonBody(http);
         var sub = WebPush.ParseSubscription(Prop(b, "subscription")) ?? throw new HttpError(400, "購読の形式が違うか、対応していない配信サービスです");
         var label = Prop(b, "label") is { ValueKind: JsonValueKind.String } l ? l.GetString()! : "";
-        if (p.Save(subject, sub, PushPrefsJson.Normalize(Prop(b, "prefs")), label) == "full")
-            throw new HttpError(409, "登録できるブラウザの数の上限です。使っていないものを解除してください");
+        switch (p.Save(subject, sub, PushPrefsJson.Normalize(Prop(b, "prefs")), label))
+        {
+            case "full": throw new HttpError(409, "登録できるブラウザの数の上限です。使っていないものを解除してください");
+            case "other": throw new HttpError(409, "ほかの人が登録した購読です");
+        }
         await Result(http, "ok", w => w.WriteBooleanValue(true));
     }
 
