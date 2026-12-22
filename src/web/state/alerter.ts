@@ -177,16 +177,17 @@ export class Alerter {
   /** お出かけ先を替える (null は消す)。前のお出かけ先の控えは、端末に残さない */
   keepAway(next: Away | null): void {
     loadQuota(readPref(QUOTA_KEY), this.sent);
-    for (const tag of [...this.sent.keys()])
-      if (isAwayTag(tag)) this.sent.delete(tag);
+    this.holdAway(next);
     if (readPref(QUOTA_KEY)) writePref(QUOTA_KEY, quotaJson(this.sent));
     if (next) writePref("away", JSON.stringify(next));
     else removePref("away");
-    this.holdAway(next);
   }
 
-  /** お出かけ先を期限まで持つ */
+  /** お出かけ先を期限まで持つ。前のお出かけ先の控えは捨てる (同じ所なら残し、鳴らし直さない。サーバーの SetAway と同じ) */
   private holdAway(next: Away | null): void {
+    if (!next || next.place.code !== this.away?.place.code)
+      for (const tag of [...this.sent.keys()])
+        if (isAwayTag(tag)) this.sent.delete(tag);
     clearTimeout(this.awayTimer);
     this.away = next;
     if (next)
@@ -287,6 +288,12 @@ export class Alerter {
         this.permission = permissionNow();
     };
     document.addEventListener("visibilitychange", onVisible);
+    // ほかのタブで替えた・消したお出かけ先に合わせる (消したのに、開いたままのタブで知らせ続けない)
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "sonae.away")
+        this.holdAway(readAway(e.newValue, Date.now()));
+    };
+    window.addEventListener("storage", onStorage);
     // VOICEVOX が後からつながったときのために、ときどき読み直す
     const timer = setInterval(() => void this.loadSpeech(), 5 * 60_000);
     // 知らせるものがオンの間は Web Lock を持ち、Edge の「スリープ中のタブ」などで止まらないようにする
@@ -300,6 +307,7 @@ export class Alerter {
       stopAwake();
       awake.set(false);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("storage", onStorage);
       for (const t of events)
         window.removeEventListener(t, onGesture, { capture: true });
       this.audio?.pause();
