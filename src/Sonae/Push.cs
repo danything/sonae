@@ -293,7 +293,6 @@ public sealed class Pusher
                 INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (endpoint) DO UPDATE SET
-
                   subject = excluded.subject, p256dh = excluded.p256dh,
                   auth = excluded.auth, prefs = excluded.prefs, label = excluded.label,
                   updated_at = excluded.updated_at
