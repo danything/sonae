@@ -31,6 +31,8 @@ public sealed class Settings
     /// <summary><c>SONAE_PUBLIC=on</c> なら公開モード (<see cref="PublicMode"/>)</summary>
     public bool Public { get; init; }
     public PublicLimits PublicLimits { get; init; } = new();
+    /// <summary><c>SONAE_FRONT_SECRET</c>。公開モードで、前段が <see cref="PublicGate.FrontHeader"/> に入れる合言葉。空なら確かめない</summary>
+    public string FrontSecret { get; init; } = "";
     /// <summary>止めるとき、処理中の要求を待つ上限 (<c>SHUTDOWN_TIMEOUT</c>、秒、既定 30)。SSE は終わらないので、チャートは短くする</summary>
     public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(30);
     /// <summary><c>SONAE_RECEIVE=off</c> なら情報源につながない</summary>
@@ -87,6 +89,7 @@ public sealed class Settings
             RelayCacheBytes = (long)(Positive("SONAE_RELAY_CACHE_MB", 64) * 1024 * 1024),
             RelayMaxTtl = Positive("SONAE_RELAY_MAX_TTL", 86_400),
             Public = Get("SONAE_PUBLIC") == "on",
+            FrontSecret = Get("SONAE_FRONT_SECRET").Trim(),
             ShutdownTimeout = TimeSpan.FromSeconds(int.TryParse(Get("SHUTDOWN_TIMEOUT"), CultureInfo.InvariantCulture, out var s) && s >= 0 ? s : 30),
             ReceiveOff = Get("SONAE_RECEIVE") == "off",
             Warnings = warnings,

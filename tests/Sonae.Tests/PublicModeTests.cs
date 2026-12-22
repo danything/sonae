@@ -29,7 +29,7 @@ public sealed class PublicModeTests
         }
     }
 
-    async Task<Server> Start(PublicLimits? limits = null, bool open = true, Voicevox? voice = null, TimeProvider? time = null)
+    async Task<Server> Start(PublicLimits? limits = null, bool open = true, Voicevox? voice = null, TimeProvider? time = null, string front = "")
     {
         var dir = Directory.CreateTempSubdirectory("sonae-").FullName;
         var settings = new Settings
@@ -40,6 +40,7 @@ public sealed class PublicModeTests
             Public = open,
             AuthDisabledRequested = !open,
             PublicLimits = limits ?? new(),
+            FrontSecret = front,
             Trust = TrustConfig.From(k => k == "TRUSTED_PROXIES" ? "127.0.0.1, 173.245.48.0/20" : null),
         };
         var app = App.Build(settings, b =>
@@ -142,6 +143,18 @@ public sealed class PublicModeTests
         await using var home = await Start(open: false);
         Assert.AreEqual(HttpStatusCode.NotFound, (await Send(home, "/api/snapshot")).StatusCode);
         Assert.Contains("\"quakes\":", await (await Send(home, "/api/page")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+    }
+
+    [TestMethod]
+    [DataRow(null, HttpStatusCode.Forbidden)]
+    [DataRow("aiko", HttpStatusCode.Forbidden)]
+    [DataRow("aikotoba", HttpStatusCode.OK)]
+    public async Task 合言葉を決めたら前段を通ったものだけを受ける(string? sent, HttpStatusCode want)
+    {
+        await using var s = await Start(front: "aikotoba");
+        if (sent is not null) s.Http.DefaultRequestHeaders.Add(PublicGate.FrontHeader, sent);
+        foreach (var path in new[] { "/", "/api/page", "/terms" }) Assert.AreEqual(want, (await Send(s, path)).StatusCode, path);
+        Assert.AreEqual(HttpStatusCode.OK, (await Send(s, "/health")).StatusCode);
     }
 
     sealed class Later : TimeProvider
