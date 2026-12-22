@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Microsoft.AspNetCore.OutputCaching;
 using Sonae.Model;
 
 namespace Sonae;
@@ -40,7 +42,7 @@ public static class PageRoutes
             {
                 var page = Read(http, store, settings, time, receiver, relay);
                 speech.Voice?.Open(Spoken(page, store));
-                var json = Data(http, page, store, receiver, relay);
+                var json = Data(http, page, store, receiver, relay, common: page.Shared is null);
                 // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
                 if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
                     json = $"{json[..^1]},\"view\":{Views.Write(LiveView(page, store))},\"detail\":{Str(Detail(page, store, assets))}}}";
@@ -49,6 +51,17 @@ public static class PageRoutes
             http.Response.ContentLength = bytes.Length;
             if (!HttpMethods.IsHead(http.Request.Method)) await http.Response.Body.WriteAsync(bytes);
         });
+        // 公開モードで、誰が見ても同じ分。`/api/page` の lastSeq を seq に付けて読むので、CDN が 1 分覚えても、新しいものが来れば URL が変わる
+        if (app.Services.GetRequiredService<Settings>().Public)
+            app.MapMethods("/api/snapshot", ["GET", "HEAD"], (HttpContext http, SharedPage shared) =>
+            {
+                var now = shared.Get();
+                // まだ無い番号の答えを覚えさせない (その番号になったときに、古いものが返る)
+                var early = !long.TryParse(http.Request.Query["seq"], NumberStyles.None, CultureInfo.InvariantCulture, out var seq) || seq > now.LastSeq;
+                if (early && http.Features.Get<IOutputCacheFeature>() is { } cache) cache.Context.AllowCacheStorage = false;
+                http.Response.Headers.CacheControl = early ? "no-store" : "public, max-age=60, no-transform";
+                return Results.Bytes(Encoding.UTF8.GetBytes($"{{{now.Snapshot}}}"), "application/json");
+            });
     }
 
     /// <summary>公開モードで画面を組む順番 (<see cref="SharedPage.Enter"/>)。家族用は待たない</summary>
@@ -123,7 +136,7 @@ public static class PageRoutes
         // view=1 は /api/page の読み方の印で、画面の query ではない (行や「出典と注意」のリンクに入れない)
         // only・find・home・now は TS が足す端末に覚えるものと端末の時計 (ClientPrefs)。これも画面の query ではない
         var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view" && !(settings.Public && p.Key == "seq"))]);
-        var shared = settings.Public ? http.RequestServices.GetRequiredService<SharedPage>().Get() : ((ViewInput View, string Snapshot)?)null;
+        var shared = settings.Public ? http.RequestServices.GetRequiredService<SharedPage>().Get() : null;
         var view = (shared?.View ?? Stored(store, settings)) with
         {
             Query = query,
@@ -134,7 +147,7 @@ public static class PageRoutes
             PickedAt = PickedAt(store, Selected(query)),
             Client = client,
         };
-        return new PageRead(Selected(query), view, shared?.Snapshot);
+        return new PageRead(Selected(query), view, shared);
     }
 
     /// <summary>誰が見ても同じ材料 (Store の分。ほかは空)</summary>
@@ -262,8 +275,11 @@ public static class PageRoutes
         return sb.ToString();
     }
 
-    /// <summary>画面のデータ (JSON。JSON.stringify と同じ書き方)</summary>
-    internal static string Data(HttpContext http, PageRead page, Store store, Receiver receiver, Relay relay)
+    /// <summary>
+    /// 画面のデータ (JSON。JSON.stringify と同じ書き方)。common が false なら、誰が見ても同じ分は番号だけにする
+    /// (公開モードの画面は `/api/snapshot` から読む)
+    /// </summary>
+    internal static string Data(HttpContext http, PageRead page, Store store, Receiver receiver, Relay relay, bool common = true)
     {
         var user = http.Items[typeof(User)] as User;
         var selected = page.Selected;
@@ -277,7 +293,7 @@ public static class PageRoutes
             : null;
         var sb = new StringBuilder();
         sb.Append("{\"user\":").Append(user is null ? "null" : $"{{\"subject\":{Str(user.Subject)},\"name\":{Str(user.Name)}}}");
-        sb.Append(",\"snapshot\":{").Append(page.Snapshot ?? Snapshot(v, store.LastSeq()));
+        sb.Append(",\"snapshot\":{").Append(!common && page.Shared is { } s ? $"\"lastSeq\":{s.LastSeq}" : page.Shared?.Snapshot ?? Snapshot(v, store.LastSeq()));
         sb.Append(",\"statuses\":").Append(Json.Write(receiver.Statuses()));
         sb.Append(",\"relay\":").Append(Json.Write(relay.Statuses()));
         sb.Append("},\"training\":").Append(v.Training ? "true" : "false");
@@ -321,8 +337,11 @@ public static class PageRoutes
     public static readonly HtmlEncoder Html = HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All);
 }
 
-/// <summary>画面のために Store から読んだもの (選んだものと、画面の値の材料)。Snapshot は、公開モードで作ってある snapshot の JSON</summary>
-public sealed record PageRead((string Kind, string Id)? Selected, ViewInput View, string? Snapshot = null);
+/// <summary>画面のために Store から読んだもの (選んだものと、画面の値の材料)。Shared は公開モードだけ</summary>
+public sealed record PageRead((string Kind, string Id)? Selected, ViewInput View, SharedRead? Shared = null);
+
+/// <summary>公開モードで使い回すもの。最後の番号・材料と、snapshot の JSON (外の {} は付けない)</summary>
+public sealed record SharedRead(long LastSeq, ViewInput View, string Snapshot);
 
 /// <summary>
 /// 公開モードで、Store から読んだ材料を使い回す。人ごとに違うのは住んでいる地域や検索の字だけなので、DB を読んで JSON にするのは、
@@ -333,7 +352,7 @@ public sealed class SharedPage(Store store, Settings settings, TimeProvider time
     // 1 つ組むのに数 MB 使うので、大勢が一度に来てもメモリが足りるようにする
     readonly SemaphoreSlim turns = new(8);
     readonly Lock gate = new();
-    (long Seq, double At, ViewInput View, string Snapshot)? last;
+    (double At, SharedRead Read)? last;
 
     /// <summary>組む順番を待つ。組み終わったら (書き出す前に) 返す</summary>
     public async Task<IDisposable> Enter(CancellationToken cancel)
@@ -347,18 +366,18 @@ public sealed class SharedPage(Store store, Settings settings, TimeProvider time
         public void Dispose() => Turns.Release();
     }
 
-    public (ViewInput View, string Snapshot) Get()
+    public SharedRead Get()
     {
         var now = Sources.Time.NowMs(time);
         // 材料より先に番号を読む (読む間に受けたものは、画面が SSE からもう 1 度受けるだけ)
         var seq = store.LastSeq();
         lock (gate)
         {
-            if (last is { } l && l.Seq >= seq && now - l.At < 5000) return (l.View, l.Snapshot);
+            if (last is { } l && l.Read.LastSeq >= seq && now - l.At < 5000) return l.Read;
             var view = PageRoutes.Stored(store, settings) with { Now = now };
-            var snapshot = PageRoutes.Snapshot(view, seq);
-            last = (seq, now, view, snapshot);
-            return (view, snapshot);
+            var read = new SharedRead(seq, view, PageRoutes.Snapshot(view, seq));
+            last = (now, read);
+            return read;
         }
     }
 }

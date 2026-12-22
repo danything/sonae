@@ -4,7 +4,7 @@
  * `/api/page?…&view=1` の値 (view) と詳しい内容の HTML (detail) を読む (page の組が bind で入れる)
  */
 import type { App } from "./app.ts";
-import { fetchPage, readBoot } from "./boot.ts";
+import { fetchPage, publicReader, readBoot } from "./boot.ts";
 import { mountMenus } from "./menu.ts";
 import { clientUrl } from "./page/client.ts";
 import { parts } from "./parts/index.ts";
@@ -24,7 +24,10 @@ const data = signal(readBoot());
 live.seed(data.value.snapshot);
 
 /** `to` の画面の値を読む (端末に覚えるものを足して) */
-const load = (to: URL) => fetchPage(clientUrl(to), fetch, true);
+const read = isPublic()
+  ? publicReader(data.value.snapshot)
+  : (url: URL) => fetchPage(url, fetch, true);
+const load = (to: URL) => read(clientUrl(to));
 const take = (next: Awaited<ReturnType<typeof load>>) =>
   batch(() => {
     data.value = next;

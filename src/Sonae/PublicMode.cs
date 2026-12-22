@@ -36,7 +36,7 @@ public static class PublicMode
     /// <summary>開ける道 (GET と HEAD だけ)。ほかは 404</summary>
     static readonly FrozenSet<string> Paths = new[]
     {
-        "/", "/health", "/privacy", "/terms", "/api/page", "/api/stream", "/api/speech", "/api/livecams", "/api/marine", "/api/roads",
+        "/", "/health", "/privacy", "/terms", "/api/page", "/api/snapshot", "/api/stream", "/api/speech", "/api/livecams", "/api/marine", "/api/roads",
         "/api/volcano-ash", "/api/typhoon-probability", "/api/typhoon-track", "/api/tide",
     }.ToFrozenSet();
 

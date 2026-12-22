@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { fullWait } from "#lib/connection.ts";
 import { noticeOf } from "#lib/notify.ts";
 
+import { type PageData, publicReader } from "../../src/web/boot.ts";
 import { placesSection } from "../../src/web/settings/places.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
-import { Live } from "../../src/web/state/live.ts";
+import { Live, type Snapshot } from "../../src/web/state/live.ts";
 
 import { NOW, quake } from "../events.ts";
 import { useDom } from "./dom.ts";
@@ -88,6 +89,36 @@ describe("公開モードの SSE", () => {
     expect(fullWait(() => 0)).toBe(30_000);
     expect(fullWait(() => 1)).toBe(90_000);
   });
+});
+
+test("誰が見ても同じ分は、番号が進んだときだけ別の URL から読む", async () => {
+  let seq = 5;
+  const asked: string[] = [];
+  const fake = (async (u: string) => {
+    asked.push(u);
+    return Response.json(
+      u.startsWith("/api/snapshot")
+        ? { lastSeq: seq, quakes: [seq] }
+        : { snapshot: { lastSeq: seq, statuses: ["s"], relay: [] } },
+    );
+  }) as unknown as typeof fetch;
+  const first = { lastSeq: 5, quakes: [5] } as unknown as Snapshot;
+  const read = publicReader(first, fake);
+  const url = new URL("http://localhost/?home=1");
+  const quakes = (d: PageData) => d.snapshot.quakes as unknown as number[];
+
+  expect(quakes(await read(url))).toEqual([5]);
+  seq = 6;
+  const next = await read(url);
+  expect(quakes(next)).toEqual([6]);
+  expect(next.snapshot.statuses as unknown).toEqual(["s"]);
+  await read(url);
+  expect(asked).toEqual([
+    "/api/page?home=1&view=1",
+    "/api/page?home=1&view=1",
+    "/api/snapshot?seq=6",
+    "/api/page?home=1&view=1",
+  ]);
 });
 
 test("お出かけ先 (Web Push のためのもの) は家族用にだけ出す", () => {

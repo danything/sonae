@@ -101,9 +101,29 @@ export async function fetchPage(
   view = false,
 ): Promise<PageData> {
   const q = view ? `${url.search}${url.search ? "&" : "?"}view=1` : url.search;
-  const res = await fetcher(`/api/page${q}`, {
-    headers: { accept: "application/json" },
-  });
-  if (!res.ok) throw new Error(`/api/page: ${res.status}`);
-  return (await res.json()) as PageData;
+  return await read<PageData>(`/api/page${q}`, fetcher);
+}
+
+async function read<T>(path: string, fetcher: typeof fetch): Promise<T> {
+  const res = await fetcher(path, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  return (await res.json()) as T;
+}
+
+/**
+ * 公開モードの読み手。誰が見ても同じ分は `/api/snapshot` から読む (CDN が覚えて、大勢に返す)。
+ * `/api/page` は番号だけを返すので、前に読んだものより新しいときだけ読む
+ */
+export function publicReader(
+  first: Snapshot,
+  fetcher: typeof fetch = fetch,
+): (url: URL) => Promise<PageData> {
+  let common = first;
+  return async (url) => {
+    const page = await fetchPage(url, fetcher, true);
+    const { lastSeq, statuses, relay } = page.snapshot;
+    if (lastSeq > common.lastSeq)
+      common = await read<Snapshot>(`/api/snapshot?seq=${lastSeq}`, fetcher);
+    return { ...page, snapshot: { ...common, statuses, relay } };
+  };
 }
