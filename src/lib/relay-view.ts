@@ -1,11 +1,11 @@
 /**
  * 中継の源の様子 (`#lib/relay.ts` の `RelayStatus`) の、画面での言い方 (docs/design.md の 2.14 の「失敗したとき」)。
- * 受信の状態の行と、地図の注 (古いものを出していること) に使う。
+ * 地図の注 (古いものを出していること) に使う。受信の状態の行は `Format.RelayStateText`。
  *
  * 古いものを今のものと取り違えさせないよう (docs/design.md の 5 章)、取れていないことと、いつまでに取ったものかを書く
  */
 
-import { jst, jstSeconds } from "#lib/format.ts";
+import { jst } from "#lib/format.ts";
 import type { RelaySourceId, RelayStatus } from "#lib/relay.ts";
 
 /** 地図の注の配信元と、何が新しくならないか */
@@ -27,27 +27,6 @@ const NOTE: Record<RelaySourceId, { from: string; what: string }> = {
 /** 配信元から取れていないか (取れない・控えている)。まだ誰も読んでいない (`idle`) は問題にしない */
 export const relayInTrouble = (s: RelayStatus) =>
   s.state === "failing" || s.state === "blocked";
-
-/**
- * 受信の状態の行の右の一言。
- * 「取得できています・11/28 10:00:23」「取れません (11/28 10:05 から)・古いものを出しています」
- * 「混んでいるので控えています (11/28 10:12:00 まで)」
- */
-export function relayStateText(s: RelayStatus): string {
-  const stale = s.staleAt ? "・古いものを出しています" : "";
-  switch (s.state) {
-    case "idle":
-      return "まだ読んでいません";
-    case "ok":
-      return s.lastOkAt
-        ? `取得できています・${jstSeconds(s.lastOkAt)}`
-        : "取得できています";
-    case "failing":
-      return `取れません${s.since ? ` (${jst(s.since)} から)` : ""}${stale}`;
-    case "blocked":
-      return `混んでいるので控えています${s.retryAt ? ` (${jstSeconds(s.retryAt)} まで)` : ""}${stale}`;
-  }
-}
 
 /**
  * 地図の注の 1 文。取れていないときだけ。

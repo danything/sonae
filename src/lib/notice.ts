@@ -1,5 +1,5 @@
 /**
- * 画面に出す注意文と出典 (docs/design.md の 5 章「法と表示」)。文言を変えるときは設計書も直す
+ * 画面に出す出典と、強震モニタの注意文 (docs/design.md の 5 章「法と表示」)。文言を変えるときは設計書も直す
  */
 import { KMONI_TERMS_URL, LMONI_URL } from "#lib/kmoni.ts";
 import { VOLCAM_PAGE } from "#lib/map/cameras.ts";
@@ -10,9 +10,6 @@ import { RAIN_PAGE } from "#lib/map/rain.ts";
 import { RISK_PAGE } from "#lib/map/risk.ts";
 import { MLIT_ROAD_DISASTER, ROAD_LINKS } from "#lib/map/roads.ts";
 import { SNOW_PAGE } from "#lib/map/snow.ts";
-
-export const NOTICE =
-  "このアプリは気象庁の公式のものではありません。情報は遅れたり欠けたりすることがあります。身の安全に関わる判断は、気象庁・自治体・テレビやラジオの公式の情報を優先してください。";
 
 /**
  * 「強震モニタ」の窓で、画像のすぐ下に出す注意文。強震モニタの利用条件が「お願い」として書く、色の変化に生活振動やノイズも

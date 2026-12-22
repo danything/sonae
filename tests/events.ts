@@ -5,10 +5,9 @@ import type {
   Quake,
   SonaeEvent,
   Tsunami,
-  WeatherInfo,
   WeatherWarning,
 } from "#lib/model.ts";
-import type { Notice, Sent } from "#lib/notify.ts";
+import type { Sent } from "#lib/notify.ts";
 import { DEFAULT_PREFS, type PushPrefs } from "#lib/push.ts";
 
 export const NOW = Date.parse("2026-11-14T00:10:00Z");
@@ -86,12 +85,6 @@ export const warningEvent = (data: WeatherWarning): SonaeEvent => ({
   data,
 });
 
-export const weatherEvent = (data: WeatherInfo): SonaeEvent => ({
-  seq: 1,
-  type: "weather",
-  data,
-});
-
 export const prefs = (over: Partial<PushPrefs> = {}): PushPrefs => ({
   ...DEFAULT_PREFS,
   ...over,
@@ -104,14 +97,3 @@ export const planAlert = (
   p: PushPrefs,
   sent: Map<string, Sent>,
 ) => planAlerts(e, now, p, sent, null)[0] ?? null;
-
-/** `planAlert` が鳴らすと決めたときの通知。鳴らさなければ null */
-export function alertFor(
-  e: SonaeEvent,
-  now: number,
-  p: PushPrefs,
-  sent: Map<string, Sent>,
-): Notice | null {
-  const plan = planAlert(e, now, p, sent);
-  return plan?.renotify ? plan.notice : null;
-}

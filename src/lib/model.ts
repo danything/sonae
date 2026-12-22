@@ -1034,28 +1034,6 @@ export interface TyphoonForecast {
   maxGustMs?: number;
 }
 
-/**
- * 台風の暴風域に入る確率 (VPTA50〜55) の、いちばん新しい報 1 つ。地域は市町村等をまとめた地域 (6 桁。
- * 電文の 375 の地域)。どの時刻も 0% の地域は持たない (電文は全部の地域を並べるので、無ければ 0%)
- */
-export interface TyphoonProbability {
-  /** 一連の情報の鍵 (`typhoon-TC2001`。台風解析・予報情報の series と同じ) */
-  series: string;
-  status: Status;
-  reportedAt: string;
-  /** 確率の起点の時刻 */
-  baseTime: string;
-  /** 台風番号と名前 */
-  number?: string;
-  name?: string;
-  /** 3 時間ごとの区切りの始まりの時刻 (ISO 8601)。並びは `areas` の `steps` と同じ */
-  stepTimes: string[];
-  /** 積算の時間 (24・48・72・96・120)。並びは `areas` の `days` と同じ */
-  dayHours: number[];
-  /** 地域のコード → 名前と、3 時間ごと・積算の確率 (%) */
-  areas: Record<string, { name: string; steps: number[]; days: number[] }>;
-}
-
 /** 気象の、報ごとの情報 1 つ。報ごとに 1 行で、一覧には新しい順に並べる */
 export interface WeatherInfo {
   /** `<種別>-<一連の情報の鍵>-<発表の時刻 (数字だけ)>` */
