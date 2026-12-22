@@ -128,6 +128,8 @@ public sealed class PublicModeTests
     {
         await using var s = await Start(time: ended ? new Later() : null);
         var at = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+        // 使い回している材料があっても、受けたらすぐ読み直す
+        await Send(s, "/api/page");
         s.App.Services.GetRequiredService<Store>().Ingest(new()
         {
             Source = "wolfx",

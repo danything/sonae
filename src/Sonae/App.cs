@@ -70,6 +70,7 @@ public static class App
         if (settings.Public)
         {
             builder.Services.AddSingleton<PublicGate>();
+            builder.Services.AddSingleton<SharedPage>();
             builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
             // 同じ URL の答えを 5 秒使い回す (地震のときは、つないでいる全員が同じものを読み直す)
             builder.Services.AddOutputCache(o =>
