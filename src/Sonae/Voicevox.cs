@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Sonae.Model;
 using Sonae.Sources;
 
@@ -463,6 +464,14 @@ public sealed class Voicevox
         return wav;
     }
 
+    /// <summary>型に charset は付けない</summary>
+    static StringContent JsonContent(string json)
+    {
+        var content = new StringContent(json, Encoding.UTF8);
+        content.Headers.ContentType = new("application/json");
+        return content;
+    }
+
     async Task<byte[]> SynthesizeOnce(int speaker, string text)
     {
         var sp = speaker.ToString(CultureInfo.InvariantCulture);
@@ -471,10 +480,25 @@ public sealed class Voicevox
         // 読んだ JSON は詰めて書き直して送る (数は JS の書き方)
         using (var res = await Call($"/audio_query?{q}", HttpMethod.Post))
         using (var doc = JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync()))
+        {
             query = JsJson.Stringify(doc.RootElement);
-        // 型に charset は付けない
-        using var content = new StringContent(query, Encoding.UTF8);
-        content.Headers.ContentType = new("application/json");
+            if (doc.RootElement.TryGetProperty("accent_phrases", out var given) && JsonArray.Create(given) is { } phrases && Accents.Apply(phrases))
+            {
+                // 直せなくても読み上げは止めない (直す前のまま合成する)
+                try
+                {
+                    using var fix = JsonContent(phrases.ToJsonString(Json.NodeOptions));
+                    var node = JsonObject.Create(doc.RootElement)!;
+                    node["accent_phrases"] = JsonArray.Create(await JsonOf(await Call($"/mora_data?speaker={sp}", HttpMethod.Post, fix, 5_000)));
+                    query = node.ToJsonString(Json.NodeOptions);
+                }
+                catch (Exception e)
+                {
+                    Console.Error.WriteLine($"[voicevox] アクセントを直せませんでした: {Fetching.Describe(e)}");
+                }
+            }
+        }
+        using var content = JsonContent(query);
         using var synth = await Call($"/synthesis?speaker={sp}", HttpMethod.Post, content);
         return await synth.Content.ReadAsByteArrayAsync();
     }
