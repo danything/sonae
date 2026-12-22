@@ -172,10 +172,6 @@ export const kindText = (name: string) =>
     String.fromCharCode(c.charCodeAt(0) - 0xfee0),
   );
 
-/** 水位 (m)。電文と同じ小数 2 桁。値の無いもの (欠測など) は「—」 */
-export const waterLevelText = (m: number | undefined) =>
-  m === undefined ? "—" : `${m.toFixed(2)} m`;
-
 /**
  * 気象の報のタイトル。台風は電文のタイトルがどれも「台風解析・予報情報」なので、台風番号と名前にする
  * (「台風第 32 号 CEMPAKA」。番号の上 2 桁は年)

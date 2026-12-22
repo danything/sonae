@@ -116,7 +116,7 @@ test("出典の全文は、サーバーが描く「出典と注意」の窓と�
   const cshtml = await Bun.file("src/Sonae/Slices/About.cshtml").text();
   const plain = (s: string) => s.replaceAll(/\s+/g, "");
   const shown = plain(
-    cshtml.replaceAll(/<[^>]*>/g, "").replaceAll("&amp;", "&"),
+    cshtml.replaceAll(/@\*[\s\S]*?\*@|<[^>]*>/g, "").replaceAll("&amp;", "&"),
   );
   for (const c of CREDITS) expect(shown).toContain(plain(creditText(c)));
 });

@@ -1,5 +1,4 @@
-/** 通知・読み上げ・画面のテストで使うイベントと通知の条件の組み立て */
-import { planAlerts } from "#lib/alert.ts";
+/** 読み上げ・画面のテストで使うイベントの組み立て */
 import type {
   Eew,
   Quake,
@@ -7,8 +6,6 @@ import type {
   Tsunami,
   WeatherWarning,
 } from "#lib/model.ts";
-import type { Sent } from "#lib/notify.ts";
-import { DEFAULT_PREFS, type PushPrefs } from "#lib/push.ts";
 
 export const NOW = Date.parse("2026-11-14T00:10:00Z");
 
@@ -84,16 +81,3 @@ export const warningEvent = (data: WeatherWarning): SonaeEvent => ({
   type: "warning",
   data,
 });
-
-export const prefs = (over: Partial<PushPrefs> = {}): PushPrefs => ({
-  ...DEFAULT_PREFS,
-  ...over,
-});
-
-/** 現在地の無いときの `planAlerts` の 1 つ目 (住んでいる地域だけで決める) */
-export const planAlert = (
-  e: SonaeEvent,
-  now: number,
-  p: PushPrefs,
-  sent: Map<string, Sent>,
-) => planAlerts(e, now, p, sent, null)[0] ?? null;
