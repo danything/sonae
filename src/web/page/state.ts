@@ -9,7 +9,7 @@ import { typhoonsOnMap } from "#lib/map/typhoon.ts";
 import { isTsunamiActive, type Quake, warningsByOffice } from "#lib/model.ts";
 import { PHONE_FORM } from "#lib/phone-form.ts";
 import type { Place } from "#lib/places.ts";
-import { removePref, writePref } from "#lib/prefs.ts";
+import { removePref } from "#lib/prefs.ts";
 import {
   dayKey,
   type Kind,
@@ -26,6 +26,7 @@ import { aboutHref as aboutHrefOf } from "../dialogs/state.ts";
 import { computed, effect, type ReadSignal, signal } from "../signal.ts";
 import type { Alerter } from "../state/alerter.ts";
 import type { Live } from "../state/live.ts";
+import { sync } from "../state/sync.ts";
 import { only as clientOnly, query as clientQuery } from "./client.ts";
 
 const quakeTime = (q: Quake) => q.originTime ?? q.updatedAt;
@@ -279,10 +280,7 @@ export function createPage(app: App) {
 
   /** チップを押した (null は「すべて」) */
   function pickKind(k: Kind | null): void {
-    only.value = pickOnly(only.peek(), k);
-    const now = only.peek();
-    if (now) writePref("list.only", now);
-    else removePref("list.only");
+    sync.setOnly(pickOnly(only.peek(), k));
     // 詳しい内容を見ているときは、絞った一覧へ戻る
     if (v.peek().selected) void goBack();
   }
