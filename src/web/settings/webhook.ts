@@ -148,7 +148,7 @@ export function webhookSection(p: WebhookProps): DocumentFragment {
     h(
       "p",
       { class: "small muted" },
-      "Incoming Webhook の URL を足すと、上の条件で送ります。足した URL は、後から見られません。",
+      "Incoming Webhook の URL を足すと、上の条件で送ります。足した後は、送り先のホスト名だけを出します。",
     ),
     h(
       "form",
