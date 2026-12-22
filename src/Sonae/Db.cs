@@ -273,6 +273,22 @@ public static class Db
   );
   CREATE INDEX volcano_ash_series ON volcano_ash (series);
 """,
+    """
+  -- ログインした人の端末どうしでそろえる設定 (UserSettings.cs)。subject は IdP の sub、prefs は通知の条件 (JSON)、
+  -- list_only は一覧に出す種類 (NULL はすべて)。*_at は項目ごとの替えた時刻、used_at は最後に使った時刻 (ミリ秒)。
+  -- rev は替わるたびに増える
+  CREATE TABLE user_settings (
+    subject TEXT PRIMARY KEY,
+    prefs TEXT NOT NULL,
+    list_only TEXT,
+    home_at INTEGER NOT NULL,
+    scopes_at INTEGER NOT NULL,
+    only_at INTEGER NOT NULL,
+    rev INTEGER NOT NULL,
+    used_at INTEGER NOT NULL
+  );
+  CREATE INDEX user_settings_used ON user_settings (used_at);
+""",
     ];
 
     /// <summary>開いて、WAL・busy_timeout・外部キーを効かせ、スキーマを上げる</summary>

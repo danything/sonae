@@ -7,7 +7,7 @@ namespace Sonae;
 /// 受信 (docs/design.md の 2 章)。1 つのプロセスで受信も配信もする (Wolfx の「不要な重複接続を避ける」と
 /// P2P の「IP ごとに 2 接続まで」を守るため、レプリカは 1 つ)
 /// </summary>
-public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http, Notifiers notifiers, Speech speech) : ISourceContext, IHostedService
+public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http, Notifiers notifiers, Speech speech, UserSettings shared) : ISourceContext, IHostedService
 {
     /// <summary>台湾の観測点のいまの揺れ (TREM-RTS)。メモリだけに持ち、開いている画面に配る (DB にも Broker にも入れない。docs/design.md の 2.9)</summary>
     public RtsBoard Rts { get; } = new();
@@ -185,7 +185,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
             unvoice?.Invoke();
             return unpush();
         };
-        // 古い原文と、Web Push・Webhook の送った控えを捨てる (1 時間ごと)
+        // 古い原文と、Web Push・Webhook の送った控えと、使わなくなった人の設定を捨てる (1 時間ごと)
         loops.Add(Task.Run(async () =>
         {
             using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
@@ -197,6 +197,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                     {
                         store.Prune();
                         notifiers.Prune();
+                        shared.Prune();
                     }
                     catch (Exception err)
                     {
