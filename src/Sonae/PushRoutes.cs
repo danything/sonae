@@ -67,9 +67,10 @@ public sealed class Notifiers
         }
     }
 
-    /// <summary>Web Push・Webhook の送った控えのうち古いものを捨てる (1 時間ごと)</summary>
+    /// <summary>Web Push・Webhook の送った控えのうち古いものと、期限の過ぎたお出かけ先を捨てる (起動したときと 1 時間ごと)</summary>
     public void Prune()
     {
+        Pusher?.PruneAway();
         Pusher?.Prune();
         Webhooks.Prune();
     }
@@ -104,6 +105,7 @@ public static partial class PushRoutes
     public static readonly (string Path, string[] Methods)[] Routes =
     [
         ("/api/push", ["GET", "PUT", "DELETE", "HEAD"]),
+        ("/api/push/away", ["PUT"]),
         ("/api/push/test", ["POST"]),
         ("/api/webhooks", ["GET", "POST", "PUT", "DELETE", "HEAD"]),
         ("/api/webhooks/test", ["POST"]),
@@ -114,6 +116,7 @@ public static partial class PushRoutes
         app.MapMethods("/api/push", ["GET", "HEAD"], (HttpContext http, Notifiers n) => Handle(http, () => PushGet(http, n)));
         app.MapMethods("/api/push", ["PUT"], (HttpContext http, Notifiers n) => Handle(http, () => PushPut(http, n)));
         app.MapMethods("/api/push", ["DELETE"], (HttpContext http, Notifiers n) => Handle(http, () => PushDelete(http, n)));
+        app.MapMethods("/api/push/away", ["PUT"], (HttpContext http, Notifiers n) => Handle(http, () => PushAway(http, n)));
         app.MapMethods("/api/push/test", ["POST"], (HttpContext http, Notifiers n) => Handle(http, () => PushTest(http, n)));
         app.MapMethods("/api/webhooks", ["GET", "HEAD"], (HttpContext http, Notifiers n) => Handle(http, () => WebhooksGet(http, n)));
         app.MapMethods("/api/webhooks", ["POST"], (HttpContext http, Notifiers n) => Handle(http, () => WebhooksPost(http, n)));
@@ -400,6 +403,22 @@ public static partial class PushRoutes
         if (Prop(b, "endpoint") is not { ValueKind: JsonValueKind.String } ep) throw new HttpError(400, "endpoint が要ります");
         var ok = p.Remove(subject, ep.GetString()!);
         await Result(http, "ok", w => w.WriteBooleanValue(ok));
+    }
+
+    /// <summary>お出かけ先。{ endpoint, place, until } (place が null なら消す)。受けるのは市町村と、そこから引いた地域だけ</summary>
+    static async Task PushAway(HttpContext http, Notifiers n)
+    {
+        var subject = SubjectOf(http);
+        var p = PusherOr404(n);
+        var b = await JsonBody(http);
+        if (Prop(b, "endpoint") is not { ValueKind: JsonValueKind.String } ep) throw new HttpError(400, "endpoint が要ります");
+        var place = Prop(b, "place");
+        var home = PushPrefsJson.ReadPlace(place);
+        if (home is null && place is not { ValueKind: JsonValueKind.Null }) throw new HttpError(400, "お出かけ先を読めません");
+        var until = Prop(b, "until") is { ValueKind: JsonValueKind.Number } u && u.TryGetInt64(out var t) ? t : 0;
+        if (home is not null && until <= Time.NowMs()) throw new HttpError(400, "期限を読めません");
+        if (!p.SetAway(subject, ep.GetString()!, home, until)) throw new HttpError(404, "このブラウザは登録されていません");
+        await Result(http, "ok", w => w.WriteBooleanValue(true));
     }
 
     /// <summary>試しの通知を、自分のブラウザの購読に 1 つ送る。{ endpoint }。1 人 10 分に 5 回まで</summary>

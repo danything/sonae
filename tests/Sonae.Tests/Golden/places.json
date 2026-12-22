@@ -1,0 +1,1828 @@
+{
+  "気象: 同じ府県の 2 つの地域は 1 つにまとめ、終わりまで置き換える": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615060000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:10:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              },
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:10:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "職場 (群馬県高崎市)にレベル3大雨警報",
+            "body": "群馬県前橋市: 大雨注意報\n職場 (群馬県高崎市): レベル3大雨警報\n大雨に注意してください。",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615660000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:20:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              },
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:20:00.000Z"
+          }
+        },
+        "out": []
+      },
+      {
+        "now": 1794616260000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:30:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "レベル４大雨危険警報",
+                    "level": 4,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              },
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:30:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "群馬県前橋市にレベル4大雨危険警報",
+            "body": "群馬県前橋市: レベル4大雨危険警報\n職場 (群馬県高崎市): レベル3大雨警報\n大雨に注意してください。",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794616860000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:40:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "解除",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "updatedAt": "2026-11-14T00:40:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "群馬県前橋市に大雨注意報",
+            "body": "群馬県前橋市: 大雨注意報\n職場 (群馬県高崎市): 大雨の警報・注意報は解除\n大雨に注意してください。",
+            "renotify": false
+          }
+        ]
+      },
+      {
+        "now": 1794617460000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:50:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [],
+            "released": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "解除",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "updatedAt": "2026-11-14T00:50:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "群馬県前橋市の大雨の警報・注意報の解除",
+            "body": "大雨注意報は解除",
+            "renotify": false
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "quota:advisory",
+      "warning:1020100:VPWW55",
+      "warning:1020200:VPWW55"
+    ]
+  },
+  "気象: 注意報は地域ごとに数え、別の府県の注意報で止めない": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615060000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-390000",
+            "code": "VPWW55",
+            "office": {
+              "code": "390000",
+              "name": "高知県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:10:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "3920100",
+                "name": "高知市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:10:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:3920100:VPWW55",
+            "title": "実家 (高知県高知市)に大雨注意報",
+            "body": "大雨注意報\n大雨に注意してください。",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615660000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:20:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:20:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "群馬県前橋市に大雨注意報",
+            "body": "大雨注意報\n大雨に注意してください。",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794616260000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:30:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [],
+            "released": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "updatedAt": "2026-11-14T00:30:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "群馬県前橋市の大雨の警報・注意報の解除",
+            "body": "大雨注意報は解除",
+            "renotify": false
+          }
+        ]
+      },
+      {
+        "now": 1794616860000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:40:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:40:00.000Z"
+          }
+        },
+        "out": []
+      },
+      {
+        "now": 1794617460000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:50:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              },
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "大雨注意報",
+                    "level": 2,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:50:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "群馬県前橋市・職場 (群馬県高崎市)に大雨注意報",
+            "body": "群馬県前橋市: 大雨注意報\n職場 (群馬県高崎市): 大雨注意報\n大雨に注意してください。",
+            "renotify": true
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "quota:advisory",
+      "quota:advisory:1020200",
+      "quota:advisory:3920100",
+      "warning:1020100:VPWW55",
+      "warning:1020200:VPWW55",
+      "warning:3920100:VPWW55"
+    ]
+  },
+  "気象: 特別警報はほかの市町村のものも先に言い、地域ごとの状態を添える": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615060000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:10:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020300",
+                "name": "桐生市",
+                "kinds": [
+                  {
+                    "name": "レベル５大雨特別警報",
+                    "level": 5,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              },
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "レベル４大雨危険警報",
+                    "level": 4,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              },
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:10:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "群馬県にレベル5大雨特別警報",
+            "body": "桐生市\n群馬県前橋市: レベル4大雨危険警報\n職場 (群馬県高崎市): レベル3大雨警報",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615660000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:20:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "前橋市",
+                "kinds": [
+                  {
+                    "name": "レベル４大雨危険警報",
+                    "level": 4,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              },
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:20:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020100:VPWW55",
+            "title": "群馬県前橋市にレベル4大雨危険警報",
+            "body": "群馬県前橋市: レベル4大雨危険警報\n職場 (群馬県高崎市): レベル3大雨警報\n大雨に注意してください。",
+            "renotify": false
+          }
+        ]
+      }
+    ],
+    "tags": ["warning:1020100:VPWW55", "warning:1020200:VPWW55"]
+  },
+  "気象: どの地域も入らない特別警報": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615060000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-390000",
+            "code": "VPWW55",
+            "office": {
+              "code": "390000",
+              "name": "高知県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:10:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "3920200",
+                "name": "室戸市",
+                "kinds": [
+                  {
+                    "name": "レベル５大雨特別警報",
+                    "level": 5,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:10:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:special:390000:VPWW55",
+            "title": "高知県にレベル5大雨特別警報",
+            "body": "室戸市",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615660000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-390000",
+            "code": "VPWW55",
+            "office": {
+              "code": "390000",
+              "name": "高知県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:20:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "3920200",
+                "name": "室戸市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:20:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:special:390000:VPWW55",
+            "title": "高知県の大雨の特別警報は終わりました",
+            "body": "どの市町村も危険警報以下になりました。",
+            "renotify": false
+          }
+        ]
+      }
+    ],
+    "tags": ["warning:special:390000:VPWW55"]
+  },
+  "気象: 住んでいる地域が無くても、ほかの地域で知らせる": {
+    "prefs": {
+      "home": null,
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615060000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:10:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:10:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020200:VPWW55",
+            "title": "職場 (群馬県高崎市)にレベル3大雨警報",
+            "body": "レベル3大雨警報\n大雨に注意してください。",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615660000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-100000",
+            "code": "VPWW55",
+            "office": {
+              "code": "100000",
+              "name": "群馬県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:20:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [],
+            "released": [
+              {
+                "code": "1020200",
+                "name": "高崎市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "updatedAt": "2026-11-14T00:20:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:1020200:VPWW55",
+            "title": "職場 (群馬県高崎市)の大雨の警報・注意報の解除",
+            "body": "レベル3大雨警報は解除",
+            "renotify": false
+          }
+        ]
+      }
+    ],
+    "tags": ["warning:1020200:VPWW55"]
+  },
+  "気象: お出かけ先の控えにはコードを残さない": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby"
+    },
+    "away": {
+      "code": "3920200",
+      "name": "高知県室戸市",
+      "quake": {
+        "code": "611",
+        "name": "高知県東部"
+      },
+      "office": "390000",
+      "ichiji": "390020",
+      "tsunami": [
+        {
+          "code": "610",
+          "name": "高知県"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615060000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-390000",
+            "code": "VPWW55",
+            "office": {
+              "code": "390000",
+              "name": "高知県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:10:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [
+              {
+                "code": "3920200",
+                "name": "室戸市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "released": [],
+            "updatedAt": "2026-11-14T00:10:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:away:VPWW55",
+            "title": "お出かけ先 (高知県室戸市)にレベル3大雨警報",
+            "body": "レベル3大雨警報\n大雨に注意してください。",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615660000,
+        "event": {
+          "seq": 1,
+          "type": "warning",
+          "data": {
+            "id": "VPWW55-390000",
+            "code": "VPWW55",
+            "office": {
+              "code": "390000",
+              "name": "高知県"
+            },
+            "status": "normal",
+            "infoType": "発表",
+            "reportedAt": "2026-11-14T00:20:00.000Z",
+            "title": "気象警報・注意報",
+            "headline": "大雨に注意してください。",
+            "areas": [],
+            "released": [
+              {
+                "code": "3920200",
+                "name": "室戸市",
+                "kinds": [
+                  {
+                    "name": "レベル３大雨警報",
+                    "level": 3,
+                    "status": "発表",
+                    "code": "x"
+                  }
+                ]
+              }
+            ],
+            "updatedAt": "2026-11-14T00:20:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "warning:away:VPWW55",
+            "title": "お出かけ先 (高知県室戸市)の大雨の警報・注意報の解除",
+            "body": "レベル3大雨警報は解除",
+            "renotify": false
+          }
+        ]
+      }
+    ],
+    "tags": ["warning:away:VPWW55"]
+  },
+  "気象の報: 当たった地域を並べ、取消で置き換える": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615060000,
+        "event": {
+          "seq": 1,
+          "type": "weather",
+          "data": {
+            "id": "tornado-x-0",
+            "kind": "tornado",
+            "code": "VPHW51",
+            "series": "tornado-x",
+            "status": "normal",
+            "infoType": "発表",
+            "cancelled": false,
+            "reportedAt": "2026-11-14T00:10:00.000Z",
+            "validUntil": "2026-11-14T01:20:00.000Z",
+            "title": "竜巻注意情報",
+            "headline": "竜巻などの激しい突風に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "x"
+              },
+              {
+                "code": "1020200",
+                "name": "x"
+              }
+            ],
+            "updatedAt": "2026-11-14T00:10:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "weather:tornado-x",
+            "title": "竜巻注意情報 群馬県前橋市・職場 (群馬県高崎市)",
+            "body": "竜巻などの激しい突風に注意してください。",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615660000,
+        "event": {
+          "seq": 1,
+          "type": "weather",
+          "data": {
+            "id": "tornado-x-10",
+            "kind": "tornado",
+            "code": "VPHW51",
+            "series": "tornado-x",
+            "status": "normal",
+            "infoType": "発表",
+            "cancelled": false,
+            "reportedAt": "2026-11-14T00:20:00.000Z",
+            "validUntil": "2026-11-14T01:30:00.000Z",
+            "title": "竜巻注意情報",
+            "headline": "竜巻などの激しい突風に注意してください。",
+            "areas": [
+              {
+                "code": "1020200",
+                "name": "x"
+              }
+            ],
+            "updatedAt": "2026-11-14T00:20:00.000Z"
+          }
+        },
+        "out": []
+      },
+      {
+        "now": 1794616260000,
+        "event": {
+          "seq": 1,
+          "type": "weather",
+          "data": {
+            "id": "tornado-x-20",
+            "kind": "tornado",
+            "code": "VPHW51",
+            "series": "tornado-x",
+            "status": "normal",
+            "infoType": "取消",
+            "cancelled": true,
+            "reportedAt": "2026-11-14T00:30:00.000Z",
+            "validUntil": "2026-11-14T01:40:00.000Z",
+            "title": "竜巻注意情報",
+            "headline": "竜巻などの激しい突風に注意してください。",
+            "areas": [
+              {
+                "code": "1020100",
+                "name": "x"
+              },
+              {
+                "code": "1020200",
+                "name": "x"
+              }
+            ],
+            "updatedAt": "2026-11-14T00:30:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "weather:tornado-x",
+            "title": "竜巻注意情報 (取消)",
+            "body": "先ほどの情報は取り消されました。",
+            "renotify": false
+          }
+        ]
+      }
+    ],
+    "tags": ["weather:tornado-x", "weather:tornado-x:1020200"]
+  },
+  "地震: 地域ごとの震度を先に書く": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615000000,
+        "event": {
+          "seq": 1,
+          "type": "quake",
+          "data": {
+            "id": "20261114090000",
+            "eventId": "20261114090000",
+            "status": "normal",
+            "originTime": "2026-11-14T09:05:00+09:00",
+            "hypocenter": {
+              "name": "千葉県北西部"
+            },
+            "magnitude": 5.1,
+            "maxInt": "5-",
+            "areas": [
+              {
+                "code": "220",
+                "name": "群馬県北部",
+                "int": "3"
+              },
+              {
+                "code": "221",
+                "name": "群馬県南部",
+                "int": "4"
+              },
+              {
+                "code": "350",
+                "name": "東京都２３区",
+                "int": "5-"
+              }
+            ],
+            "stations": [],
+            "comments": [],
+            "foreign": false,
+            "cancelled": false,
+            "provisional": false,
+            "sources": ["jma"],
+            "reports": [],
+            "updatedAt": "2026-11-14T00:06:00Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "quake:20261114090000",
+            "title": "最大震度5弱 千葉県北西部",
+            "body": "群馬県前橋市: 震度3、職場 (群馬県高崎市): 震度4\n11/14 09:05 頃 M5.1",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615060000,
+        "event": {
+          "seq": 1,
+          "type": "quake",
+          "data": {
+            "id": "20261114090000",
+            "eventId": "20261114090000",
+            "status": "normal",
+            "originTime": "2026-11-14T09:05:00+09:00",
+            "hypocenter": {
+              "name": "千葉県北西部"
+            },
+            "magnitude": 5.1,
+            "maxInt": "5-",
+            "areas": [
+              {
+                "code": "220",
+                "name": "群馬県北部",
+                "int": "3"
+              },
+              {
+                "code": "221",
+                "name": "群馬県南部",
+                "int": "4"
+              },
+              {
+                "code": "610",
+                "name": "高知県中部",
+                "int": "4"
+              }
+            ],
+            "stations": [],
+            "comments": [],
+            "foreign": false,
+            "cancelled": false,
+            "provisional": false,
+            "sources": ["jma"],
+            "reports": [],
+            "updatedAt": "2026-11-14T00:06:00Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "quake:20261114090000",
+            "title": "最大震度5弱 千葉県北西部",
+            "body": "群馬県前橋市: 震度3、職場 (群馬県高崎市): 震度4、実家 (高知県高知市): 震度4\n11/14 09:05 頃 M5.1",
+            "renotify": false
+          }
+        ]
+      }
+    ],
+    "tags": ["quake:20261114090000"]
+  },
+  "緊急地震速報: 当たった地域を先に書く": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615000000,
+        "event": {
+          "seq": 2,
+          "type": "eew",
+          "data": {
+            "eventId": "20261114090800",
+            "serial": 1,
+            "issuedAt": "2026-11-14T00:09:30Z",
+            "kind": "warning",
+            "final": false,
+            "cancelled": false,
+            "status": "normal",
+            "assumed": false,
+            "hypocenter": {
+              "name": "茨城県南部"
+            },
+            "magnitude": 4.8,
+            "warnAreas": ["群馬県南部"],
+            "sources": ["wolfx"],
+            "updatedAt": "2026-11-14T00:09:30Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "eew:20261114090800",
+            "title": "緊急地震速報 (警報) 強い揺れに警戒",
+            "body": "職場 (群馬県高崎市)\n茨城県南部で地震。強い揺れに警戒してください。\n群馬県南部",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615000000,
+        "event": {
+          "seq": 2,
+          "type": "eew",
+          "data": {
+            "eventId": "20261114090800",
+            "serial": 2,
+            "issuedAt": "2026-11-14T00:09:30Z",
+            "kind": "warning",
+            "final": false,
+            "cancelled": false,
+            "status": "normal",
+            "assumed": false,
+            "hypocenter": {
+              "name": "茨城県南部"
+            },
+            "magnitude": 4.8,
+            "warnAreas": ["群馬県北部", "群馬県南部"],
+            "sources": ["wolfx"],
+            "updatedAt": "2026-11-14T00:09:30Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "eew:20261114090800",
+            "title": "緊急地震速報 (警報) 強い揺れに警戒",
+            "body": "群馬県前橋市、職場 (群馬県高崎市)\n茨城県南部で地震。強い揺れに警戒してください。\n群馬県北部・群馬県南部",
+            "renotify": false
+          }
+        ]
+      }
+    ],
+    "tags": ["eew:20261114090800"]
+  },
+  "津波: 沿岸の地域だけを書く": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615000000,
+        "event": {
+          "seq": 3,
+          "type": "tsunami",
+          "data": {
+            "id": "20261114085500",
+            "eventIds": ["20261114085500"],
+            "status": "normal",
+            "issuedAt": "2026-11-14T00:00:00Z",
+            "areas": [
+              {
+                "code": "610",
+                "name": "高知県",
+                "grade": "watch",
+                "kindName": "津波注意報"
+              }
+            ],
+            "observations": [],
+            "cancelled": false,
+            "ended": false,
+            "provisional": false,
+            "sources": ["jma"],
+            "updatedAt": "2026-11-14T00:00:00Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "tsunami:20261114085500",
+            "title": "津波注意報",
+            "body": "実家 (高知県高知市): 津波注意報\n高知県",
+            "renotify": true
+          }
+        ]
+      },
+      {
+        "now": 1794615000000,
+        "event": {
+          "seq": 3,
+          "type": "tsunami",
+          "data": {
+            "id": "20261114085500",
+            "eventIds": ["20261114085500"],
+            "status": "normal",
+            "issuedAt": "2026-11-14T00:00:00Z",
+            "areas": [
+              {
+                "code": "610",
+                "name": "高知県",
+                "grade": "warning",
+                "kindName": "津波警報"
+              }
+            ],
+            "observations": [],
+            "cancelled": false,
+            "ended": false,
+            "provisional": false,
+            "sources": ["jma"],
+            "updatedAt": "2026-11-14T00:00:00Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "tsunami:20261114085500",
+            "title": "津波警報",
+            "body": "実家 (高知県高知市): 津波警報\n高知県",
+            "renotify": true
+          }
+        ]
+      }
+    ],
+    "tags": ["tsunami:20261114085500"]
+  },
+  "火山: 対象の地域を書く": {
+    "prefs": {
+      "home": {
+        "code": "1020100",
+        "name": "群馬県前橋市",
+        "quake": {
+          "code": "220",
+          "name": "群馬県北部"
+        },
+        "office": "100000",
+        "ichiji": "100010",
+        "tsunami": []
+      },
+      "eew": "nearby",
+      "quake": "nearby",
+      "tsunami": "nearby",
+      "volcano": "nearby",
+      "weather": "nearby",
+      "places": [
+        {
+          "code": "1020200",
+          "name": "群馬県高崎市",
+          "quake": {
+            "code": "221",
+            "name": "群馬県南部"
+          },
+          "office": "100000",
+          "ichiji": "100010",
+          "tsunami": [],
+          "label": "職場"
+        },
+        {
+          "code": "3920100",
+          "name": "高知県高知市",
+          "quake": {
+            "code": "610",
+            "name": "高知県中部"
+          },
+          "office": "390000",
+          "ichiji": "390010",
+          "tsunami": [
+            {
+              "code": "610",
+              "name": "高知県"
+            }
+          ],
+          "label": "実家"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 1794615000000,
+        "event": {
+          "seq": 1,
+          "type": "volcano",
+          "data": {
+            "id": "v1",
+            "code": "VFVO50",
+            "eventId": "305",
+            "status": "normal",
+            "infoType": "発表",
+            "cancelled": false,
+            "reportedAt": "2026-11-14T00:09:00.000Z",
+            "title": "火口周辺警報",
+            "headline": "＜浅間山に火口周辺警報 (レベル 2)＞",
+            "volcanoes": [
+              {
+                "code": "305",
+                "name": "浅間山",
+                "kind": "レベル2（火口周辺規制）",
+                "level": 2
+              }
+            ],
+            "warning": {
+              "name": "火口周辺警報",
+              "code": "02"
+            },
+            "cities": ["群馬県高崎市"],
+            "cityCodes": ["1020200"],
+            "updatedAt": "2026-11-14T00:09:00.000Z"
+          }
+        },
+        "out": [
+          {
+            "tag": "volcano:305",
+            "title": "火口周辺警報",
+            "body": "職場 (群馬県高崎市)\n浅間山に火口周辺警報 (レベル 2)",
+            "renotify": true
+          }
+        ]
+      }
+    ],
+    "tags": ["volcano:305"]
+  }
+}

@@ -289,6 +289,12 @@ public static class Db
   );
   CREATE INDEX user_settings_used ON user_settings (used_at);
 """,
+        // ほかの地域を替えた時刻と、購読ごとのお出かけ先・消す時刻 (docs/design.md の 2.4)
+        """
+        ALTER TABLE user_settings ADD COLUMN places_at INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE push_subscriptions ADD COLUMN away TEXT;
+        ALTER TABLE push_subscriptions ADD COLUMN away_until INTEGER;
+        """,
     ];
 
     /// <summary>開いて、WAL・busy_timeout・外部キーを効かせ、スキーマを上げる</summary>

@@ -39,7 +39,10 @@ import {
   QUIET_DENY_MS,
   registerFailedText,
 } from "#lib/push-support.ts";
+import { failureText } from "#lib/failure.ts";
 import {
+  type Away,
+  awayUntil,
   base64UrlToBytes,
   type Home,
   normalizePrefs,
@@ -205,7 +208,11 @@ export async function sendPrefs(
         label: navigator.userAgent,
       }),
     });
-    if (res.ok) sync.attach();
+    if (res.ok) {
+      sync.attach();
+      // 購読を作り直したときのために、お出かけ先も付け直す
+      if (alerter.away) await sendAway(sub.endpoint, alerter.away);
+    }
     return res.ok
       ? "保存しました"
       : `保存できませんでした (${res.status}): ${await res.text()}`;
@@ -229,6 +236,66 @@ export function editPrefs(
     { prefs: a.prefs, only: null },
   );
 }
+
+/** このブラウザの Web Push の購読。無ければ null (Service Worker が用意できるのは待たない) */
+export async function browserSubscription(): Promise<PushSubscription | null> {
+  if (!("serviceWorker" in navigator)) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return (await reg?.pushManager?.getSubscription()) ?? null;
+}
+
+/** お出かけ先を、このブラウザの購読に付ける (null は外す)。送れたら true */
+async function sendAway(endpoint: string, away: Away | null): Promise<boolean> {
+  const res = await fetch("/api/push/away", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      endpoint,
+      place: away?.place ?? null,
+      until: away?.until,
+    }),
+  });
+  return res.ok;
+}
+
+/**
+ * お出かけ先を替える (null は消す)。端末に覚え、このブラウザが Web Push に登録してあれば購読にも付ける
+ * (市町村と、そこから引いた地域だけを送る。緯度・経度は送らない)。結果の文を返す
+ */
+export async function setAway(place: Home | null): Promise<string> {
+  const away = place ? { place, until: awayUntil(Date.now()) } : null;
+  alerter.keepAway(away);
+  const done = place
+    ? `${place.name}を${awayEnds(away?.until ?? 0)}まで足しました`
+    : "お出かけ先を消しました";
+  let sent = false;
+  let subscribed = false;
+  try {
+    const sub = await browserSubscription();
+    subscribed = sub !== null;
+    if (sub) sent = await sendAway(sub.endpoint, away);
+  } catch {
+    // 下の文で伝える
+  }
+  if (sent) return done;
+  if (!subscribed)
+    return place
+      ? `${done}。このブラウザは Web Push に登録していないので、開いている間だけ知らせます`
+      : done;
+  return place
+    ? `${done}。サーバーに送れなかったので、開いている間だけ知らせます`
+    : `${done}。サーバーからは消せませんでした。次の朝に消えます`;
+}
+
+/** お出かけ先が消える時刻 (「12/23 5:00」) */
+export const awayEnds = (until: number): string =>
+  new Date(until).toLocaleString("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 /** 条件を送る列。「通知」の窓と地図のメニューで 1 本を使う */
 const queue = createQueue();
@@ -285,6 +352,39 @@ export async function homeAt(lat: number, lon: number): Promise<Home | null> {
   ]);
   const code = cityAt(lat, lon, features);
   return code ? homeOf(code, cities, quakeNames) : null;
+}
+
+/**
+ * 端末の位置を 1 回だけ取り、入る市町村等を返す (押したときだけ呼ぶ)。位置は端末の中で使うだけ。
+ * 取れなければ、訳を書いた Error (句点は付けない)
+ */
+export async function whereAmI(): Promise<Home> {
+  if (!("geolocation" in navigator))
+    throw new Error("このブラウザは位置を取れません");
+  const pos = await new Promise<GeolocationPosition>((ok, ng) =>
+    navigator.geolocation.getCurrentPosition(
+      ok,
+      (err) =>
+        ng(
+          new Error(
+            err.code === err.PERMISSION_DENIED
+              ? "位置の利用が許可されていません"
+              : "位置を取れませんでした",
+          ),
+        ),
+      { maximumAge: 10 * 60_000, timeout: 20_000 },
+    ),
+  );
+  let home: Home | null;
+  try {
+    home = await homeAt(pos.coords.latitude, pos.coords.longitude);
+  } catch (err) {
+    throw new Error(failureText("市町村を探せませんでした", err), {
+      cause: err,
+    });
+  }
+  if (!home) throw new Error("いまの位置が入る市町村が見つかりませんでした");
+  return home;
 }
 
 let hereFinder: ReturnType<typeof createHereFinder> | undefined;

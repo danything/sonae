@@ -72,6 +72,7 @@ public sealed class PublicModeTests
         foreach (var (method, path) in new[]
         {
             ("GET", "/api/push"), ("POST", "/api/push"), ("DELETE", "/api/push"), ("GET", "/api/webhooks"), ("POST", "/api/webhooks"),
+            ("PUT", "/api/push/away"), ("PUT", "/api/settings"), ("DELETE", "/api/settings"),
             ("PUT", "/api/speech"), ("POST", "/api/speech"), ("GET", "/auth/login"), ("POST", "/auth/logout"), ("GET", "/relay-status"),
         })
             Assert.IsTrue((await Send(s, path, method)).StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed, $"{method} {path}");

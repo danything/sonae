@@ -54,7 +54,6 @@ import {
 import type { Alerter } from "../state/alerter.ts";
 import {
   editPrefs,
-  homeAt,
   loadCities as readCities,
   prefsSettled,
   pushBlock,
@@ -63,8 +62,10 @@ import {
   queuePrefs,
   readPushState,
   sendPrefs,
+  whereAmI,
 } from "../state/push-client.ts";
 import { sync } from "../state/sync.ts";
+import { placesSection } from "./places.ts";
 import { syncChoice, syncFoot } from "./sync.ts";
 import { webhookSection } from "./webhook.ts";
 
@@ -348,44 +349,18 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
 
     /** 端末の位置を 1 回だけ取り、入る市町村等を選ぶ。位置は端末の中で使うだけで、送るのは市町村等のコードだけ */
     function locate(): void {
-      if (!("geolocation" in navigator)) {
-        message.value =
-          "このブラウザは位置を取れません。一覧から選んでください。";
-        return;
-      }
       locating.value = true;
       message.value = "";
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          try {
-            // 地図のメニューの「ここを住んでいる地域にする」と同じ探し方
-            const home = await homeAt(
-              pos.coords.latitude,
-              pos.coords.longitude,
-            );
-            if (home) {
-              pref.value = home.code.slice(0, 2);
-              patch({ home });
-              savePrefs(`${home.name} を選びました。`);
-            } else {
-              message.value =
-                "いまの位置が入る市町村が見つかりませんでした。一覧から選んでください。";
-            }
-          } catch (err) {
-            message.value = failureText("市町村を探せませんでした", err);
-          } finally {
-            locating.value = false;
-          }
-        },
-        (err) => {
-          locating.value = false;
-          message.value =
-            err.code === err.PERMISSION_DENIED
-              ? "位置の利用が許可されていません。一覧から選んでください。"
-              : "位置を取れませんでした。一覧から選んでください。";
-        },
-        { maximumAge: 10 * 60_000, timeout: 20_000 },
-      );
+      whereAmI()
+        .then((home) => {
+          pref.value = home.code.slice(0, 2);
+          patch({ home });
+          savePrefs(`${home.name} を選びました。`);
+        })
+        .catch((err: unknown) => {
+          message.value = `${err instanceof Error ? err.message : String(err)}。一覧から選んでください。`;
+        })
+        .finally(() => (locating.value = false));
     }
 
     // 2026-11-16 より前に覚えた住んでいる地域には津波予報区が無い。表が読めたら引き直して覚え直す
@@ -716,8 +691,18 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
               ),
             ),
             h("p", { class: "small muted", "data-testid": "home-note" }, () =>
-              homeNote(prefs.value.home, !isPublic()),
+              homeNote(prefs.value, !isPublic()),
             ),
+            placesSection({
+              alerter,
+              prefs: () => prefs.value,
+              prefGroups: () => prefGroups.value,
+              make: (code) => homeOf(code, cities.peek(), quakeNames),
+              save: (places) => {
+                patch({ places });
+                savePrefs();
+              },
+            }),
           ),
           scopeRows,
           small(

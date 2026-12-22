@@ -1,0 +1,65 @@
+# 更新の前に、新しいイメージをノードに取っておく Job。Recreate は古い Pod を止めてからイメージを取るので、
+# 取得にかかる間 (家で 34〜133 秒) は何も知らせられなかった (docs/design.md の 8 章)。
+# Helm では pre-upgrade、Argo CD では PreSync として動く (Argo CD は Helm の hook を読み替える)。
+# 失敗か時間切れなら更新はそこで止まり、古い Pod が動き続ける。
+# `helm template` の出力を kubectl apply で入れるときは --no-hooks を付ける (Job はあとから書き換えられない)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sonae-prepull
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sonae.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-upgrade
+    # 終わった Job は、次の更新まで残す (失敗の理由を見るため)
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 2
+  # 取れないまま待つ上限。Helm では --timeout (既定 5 分) が先に来る
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        # `app: sonae` にしない (Service がこの Pod にもつなごうとする)
+        app: sonae-prepull
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: prepull
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # イメージにシェルは無いので、すぐ終わる引数で本体を動かす。設定も DB も読まず、どこにもつながない。
+          # ログに出る鍵はその場で作った使い捨てで、どこにも登録しない。
+          # 新しい引数を作らないのは、それを知らない古いタグのイメージだと、サーバーがもう 1 つ立つため
+          args: ["--vapid-key"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      # 本体と同じノードで取る
+      {{- with .Values.sonae.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.sonae.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.sonae.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

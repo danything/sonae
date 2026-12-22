@@ -30,8 +30,11 @@ test("写す緯度・経度と見出し", () => {
 });
 
 test("住んでいる地域の縁取り: 決まっていれば、その市町村等だけ", () => {
-  expect(homeFilter("1310100")).toEqual(["==", ["get", "code"], "1310100"]);
-  expect(homeFilter(null)).toEqual(["==", ["get", "code"], ""]);
+  expect(homeFilter(["1310100", "1020100"])).toEqual([
+    "in",
+    ["get", "code"],
+    ["literal", ["1310100", "1020100"]],
+  ]);
   const style = baseStyle() as { layers: { id: string }[] };
   const ids = style.layers.map((l) => l.id);
   expect(ids).toContain("home-casing");

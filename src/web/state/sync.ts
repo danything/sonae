@@ -74,6 +74,10 @@ function writeOnly(k: Kind | null): void {
   else removePref("list.only");
 }
 
+/** 全部の項目を同じ時刻に替えた */
+const atOnce = (now: number): Partial<Record<Part, number>> =>
+  Object.fromEntries(PARTS.map((p) => [p, now]));
+
 const read = () => readMemory(readPref(KEY));
 
 /** 覚える。覚えられない (サイトのデータを止めた) なら false (そろえない。替えたものを控えられないため) */
@@ -208,7 +212,7 @@ export class Sync {
       try {
         const endpoint = (await registered())?.endpoint;
         const r = await this.call("PUT", {
-          ...this.body(who, sent, { home: now, scopes: now, only: now }),
+          ...this.body(who, sent, atOnce(now)),
           create: true,
           endpoint,
         });
@@ -315,7 +319,7 @@ export class Sync {
     if (this.state !== "ask" || who === undefined || !server) return;
     const now = Date.now();
     const base: Shared = { prefs: server.prefs, only: server.only };
-    const at = which === "here" ? { home: now, scopes: now, only: now } : {};
+    const at = which === "here" ? atOnce(now) : {};
     if (which === "others") applyLocal(base);
     remember({ who, base, at, attach: true });
     void this.settle();

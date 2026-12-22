@@ -1286,9 +1286,9 @@ export type OfficeTable = Record<
   Record<string, [number, number, number, number]>
 >;
 
-/** 住んでいる地域の市町村等だけを縁取る filter (決まっていなければ何も描かない) */
-export function homeFilter(code: string | null | undefined): Expr {
-  return ["==", ["get", "code"], code ?? ""];
+/** 登録した地域の市町村等だけを縁取る filter (決まっていなければ何も描かない) */
+export function homeFilter(codes: readonly string[]): Expr {
+  return ["in", ["get", "code"], ["literal", [...codes]]];
 }
 
 /** 住んでいる地域の縁取りの色 (写真の上で読める水色。警報・注意報の段の色と取り違えない) */
@@ -1976,7 +1976,7 @@ export function baseStyle(
         id: "home-casing",
         type: "line",
         source: "warning-areas",
-        filter: homeFilter(null),
+        filter: homeFilter([]),
         layout: { "line-join": "round" },
         paint: { "line-color": "rgba(0,0,0,0.65)", "line-width": 5 },
       },
@@ -1984,7 +1984,7 @@ export function baseStyle(
         id: "home-line",
         type: "line",
         source: "warning-areas",
-        filter: homeFilter(null),
+        filter: homeFilter([]),
         layout: { "line-join": "round" },
         paint: {
           "line-color": HOME_COLOR,

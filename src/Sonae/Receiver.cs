@@ -187,13 +187,14 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
             unvoice?.Invoke();
             return unpush();
         };
-        // 古い原文と、Web Push・Webhook の送った控えと、使わなくなった人の設定を捨てる (1 時間ごと)
+        // 古い原文と、Web Push・Webhook の送った控えと、使わなくなった人の設定を捨てる (起動したときと 1 時間ごと)
         loops.Add(Task.Run(async () =>
         {
             using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
             try
             {
-                while (await timer.WaitForNextTickAsync(stop))
+                // 起動したときにも 1 度 (止まっている間に期限の過ぎたお出かけ先を残さない)
+                do
                 {
                     try
                     {
@@ -205,7 +206,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                     {
                         Console.WriteLine($"[store] 古い原文を捨てられませんでした: {err.Message}");
                     }
-                }
+                } while (await timer.WaitForNextTickAsync(stop));
             }
             catch (OperationCanceledException) { }
         }, CancellationToken.None));

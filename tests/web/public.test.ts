@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { fullWait } from "#lib/connection.ts";
 
+import { placesSection } from "../../src/web/settings/places.ts";
+import { Alerter } from "../../src/web/state/alerter.ts";
 import { Live } from "../../src/web/state/live.ts";
 
 import { useDom } from "./dom.ts";
@@ -84,4 +86,25 @@ describe("公開モードの SSE", () => {
     expect(fullWait(() => 0)).toBe(30_000);
     expect(fullWait(() => 1)).toBe(90_000);
   });
+});
+
+test("お出かけ先 (Web Push のためのもの) は家族用にだけ出す", () => {
+  const alerter = new Alerter();
+  const draw = () => {
+    const box = document.createElement("div");
+    box.append(
+      placesSection({
+        alerter,
+        prefs: () => alerter.prefs,
+        prefGroups: () => [],
+        make: () => null,
+        save: () => {},
+      }),
+    );
+    return box.textContent;
+  };
+  expect(draw()).toContain("現在地を今日だけ追加");
+  document.documentElement.setAttribute("data-public", "");
+  expect(draw()).toContain("ほかの地域");
+  expect(draw()).not.toContain("お出かけ先");
 });

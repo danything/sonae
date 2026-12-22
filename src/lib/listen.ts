@@ -14,8 +14,8 @@ import {
   type Volcano,
   type WeatherInfo,
 } from "./model.ts";
-import { hereNoticeFor, type Notice, noticeFor, noticeOf } from "./notify.ts";
-import type { Home, PushPrefs } from "./push.ts";
+import { hereNoticeFor, type Notice, noticeOf, noticesFor } from "./notify.ts";
+import { type Home, type PushPrefs, registeredPlaces } from "./push.ts";
 
 /** 古さを見ずに通知を作る (`noticeOf` が古さで外さない時刻) */
 const ANY_AGE = Number.NEGATIVE_INFINITY;
@@ -68,7 +68,7 @@ function readable(e: SonaeEvent, now: number): boolean {
 
 /**
  * 選んだもの (`events`。府県予報区の警報・注意報は種別ごとに幾つか) から、読む通知を重い順に作る。
- * 警報・注意報は、自動の読み上げと同じく住んでいる地域と現在地 (とどこかの特別警報) を読む。どれにも当たらなければ
+ * 警報・注意報は、自動の読み上げと同じく登録した地域と現在地 (とどこかの特別警報) を読む。どれにも当たらなければ
  * 「全国」と同じ段 (危険警報から) を読み、それも無ければ空 (読む文が無い)
  */
 export function listenNotices(
@@ -86,12 +86,14 @@ export function listenNotices(
   const pick = (p: PushPrefs) =>
     bases
       .flatMap((n) => {
-        const mine = noticeFor(n, p);
+        const mine = noticesFor(n, p);
         const near =
-          here && here.code !== p.home?.code ? hereNoticeFor(n, p, here) : null;
-        // 気象の報の文は地域で変わらないので 1 つだけ (どちらにも当たらなくても読む)
-        if (n.event.type === "weather") return [mine ?? near ?? n];
-        return [mine, near].filter((x) => x !== null);
+          here && !registeredPlaces(p).some((x) => x.code === here.code)
+            ? hereNoticeFor(n, p, here)
+            : null;
+        // 気象の報の文は地域で変わらないので 1 つだけ (どれにも当たらなくても読む)
+        if (n.event.type === "weather") return [mine[0] ?? near ?? n];
+        return near ? [...mine, near] : mine;
       })
       .filter((n) => !n.closing)
       .toSorted((a, b) => b.level - a.level);

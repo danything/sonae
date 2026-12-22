@@ -31,6 +31,7 @@ import {
   warningFill,
 } from "#lib/map/style.ts";
 import { cityLevels, type Eew, type VolcanoAshMap } from "#lib/model.ts";
+import { registeredPlaces } from "#lib/push.ts";
 import { rtsFeatures } from "#lib/rts.ts";
 
 import { effect, onCleanup, signal } from "../signal.ts";
@@ -257,11 +258,13 @@ export function setupQuakeLayers(ctx: MapCtx): void {
       setData(map, "seis", rtsFeatures(p.seisStations.value, p.seis.value));
   });
 
-  // ---- 住んでいる地域 (通知の条件) の縁取り ----
+  // ---- 登録した地域 (通知の条件) とお出かけ先の縁取り ----
   effect(() => {
     const map = ctx.map.value;
     if (!map) return;
-    const f = homeFilter(alerter.prefs.home?.code) as never;
+    const f = homeFilter(
+      registeredPlaces(alerter.conditions).map((p) => p.code),
+    ) as never;
     map.setFilter("home-casing", f);
     map.setFilter("home-line", f);
   });

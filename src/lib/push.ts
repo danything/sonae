@@ -46,6 +46,72 @@ export interface Home {
    * 画面を開けば表から引き直して覚え直す
    */
   tsunami?: { code: string; name: string }[];
+  /** 人が付けた名前 (「実家」など。ほかの地域だけ。任意) */
+  label?: string;
+  /** お出かけ先 (`withAway` が足す。覚える条件には入らない) */
+  away?: true;
+}
+
+/** 住んでいる地域のほかに登録できる地域の数 (住んでいる地域と合わせて 5 つ) */
+export const PLACES_MAX = 4;
+/** 地域に付ける名前の長さ */
+export const LABEL_MAX = 12;
+
+/** 期限の付いたお出かけ先。この端末と、このブラウザの Web Push の購読だけが持つ (docs/design.md の 2.4) */
+export interface Away {
+  place: Home;
+  /** 消す時刻 (ミリ秒) */
+  until: number;
+}
+
+/** お出かけ先を条件に足す (この端末の判定にだけ使う)。登録した地域と同じ市町村なら足さない */
+export function withAway(prefs: PushPrefs, away: Away | null): PushPrefs {
+  if (!away || registeredPlaces(prefs).some((p) => p.code === away.place.code))
+    return prefs;
+  const place: Home = { ...away.place, label: "お出かけ先", away: true };
+  return { ...prefs, places: [...(prefs.places ?? []), place] };
+}
+
+/** 登録した地域の全部 (住んでいる地域が先頭)。名前は、人が付けた名前があれば「実家 (群馬県前橋市)」の形 */
+export const registeredPlaces = (prefs: PushPrefs): Home[] => [
+  ...(prefs.home ? [prefs.home] : []),
+  ...(prefs.places ?? []).map((p) => ({ ...p, name: placeName(p) })),
+];
+
+export const placeName = (p: Pick<Home, "name" | "label">): string =>
+  p.label ? `${p.label} (${p.name})` : p.name;
+
+const JST = 9 * 60 * 60_000;
+const DAY = 24 * 60 * 60_000;
+/** お出かけ先を消す時刻 (日本時間の時)。夜遅くや泊まりの間は残し、次の日に出かける前に消える */
+export const AWAY_ENDS_AT = 5;
+/** 5 時の直前に足したものがすぐ消えないよう、少なくともこれだけは残す */
+const AWAY_MIN = 3 * 60 * 60_000;
+
+/** いま足したお出かけ先を消す時刻。次の朝 5 時 (3 時間も無ければ、その次の朝) */
+export const awayUntil = (now: number): number =>
+  Math.ceil((now + AWAY_MIN + JST - AWAY_ENDS_AT * 3_600_000) / DAY) * DAY -
+  JST +
+  AWAY_ENDS_AT * 3_600_000;
+
+/** 覚えたお出かけ先を読む。期限が過ぎたか、長すぎるか、読めなければ無し */
+export function readAway(raw: string | null, now: number): Away | null {
+  try {
+    const o = JSON.parse(raw ?? "null") as {
+      place?: unknown;
+      until?: unknown;
+    } | null;
+    const place = readHome(o?.place);
+    const until = o?.until;
+    return place &&
+      typeof until === "number" &&
+      until > now &&
+      until <= awayUntil(now)
+      ? { place, until }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -57,6 +123,8 @@ export interface Home {
 export interface PushPrefs {
   /** 住んでいる地域。無ければ「住んでいる地域と現在地」は現在地だけ (開いている画面だけ) で見る */
   home: Home | null;
+  /** 住んでいる地域のほかに登録した地域 (職場・実家など。無ければ持たない)。住んでいる地域と同じに知らせる */
+  places?: Home[];
   eew: Scope;
   quake: Scope;
   /**
@@ -125,6 +193,24 @@ function readHome(v: unknown): Home | null {
     ichiji: code(o.ichiji, 6),
     ...(tsunami ? { tsunami } : {}),
   };
+}
+
+/** ほかの地域を読む。読めないもの・住んでいる地域と同じ市町村・重なるものは外し、上限までにする */
+function readPlaces(v: unknown, home: Home | null): Home[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set(home ? [home.code] : []);
+  const out: Home[] = [];
+  for (const x of v.slice(0, 20)) {
+    const p = readHome(x);
+    if (!p || seen.has(p.code)) continue;
+    seen.add(p.code);
+    const l = (x as { label?: unknown }).label;
+    // 字 (コードポイント) で数えて切る
+    const name =
+      typeof l === "string" ? [...l.trim()].slice(0, LABEL_MAX).join("") : "";
+    out.push(name ? { ...p, label: name } : p);
+  }
+  return out.slice(0, PLACES_MAX);
 }
 
 /**
@@ -198,8 +284,11 @@ export function normalizePrefs(input: unknown): PushPrefs {
         : undefined;
   const quake = scope(o.quake, {}, oldQuake ?? DEFAULT_PREFS.quake);
   const quakeMin = readQuakeMin(o, quake);
+  const home = readHome(o.home);
+  const places = readPlaces(o.places, home);
   return {
-    home: readHome(o.home),
+    home,
+    ...(places.length > 0 ? { places } : {}),
     // 前は 警報だけ / 予報も / 送らない。どちらの段も予報を知らせる「全国」にする (2.4)
     eew: scope(
       o.eew,

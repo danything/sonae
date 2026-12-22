@@ -25,6 +25,28 @@
   gap: var(--so-space-2);
 }
 
+/* ほかの地域とお出かけ先。名前と消すボタンの 1 行 */
+.c-push .place-head {
+  margin-top: var(--so-space-4);
+}
+.c-push .place-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.c-push :is(.place-list li, .place-line) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--so-space-2);
+  margin: 0;
+  padding-block: var(--so-space-1);
+  overflow-wrap: anywhere;
+}
+.c-push :is(.place-list li, .place-line) button {
+  flex: none;
+}
+
 /* どちらの設定を使うかを選ぶ所 (端末どうしでそろえるとき)。面は付けず、線で囲む */
 .c-push .sync-choice {
   padding: var(--so-space-3);

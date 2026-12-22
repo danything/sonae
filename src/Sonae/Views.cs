@@ -48,16 +48,29 @@ public sealed record ViewInput
 
 /// <summary>
 /// 端末に覚えるもの (出す種類・検索の言葉・住んでいる地域)。画面の URL には入れず、TS (src/web/page/client.ts) が /api/page?view=1 に
-/// only (種類)・find (検索の言葉)・home (住んでいる地域の「市町村等,府県予報区,一次細分区域」のコードと名前) で足す。
+/// only (種類)・find (検索の言葉)・home (住んでいる地域の「市町村等,府県予報区,一次細分区域」のコードと名前)・
+/// place (ほかの地域とお出かけ先。同じ形で、地域の数だけ) で足す。
 /// now は端末の時計 (エポックのミリ秒)。view=1 は「いま出ている」と有効期限をこの時計で決める
 /// </summary>
 public sealed record ClientPrefs(string? Only, string Find, string? HomeCode, string? HomeOffice, string? HomeIchiji, double? Now = null, string? HomeName = null)
 {
     public static readonly ClientPrefs None = new(null, "", null, null, null);
 
-    static readonly string[] Keys = ["only", "find", "home", "now"];
+    static readonly string[] Keys = ["only", "find", "home", "place", "now"];
+
+    /// <summary>地域 1 つ (ClientPrefs の home・place)</summary>
+    public sealed record PlaceRef(string? Office, string? Ichiji, string? Name);
+
+    /// <summary>ほかの地域とお出かけ先</summary>
+    public IReadOnlyList<PlaceRef> Others { get; init; } = [];
 
     public bool HasHome => HomeCode is not null;
+
+    /// <summary>登録した地域の全部 (住んでいる地域が先頭)</summary>
+    public IEnumerable<PlaceRef> Places => HasHome ? Others.Prepend(new(HomeOffice, HomeIchiji, HomeName)) : Others;
+
+    /// <summary>この府県予報区にある、登録した地域の一次細分区域 (その並びを先に出す)</summary>
+    public string? IchijiIn(string? office) => Places.FirstOrDefault(p => p.Office == office)?.Ichiji ?? HomeIchiji;
 
     /// <summary>種類 k を出しているか (only が無ければ全部)</summary>
     public bool Shown(string k) => Only is null || Only == k;
@@ -67,13 +80,20 @@ public sealed record ClientPrefs(string? Only, string Find, string? HomeCode, st
     {
         string? Get(string key) => query.FirstOrDefault(p => p.Key == key) is { Key: not null } hit ? hit.Value : null;
         var only = Get("only") is { } o && Format.Kinds.Any(k => k.Kind == o) ? o : null;
+        static string? At(string[] parts, int i) => i < parts.Length && parts[i].Length > 0 ? parts[i] : null;
         var home = Get("home")?.Split(',', 4);
-        string? Part(int i) => home is not null && i < home.Length && home[i].Length > 0 ? home[i] : null;
+        string? Part(int i) => home is null ? null : At(home, i);
         var now = double.TryParse(Get("now"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && n > 0 ? n : (double?)null;
-        var client = new ClientPrefs(only, Get("find") ?? "", home is null ? null : Part(0) ?? "", Part(1), Part(2), now, Part(3));
+        var client = new ClientPrefs(only, Get("find") ?? "", home is null ? null : Part(0) ?? "", Part(1), Part(2), now, Part(3))
+        {
+            Others = [.. query.Where(p => p.Key == "place").Take(PushPrefsJson.PlacesMax + 1).Select(p => p.Value.Split(',', 4)).Select(p => new PlaceRef(At(p, 1), At(p, 2), At(p, 3)))],
+        };
         return ([.. query.Where(p => !Keys.Contains(p.Key))], client);
     }
 }
+
+/// <summary>登録した地域の警報級の可能性の 1 行</summary>
+public sealed record OutlookLine(string Key, string Label, string Text, string Href);
 
 /// <summary>画面の値 (`/api/page?view=1` の view)。足すときは golden (tests/Sonae.Tests/Golden/view.json) も手で足す</summary>
 public sealed record PageView
@@ -118,9 +138,8 @@ public sealed record PageView
     public List<StatusRow>? StatusRows { get; init; }
     /// <summary>AXIS を受ける設定か (注意文と出典を足す)。でなければ null</summary>
     public bool? AxisOn { get; init; }
-    /// <summary>住んでいる地域の警報級の可能性の 1 行 (List.cshtml の data-if="homeOutlook"。「今日 大雨 中」など)。住んでいる地域が無ければ null</summary>
-    public string? HomeOutlook { get; init; }
-    public string? HomeOutlookHref { get; init; }
+    /// <summary>登録した地域の警報級の可能性 (List.cshtml の data-list="outlooks"。「今日 大雨 中」など)。地域ごとに 1 行で、同じ区域は先の 1 つだけ</summary>
+    public List<OutlookLine>? Outlooks { get; init; }
     /// <summary>スマホの形の地図のタブで、地震でないものを選んでいるときの dock の 1 行 (Dock.cshtml の data-if="dockSelected")</summary>
     public DockSelected? DockSelected { get; init; }
     /// <summary>スマホの形の地図のタブで、地震を選んでいるときの dock (Dock.cshtml の data-if="dockQuake")</summary>
@@ -228,7 +247,8 @@ public static partial class Views
         var weathers = Weathers.CollapseNotes(d.WeatherInfos)
             .Where(x => Find([x.Title, x.Headline, x.KindName, .. x.Areas.Select(a => a.Name), .. (x.Stations ?? []).Select(s => s.Name)])).ToList();
         // 住んでいる地域が無ければ (JS 無し・最初の HTML)、ほかの府県の解説は全部隠す
-        bool FarNote(WeatherInfo x) => Weathers.IsFarNote(x, c.HomeOffice, c.HomeIchiji, c.HasHome);
+        var places = c.Places.ToList();
+        bool FarNote(WeatherInfo x) => places.Count == 0 ? Weathers.IsFarNote(x, null, null, false) : places.All(p => Weathers.IsFarNote(x, p.Office, p.Ichiji, true));
         LongPeriod? LongPeriodOf(Quake q) =>
             q.EventId is { Length: > 0 } ev ? d.LongPeriods.FirstOrDefault(lp => lp.EventId == ev && lp.Status == q.Status) : null;
 

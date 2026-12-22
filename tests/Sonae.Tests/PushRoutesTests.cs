@@ -115,6 +115,23 @@ public sealed class PushRoutesTests
         Assert.AreEqual("Chrome", (string)sub["label"]!);
         Assert.AreEqual("""{"home":null,"eew":"off","quake":"everywhere","tsunami":"everywhere","volcano":"everywhere","weather":"nearby"}""", sub["prefs"]!.ToJsonString());
 
+        // お出かけ先: 市町村と、そこから引いた地域だけを受ける
+        Task<(HttpStatusCode Status, string? Type, string Body, HttpResponseMessage Res)> Away(string place, long until, string ep = endpoint) =>
+            Send(s, Req("/api/push/away", "PUT", $$"""{"endpoint":"{{ep}}","place":{{place}},"until":{{until}}}""", accept: "application/json"));
+        const string town = """{"code":"1020100","name":"群馬県前橋市","quake":null,"office":"100000","ichiji":"100010","tsunami":[]}""";
+        var soonest = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await Away("""{"code":"x"}""", soonest)).Status);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await Away(town, 1)).Status);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Away(town, soonest, "https://fcm.googleapis.com/fcm/send/b")).Status);
+        Assert.AreEqual("""{"ok":true}""", (await Away(town, soonest)).Body);
+        using (var db = new SqliteConnection($"Data Source={Path.Combine(s.Dir, "sonae.db")};Pooling=False"))
+        {
+            db.Open();
+            Assert.AreEqual(soonest, Sql.Scalar(db, "SELECT away_until FROM push_subscriptions"));
+            Assert.AreEqual(town, Sql.Text(db, "SELECT away FROM push_subscriptions"));
+        }
+        Assert.AreEqual("""{"ok":true}""", (await Away("null", 0)).Body);
+
         var missing = await Send(s, Req("/api/push/test", "POST", """{"endpoint":"https://fcm.googleapis.com/fcm/send/b"}""", accept: "application/json"));
         Assert.AreEqual(HttpStatusCode.NotFound, missing.Status);
         for (var i = 0; i < 5; i++)
