@@ -128,7 +128,10 @@ public sealed class UserSettings(Database db, TimeProvider time)
     }
 
     /// <summary>使わなくなった人の設定を捨てる (Receiver が 1 時間ごとに呼ぶ)</summary>
-    public int Prune() => db.Use(c => Sql.Run(c, "DELETE FROM user_settings WHERE used_at < ?", Now - TtlMs));
+    public int Prune()
+    {
+        lock (gate) return db.Use(c => Sql.Run(c, "DELETE FROM user_settings WHERE used_at < ?", Now - TtlMs));
+    }
 
     /// <summary>その人の画面をつなぐ。いまの設定を送り、替わるたびに送る。使った日も控える。やめる関数を返す</summary>
     public Action Connect(string subject, Action<string> send)
@@ -227,7 +230,10 @@ public sealed class UserSettings(Database db, TimeProvider time)
     {
         var changes = PushRoutes.Prop(b, "changes") ?? default;
         var ages = PushRoutes.Prop(b, "age") ?? default;
-        long Age(string name) => PushRoutes.Prop(ages, name) is { ValueKind: JsonValueKind.Number } n && n.GetDouble() is > 0 and < 1e15 and var ms ? (long)ms : 0;
+        // 無いか読めなければ断る (0 とみなすと、古い変更が必ず勝つ)
+        long Age(string name) => PushRoutes.Prop(ages, name) is { ValueKind: JsonValueKind.Number } n && n.GetDouble() is >= 0 and < 1e15 and var ms
+            ? (long)ms
+            : throw new HttpError(400, "いつ替えたかを読めません");
         var change = new SettingsChange
         {
             Create = PushRoutes.Prop(b, "create") is { ValueKind: JsonValueKind.True },

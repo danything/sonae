@@ -282,7 +282,7 @@ public sealed class UserSettingsTests
         // ログインしていれば、信頼するネットワークの中でもその人として扱う
         Assert.AreEqual($$$"""{"who":"{{{who}}}","settings":null}""", await FirstSettings(s, me));
         var put = await Send(s, Req("PUT", "/api/settings", me,
-            $$$"""{"who":"{{{who}}}","create":true,"changes":{"home":{"code":"1020100","name":"群馬県前橋市"},"scopes":{"eew":"off"},"only":"quake"},"age":{"home":5}}"""));
+            $$$"""{"who":"{{{who}}}","create":true,"changes":{"home":{"code":"1020100","name":"群馬県前橋市"},"scopes":{"eew":"off"},"only":"quake"},"age":{"home":5,"scopes":0,"only":0}}"""));
         Assert.AreEqual(HttpStatusCode.OK, put.Status);
         var saved = JsonNode.Parse(put.Body)!["settings"]!;
         Assert.AreEqual("1020100", (string)saved["prefs"]!["home"]!["code"]!);
@@ -298,6 +298,7 @@ public sealed class UserSettingsTests
             (me, $$$"""{"who":"{{{who}}}","changes":{"home":{"code":"x"} } }""", HttpStatusCode.BadRequest),
             (me, $$$"""{"who":"{{{who}}}","changes":{"only":"all"}}""", HttpStatusCode.BadRequest),
             (me, $$$"""{"who":"{{{who}}}","changes":{"scopes":1}}""", HttpStatusCode.BadRequest),
+            (me, $$$"""{"who":"{{{who}}}","changes":{"only":"weather"}}""", HttpStatusCode.BadRequest),
             (me, "x", HttpStatusCode.BadRequest),
         })
             Assert.AreEqual(status, (await Send(s, Req("PUT", "/api/settings", cookie, body))).Status, body);
@@ -310,6 +311,6 @@ public sealed class UserSettingsTests
 
         Assert.AreEqual($$$"""{"who":"{{{who}}}","settings":null}""", (await Send(s, Req("DELETE", "/api/settings", me, $$$"""{"who":"{{{who}}}"}"""))).Body);
         // 消した後に、そろえているつもりの端末が送っても作り直さない
-        Assert.Contains("\"settings\":null", (await Send(s, Req("PUT", "/api/settings", me, $$$"""{"who":"{{{who}}}","changes":{"only":"quake"}}"""))).Body);
+        Assert.Contains("\"settings\":null", (await Send(s, Req("PUT", "/api/settings", me, $$$"""{"who":"{{{who}}}","changes":{"only":"quake"},"age":{"only":0}}"""))).Body);
     }
 }
