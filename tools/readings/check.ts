@@ -5,8 +5,8 @@
  *   bun tools/readings/check.ts http://127.0.0.1:50021           比べる (CI の readings.yml)
  *   bun tools/readings/check.ts http://127.0.0.1:50021 --write   市町村等の読み (Readings.gen.cs) を作り直してから比べる
  *
- * エンジンは起動したばかりのもの (辞書が空) を使う。市町村等は、エンジンが読み違えるものだけを Readings.gen.cs に書く。
- * 核は「〜市・区・町・村」の直前に置く。ほかの地名と、市町村の中を分けた区域は Readings.cs に手で書く
+ * エンジンは起動したばかりのもの (辞書が空) を使う。市町村等は、エンジンが読みか核を間違えるものだけを Readings.gen.cs に書く。
+ * ほかの地名と、市町村の中を分けた区域は Readings.cs に手で書く
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -22,6 +22,7 @@ const read = (path: string) => readFileSync(path, "utf8");
 /** 表記・発音 (カタカナ)・核の位置 */
 type Word = [surface: string, pronunciation: string, accent: number];
 interface Phrase {
+  accent: number;
   moras: { text: string }[];
 }
 
@@ -88,7 +89,10 @@ function pronunciation(kana: string): string {
 
 const morasOf = (s: string) => s.match(/.[ァィゥェォャュョ]?/g) ?? [];
 
-/** 市・区・町・村の直前に核を置く。その拍が特殊拍 (撥音・促音・長音・母音の後ろのイ) なら 1 つ前へずらす */
+/**
+ * 市・区・町・村の直前に核を置く。その拍が特殊拍 (撥音・促音・長音・母音の後ろのイ・ウの後ろのウ) なら 1 つ前へずらす。
+ * 「井」「居」のイは前の字と切れているので、ずらさない (福井県は「フクイ'ケン」。NHK の辞典)
+ */
 function cityWord(name: string, kana: string): Word {
   const text = pronunciation(kana);
   const suffix = /(シ|ク|マチ|チョー|ムラ|ソン)$/.exec(text)?.[1];
@@ -96,7 +100,15 @@ function cityWord(name: string, kana: string): Word {
     throw new Error(`${name} (${kana}) の読みが市区町村で終わらない`);
   const stem = morasOf(text.slice(0, -suffix.length));
   let accent = stem.length;
-  if (accent > 1 && /^[ンッーイ]$/.test(stem[accent - 1] ?? "")) accent--;
+  const last = stem[accent - 1] ?? "";
+  const before = vowelOf((stem[accent - 2] ?? "").slice(-1));
+  const apart = last === "イ" && /(?:[井居]|^おおい)[市区町村]$/.test(name);
+  if (
+    accent > 1 &&
+    !apart &&
+    (/^[ンッーイ]$/.test(last) || (last === "ウ" && before === "ウ"))
+  )
+    accent--;
   return [name, text, accent];
 }
 
@@ -134,13 +146,16 @@ const load = (words: Word[]) =>
     ),
   );
 
-/** エンジンの読み (カタカナ) */
-async function engineReads(text: string): Promise<string> {
+/** エンジンの読み (カタカナ) と、1 つの句で読んだときの核の位置 */
+async function engineReads(text: string): Promise<[string, number?]> {
   const q = new URLSearchParams({ speaker: "21", text });
   const phrases = (await (
     await call(`/accent_phrases?${q}`)
   ).json()) as Phrase[];
-  return phrases.flatMap((p) => p.moras.map((m) => m.text)).join("");
+  return [
+    phrases.flatMap((p) => p.moras.map((m) => m.text)).join(""),
+    phrases.length === 1 ? phrases[0]?.accent : undefined,
+  ];
 }
 
 interface Name {
@@ -174,12 +189,21 @@ for (const line of read(join(ROOT, "tools/readings/words.tsv"))
   if (!name.startsWith("#")) names.push({ kind: "言葉", name, kana: [kana] });
 }
 
+/** 1 つの市区町村の名前 (市町村の中を分けた区域と、政令指定都市の区は別) */
+const isCity = (n: Name) =>
+  n.kind === "市町村等" &&
+  /[市区町村]$/.test(n.name) &&
+  !/市.+[区市]$/.test(n.name);
+
+/** 読みの違うもの。市区町村は核の位置も比べる */
 async function wrong(list: Name[]): Promise<[Name, string][]> {
   const out: [Name, string][] = [];
   for (const n of list) {
     // 読み上げの文 (Readout.Clean) と同じく、括弧は読点にする
-    const got = await engineReads(n.name.replace(/[（）]/g, "、"));
-    if (!n.kana.some((k) => plain(k) === plain(got))) out.push([n, got]);
+    const [got, accent] = await engineReads(n.name.replace(/[（）]/g, "、"));
+    const want = isCity(n) ? cityWord(n.name, n.kana[0] ?? "")[2] : accent;
+    if (!n.kana.some((k) => plain(k) === plain(got)) || accent !== want)
+      out.push([n, `${got} (核 ${accent ?? "なし"})`]);
   }
   return out;
 }
@@ -187,14 +211,12 @@ async function wrong(list: Name[]): Promise<[Name, string][]> {
 const hand = wordsIn(HAND);
 await load(hand);
 if (mode === "--write") {
-  const single = (name: string) =>
-    /[市区町村]$/.test(name) && !/市.+区$/.test(name);
   // 短い名前が長い名前の一部に当たることがある (「三川町」と「上三川町」) ので、足すものが無くなるまで比べ直す
   const words: Word[] = [];
   for (;;) {
-    const found = (
-      await wrong(names.filter((n) => n.kind === "市町村等" && single(n.name)))
-    ).map(([n]) => cityWord(n.name, n.kana[0] ?? ""));
+    const found = (await wrong(names.filter(isCity))).map(([n]) =>
+      cityWord(n.name, n.kana[0] ?? ""),
+    );
     if (found.length === 0) break;
     if (found.some(([name]) => words.some((w) => w[0] === name)))
       throw new Error(`足しても直らない: ${JSON.stringify(found)}`);
@@ -208,7 +230,7 @@ namespace Sonae;
 
 public static partial class Readings
 {
-    /// <summary>エンジンが読み違える市町村等 (気象庁のコード表のふりがな。核は市・区・町・村の直前)</summary>
+    /// <summary>エンジンが読みか核を間違える市町村等 (気象庁のコード表のふりがな。核は市・区・町・村の直前)</summary>
     static Reading[] Municipalities =>
     [
 ${words.map(([s, p, a]) => `        new("${s}", "${p}", ${a}),`).join("\n")}
