@@ -1752,12 +1752,6 @@ export function baseStyle(
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       },
-      // 緊急地震速報の P 波・S 波の広がりの円。画面が 1 秒ごとに差し込む (`#lib/map/waves.ts`)。
-      // 走時表の出典は「出典と注意」の窓 (隅の短い出典の「気象庁」に入る)
-      "eew-waves": {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      },
       // 選んだ地震の観測点ごとの震度 (`#lib/map/stations.ts` の `stationFeatures`)
       stations: {
         type: "geojson",
@@ -2014,9 +2008,6 @@ export function baseStyle(
         layout: { "line-join": "round" },
         paint: { "line-color": SLMCS_COLOR, "line-width": 3 },
       },
-      // 緊急地震速報の P 波・S 波の広がりの円 (docs/map.md の「緊急地震速報の揺れの広がり」)。塗らずに、淡い光の上に細い線。
-      // P 波は青の破線、S 波は赤の実線 (色だけに頼らない)。重ねる図や地震の選択にかかわらず出す
-      ...waveLayers(),
       // 台湾の観測点のいまの揺れ (TREM-RTS)。見た目は下の stationLayer
       stationLayer("rts"),
       // 有志の観測点のいまの揺れ (Wolfx SeisJS)。見た目は台湾の観測点と同じ
@@ -2445,51 +2436,4 @@ function stationLayer(id: "rts" | "seis") {
     },
     layout: { "circle-sort-key": ["get", "order"] },
   };
-}
-
-/** 緊急地震速報の P 波の円の色 (淡い青) */
-export const WAVE_P_COLOR = "#7cc0ff";
-/** 緊急地震速報の S 波の円の色 (緊急地震速報の赤を、写真の上で読めるよう明るくしたもの) */
-export const WAVE_S_COLOR = "#ff5f4d";
-
-/**
- * 緊急地震速報の P 波・S 波の広がりの円 (`#lib/map/waves.ts`)。塗らずに、淡い光 (ぼかした太い線) の上に細い線を引く。
- * P 波は青の破線、S 波は赤の実線
- */
-function waveLayers() {
-  const phase = (p: "p" | "s") => ["==", ["get", "phase"], p];
-  return [
-    {
-      id: "eew-wave-glow",
-      type: "line" as const,
-      source: "eew-waves",
-      layout: { "line-join": "round" as const },
-      paint: {
-        "line-color": ["case", phase("p"), WAVE_P_COLOR, WAVE_S_COLOR],
-        "line-width": 8,
-        "line-blur": 6,
-        "line-opacity": 0.35,
-      },
-    },
-    {
-      id: "eew-wave-p",
-      type: "line" as const,
-      source: "eew-waves",
-      filter: phase("p"),
-      layout: { "line-join": "round" as const },
-      paint: {
-        "line-color": WAVE_P_COLOR,
-        "line-width": 1.5,
-        "line-dasharray": [3, 2],
-      },
-    },
-    {
-      id: "eew-wave-s",
-      type: "line" as const,
-      source: "eew-waves",
-      filter: phase("s"),
-      layout: { "line-join": "round" as const },
-      paint: { "line-color": WAVE_S_COLOR, "line-width": 2 },
-    },
-  ];
 }
