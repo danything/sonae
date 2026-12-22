@@ -10,6 +10,9 @@ namespace Sonae.Tests;
 /// <summary>VOICEVOX のエンジンの代わり。合成した (speaker, text) を控え、WAV の代わりに字を返す</summary>
 sealed class FakeEngine(bool down = false) : HttpMessageHandler
 {
+    /// <summary>アクセントを直す文。これだけ accent_phrases を付けて答える</summary>
+    public const string AccentText = "震源はアクセントです。";
+    public bool MoraDataDown;
     public readonly List<string> Synth = [];
     /// <summary>最後に受けた /synthesis の本文と型</summary>
     public (string Body, string? Type) LastSynthesis;
@@ -50,7 +53,13 @@ sealed class FakeEngine(bool down = false) : HttpMessageHandler
                     return new HttpResponseMessage(HttpStatusCode.NoContent);
                 case "POST /audio_query":
                     // エンジンの答えは空白と 1.0 の入った JSON (TS は JSON.stringify で詰めて送り返す)
-                    return Json($$"""{"text": {{JsonValue.Create(Q("text")).ToJsonString(Model.Json.Options)}}, "speaker": "{{Q("speaker")}}", "speedScale": 1.0}""");
+                    return Json($$"""{"text": {{JsonValue.Create(Q("text")).ToJsonString(Model.Json.Options)}}, "speaker": "{{Q("speaker")}}", "speedScale": 1.0{{(Q("text") == AccentText ? $", \"accent_phrases\": {AccentsTests.Phrases("デテ'/イマ'ス").ToJsonString()}" : "")}}}""");
+                case "POST /mora_data" when MoraDataDown:
+                    return new HttpResponseMessage(HttpStatusCode.InternalServerError);
+                case "POST /mora_data":
+                    var phrases = JsonNode.Parse(request.Content!.ReadAsStream(cancellationToken))!.AsArray();
+                    foreach (var p in phrases) p!["computed"] = true;
+                    return Json(phrases.ToJsonString());
             }
         }
         if (request.Method == HttpMethod.Post && url.AbsolutePath == "/synthesis")
@@ -167,6 +176,35 @@ public sealed class VoicevoxTests
         // 同じ文は合成し直さない (持っている音を返す)
         Assert.HasCount(before + 2, e.Made);
         Assert.IsFalse(v.IsAllowed("勝手な文です。"));
+    }
+
+    [TestMethod]
+    public async Task アクセントを直した文は高さと長さを計算し直して合成する()
+    {
+        var e = new FakeEngine();
+        var v = Make(e);
+        await v.Check();
+        await Settle(v);
+        v.Handle(Warning("アクセント", []));
+        await Settle(v);
+        var phrases = JsonNode.Parse(e.LastSynthesis.Body)!["accent_phrases"]!.AsArray();
+        Assert.HasCount(1, phrases);
+        Assert.AreEqual(1, (int)phrases[0]!["accent"]!);
+        Assert.HasCount(5, phrases[0]!["moras"]!.AsArray());
+        Assert.IsTrue((bool)phrases[0]!["computed"]!);
+    }
+
+    [TestMethod]
+    public async Task アクセントを直せなくても直す前のまま合成する()
+    {
+        var e = new FakeEngine { MoraDataDown = true };
+        var v = Make(e);
+        await v.Check();
+        await Settle(v);
+        v.Handle(Warning("アクセント", []));
+        await Settle(v);
+        Assert.IsTrue(v.IsCached(v.Speaker, FakeEngine.AccentText));
+        Assert.HasCount(2, JsonNode.Parse(e.LastSynthesis.Body)!["accent_phrases"]!.AsArray());
     }
 
     [TestMethod]
