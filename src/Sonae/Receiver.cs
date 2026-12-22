@@ -46,7 +46,6 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
 
     public void Emit(Incoming m)
     {
-        if (settings.Public) m = m with { Items = [.. m.Items.Where(PublicMode.Accepts)] };
         foreach (var e in store.Ingest(m)) broker.Publish(settings.Public ? PublicMode.Slim(e) : e);
     }
 
@@ -104,6 +103,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                 BosaiTsunami.Source(this, client),
                 Geonet.Source(this, client),
             ]);
+            if (settings.Public) sources.RemoveAll(s => PublicMode.Skips(s.Status().Id));
             // 台湾の観測点の揺れ。受けたものは Rts に入れるだけ (通知には届かない)。非商用の条件のデータなので、
             // 同意の無いまま商用や公開のインスタンスで立てるときに SONAE_TREM=off で切れるようにしておく (docs/design.md の 2.9)
             Add(IsOff("SONAE_TREM") ? null : new TremSource(Rts, new TremOptions { Http = client, OnStatus = OnStatus }),
