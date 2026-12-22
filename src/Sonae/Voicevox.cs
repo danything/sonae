@@ -454,7 +454,7 @@ public sealed class Voicevox
                 }
                 catch (Exception e)
                 {
-                    Console.Error.WriteLine($"[voicevox] アクセントを直せませんでした: {e.Message}");
+                    Console.Error.WriteLine($"[voicevox] アクセントを直せませんでした: {Fetching.Describe(e)}");
                 }
             }
         }
