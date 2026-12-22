@@ -72,6 +72,14 @@ public sealed class PlacesTests
         pusher.Save("u", PushKit.Subscription(A), PushPrefs.Default with { Eew = "off" }, "");
         Assert.AreEqual(1, Count(A));
         Assert.HasCount(3, Tags(kit));
+        // 夜中に同じ所を足し直したら、期限だけが画面と同じに延びる
+        var evening = now;
+        now = DateTimeOffset.Parse("2026-12-23T03:00+09:00", System.Globalization.CultureInfo.InvariantCulture).ToUnixTimeMilliseconds();
+        Assert.IsTrue(pusher.SetAway("u", A, PushKit.Tokyo, Pusher.AwayUntil(now)));
+        Assert.AreEqual(Pusher.AwayUntil(now), pusher.List("u").Single(s => s.Endpoint == A).Away!.Value.Until);
+        Assert.HasCount(3, Tags(kit));
+        now = evening;
+        Assert.IsTrue(pusher.SetAway("u", A, PushKit.Tokyo));
         // 期限の前は消さない。過ぎたら、消す前でも使わない
         Assert.AreEqual(0, pusher.PruneAway());
         now = DateTimeOffset.Parse("2026-12-23T05:00+09:00", System.Globalization.CultureInfo.InvariantCulture).ToUnixTimeMilliseconds();
