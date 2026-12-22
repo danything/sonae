@@ -7,8 +7,11 @@ namespace Sonae;
 // Web Push と Webhook の送り手が使う、通知の判定のサーバーの側 (docs/design.md の 2.4)。
 // 判定そのものは Notify.cs。ここでは中身の値 (SHA-256) と Topic と、送り先ごとの控えを扱う
 
-/// <summary>送ると決めた 1 件</summary>
-public sealed record Job<T>(T Target, Notice Notice, bool Renotify, Sent? Prev)
+/// <summary>送ると決めた 1 件。Members は控えを付けたもの (気象は、まとめた地域ごと)</summary>
+public sealed record Job<T>(T Target, Notice Notice, bool Renotify, List<Member> Members);
+
+/// <summary>控えを付けた通知 1 つと、前の控え</summary>
+public sealed record Member(Notice Notice, Sent? Prev)
 {
     /// <summary>注意報だけの通知を数えたとき、数える控えの tag と、数える前の控えと、数えた日 (送れなかったら戻す)</summary>
     public (string Tag, Sent? Prev, string Day)? Quota { get; init; }
@@ -97,25 +100,34 @@ public sealed class SentLog
         {
             var jobs = new List<Job<T>>();
             using var tx = c.BeginTransaction();
-            // 気象は住んでいる地域で中身が変わるので、送り先ごとに作る。府県予報区ごとに知らせる段が終わったことを伝える通知も足す
-            var each = targets.SelectMany(t => Notify.NoticesFor(n, prefsOf(t)).Select(m => (Target: t, M: m))).ToList();
-            foreach (var (target, m) in each)
+            // 気象は登録した地域で中身が変わるので、送り先ごと・地域ごとに作って決め、出すのは 1 つにまとめる。
+            // 府県予報区ごとに知らせる段が終わったことを伝える通知は別に出す
+            foreach (var target in targets)
             {
                 var key = keyOf(target);
-                var prev = Get(c, key, m.Tag);
-                var qTag = Notify.AdvisoryQuotaTag(m);
-                var qPrev = Notify.IsAdvisoryOnly(m) ? Get(c, key, qTag) : null;
-                var p = Notify.DecideDaily(m, prefsOf(target), prev, DigestOf(m), null, qPrev, at);
-                if (!p.Send) continue;
-                if (!replaceable && !p.Renotify && Notify.IsAdvisoryOnly(m)) continue;
-                Put(c, key, m, at);
-                var job = new Job<T>(target, m, p.Renotify, prev);
-                if (p.Day is { } day)
+                var prefs = prefsOf(target);
+                var judged = Notify.NoticesFor(n, prefs).Select(m =>
                 {
-                    Mark(c, key, qTag, new Sent(0, day), at);
-                    job = job with { Quota = (qTag, qPrev, day) };
+                    var prev = Get(c, key, m.Tag);
+                    var quota = Notify.IsAdvisoryOnly(m) ? Get(c, key, Notify.AdvisoryQuotaTag(m)) : null;
+                    var p = Notify.DecideDaily(m, prefs, prev, DigestOf(m), null, quota, at);
+                    if (!replaceable && !p.Renotify && Notify.IsAdvisoryOnly(m)) p = Plan.No;
+                    return new Judged(m, prev, p, quota);
+                }).ToList();
+                var ends = judged.Where(j => j.Notice is { Special: true, Closing: true }).ToList();
+                foreach (var group in ends.Select(e => new List<Judged> { e }).Prepend([.. judged.Except(ends)]))
+                {
+                    if (Notify.MergeNotices(group, prefs) is not { } merged) continue;
+                    var members = merged.Members.Select(j =>
+                    {
+                        Put(c, key, j.Notice, at);
+                        if (j.Plan.Day is not { } day) return new Member(j.Notice, j.Prev);
+                        var tag = Notify.AdvisoryQuotaTag(j.Notice);
+                        Mark(c, key, tag, new Sent(0, day), at);
+                        return new Member(j.Notice, j.Prev) { Quota = (tag, j.Quota, day) };
+                    }).ToList();
+                    jobs.Add(new Job<T>(target, merged.Notice, merged.Renotify, members));
                 }
-                jobs.Add(job);
             }
             tx.Commit();
             return jobs;
@@ -124,8 +136,11 @@ public sealed class SentLog
     /// <summary>送れなかった 1 件の控えを、送る前に戻す (数えた注意報も戻す)</summary>
     public void UndoJob<T>(Database db, object key, Job<T> j) => db.Use(c =>
     {
-        Undo(c, key, j.Notice, j.Prev);
-        if (j.Quota is { } q) Unmark(c, key, q.Tag, q.Prev, q.Day);
+        foreach (var m in j.Members)
+        {
+            Undo(c, key, m.Notice, m.Prev);
+            if (m.Quota is { } q) Unmark(c, key, q.Tag, q.Prev, q.Day);
+        }
     });
 
     public int Prune(Database db, long before) => db.Use(c => Prune(c, before));

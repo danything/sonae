@@ -23,6 +23,7 @@ import { mount as mountMenu, mountMenus } from "../menu.ts";
 import { calendar } from "../parts/calendar.ts";
 import { searchField } from "../parts/search-field.ts";
 import { effect, onCleanup, root, signal, untrack } from "../signal.ts";
+import { answerAway, awayNote, awayOffer, watchAway } from "../state/away.ts";
 import { sync } from "../state/sync.ts";
 import { mountAutoOpen } from "./auto-open.ts";
 import { only, query } from "./client.ts";
@@ -102,7 +103,10 @@ function browserValues(p: Page, v: PageView): Values {
   const pin = v.dockPin;
   // 端末どうしで設定をそろえるときに、どちらを使うか選んでもらう (`state/sync.ts`)
   const ask = sync.state === "ask";
-  // dock の形: 一覧のタブはチップ。地図のタブは選んだもの・地震・命に関わるいま出ているもの・設定を選んでもらう 1 行・選び方の案内の順
+  // 登録した地域のどれとも違う市町村にいるときに、今日だけ足すかを聞く (`state/away.ts`)
+  const offer = awayOffer.value;
+  const note = awayNote.value;
+  // dock の形: 一覧のタブはチップ。地図のタブは選んだもの・地震・命に関わるいま出ているもの・設定を選んでもらう 1 行・お出かけ先を足すか聞く 1 行・選び方の案内の順
   const dock =
     tab === "list"
       ? "chips"
@@ -114,7 +118,9 @@ function browserValues(p: Page, v: PageView): Values {
             ? "pin"
             : ask
               ? "ask"
-              : "hint";
+              : offer || note
+                ? "away"
+                : "hint";
   return {
     trouble: v.trouble === true || !connected,
     troubleText: ` ${troubleLabel(connected)}`,
@@ -150,6 +156,11 @@ function browserValues(p: Page, v: PageView): Values {
     dockHint: dock === "hint",
     dockAsk: dock === "ask",
     settingsAsk: ask,
+    dockAway: dock === "away",
+    awayAsk: offer !== null || note !== "",
+    awayOffer: offer !== null,
+    awayText: offer ? `今日は${offer.name}の情報も受け取りますか？` : note,
+    awayShort: offer ? `今日は${offer.name}の情報も受け取る` : note,
   };
 }
 
@@ -243,9 +254,10 @@ export function mount(shell: HTMLElement, app: App): () => void {
     effect(() => {
       void only.value;
       void query.value.trim();
-      void p.alerter.prefs.home;
+      void p.alerter.conditions;
       app.refresh();
     });
+    watchAway();
     // SSE で新しいものが来た (イベント・情報源の状況・中継の様子)
     let seen = untrack(() => p.live.changes);
     effect(() => {
@@ -294,6 +306,8 @@ export function mount(shell: HTMLElement, app: App): () => void {
         p.tab.value = action === "tab:list" ? "list" : "map";
       else if (action === "map") p.tab.value = "map";
       else if (action === "kmoni") openDialog("kmoni");
+      else if (action === "away-add" || action === "away-no")
+        void answerAway(action === "away-add");
       else if (action === "chip") {
         const key = el.dataset.key ?? "all";
         p.pickKind(key === "all" ? null : (key as Kind));

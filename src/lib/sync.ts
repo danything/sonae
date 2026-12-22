@@ -2,7 +2,7 @@
  * ログインした人の端末どうしで設定をそろえるときの決めごと (docs/design.md の 2.4 の「端末どうしでそろえる」)。
  * 端末・サーバー・前にそろえたときの 3 つを比べて、どうするかを決めるだけ (読み書きは `src/web/state/sync.ts`)。
  *
- * - そろえるのは、住んでいる地域 (`home`)・知らせる範囲と震度 (`scopes`)・一覧に出す種類 (`only`)
+ * - そろえるのは、住んでいる地域 (`home`)・ほかの地域 (`places`)・知らせる範囲と震度 (`scopes`)・一覧に出す種類 (`only`)
  * - 初めてそろえるときに端末とサーバーが違えば、人に選んでもらう (`ask`)。同じか、片方が未設定なら聞かない
  * - そろえた後は、項目ごとに後から替えたほうが勝つ (時刻はサーバーが比べる)
  */
@@ -11,7 +11,9 @@ import { intensityLabel } from "./model.ts";
 import { SCOPE_LABEL, SCOPE_OPTION } from "./notify.ts";
 import {
   DEFAULT_PREFS,
+  type Home,
   normalizePrefs,
+  placeName,
   type PushPrefs,
   quakeMinOf,
   SCOPE_KINDS,
@@ -29,7 +31,7 @@ export interface ServerShared extends Shared {
   rev: number;
 }
 
-export const PARTS = ["home", "scopes", "only"] as const;
+export const PARTS = ["home", "places", "scopes", "only"] as const;
 export type Part = (typeof PARTS)[number];
 
 /**
@@ -94,12 +96,10 @@ export function readMemory(raw: string | null): Memory | null {
 }
 
 /** 項目の値 (送る形) */
-export const partOf = (s: Shared, p: Part): unknown =>
-  p === "home"
-    ? s.prefs.home
-    : p === "only"
-      ? s.only
-      : { ...s.prefs, home: null };
+export function partOf(s: Shared, p: Part): unknown {
+  const { home, places = [], ...scopes } = s.prefs;
+  return { home, places, scopes, only: s.only }[p];
+}
 
 /** 違う項目 */
 export const changedParts = (a: Shared, b: Shared): Part[] =>
@@ -110,9 +110,15 @@ export const changedParts = (a: Shared, b: Shared): Part[] =>
 /** `from` の項目 `parts` だけを `to` に写す */
 export function withParts(to: Shared, from: Shared, parts: Part[]): Shared {
   const has = (p: Part) => parts.includes(p);
-  const scopes = has("scopes") ? from.prefs : to.prefs;
+  const { places: _, ...scopes } = (has("scopes") ? from : to).prefs;
+  const { places } = (has("places") ? from : to).prefs;
   return {
-    prefs: { ...scopes, home: (has("home") ? from : to).prefs.home },
+    // 住んでいる地域と重なったほかの地域は、ここで外れる
+    prefs: normalizePrefs({
+      ...scopes,
+      home: (has("home") ? from : to).prefs.home,
+      places,
+    }),
     only: (has("only") ? from : to).only,
   };
 }
@@ -123,14 +129,20 @@ const unset = (p: PushPrefs) =>
 
 /** 初めてそろえるときに、人に選んでもらうほど違うか。住んでいる地域は市町村のコードで比べる (引いた区域の違いは数えない) */
 function clash(local: Shared, server: Shared): boolean {
+  const { places: a = [], ...mine } = local.prefs;
+  const { places: b = [] } = server.prefs;
   const prefs =
-    !unset(local.prefs) &&
+    !unset(mine) &&
     (local.prefs.home?.code !== server.prefs.home?.code ||
       changedParts(local, server).includes("scopes"));
+  const places =
+    a.length > 0 && b.length > 0 && placesText(a) !== placesText(b);
   const only =
     local.only !== null && server.only !== null && local.only !== server.only;
-  return prefs || only;
+  return prefs || places || only;
 }
+
+const placesText = (ps: Home[]) => ps.map(placeName).join("、");
 
 export type Decision =
   /** そろえない (消した・消された) */
@@ -178,8 +190,10 @@ export function decide(
     };
   }
   if (clash(local, server)) return { kind: "ask" };
-  // 端末だけが一覧の種類を選んでいれば、それを使う
-  const mine: Part[] = server.only === null && local.only ? ["only"] : [];
+  // ほかの地域と一覧の種類は、端末だけが選んでいれば、それを使う
+  const mine: Part[] = [];
+  if (local.prefs.places && !server.prefs.places) mine.push("places");
+  if (local.only && server.only === null) mine.push("only");
   return {
     kind: "synced",
     settings: withParts(base, local, mine),
@@ -209,6 +223,7 @@ export function differences(
   server: Shared,
 ): [name: string, here: string, others: string][] {
   const home = (s: Shared) => s.prefs.home?.name ?? "選んでいない";
+  const places = (s: Shared) => placesText(s.prefs.places ?? []) || "無し";
   const only = (s: Shared) => (s.only ? KIND_LABEL[s.only] : "すべて");
   const quake = (s: Shared) =>
     s.prefs.quake === "off"
@@ -216,6 +231,7 @@ export function differences(
       : `${SCOPE_OPTION[s.prefs.quake]} (震度${intensityLabel(quakeMinOf(s.prefs))}以上)`;
   const rows: [string, string, string][] = [
     ["住んでいる地域", home(local), home(server)],
+    ["ほかの地域", places(local), places(server)],
     ...SCOPE_KINDS.map((k): [string, string, string] =>
       k === "quake"
         ? [SCOPE_LABEL[k], quake(local), quake(server)]

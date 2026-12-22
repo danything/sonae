@@ -62,7 +62,7 @@ const noticesOf = (p: Page) =>
   listenNotices(
     p.selEvents.value,
     p.snap.value,
-    p.alerter.prefs,
+    p.alerter.conditions,
     p.alerter.here,
     p.live.now,
   );

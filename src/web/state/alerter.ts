@@ -54,19 +54,23 @@ import {
 } from "#lib/connection.ts";
 import type { SonaeEvent } from "#lib/model.ts";
 import {
-  ADVISORY_QUOTA,
   contentOf,
+  isAwayTag,
+  isQuotaTag,
   type Notice,
   noticeOf,
   type Sent,
 } from "#lib/notify.ts";
-import { readPref, writePref } from "#lib/prefs.ts";
+import { readPref, removePref, writePref } from "#lib/prefs.ts";
 import {
+  type Away,
   DEFAULT_PREFS,
   type Home,
   isShown,
   normalizePrefs,
   type PushPrefs,
+  readAway,
+  withAway,
 } from "#lib/push.ts";
 import { CONNECTION, readoutOfAll, SAMPLE } from "#lib/readout.ts";
 import { creditOf, type SpeechInfo } from "#lib/voices.ts";
@@ -92,6 +96,8 @@ const permissionNow = (): Permission =>
 export class Alerter {
   declare settings: AlertSettings;
   declare prefs: PushPrefs;
+  /** 期限の付いたお出かけ先 (この端末だけ。`sonae.away`)。変えるのは `push-client.ts` の `setAway` */
+  declare away: Away | null;
   /**
    * 地図の現在地が入る市町村等 (`push-client.ts` の `trackHere` が入れる)。気象の警報・注意報などを、
    * 住んでいる地域に加えてここでも知らせる。メモリだけに持ち、サーバーに送らない。緯度・経度は持たない
@@ -101,6 +107,7 @@ export class Alerter {
   private left: Home[] = [];
   /** 開いてから現在地の市町村等が取れたことがある (初めて取れた所のいまの警報は鳴らさない) */
   private placed = false;
+  private awayTimer: ReturnType<typeof setTimeout> | undefined;
   /** 人がページを操作した (ブラウザが音を出させる) */
   declare private activated: boolean;
   /** 開いたときから自動再生を許している (操作の前でも `<audio>` を鳴らせる) */
@@ -147,6 +154,7 @@ export class Alerter {
     fields(this, {
       settings: { ...ALERT_OFF },
       prefs: { ...DEFAULT_PREFS },
+      away: null,
       here: null,
       activated: false,
       autoplay: false,
@@ -158,6 +166,34 @@ export class Alerter {
       listening: false,
       waiting: false,
     });
+  }
+
+  /** この端末の判定に使う条件 (登録した地域に、期限の内のお出かけ先を足したもの) */
+  get conditions(): PushPrefs {
+    const a = this.away;
+    return withAway(this.prefs, a && a.until > Date.now() ? a : null);
+  }
+
+  /** お出かけ先を替える (null は消す)。前のお出かけ先の控えは、端末に残さない */
+  keepAway(next: Away | null): void {
+    loadQuota(readPref(QUOTA_KEY), this.sent);
+    for (const tag of [...this.sent.keys()])
+      if (isAwayTag(tag)) this.sent.delete(tag);
+    if (readPref(QUOTA_KEY)) writePref(QUOTA_KEY, quotaJson(this.sent));
+    if (next) writePref("away", JSON.stringify(next));
+    else removePref("away");
+    this.holdAway(next);
+  }
+
+  /** お出かけ先を期限まで持つ */
+  private holdAway(next: Away | null): void {
+    clearTimeout(this.awayTimer);
+    this.away = next;
+    if (next)
+      this.awayTimer = setTimeout(
+        () => this.keepAway(null),
+        Math.max(0, next.until - Date.now()),
+      );
   }
 
   /** VOICEVOX で読める */
@@ -228,6 +264,13 @@ export class Alerter {
     const prefs = JSON.stringify(this.prefs);
     if (rawPrefs !== null && rawPrefs !== prefs)
       writePref("alert.prefs", prefs);
+    // 期限の過ぎたお出かけ先は、ここで消す
+    const rawAway = readPref("away");
+    if (rawAway !== null) {
+      const away = readAway(rawAway, Date.now());
+      if (away) this.holdAway(away);
+      else this.keepAway(null);
+    }
     // 自動再生を許している (アプリとして入れた・サイトの設定で許した) ブラウザでは、押さなくても鳴らせる
     this.activated = navigator.userActivation?.hasBeenActive ?? false;
     this.autoplay = autoplayAllowed(navigator, globalThis.AudioContext);
@@ -445,7 +488,14 @@ export class Alerter {
     // オフの間も控えは付ける (オンにした直後に、前から続いている事象の続報で鳴らさない)。
     // 注意報の 1 日 1 回は、知らせるもの (通知・音・読み上げ) がオンの間だけ数える (鳴らせなかった分は数えない)
     const plan = () =>
-      planAlerts(e, Date.now(), this.prefs, this.sent, this.here, this.left);
+      planAlerts(
+        e,
+        Date.now(),
+        this.conditions,
+        this.sent,
+        this.here,
+        this.left,
+      );
     this.deliver(
       groupAlerts(this.alerting ? this.counted(plan) : this.uncounted(plan)),
     );
@@ -465,14 +515,11 @@ export class Alerter {
 
   /** 控えだけを付け、注意報を数えた日は決める前のままにする */
   private uncounted<T>(run: () => T): T {
-    const before = Object.values(ADVISORY_QUOTA).map(
-      (tag) => [tag, this.sent.get(tag)] as const,
-    );
+    const before = [...this.sent].filter(([tag]) => isQuotaTag(tag));
     const out = run();
-    for (const [tag, s] of before) {
-      if (s) this.sent.set(tag, s);
-      else this.sent.delete(tag);
-    }
+    for (const tag of [...this.sent.keys()])
+      if (isQuotaTag(tag)) this.sent.delete(tag);
+    for (const [tag, s] of before) this.sent.set(tag, s);
     return out;
   }
 
@@ -496,7 +543,13 @@ export class Alerter {
     this.placed = true;
     const now = Date.now();
     const plan = () =>
-      planEntry(presentEvents(present, now), this.prefs, this.sent, next, now);
+      planEntry(
+        presentEvents(present, now),
+        this.conditions,
+        this.sent,
+        next,
+        now,
+      );
     // 初めて取れた市町村等は知らせないので、注意報の 1 日 1 回も数えない (数えた日を戻す)。オフの間も数えない
     const plans =
       first || !this.alerting ? this.uncounted(plan) : this.counted(plan);

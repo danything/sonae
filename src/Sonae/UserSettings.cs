@@ -18,14 +18,16 @@ public sealed record SettingsChange
     public bool Create { get; init; }
     public string? Endpoint { get; init; }
     public (Home? Value, long Age)? Home { get; init; }
-    /// <summary>住んでいる地域のほかの条件 (範囲と震度)</summary>
+    /// <summary>住んでいる地域のほかに登録した地域 (並びごと)</summary>
+    public (IReadOnlyList<Home> Value, long Age)? Places { get; init; }
+    /// <summary>地域のほかの条件 (範囲と震度)</summary>
     public (PushPrefs Value, long Age)? Scopes { get; init; }
     public (string? Value, long Age)? Only { get; init; }
 }
 
 /// <summary>
 /// ログインした人の端末どうしでそろえる設定 (docs/design.md の 2.4 の「端末どうしでそろえる」)。持つのは subject と設定だけ。
-/// 項目 (地域・範囲・一覧の種類) ごとに、後から替えたほうが勝つ。替わったら、開いている端末 (SSE) に知らせ、
+/// 項目 (住んでいる地域・ほかの地域・範囲・一覧の種類) ごとに、後から替えたほうが勝つ。替わったら、開いている端末 (SSE) に知らせ、
 /// 前の設定と同じ条件だった Web Push の購読も替える (まだそろえていない端末の、違う条件の購読は触らない)
 /// </summary>
 public sealed class UserSettings(Database db, TimeProvider time)
@@ -43,14 +45,14 @@ public sealed class UserSettings(Database db, TimeProvider time)
     /// <summary>端末が「前と同じ人か」を見分ける印 (sub そのものは端末に覚えさせない)</summary>
     public static string WhoOf(string subject) => Sessions.HashOf(subject)[..16];
 
-    sealed record Row(PushPrefs Prefs, string? Only, long HomeAt, long ScopesAt, long OnlyAt, long Rev)
+    sealed record Row(PushPrefs Prefs, string? Only, long HomeAt, long PlacesAt, long ScopesAt, long OnlyAt, long Rev)
     {
         public SharedSettings Shared => new(Prefs, Only, Rev);
     }
 
     static Row? Read(SqliteConnection c, string subject) => Sql.Rows(c,
-        "SELECT prefs, list_only, home_at, scopes_at, only_at, rev FROM user_settings WHERE subject = ?",
-        r => new Row(PushPrefsJson.Normalize(r.GetString(0)), r.IsDBNull(1) ? null : r.GetString(1), r.GetInt64(2), r.GetInt64(3), r.GetInt64(4), r.GetInt64(5)),
+        "SELECT prefs, list_only, home_at, places_at, scopes_at, only_at, rev FROM user_settings WHERE subject = ?",
+        r => new Row(PushPrefsJson.Normalize(r.GetString(0)), r.IsDBNull(1) ? null : r.GetString(1), r.GetInt64(2), r.GetInt64(3), r.GetInt64(4), r.GetInt64(5), r.GetInt64(6)),
         subject).FirstOrDefault();
 
     public SharedSettings? Get(string subject) => db.Use(c => Read(c, subject))?.Shared;
@@ -69,16 +71,16 @@ public sealed class UserSettings(Database db, TimeProvider time)
                 using var tx = c.BeginTransaction();
                 var old = Read(c, subject);
                 if ((old is null) != change.Create) return (old, old);
-                var next = Merge(old ?? new Row(PushPrefs.Default, null, 0, 0, 0, now - 1), change, now);
+                var next = Merge(old ?? new Row(PushPrefs.Default, null, 0, 0, 0, 0, now - 1), change, now);
                 if (old is not null && next.Only == old.Only && PushPrefsJson.ToJson(next.Prefs) == PushPrefsJson.ToJson(old.Prefs))
                     next = next with { Rev = old.Rev };
                 Sql.Run(c, """
-                    INSERT INTO user_settings (subject, prefs, list_only, home_at, scopes_at, only_at, rev, used_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO user_settings (subject, prefs, list_only, home_at, places_at, scopes_at, only_at, rev, used_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (subject) DO UPDATE SET prefs = excluded.prefs, list_only = excluded.list_only,
-                      home_at = excluded.home_at, scopes_at = excluded.scopes_at, only_at = excluded.only_at,
+                      home_at = excluded.home_at, places_at = excluded.places_at, scopes_at = excluded.scopes_at, only_at = excluded.only_at,
                       rev = excluded.rev, used_at = excluded.used_at
-                    """, subject, PushPrefsJson.ToJson(next.Prefs), next.Only, next.HomeAt, next.ScopesAt, next.OnlyAt, next.Rev, now);
+                    """, subject, PushPrefsJson.ToJson(next.Prefs), next.Only, next.HomeAt, next.PlacesAt, next.ScopesAt, next.OnlyAt, next.Rev, now);
                 Follow(c, subject, old, next, change.Endpoint, now);
                 tx.Commit();
                 return (old, next);
@@ -95,8 +97,13 @@ public sealed class UserSettings(Database db, TimeProvider time)
         var next = row with { Rev = row.Rev + 1 };
         if (change.Home is { } h && At(h.Age) >= row.HomeAt)
             next = next with { Prefs = next.Prefs with { Home = h.Value }, HomeAt = At(h.Age) };
+        if (change.Places is { } p && At(p.Age) >= row.PlacesAt)
+            next = next with { Prefs = next.Prefs with { Places = p.Value }, PlacesAt = At(p.Age) };
+        // 住んでいる地域と重なったほかの地域は外す
+        if (next.Prefs.Places.Any(x => x.Code == next.Prefs.Home?.Code))
+            next = next with { Prefs = next.Prefs with { Places = [.. next.Prefs.Places.Where(x => x.Code != next.Prefs.Home?.Code)] } };
         if (change.Scopes is { } s && At(s.Age) >= row.ScopesAt)
-            next = next with { Prefs = s.Value with { Home = next.Prefs.Home }, ScopesAt = At(s.Age) };
+            next = next with { Prefs = s.Value with { Home = next.Prefs.Home, Places = next.Prefs.Places }, ScopesAt = At(s.Age) };
         if (change.Only is { } o && At(o.Age) >= row.OnlyAt)
             next = next with { Only = o.Value, OnlyAt = At(o.Age) };
         return next;
@@ -211,7 +218,7 @@ public sealed class UserSettings(Database db, TimeProvider time)
     static Task Reply(HttpContext http, string subject, SharedSettings? s) =>
         PushRoutes.Json(http, w => w.WriteRawValue(ToJson(subject, s), skipInputValidation: true), 200, ("cache-control", "no-store"));
 
-    /// <summary>{ who, create?, endpoint?, changes: { home?, scopes?, only? }, age: { home?, scopes?, only? } }。いまの設定を返す</summary>
+    /// <summary>{ who, create?, endpoint?, changes: { home?, places?, scopes?, only? }, age: { 同じ名前 } }。いまの設定を返す</summary>
     static async Task PutRoute(HttpContext http, UserSettings s)
     {
         var (subject, b) = await Asked(http);
@@ -244,6 +251,11 @@ public sealed class UserSettings(Database db, TimeProvider time)
             var value = PushPrefsJson.Normalize(changes).Home;
             if (value is null && home.ValueKind != JsonValueKind.Null) throw new HttpError(400, "住んでいる地域を読めません");
             change = change with { Home = (value, Age("home")) };
+        }
+        if (PushRoutes.Prop(changes, "places") is { } places)
+        {
+            if (places.ValueKind != JsonValueKind.Array) throw new HttpError(400, "ほかの地域を読めません");
+            change = change with { Places = (PushPrefsJson.Normalize(changes).Places, Age("places")) };
         }
         if (PushRoutes.Prop(changes, "scopes") is { } scopes)
         {

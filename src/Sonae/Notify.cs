@@ -40,6 +40,8 @@ public sealed record Notice
     public WarningArea? Area { get; init; }
     /// <summary>現在地の通知 (開いている画面だけが作る。サーバーは作らない)</summary>
     public bool? Here { get; init; }
+    /// <summary>気象の通知で、住んでいる地域のほかに登録した地域のもの (PlaceKey)。控えと注意報の数え方を分ける</summary>
+    public string? Place { get; init; }
     public required NoticeEvent Event { get; init; }
 }
 
@@ -51,6 +53,12 @@ public sealed record Plan(bool Send, bool Renotify = false, string? Day = null)
 {
     public static readonly Plan No = new(false);
 }
+
+/// <summary>地域ごとの通知 1 つと、前の控え・送るか・注意報を数えた控え</summary>
+public sealed record Judged(Notice Notice, Sent? Prev, Plan Plan, Sent? Quota = null);
+
+/// <summary>出す 1 つにまとめた通知。Members は中身が入る (控えを付ける) 地域ごとの通知</summary>
+public sealed record Merged(Notice Notice, bool Renotify, List<Judged> Members);
 
 /// <summary>サーバーが送り、Service Worker が受けて出す中身 (src/lib/push.ts の PushPayload)</summary>
 public sealed record PushPayload(string Title, string Body, string Tag, string Url, bool Renotify, bool Sticky, double Timestamp);
@@ -112,8 +120,137 @@ public static partial class Notify
 
     // --- 範囲 ---
 
-    /// <summary>住んでいる地域と、開いている画面の現在地 (どちらも無いことがある)</summary>
-    static List<Home> PlacesOf(PushPrefs prefs, Home? here) => [.. new[] { prefs.Home, here }.OfType<Home>()];
+    /// <summary>登録した地域と、開いている画面の現在地 (どちらも無いことがある)</summary>
+    static List<Home> PlacesOf(PushPrefs prefs, Home? here) => here is null ? prefs.Registered : [.. prefs.Registered, here];
+
+    /// <summary>控えの tag に使う地域の印。お出かけ先は市町村のコードを残さない (期限が来たら消すため)</summary>
+    static string PlaceKey(Home p) => p.Away ? "away" : p.Code;
+
+    /// <summary>電文の地域 (コードが無ければ名前) と同じか</summary>
+    static bool SameArea(string? code, string name, CodeName x) => code is { Length: > 0 } ? code == x.Code : name == x.Name;
+
+    /// <summary>
+    /// 地域を 2 つ以上登録しているとき、どの地域のことかを本文の先頭に足す (緊急地震速報・地震・津波・火山は
+    /// 事象ごとに通知が 1 つなので)。どれにも当たらなければ、そのまま
+    /// </summary>
+    static Notice WithHits(Notice n, PushPrefs prefs)
+    {
+        var places = prefs.Registered;
+        if (places.Count < 2 || n.Closing) return n;
+        Func<Home, string?> text;
+        switch (n.Event.Data)
+        {
+            case Eew e:
+                List<string> listed = [.. e.WarnAreas, .. e.Areas ?? []];
+                text = p => p.Quake is { } q && listed.Contains(q.Name) ? "" : null;
+                break;
+            case Quake q:
+                text = p => q.Areas.Where(a => p.Quake is { } x && SameArea(a.Code, a.Name, x)).Select(a => a.Int)
+                    .OrderByDescending(Intensity.Rank).FirstOrDefault() is { Length: > 0 } i ? $"震度{Intensity.Label(i)}" : null;
+                break;
+            case Tsunami t:
+                text = p => t.Areas.Where(a => p.Tsunami?.Any(x => SameArea(a.Code, a.Name, x)) == true).Select(a => a.Grade)
+                    .OrderByDescending(Rank).FirstOrDefault() is { } g && Rank(g) >= GradeRank["watch"] ? Tsunamis.GradeLabel(g) : null;
+                break;
+            case Volcano v:
+                text = p => VolcanoNearby(v, [p]) || HeavyAshNearby(v, [p]) ? "" : null;
+                break;
+            default:
+                return n;
+        }
+        var hits = places.Select(p => (p.Name, Text: text(p))).Where(x => x.Text is not null)
+            .Select(x => x.Text!.Length > 0 ? $"{x.Name}: {x.Text}" : x.Name).ToList();
+        if (hits.Count == 0) return n;
+        var line = string.Join('、', hits);
+        return n with { Body = Clip($"{line}\n{n.Body}"), ChangeKey = n.ChangeKey is { } k ? $"{k}\n{line}" : null };
+    }
+
+    /// <summary>
+    /// 登録した地域ごとの気象の通知。控えと注意報の数え方は地域ごとで、出すときに <see cref="MergeNotices"/> で 1 つにする。
+    /// どの地域も入らないときは、どこかの特別警報など (住んでいる地域が無いときと同じ)
+    /// </summary>
+    static List<Notice> WeatherNotices(Notice n, PushPrefs prefs)
+    {
+        var own = new List<Notice>();
+        foreach (var (i, home) in prefs.Registered.Index())
+        {
+            if (NoticeFor(n, prefs with { Home = home, Places = [] }) is not { } m || m.Tag.StartsWith("warning:special:", StringComparison.Ordinal)) continue;
+            if (i == 0 && prefs.Home is not null)
+            {
+                own.Add(m);
+                continue;
+            }
+            var key = PlaceKey(home);
+            own.Add(m with
+            {
+                Tag = n.Event.Data is WeatherWarning w ? $"warning:{key}:{w.Code}" : $"{m.Tag}:{key}",
+                Place = key,
+            });
+        }
+        if (own.Count > 0) return own;
+        return NoticeFor(n, prefs with { Home = null, Places = [] }) is { } far ? [far] : [];
+    }
+
+    /// <summary>
+    /// 1 つの電文から作った地域ごとの気象の通知を、出す 1 つにまとめる。1 つも送らないなら null。
+    /// Members には、前に知らせた地域の続報と、注意報を今日はもう数えた地域のいまの状態も入る。
+    /// 出す通知の tag は、登録した地域の並びで決まる (地域が増減しても、前の通知を置き換えられるように)
+    /// </summary>
+    public static Merged? MergeNotices(List<Judged> judged, PushPrefs prefs)
+    {
+        if (!judged.Any(j => j.Plan.Send)) return null;
+        var members = judged.Where(j => j.Plan.Send || j.Prev is not null || Matches(j.Notice, prefs)).ToList();
+        var renotify = members.Any(j => j.Plan is { Send: true, Renotify: true });
+        var tag = MergedTag(members[0].Notice, prefs);
+        var notice = members.Count == 1 ? members[0].Notice : MergedContent([.. members.Select(j => j.Notice)], prefs);
+        return new Merged(notice with { Tag = tag }, renotify, members);
+    }
+
+    /// <summary>まとめた通知の tag。府県予報区 (気象の報は続きの報) ごとに 1 つ</summary>
+    static string MergedTag(Notice n, PushPrefs prefs)
+    {
+        if (n.Event.Data is WeatherInfo i) return $"weather:{i.Series}";
+        if (n.Event.Data is not WeatherWarning w || n.Tag.StartsWith("warning:special:", StringComparison.Ordinal)) return n.Tag;
+        return prefs.Registered.FirstOrDefault(p => p.Office == w.Office.Code || w.Areas.Any(a => a.Code == p.Code) || w.Released.Any(a => a.Code == p.Code)) is { } first
+            ? $"warning:{PlaceKey(first)}:{w.Code}" : n.Tag;
+    }
+
+    /// <summary>まとめた通知の中身。見出しはいちばん重い段の地域、本文は地域ごとのいまの状態</summary>
+    static Notice MergedContent(List<Notice> ns, PushPrefs prefs)
+    {
+        var top = ns.OrderByDescending(n => n.Level).ThenBy(n => n.Special == true).First();
+        var merged = top with { Place = null };
+        var places = prefs.Registered;
+        Home? PlaceOf(Notice n) => n.Place is null ? prefs.Home : places.FirstOrDefault(p => PlaceKey(p) == n.Place);
+        string Names(List<Notice> of) => $"{string.Join('・', of.Take(3).Select(n => PlaceOf(n)?.Name))}{(of.Count > 3 ? $" ほか {of.Count - 3} か所" : "")}";
+        if (top.Event.Data is WeatherInfo i)
+            return i.Cancelled ? merged : merged with { Title = $"{InfoLabel(i)} {Names(ns)}" };
+        if (top.Event.Data is not WeatherWarning w) return merged;
+        var phenomenon = WarningPhenomenon(w.Code);
+        List<string> KindsOf(Notice n) => [.. (w.Areas.FirstOrDefault(a => a.Code == PlaceOf(n)?.Code)?.Kinds ?? [])
+            .OrderByDescending(k => k.Level).Select(k => KindText(k.Name))];
+        var lines = ns.Select(n =>
+        {
+            var kinds = KindsOf(n);
+            return $"{PlaceOf(n)?.Name}: {(kinds.Count > 0 ? string.Join('・', kinds) : $"{phenomenon}の警報・注意報は解除")}";
+        }).ToList();
+        if (top.Special == true)
+            return merged with { Body = Clip(string.Join('\n', lines.Prepend(top.Body.Split('\n')[0]))) };
+        if (top.Level == 0)
+            return merged with { Title = $"{Names(ns)}の{phenomenon}の警報・注意報の解除", Body = Clip(string.Join('\n', lines)) };
+        var kind = KindsOf(top).FirstOrDefault();
+        var same = ns.Where(n => n.Level == top.Level && n.Special != true && KindsOf(n).FirstOrDefault() == kind).ToList();
+        return merged with
+        {
+            Title = $"{Names(same)}に{kind ?? Weathers.LevelLabel((int)top.Level)}",
+            Body = Clip(string.Join('\n', lines.Append(w.Headline).Where(s => s.Length > 0))),
+        };
+    }
+
+    /// <summary>記録的短時間大雨情報などの名前。気象防災速報は種類 (情報タグ) を添える</summary>
+    static string InfoLabel(WeatherInfo i) => i.Kind == "bosai" && i.KindName is { Length: > 0 }
+        ? $"{Weathers.InfoLabel("bosai")} ({i.KindName})"
+        : Weathers.InfoLabel(i.Kind);
 
     /// <summary>住んでいる地域と現在地の沿岸の予報区に出ている、いちばん高い区分の重さ。津波予報区を持たない前の形はどこでも当たる</summary>
     static int NearbyTsunamiRank(Tsunami t, List<Home> places)
@@ -468,9 +605,7 @@ public static partial class Notify
         if (home is null) return null;
         var keys = new[] { home.Code, home.Ichiji, home.Office }.Where(k => k is { Length: > 0 }).ToList();
         if (!i.Areas.Any(a => keys.Contains(a.Code))) return null;
-        var label = i.Kind == "bosai" && i.KindName is { Length: > 0 }
-            ? $"{Weathers.InfoLabel("bosai")} ({i.KindName})"
-            : Weathers.InfoLabel(i.Kind);
+        var label = InfoLabel(i);
         return n with
         {
             Tag = $"weather:{i.Series}",
@@ -492,6 +627,7 @@ public static partial class Notify
         var e = n.Event;
         if (e.Data is WeatherWarning w) return WarningFor(n, w, prefs);
         if (e.Data is WeatherInfo i) return WeatherInfoFor(n, i, prefs);
+        n = WithHits(n, prefs);
         if (e.Data is Tsunami t && prefs.Tsunami == "nearby" && !n.Closing)
         {
             long near = NearbyTsunamiRank(t, PlacesOf(prefs, here));
@@ -502,11 +638,11 @@ public static partial class Notify
         return n;
     }
 
-    /// <summary>購読の条件で作る通知の全部。気象警報・注意報では、府県予報区ごとに知らせる段が終わったことを伝える通知を足す</summary>
+    /// <summary>購読の条件で作る通知の全部。気象は登録した地域ごとに 1 つずつ。気象警報・注意報では、府県予報区ごとに知らせる段が終わったことを伝える通知を足す</summary>
     public static List<Notice> NoticesFor(Notice n, PushPrefs prefs, Home? here = null)
     {
-        var m = NoticeFor(n, prefs, here);
-        var list = m is null ? new List<Notice>() : [m];
+        List<Notice> list = n.Event.Data is WeatherWarning or WeatherInfo ? WeatherNotices(n, prefs)
+            : NoticeFor(n, prefs, here) is { } m ? [m] : [];
         if (n.Event.Data is WeatherWarning w && WideEndFor(n, w, prefs) is { } end) list.Add(end);
         return list;
     }
@@ -651,8 +787,9 @@ public static partial class Notify
     /// <summary>注意報だけの通知 (気象警報・注意報の通知で、いちばん高い段が注意報のもの)。1 日 1 回まで知らせる</summary>
     public static bool IsAdvisoryOnly(Notice n) => n.Event.Data is WeatherWarning && !n.Closing && n.Level == 2;
 
-    /// <summary>注意報だけの通知を数える控えの tag (住んでいる地域と現在地は別に数える)</summary>
-    public static string AdvisoryQuotaTag(Notice n) => n.Here == true ? "quota:advisory:here" : "quota:advisory";
+    /// <summary>注意報だけの通知を数える控えの tag (地域ごとに数える。実家の注意報で、住んでいる地域の注意報を鳴らさなくしない)</summary>
+    public static string AdvisoryQuotaTag(Notice n) =>
+        n.Here == true ? "quota:advisory:here" : n.Place is { } p ? $"quota:advisory:{p}" : "quota:advisory";
 
     /// <summary>
     /// <see cref="Decide"/> に、注意報だけの通知の 1 日 1 回の決まりを足したもの。新しく知らせるときだけ数え、

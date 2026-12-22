@@ -112,8 +112,8 @@ public sealed class NotifyGoldenTests
                 ["key"] = key is string s ? s : (long)key,
                 ["tag"] = j.Notice.Tag,
                 ["renotify"] = j.Renotify,
-                ["prev"] = NotifyKit.Node(j.Prev),
-                ["quota"] = j.Quota is { } q ? new JsonObject { ["tag"] = q.Tag, ["prev"] = NotifyKit.Node(q.Prev), ["day"] = q.Day } : null,
+                ["prev"] = NotifyKit.Node(j.Members.Single().Prev),
+                ["quota"] = j.Members.Single().Quota is { } q ? new JsonObject { ["tag"] = q.Tag, ["prev"] = NotifyKit.Node(q.Prev), ["day"] = q.Day } : null,
             };
             var steps = new JsonArray();
             foreach (var e in events)

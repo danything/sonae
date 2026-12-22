@@ -24,7 +24,14 @@ public sealed record VapidKey(string D, string X, string Y, string PublicKey, st
 public record Subscription(string Endpoint, string P256dh, string Auth);
 
 public sealed record StoredSubscription(string Endpoint, string P256dh, string Auth, string Subject, PushPrefs Prefs, string Label, long CreatedAt)
-    : Subscription(Endpoint, P256dh, Auth);
+    : Subscription(Endpoint, P256dh, Auth)
+{
+    /// <summary>このブラウザだけのお出かけ先と、消す時刻 (ミリ秒)</summary>
+    public (Home Place, long Until)? Away { get; init; }
+
+    /// <summary>判定に使う条件 (期限の内のお出かけ先を足す)</summary>
+    public PushPrefs At(long now) => Away is { } a && a.Until > now ? Prefs.WithAway(a.Place) : Prefs;
+}
 
 public static class WebPush
 {
@@ -273,7 +280,10 @@ public sealed class Pusher
             Sql.Run(c, """
                 INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (endpoint) DO UPDATE SET subject = excluded.subject, p256dh = excluded.p256dh,
+                ON CONFLICT (endpoint) DO UPDATE SET
+                  away = CASE WHEN subject = excluded.subject THEN away END,
+                  away_until = CASE WHEN subject = excluded.subject THEN away_until END,
+                  subject = excluded.subject, p256dh = excluded.p256dh,
                   auth = excluded.auth, prefs = excluded.prefs, label = excluded.label,
                   updated_at = excluded.updated_at
                 """, sub.Endpoint, subject, sub.P256dh, sub.Auth, PushPrefsJson.ToJson(prefs), label.Length > 80 ? label[..80] : label, at, at);
@@ -289,7 +299,64 @@ public sealed class Pusher
     static StoredSubscription FromRow(SqliteDataReader r) => new(
         r.GetString(r.GetOrdinal("endpoint")), r.GetString(r.GetOrdinal("p256dh")), r.GetString(r.GetOrdinal("auth")),
         r.GetString(r.GetOrdinal("subject")), PushPrefsJson.Normalize(r.GetString(r.GetOrdinal("prefs"))),
-        r.GetString(r.GetOrdinal("label")), r.GetInt64(r.GetOrdinal("created_at")));
+        r.GetString(r.GetOrdinal("label")), r.GetInt64(r.GetOrdinal("created_at")))
+    {
+        Away = r["away"] is string away && r["away_until"] is long until && ReadAway(away) is { } place ? (place, until) : null,
+    };
+
+    static Home? ReadAway(string json)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        return PushPrefsJson.ReadPlace(doc.RootElement);
+    }
+
+    /// <summary>
+    /// 自分の購読に、お出かけ先を付ける (null は外す)。期限は、サーバーの時計で次の朝 5 時より後にはしない。
+    /// 前のお出かけ先に送った控えも消す。購読が無ければ false
+    /// </summary>
+    public bool SetAway(string subject, string endpoint, Home? place, long until = long.MaxValue) => db.Use(c =>
+    {
+        using var tx = c.BeginTransaction();
+        string? json = null;
+        if (place is not null)
+        {
+            using var ms = new MemoryStream();
+            using (var w = new System.Text.Json.Utf8JsonWriter(ms, new() { Encoder = Json.Options.Encoder })) PushPrefsJson.WritePlace(w, place);
+            json = Encoding.UTF8.GetString(ms.ToArray());
+        }
+        // 同じ所をもう一度送ったとき (購読の登録し直し) は、期限も控えもそのまま
+        var same = json is not null && Sql.Texts(c, "SELECT away FROM push_subscriptions WHERE endpoint = ? AND subject = ? AND away_until > ?", endpoint, subject, now()).Contains(json);
+        var ok = same || Sql.Run(c, "UPDATE push_subscriptions SET away = ?, away_until = ? WHERE endpoint = ? AND subject = ?",
+            json, json is null ? null : Math.Min(until, AwayUntil(now())), endpoint, subject) > 0;
+        if (ok && !same) ForgetAway(c, endpoint);
+        tx.Commit();
+        return ok;
+    });
+
+    /// <summary>お出かけ先の控えを消す (tag は Notify.PlaceKey の away)</summary>
+    static void ForgetAway(SqliteConnection c, string endpoint) =>
+        Sql.Run(c, "DELETE FROM push_log WHERE endpoint = ? AND (tag LIKE 'warning:away:%' OR tag LIKE '%:away')", endpoint);
+
+    /// <summary>期限の過ぎたお出かけ先を消す (Receiver が 1 時間ごとに呼ぶ。判定は期限が過ぎたときから使わない)</summary>
+    public int PruneAway() => db.Use(c =>
+    {
+        using var tx = c.BeginTransaction();
+        var ended = Sql.Texts(c, "SELECT endpoint FROM push_subscriptions WHERE away_until <= ?", now());
+        foreach (var ep in ended)
+        {
+            ForgetAway(c, ep);
+            Sql.Run(c, "UPDATE push_subscriptions SET away = NULL, away_until = NULL WHERE endpoint = ?", ep);
+        }
+        tx.Commit();
+        return ended.Count;
+    });
+
+    /// <summary>お出かけ先を消す時刻。次の朝 5 時 (日本時間)。3 時間も無ければ、その次の朝 (src/lib/push.ts の awayUntil と同じ)</summary>
+    public static long AwayUntil(long now)
+    {
+        const long hour = 3_600_000, day = 24 * hour, shift = 9 * hour - 5 * hour;
+        return (now + 3 * hour + shift + day - 1) / day * day - shift;
+    }
 
     public List<StoredSubscription> List(string? subject = null) => db.Use(c => subject is null
         ? Sql.Rows(c, "SELECT * FROM push_subscriptions", FromRow)
@@ -302,7 +369,8 @@ public sealed class Pusher
     public Task<string[]> HandleAsync(SonaeEvent e)
     {
         if (Notify.NoticeOf(e, now()) is not { } n) return Task.FromResult(Array.Empty<string>());
-        var jobs = log.PlanSends(db, n, List(), s => s.Prefs, s => s.Endpoint, now());
+        var at = now();
+        var jobs = log.PlanSends(db, n, List(), s => s.At(at), s => s.Endpoint, at);
         return Task.WhenAll(jobs.Select(DeliverAsync));
     }
 

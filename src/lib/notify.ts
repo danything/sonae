@@ -35,6 +35,7 @@ import {
   volcanoTop,
   WARNING_PHENOMENON,
   type WarningArea,
+  type WarningLevel,
   warningLevelLabel,
   WEATHER_INFO_LABEL,
   type WeatherInfo,
@@ -45,6 +46,7 @@ import {
   type PushPayload,
   type PushPrefs,
   quakeMinOf,
+  registeredPlaces,
   type Scope,
   type ScopeKind,
 } from "#lib/push.ts";
@@ -88,6 +90,10 @@ export interface Notice {
   area?: WarningArea;
   /** 現在地の市町村等の気象の通知 (`hereNoticeFor`。開いている画面だけが作る)。読み上げで現在地と言う */
   here?: boolean;
+  /** 気象の通知で、住んでいる地域のほかに登録した地域のもの (`placeKey`)。控えと注意報の数え方を分ける */
+  place?: string;
+  /** 幾つかの地域をまとめた通知 (`mergeNotices`) で、読み上げる地域ごとの通知 */
+  parts?: Notice[];
   event: SonaeEvent;
 }
 
@@ -139,9 +145,73 @@ const QUAKE_LOCAL_FLOOR: Intensity = "3";
 /** 気象の「全国」: どこに出ても府県予報区ごとに知らせる段 (危険警報、レベル 4)。ほかの範囲は特別警報 (5) だけ */
 const WEATHER_WIDE_EVERYWHERE = 4;
 
-/** 住んでいる地域と、開いている画面の現在地 (どちらも無いことがある) */
+/** 登録した地域と、開いている画面の現在地 (どちらも無いことがある) */
 const placesOf = (prefs: PushPrefs, here: Home | null): Home[] =>
-  [prefs.home, here].filter((p): p is Home => p !== null);
+  here ? [...registeredPlaces(prefs), here] : registeredPlaces(prefs);
+
+/** 控えの tag に使う地域の印。お出かけ先は市町村のコードを残さない (期限が来たら消すため) */
+const placeKey = (p: Home): string => (p.away ? "away" : p.code);
+
+/**
+ * 地域を 2 つ以上登録しているとき、どの地域のことかを本文の先頭に足す (緊急地震速報・地震・津波・火山は
+ * 事象ごとに通知が 1 つなので)。どれにも当たらなければ、そのまま
+ */
+function withHits(n: Notice, prefs: PushPrefs): Notice {
+  const places = registeredPlaces(prefs);
+  if (places.length < 2 || n.closing) return n;
+  const e = n.event;
+  const each = (text: (p: Home) => string | undefined): string[] =>
+    places.flatMap((p) => {
+      const t = text(p);
+      return t === undefined ? [] : [t ? `${p.name}: ${t}` : p.name];
+    });
+  let hits: string[] = [];
+  if (e.type === "eew") {
+    const listed = [...e.data.warnAreas, ...(e.data.areas ?? [])];
+    hits = each((p) =>
+      p.quake && listed.includes(p.quake.name) ? "" : undefined,
+    );
+  } else if (e.type === "quake") {
+    hits = each((p) => {
+      const ints = e.data.areas
+        .filter((a) => p.quake && sameArea(a, p.quake))
+        .map((a) => a.int)
+        .toSorted((a, b) => intensityRank(b) - intensityRank(a));
+      return ints[0] && `震度${intensityLabel(ints[0])}`;
+    });
+  } else if (e.type === "tsunami") {
+    hits = each((p) => {
+      const top = e.data.areas
+        .filter((a) => p.tsunami?.some((x) => sameArea(a, x)))
+        .map((a) => a.grade)
+        .toSorted((a, b) => GRADE_RANK[b] - GRADE_RANK[a])[0];
+      return top && GRADE_RANK[top] >= GRADE_RANK.watch
+        ? tsunamiGradeLabel(top)
+        : undefined;
+    });
+  } else if (e.type === "volcano") {
+    hits = each((p) =>
+      volcanoNearby(e.data, [p]) || heavyAshNearby(e.data, [p])
+        ? ""
+        : undefined,
+    );
+  }
+  if (hits.length === 0) return n;
+  const line = hits.join("、");
+  return {
+    ...n,
+    body: clip(`${line}\n${n.body}`),
+    ...(n.changeKey === undefined
+      ? {}
+      : { changeKey: `${n.changeKey}\n${line}` }),
+  };
+}
+
+/** 電文の地域 (コードが無ければ名前) と同じか */
+const sameArea = (
+  a: { code?: string; name: string },
+  x: { code: string; name: string },
+): boolean => (a.code ? a.code === x.code : a.name === x.name);
 
 /**
  * 住んでいる地域と現在地の沿岸の予報区に出ている、いちばん高い区分の重さ。前の形で覚えた住んでいる地域
@@ -151,9 +221,7 @@ function nearbyTsunamiRank(t: Tsunami, places: Home[]): number {
   let top = 0;
   for (const a of t.areas) {
     const hit = places.some(
-      (p) =>
-        p.tsunami === undefined ||
-        p.tsunami.some((x) => (a.code ? x.code === a.code : x.name === a.name)),
+      (p) => p.tsunami === undefined || p.tsunami.some((x) => sameArea(a, x)),
     );
     if (hit) top = Math.max(top, GRADE_RANK[a.grade]);
   }
@@ -553,10 +621,7 @@ function weatherInfoFor(
   if (!home) return null;
   const keys = [home.code, home.ichiji, home.office].filter(Boolean);
   if (!i.areas.some((a) => keys.includes(a.code))) return null;
-  const label =
-    i.kind === "bosai" && i.kindName
-      ? `${WEATHER_INFO_LABEL.bosai} (${i.kindName})`
-      : WEATHER_INFO_LABEL[i.kind];
+  const label = weatherInfoLabel(i);
   return {
     ...n,
     tag: `weather:${i.series}`,
@@ -588,6 +653,7 @@ export function noticeFor(
   const e = n.event;
   if (e.type === "warning") return warningFor(n, e.data, prefs);
   if (e.type === "weather") return weatherInfoFor(n, e.data, prefs);
+  n = withHits(n, prefs);
   if (e.type === "tsunami" && prefs.tsunami === "nearby" && !n.closing) {
     const near = nearbyTsunamiRank(e.data, placesOf(prefs, here));
     const level =
@@ -600,7 +666,146 @@ export function noticeFor(
 }
 
 /**
+ * 登録した地域ごとの気象の通知。控えと注意報の数え方は地域ごとで、出すときに `mergeNotices` で 1 つにする。
+ * どの地域も入らないときは、どこかの特別警報など (住んでいる地域が無いときと同じ)
+ */
+function weatherNotices(n: Notice, prefs: PushPrefs): Notice[] {
+  const { places: _, ...one } = prefs;
+  const own = registeredPlaces(prefs).flatMap((home, i) => {
+    const m = noticeFor(n, { ...one, home });
+    if (!m || m.tag.startsWith("warning:special:")) return [];
+    if (i === 0 && prefs.home) return [m];
+    const key = placeKey(home);
+    const tag = m.tag.startsWith("warning:")
+      ? `warning:${key}:${m.tag.slice(m.tag.lastIndexOf(":") + 1)}`
+      : `${m.tag}:${key}`;
+    return [{ ...m, tag, place: key }];
+  });
+  if (own.length > 0) return own;
+  const m = noticeFor(n, { ...one, home: null });
+  return m ? [m] : [];
+}
+
+/** 地域ごとの通知 1 つと、それを送るか。`prev` は前に知らせた控え */
+export interface Judged<P extends { send: boolean }> {
+  notice: Notice;
+  prev: Sent | undefined;
+  plan: P;
+}
+
+/**
+ * 1 つの電文から作った地域ごとの気象の通知を、出す 1 つにまとめる。`judged` は `noticesFor` の順。
+ * 1 つも送らないなら null。`members` は出した通知に中身が入る (控えを付ける) 地域ごとの通知で、
+ * 前に知らせた地域の続報と、注意報を今日はもう数えた地域のいまの状態も入る。
+ * 出す通知の tag は、登録した地域の並びで決まる (地域が増減しても、前の通知を置き換えられるように)
+ */
+export function mergeNotices<P extends { send: boolean; renotify?: boolean }>(
+  judged: Judged<P>[],
+  prefs: PushPrefs,
+): { notice: Notice; renotify: boolean; members: Judged<P>[] } | null {
+  if (!judged.some((j) => j.plan.send)) return null;
+  const members = judged.filter(
+    (j) => j.plan.send || j.prev !== undefined || matches(j.notice, prefs),
+  );
+  const renotify = members.some((j) => j.plan.send && j.plan.renotify === true);
+  const [first] = members;
+  if (!first) return null;
+  const tag = mergedTag(first.notice, prefs);
+  if (members.length === 1)
+    return { notice: { ...first.notice, tag }, renotify, members };
+  const ns = members.map((j) => j.notice);
+  const parts = members
+    .filter((j) => j.plan.send && j.plan.renotify === true)
+    .map((j) => j.notice);
+  return {
+    notice: { ...mergedContent(ns, prefs), tag, parts },
+    renotify,
+    members,
+  };
+}
+
+/** まとめた通知の tag。府県予報区 (気象の報は続きの報) ごとに 1 つ */
+function mergedTag(n: Notice, prefs: PushPrefs): string {
+  const e = n.event;
+  if (e.type === "weather") return `weather:${e.data.series}`;
+  if (e.type !== "warning" || n.tag.startsWith("warning:special:"))
+    return n.tag;
+  const w = e.data;
+  const i = registeredPlaces(prefs).findIndex(
+    (p) => p.office === w.office.code || inWarning(w, p),
+  );
+  const p = registeredPlaces(prefs)[i];
+  return p ? `warning:${placeKey(p)}:${w.code}` : n.tag;
+}
+
+const inWarning = (w: WeatherWarning, p: Home): boolean =>
+  [...w.areas, ...w.released].some((a) => a.code === p.code);
+
+/** まとめた通知の中身。見出しはいちばん重い段の地域、本文は地域ごとのいまの状態 */
+function mergedContent(ns: Notice[], prefs: PushPrefs): Notice {
+  const top = ns.toSorted(
+    (a, b) =>
+      b.level - a.level ||
+      Number(a.special === true) - Number(b.special === true),
+  )[0] as Notice;
+  const e = top.event;
+  const { place: _, ...base } = top;
+  const placeOf = (n: Notice) =>
+    registeredPlaces(prefs).find((p, i) =>
+      n.place === undefined
+        ? i === 0 && prefs.home !== null
+        : placeKey(p) === n.place,
+    );
+  const names = (of: Notice[]) => {
+    const all = of.map((n) => placeOf(n)?.name ?? "");
+    return `${all.slice(0, 3).join("・")}${all.length > 3 ? ` ほか ${all.length - 3} か所` : ""}`;
+  };
+  if (e.type === "weather")
+    return e.data.cancelled
+      ? base
+      : { ...base, title: `${weatherInfoLabel(e.data)} ${names(ns)}` };
+  if (e.type !== "warning") return base;
+  const w = e.data;
+  const phenomenon = WARNING_PHENOMENON[w.code];
+  const kindsOf = (n: Notice): string[] =>
+    (w.areas.find((a) => a.code === placeOf(n)?.code)?.kinds ?? [])
+      .toSorted((a, b) => b.level - a.level)
+      .map((k) => kindText(k.name));
+  const lines = ns.map((n) => {
+    const kinds = kindsOf(n);
+    return `${placeOf(n)?.name}: ${kinds.length > 0 ? kinds.join("・") : `${phenomenon}の警報・注意報は解除`}`;
+  });
+  if (top.special)
+    return {
+      ...base,
+      body: clip([top.body.split("\n")[0], ...lines].join("\n")),
+    };
+  if (top.level === 0)
+    return {
+      ...base,
+      title: `${names(ns)}の${phenomenon}の警報・注意報の解除`,
+      body: clip(lines.join("\n")),
+    };
+  const kind = kindsOf(top)[0];
+  const same = ns.filter(
+    (n) => n.level === top.level && !n.special && kindsOf(n)[0] === kind,
+  );
+  return {
+    ...base,
+    title: `${names(same)}に${kind ?? warningLevelLabel(top.level as WarningLevel)}`,
+    body: clip([...lines, w.headline].filter(Boolean).join("\n")),
+  };
+}
+
+/** 記録的短時間大雨情報などの名前。気象防災速報は種類 (情報タグ) を添える */
+const weatherInfoLabel = (i: WeatherInfo): string =>
+  i.kind === "bosai" && i.kindName
+    ? `${WEATHER_INFO_LABEL.bosai} (${i.kindName})`
+    : WEATHER_INFO_LABEL[i.kind];
+
+/**
  * 購読の条件で作る通知の全部 (開いている画面の `planAlerts` が使う。サーバーは SentLog.cs の PlanSends)。
+ * 気象は登録した地域ごとに 1 つずつ (`weatherNotices`)。
  * `noticeFor` の 1 つに、気象警報・注意報では府県予報区ごとに知らせる段が終わったことを伝える通知
  * (`wideEndFor`) を足す。府県予報区ごとの通知が住んでいる地域の tag で出ていた後も、どこかの特別警報の
  * tag の控えが残っていれば戻すので、`noticeFor` が住んでいる地域の通知を返すときも足す
@@ -610,9 +815,10 @@ export function noticesFor(
   prefs: PushPrefs,
   here: Home | null = null,
 ): Notice[] {
-  const m = noticeFor(n, prefs, here);
-  const out = m ? [m] : [];
   const e = n.event;
+  if (e.type === "weather") return weatherNotices(n, prefs);
+  const m = e.type === "warning" ? null : noticeFor(n, prefs, here);
+  const out = e.type === "warning" ? weatherNotices(n, prefs) : m ? [m] : [];
   if (e.type === "warning") {
     const end = wideEndFor(n, e.data, prefs);
     if (end) out.push(end);
@@ -635,8 +841,9 @@ export function hereNoticeFor(
 ): Notice | null {
   const e = n.event;
   if (e.type !== "warning" && e.type !== "weather") return null;
+  const { places: _, ...one } = prefs;
   const m = noticeFor(n, {
-    ...prefs,
+    ...one,
     home: left ? here : { ...here, name: `現在地の${here.name}` },
   });
   if (!m || m.tag.startsWith("warning:special:")) return null;
@@ -853,17 +1060,30 @@ export const isAdvisoryOnly = (n: Notice): boolean =>
 /**
  * 注意報だけの通知を数える控えの tag。送り先ごとの控え (サーバーは push_log・webhook_log、
  * 画面はメモリと localStorage) に、この tag で最後に数えた日 (日本時間の暦日) を digest として持つ。
- * 住んでいる地域と現在地は別に数える (サーバーは現在地を持たないので、住んでいる地域の数をそろえるため)
+ * 地域ごとに数える (実家の注意報で、住んでいる地域の注意報を鳴らさなくしない)。ほかの地域は
+ * 後ろに地域の印を付ける。現在地も別 (サーバーは現在地を持たないので、住んでいる地域の数をそろえるため)
  */
 export const ADVISORY_QUOTA = {
   home: "quota:advisory",
   here: "quota:advisory:here",
 } as const;
 
-export const advisoryQuotaTag = (n: Pick<Notice, "here">): string =>
-  n.here ? ADVISORY_QUOTA.here : ADVISORY_QUOTA.home;
+export const advisoryQuotaTag = (n: Pick<Notice, "here" | "place">): string =>
+  n.here
+    ? ADVISORY_QUOTA.here
+    : n.place
+      ? `${ADVISORY_QUOTA.home}:${n.place}`
+      : ADVISORY_QUOTA.home;
 
-type DailyPlan =
+/** 注意報を数えた控えの tag か */
+export const isQuotaTag = (tag: string): boolean =>
+  tag === ADVISORY_QUOTA.home || tag.startsWith(`${ADVISORY_QUOTA.home}:`);
+
+/** お出かけ先の控えの tag か (お出かけ先を替えた・消したときに捨てる) */
+export const isAwayTag = (tag: string): boolean =>
+  tag.startsWith("warning:away:") || tag.endsWith(":away");
+
+export type DailyPlan =
   { send: false } | { send: true; renotify: boolean; day?: string };
 
 /**
@@ -909,7 +1129,8 @@ export function payloadOf(n: Notice, renotify: boolean): PushPayload {
  * 「通知」の窓の住んでいる地域の下に出す文。何で照らすか (地震の細分区域・津波予報区) と、
  * 選んでいないときに「住んでいる地域と現在地」がどうなるかを言う
  */
-export function homeNote(home: Home | null): string {
+export function homeNote({ home, places }: PushPrefs): string {
+  if (!home && places) return "";
   if (!home)
     return "選んでいないと、「住んでいる地域と現在地のものだけ」の種類は、開いている画面で地図の現在地を出している間だけ知らせます。その種類の Web Push と Webhook には、どこに出ても知らせるもの (大津波警報・噴火警報・特別警報など) だけが届きます。";
   const parts = [home.name];
@@ -967,7 +1188,7 @@ export function scopeText(
     intensityRank(QUAKE_LOCAL_FLOOR) < intensityRank(min)
       ? `と、住んでいる地域か現在地で${q(QUAKE_LOCAL_FLOOR)}の地震`
       : "";
-  const advisory = "注意報だけの通知は 1 日 1 回までです。";
+  const advisory = "注意報だけの通知は、地域ごとに 1 日 1 回までです。";
   const texts: Record<ScopeKind, Record<"everywhere" | "nearby", string>> = {
     eew: {
       everywhere: "どこに出た警報と予報も知らせます。",
