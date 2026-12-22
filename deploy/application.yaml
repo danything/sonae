@@ -86,6 +86,9 @@ spec:
               kind: ReplicationDestination,
               name: sonae-data-dst,
             }
+          # 読み上げの部品は sonae-speech に分け、バックアップしない (作り直せる)
+          speech:
+            enabled: true
 
         # Cilium Gateway (danything/gitops の deploy/gateway/) に付ける。証明書は Gateway のリスナーが持ち、
         # DNS は Cloudflare の *.doany.io のワイルドカード (プロキシ経由) で引ける
