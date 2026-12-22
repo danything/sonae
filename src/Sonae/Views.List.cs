@@ -152,7 +152,7 @@ public static partial class Views
             if (p.Office is not { } office || outlooks.Any(o => o.Key == key)) continue;
             var ahead = Weathers.OutlookFor(d.Outlooks, office, p.Ichiji).Where(x => string.CompareOrdinal(x.Date, today) >= 0).ToList();
             if (ahead.Count == 0) continue;
-            outlooks.Add(new(key, $"{(i == 0 && c.HasHome ? "住んでいる地域" : p.Name)}の警報級の可能性",
+            outlooks.Add(new(key, $"{(i == 0 && c.HasHome ? "住んでいる地域" : "登録した地域")}の警報級の可能性",
                 string.Join("、", ahead.Select(x => $"{OutlookDay(x.Date, d.Now)} {string.Join("・", x.Kinds.Select(k => $"{k.Name} {k.Rank}"))}")),
                 HrefOf("weather", $"{OfficePrefix}{office}")));
         }

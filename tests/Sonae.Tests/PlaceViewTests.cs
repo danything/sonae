@@ -6,8 +6,8 @@ namespace Sonae.Tests;
 [TestClass]
 public sealed class PlaceViewTests
 {
-    const string Home = "1310100,130000,130010,東京都千代田区";
-    const string Office = "3920100,390000,390010,職場 (高知県高知市)";
+    const string Home = "1310100,130000,130010";
+    const string Office = "3920100,390000,390010";
 
     static WarningOutlook Outlook(string office, string name, string ichiji, string kind) => new()
     {
@@ -70,7 +70,7 @@ public sealed class PlaceViewTests
         var lines = Lines(Of("", Home, Office));
         Assert.HasCount(2, lines);
         Assert.StartsWith("住んでいる地域の警報級の可能性|", lines[0]);
-        Assert.StartsWith("職場 (高知県高知市)の警報級の可能性|", lines[1]);
+        Assert.StartsWith("登録した地域の警報級の可能性|", lines[1]);
         Assert.Contains("雨 中", lines[0]);
         Assert.Contains("風 中", lines[1]);
         Assert.Contains("130000", lines[0]);
@@ -80,19 +80,19 @@ public sealed class PlaceViewTests
     }
 
     [TestMethod]
-    public void 同じ区域の地域は1行で住んでいる地域が無ければ名前で出す()
+    public void 同じ区域の地域は1行で名前は画面が当てる()
     {
-        Assert.HasCount(1, Lines(Of("", Home, "1310400,130000,130010,東京都新宿区")));
-        var lines = Lines(Of("", null, Office, "1310100,130000,130010,お出かけ先 (東京都千代田区)"));
-        Assert.HasCount(2, lines);
-        Assert.StartsWith("職場 (高知県高知市)の", lines[0]);
-        Assert.StartsWith("お出かけ先 (東京都千代田区)の", lines[1]);
+        Assert.HasCount(1, Lines(Of("", Home, "1310400,130000,130010")));
+        // 名前は受け取らない。画面は key (府県予報区,一次細分区域) で当てる (src/web/page/client.ts の nameOutlooks)
+        var lines = Of("", null, Office, "1310100,130000,130010").Outlooks!;
+        Assert.AreSequenceEqual(["390000,390010", "130000,130010"], lines.Select(o => o.Key));
+        foreach (var l in lines) Assert.AreEqual("登録した地域の警報級の可能性", l.Label);
     }
 
     [TestMethod]
     public void 可能性の無い地域は飛ばし気象を出していなければ出さない()
     {
-        Assert.HasCount(1, Lines(Of("", "2710000,270000,270010,大阪府大阪市", Office)));
+        Assert.HasCount(1, Lines(Of("", "2710000,270000,270010", Office)));
         Assert.HasCount(2, Lines(Of("weather", Home, Office)));
         Assert.IsNull(Of("quake", Home, Office).Outlooks);
     }
