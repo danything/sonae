@@ -98,6 +98,25 @@ test("足すと端末に覚えて購読に付け、消すと控えごと消え�
   expect(sent.has("warning:away:VPWW55")).toBe(false);
 });
 
+test("ほかのタブで足した・消したお出かけ先に合わせる", async () => {
+  await setAway(muroto);
+  const raw = localStorage.getItem("sonae.away");
+  await setAway(null);
+  const halt = alerter.start();
+  const tell = (newValue: string | null) =>
+    window.dispatchEvent(
+      Object.assign(new Event("storage"), { key: "sonae.away", newValue }),
+    );
+  tell(raw);
+  expect(alerter.away?.place.code).toBe(muroto.code);
+  const { sent } = alerter as unknown as { sent: Map<string, unknown> };
+  sent.set("warning:away:VPWW55", { level: 3, digest: "x" });
+  tell(null);
+  expect(alerter.away).toBeNull();
+  expect(sent.has("warning:away:VPWW55")).toBe(false);
+  halt();
+});
+
 test("登録した地域と違う所にいるときだけ聞き、同じ所では 1 日 1 回", async () => {
   watch();
   alerter.here = kochi;

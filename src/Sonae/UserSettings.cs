@@ -147,9 +147,11 @@ public sealed class UserSettings(Database db, TimeProvider time)
         {
             var now = Now;
             db.Use(c => Sql.Run(c, "UPDATE user_settings SET used_at = ? WHERE subject = ? AND used_at < ?", now, subject, now - DayMs));
+            // 読めなければ、一覧に足さずに投げる (やめる関数を渡せないので、足すと残り続ける)
+            var frame = Frame(subject, Get(subject));
             var entry = (subject, send);
             open.Add(entry);
-            send(Frame(subject, Get(subject)));
+            send(frame);
             return () =>
             {
                 lock (gate) open.Remove(entry);
@@ -160,8 +162,27 @@ public sealed class UserSettings(Database db, TimeProvider time)
     void Tell(string subject, SharedSettings? s)
     {
         var frame = Frame(subject, s);
-        foreach (var o in open)
-            if (o.Subject == subject) o.Send(frame);
+        foreach (var o in open.Where(o => o.Subject == subject))
+        {
+            // もう書いた後なので、1 つに送れなくても、ほかの端末と書いた人への答えは続ける
+            try
+            {
+                o.Send(frame);
+            }
+            catch (Exception err)
+            {
+                Console.Error.WriteLine($"[settings] 知らせられませんでした: {err.Message}");
+            }
+        }
+    }
+
+    /// <summary>つないでいる画面の数</summary>
+    public int Size
+    {
+        get
+        {
+            lock (gate) return open.Count;
+        }
     }
 
     static string Frame(string subject, SharedSettings? s) => Sse.Frame(ToJson(subject, s), "settings");

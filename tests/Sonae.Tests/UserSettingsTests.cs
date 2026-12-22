@@ -229,6 +229,7 @@ public sealed class UserSettingsTests
     /// <summary>OIDC と、信頼するネットワーク (この機械) の両方を持つサーバー</summary>
     async Task<Server> Start()
     {
+        var jwk = Vapid.NewPrivateJwk();
         var dir = Directory.CreateTempSubdirectory("sonae-").FullName;
         var app = App.Build(new Settings
         {
@@ -241,6 +242,7 @@ public sealed class UserSettingsTests
             ReceiveOff = true,
             ShutdownTimeout = TimeSpan.FromSeconds(1),
             Trust = TrustConfig.From(k => k == "TRUSTED_NETWORKS" ? "127.0.0.0/8,::1/128" : null),
+            Env = k => k switch { "VAPID_PRIVATE_JWK" => jwk, "PUBLIC_URL" => "https://s.example", _ => null },
         });
         await app.StartAsync(TestContext.CancellationToken);
         var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { BaseAddress = new Uri(app.Urls.First()) };
@@ -279,6 +281,127 @@ public sealed class UserSettingsTests
             // 来なかった
         }
         return null;
+    }
+
+    /// <summary>家の中からログインして使う (信頼するネットワークとセッションの両方がある)。ログインの sub が勝ち、共用の人と混ざらない</summary>
+    [TestMethod]
+    public async Task 信頼するネットワークの中でもログインした人は共用の人と混ざらない()
+    {
+        await using var s = await Start();
+        var me = s.App.Services.GetRequiredService<Sessions>().Create("me", "私").Id;
+        var who = UserSettings.WhoOf("me");
+        async Task<string> Ok(string method, string path, string? cookie, string? json = null)
+        {
+            var (status, body) = await Send(s, Req(method, path, cookie, json));
+            Assert.AreEqual(HttpStatusCode.OK, status, $"{method} {path}: {body}");
+            return body;
+        }
+        async Task<string[]> Endpoints(string? cookie) =>
+            [.. JsonNode.Parse(await Ok("GET", "/api/push", cookie))!["subscriptions"]!.AsArray().Select(x => (string)x!["endpoint"]!)];
+        static string Register(string endpoint, string eew)
+        {
+            var sub = PushKit.Subscription(endpoint);
+            return $$$"""{"subscription":{"endpoint":"{{{sub.Endpoint}}}","keys":{"p256dh":"{{{sub.P256dh}}}","auth":"{{{sub.Auth}}}"}},"prefs":{"eew":"{{{eew}}}"},"label":""}""";
+        }
+        string EewOf(string subject, string endpoint) =>
+            s.App.Services.GetRequiredService<Notifiers>().Pusher!.List(subject).Single(x => x.Endpoint == endpoint).Prefs.Eew;
+
+        // 画面に渡す人
+        Assert.Contains("\"subject\":\"me\"", await Ok("GET", "/api/page", me));
+        Assert.Contains($"\"subject\":\"{Trust.TrustedSubject}\"", await Ok("GET", "/api/page", null));
+
+        // Web Push と Webhook は、それぞれの人のものだけが見え、相手のものは消せない
+        await Ok("PUT", "/api/push", null, Register(Phone, "off"));
+        await Ok("PUT", "/api/push", me, Register(Pc, "off"));
+        Assert.AreSequenceEqual(new[] { Phone }, await Endpoints(null));
+        Assert.AreSequenceEqual(new[] { Pc }, await Endpoints(me));
+        Assert.Contains("false", await Ok("DELETE", "/api/push", me, $$"""{"endpoint":"{{Phone}}"}"""));
+        await Ok("POST", "/api/webhooks", me, """{"url":"https://hook.example/me","prefs":{}}""");
+        Assert.Contains("hook.example", await Ok("GET", "/api/webhooks", me));
+        Assert.DoesNotContain("hook.example", await Ok("GET", "/api/webhooks", null));
+
+        // 設定はログインの sub に入り、条件が同じでも共用の人の購読は替えない
+        await Ok("PUT", "/api/settings", me, $$$"""{"who":"{{{who}}}","create":true,"endpoint":"{{{Phone}}}","changes":{"scopes":{"eew":"off"}},"age":{"scopes":0}}""");
+        await Ok("PUT", "/api/settings", me, $$$"""{"who":"{{{who}}}","endpoint":"{{{Phone}}}","changes":{"scopes":{"eew":"nearby"}},"age":{"scopes":0}}""");
+        Assert.AreEqual("nearby", EewOf("me", Pc));
+        Assert.AreEqual("off", EewOf(Trust.TrustedSubject, Phone));
+        Assert.IsNull(s.App.Services.GetRequiredService<UserSettings>().Get(Trust.TrustedSubject));
+        Assert.IsNull(await FirstSettings(s, null));
+
+        // 共用の人として登録したブラウザでログインし、登録し直すと、ログインした人のものになる
+        await Ok("PUT", "/api/push", me, Register(Phone, "nearby"));
+        Assert.IsEmpty(await Endpoints(null));
+        Assert.HasCount(2, await Endpoints(me));
+
+        // ログインが切れたら共用の人に戻る。前の人の設定は読めず、書けない
+        s.App.Services.GetRequiredService<Database>().Use(c => Sql.Run(c, "DELETE FROM sessions"));
+        Assert.IsNull(await FirstSettings(s, me));
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Send(s, Req("PUT", "/api/settings", me, $$$"""{"who":"{{{who}}}","changes":{"only":"quake"},"age":{"only":0}}"""))).Status);
+        Assert.IsEmpty(await Endpoints(me));
+    }
+
+    [TestMethod]
+    public async Task 切れた接続があってもほかの画面に届き切れた接続は残らない()
+    {
+        await using var s = await Start();
+        var me = s.App.Services.GetRequiredService<Sessions>().Create("me", "私").Id;
+        var shared = s.App.Services.GetRequiredService<UserSettings>();
+        var who = UserSettings.WhoOf("me");
+        async Task Until(int size)
+        {
+            for (var i = 0; i < 100 && shared.Size != size; i++) await Task.Delay(50, TestContext.CancellationToken);
+            Assert.AreEqual(size, shared.Size);
+        }
+        Task<HttpResponseMessage> Open() => s.Http.SendAsync(Req("GET", "/api/stream", me), HttpCompletionOption.ResponseHeadersRead, TestContext.CancellationToken);
+
+        var broken = await Open();
+        using var alive = await Open();
+        await Until(2);
+        broken.Dispose();
+        var put = await Send(s, Req("PUT", "/api/settings", me, $$$"""{"who":"{{{who}}}","create":true,"changes":{"only":"quake"},"age":{"only":0}}"""));
+        Assert.AreEqual(HttpStatusCode.OK, put.Status);
+
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(10));
+        using var reader = new StreamReader(await alive.Content.ReadAsStreamAsync(limit.Token));
+        while (await reader.ReadLineAsync(limit.Token) != $"data: {put.Body}") { }
+        await Until(1);
+    }
+
+    [TestMethod]
+    public async Task 設定を読めなくても情報の配信は始まる()
+    {
+        await using var s = await Start();
+        var me = s.App.Services.GetRequiredService<Sessions>().Create("me", "私").Id;
+        s.App.Services.GetRequiredService<Database>().Use(c => Sql.Run(c, "ALTER TABLE user_settings RENAME TO gone"));
+        using var res = await s.Http.SendAsync(Req("GET", "/api/stream", me), HttpCompletionOption.ResponseHeadersRead, TestContext.CancellationToken);
+        Assert.AreEqual(HttpStatusCode.OK, res.StatusCode);
+        Assert.AreEqual(0, s.App.Services.GetRequiredService<UserSettings>().Size);
+    }
+
+    [TestMethod]
+    public void 一つに送れなくてもほかへ送り書き込みも通る()
+    {
+        using var kit = new Kit();
+        var got = new List<string>();
+        var first = true;
+        kit.Shared.Connect("me", _ =>
+        {
+            if (!first) throw new IOException("切れた");
+            first = false;
+        });
+        var stop = kit.Shared.Connect("me", got.Add);
+        kit.Shared.Connect("you", _ => { });
+        Assert.IsNotNull(kit.Shared.Put("me", All(PushPrefs.Default)));
+        Assert.HasCount(2, got);
+        Assert.AreEqual(3, kit.Shared.Size);
+        stop();
+        Assert.AreEqual(2, kit.Shared.Size);
+
+        // つなぐときに読めなければ、一覧に残さない
+        kit.Db.Use(c => Sql.Run(c, "ALTER TABLE user_settings RENAME TO gone"));
+        Assert.Throws<SqliteException>(() => kit.Shared.Connect("me", got.Add));
+        Assert.AreEqual(2, kit.Shared.Size);
     }
 
     [TestMethod]
