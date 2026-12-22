@@ -298,11 +298,9 @@ public sealed class UserSettingsTests
         }
         async Task<string[]> Endpoints(string? cookie) =>
             [.. JsonNode.Parse(await Ok("GET", "/api/push", cookie))!["subscriptions"]!.AsArray().Select(x => (string)x!["endpoint"]!)];
-        static string Register(string endpoint, string eew)
-        {
-            var sub = PushKit.Subscription(endpoint);
-            return $$$"""{"subscription":{"endpoint":"{{{sub.Endpoint}}}","keys":{"p256dh":"{{{sub.P256dh}}}","auth":"{{{sub.Auth}}}"}},"prefs":{"eew":"{{{eew}}}"},"label":""}""";
-        }
+        var phone = PushKit.Subscription(Phone);
+        static string Sub(Subscription sub) => $$$"""{"endpoint":"{{{sub.Endpoint}}}","keys":{"p256dh":"{{{sub.P256dh}}}","auth":"{{{sub.Auth}}}"}}""";
+        static string Register(Subscription sub, string eew) => $$$"""{"subscription":{{{Sub(sub)}}},"prefs":{"eew":"{{{eew}}}"},"label":""}""";
         string EewOf(string subject, string endpoint) =>
             s.App.Services.GetRequiredService<Notifiers>().Pusher!.List(subject).Single(x => x.Endpoint == endpoint).Prefs.Eew;
 
@@ -311,8 +309,8 @@ public sealed class UserSettingsTests
         Assert.Contains($"\"subject\":\"{Trust.TrustedSubject}\"", await Ok("GET", "/api/page", null));
 
         // Web Push と Webhook は、それぞれの人のものだけが見え、相手のものは消せない
-        await Ok("PUT", "/api/push", null, Register(Phone, "off"));
-        await Ok("PUT", "/api/push", me, Register(Pc, "off"));
+        await Ok("PUT", "/api/push", null, Register(phone, "off"));
+        await Ok("PUT", "/api/push", me, Register(PushKit.Subscription(Pc), "off"));
         Assert.AreSequenceEqual(new[] { Phone }, await Endpoints(null));
         Assert.AreSequenceEqual(new[] { Pc }, await Endpoints(me));
         Assert.Contains("false", await Ok("DELETE", "/api/push", me, $$"""{"endpoint":"{{Phone}}"}"""));
@@ -328,8 +326,17 @@ public sealed class UserSettingsTests
         Assert.IsNull(s.App.Services.GetRequiredService<UserSettings>().Get(Trust.TrustedSubject));
         Assert.IsNull(await FirstSettings(s, null));
 
-        // 共用の人として登録したブラウザでログインし、登録し直すと、ログインした人のものになる
-        await Ok("PUT", "/api/push", me, Register(Phone, "nearby"));
+        // 共用の人として登録したブラウザの購読は、鍵まで同じときだけ、ログインした人に移って条件がそろう
+        string Move(Subscription sub, string whose) => $$$"""{"who":"{{{whose}}}","subscription":{{{Sub(sub)}}}}""";
+        Assert.AreEqual(HttpStatusCode.Conflict, (await Send(s, Req("PUT", "/api/push", me, Register(PushKit.Subscription(Phone), "nearby")))).Status);
+        Assert.AreEqual("""{"moved":false}""", await Ok("PUT", "/api/settings/push", me, Move(PushKit.Subscription(Phone), who)));
+        Assert.AreEqual(HttpStatusCode.Conflict, (await Send(s, Req("PUT", "/api/settings/push", me, Move(phone, "x")))).Status);
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Send(s, Req("PUT", "/api/settings/push", null, Move(phone, who)))).Status);
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await Send(s, Req("PUT", "/api/settings/push", me, $$"""{"who":"{{who}}"}"""))).Status);
+        Assert.AreSequenceEqual(new[] { Phone }, await Endpoints(null));
+        Assert.AreEqual("""{"moved":true}""", await Ok("PUT", "/api/settings/push", me, Move(phone, who)));
+        Assert.AreEqual("""{"moved":false}""", await Ok("PUT", "/api/settings/push", me, Move(phone, who)));
+        Assert.AreEqual("nearby", EewOf("me", Phone));
         Assert.IsEmpty(await Endpoints(null));
         Assert.HasCount(2, await Endpoints(me));
 
@@ -338,6 +345,39 @@ public sealed class UserSettingsTests
         Assert.IsNull(await FirstSettings(s, me));
         Assert.AreEqual(HttpStatusCode.NotFound, (await Send(s, Req("PUT", "/api/settings", me, $$$"""{"who":"{{{who}}}","changes":{"only":"quake"},"age":{"only":0}}"""))).Status);
         Assert.IsEmpty(await Endpoints(me));
+        // 購読は残り、通知は止まらない
+        Assert.HasCount(2, s.App.Services.GetRequiredService<Notifiers>().Pusher!.List("me"));
+    }
+
+    [TestMethod]
+    public async Task 購読を移しても控えとお出かけ先は続き別の人の購読は移さない()
+    {
+        using var kit = new Kit();
+        var sent = new PushKit.FakeHttp(_ => HttpStatusCode.Created);
+        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(sent), () => PushKit.Now);
+        var (phone, pc) = (PushKit.Subscription(Phone), PushKit.Subscription(Pc));
+        foreach (var sub in new[] { phone, pc }) pusher.Save(Trust.TrustedSubject, sub, PushPrefs.Default, "");
+        Assert.IsTrue(pusher.SetAway(Trust.TrustedSubject, Phone, PushKit.Tokyo));
+        Assert.HasCount(2, await pusher.HandleAsync(PushKit.Quake()));
+
+        // そろえた設定が無ければ、条件は前のまま。登録し直し (Save) で移しても同じに続く
+        Assert.IsTrue(kit.Shared.Adopt("me", phone));
+        Assert.AreEqual("ok", pusher.Save("me", pc, PushPrefs.Default, ""));
+        Assert.HasCount(2, pusher.List("me"));
+        Assert.IsNotNull(pusher.List("me").Single(s => s.Endpoint == Phone).Away);
+        // 同じ報ではもう送らず、取り消しは届く
+        Assert.IsEmpty(await pusher.HandleAsync(PushKit.Quake()));
+        Assert.HasCount(2, await pusher.HandleAsync(PushKit.Quake(q => q with { Cancelled = true })));
+
+        // ログインした別の人のものは、鍵を知っていても自動では移さない
+        Assert.IsFalse(kit.Shared.Adopt("you", phone));
+
+        // 数の上限なら移さず、前のまま届く
+        for (var i = 0; i < Pusher.MaxPerUser; i++) pusher.Save("full", PushKit.Subscription($"{Other}{i}"), PushPrefs.Default, "");
+        var last = PushKit.Subscription(Other);
+        pusher.Save(Trust.TrustedSubject, last, PushPrefs.Default, "");
+        Assert.IsFalse(kit.Shared.Adopt("full", last));
+        Assert.HasCount(1, pusher.List(Trust.TrustedSubject));
     }
 
     [TestMethod]

@@ -30,15 +30,22 @@ import { alerter } from "./alerter.ts";
 const KEY = "sync";
 /** 送れなかったときに、つながったままでもやり直すまで */
 const RETRY_MS = 30_000;
+/** 購読を移したことを出しておく長さ */
+const NOTE_MS = 15_000;
 
-/** このブラウザの Web Push の購読 (サーバーに登録してあるもの)。無ければ null。読めなければ投げる */
+/** このブラウザの Web Push の購読。無ければ undefined */
+async function browserSub(): Promise<PushSubscription | undefined> {
+  if (!("serviceWorker" in navigator)) return undefined;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return (await reg?.pushManager?.getSubscription()) ?? undefined;
+}
+
+/** このブラウザの Web Push の購読と、サーバーに登録した条件 (自分のものなら)。無ければ null。読めなければ投げる */
 async function registered(): Promise<{
   endpoint: string;
   prefs?: PushPrefs;
 } | null> {
-  if (!("serviceWorker" in navigator)) return null;
-  const reg = await navigator.serviceWorker.getRegistration();
-  const sub = await reg?.pushManager?.getSubscription();
+  const sub = await browserSub();
   if (!sub) return null;
   const res = await fetch("/api/push");
   if (!res.ok) throw new Error(String(res.status));
@@ -95,7 +102,11 @@ export class Sync {
   declare state: "none" | "synced" | "ask" | "off";
   /** サーバーの設定 (`ask` で並べて見せる) */
   declare server: ServerShared | null;
+  /** 購読をログインした人に移したときの 1 行 (`page/index.ts` が一覧と dock に出す)。無ければ空 */
+  declare note: string;
 
+  /** 購読を移すかを確かめた人 (開いてから 1 度だけ) */
+  private adopted: string | undefined;
   private who: string | undefined;
   /** 初めてそろえる前に、購読の条件を見た人 (1 度だけ。この後は端末の設定が正しい) */
   private checked: string | undefined;
@@ -109,6 +120,7 @@ export class Sync {
     fields(this, {
       state: !m ? "none" : "off" in m ? "off" : "synced",
       server: null,
+      note: "",
     });
   }
 
@@ -158,6 +170,37 @@ export class Sync {
       if (d.memory.attach || Object.keys(d.memory.at).length > 0)
         void this.push();
     }
+    // 選んでもらう間と作る前は移さない (前の条件で届き続ける)。どちらも、済めばまたここに来る
+    if (d.kind !== "ask" && d.kind !== "create") void this.adopt(who);
+  }
+
+  /** ログインせずに登録したこのブラウザの購読を、ログインした人に移す (サーバーの UserSettings.Adopt) */
+  private adopt(who: string): Promise<void> {
+    return this.enqueue(async () => {
+      if (this.adopted === who || this.who !== who || this.state === "ask")
+        return;
+      try {
+        const sub = await browserSub();
+        if (sub) {
+          const res = await fetch("/api/settings/push", {
+            method: "PUT",
+            headers: {
+              "content-type": "application/json",
+              accept: "application/json",
+            },
+            body: JSON.stringify({ who, subscription: sub.toJSON() }),
+          });
+          if (res.status >= 500) throw new Error(String(res.status));
+          if (res.ok && ((await res.json()) as { moved?: unknown }).moved) {
+            this.note = "この端末の通知を、あなたの設定に合わせました";
+            setTimeout(() => (this.note = ""), NOTE_MS);
+          }
+        }
+        this.adopted = who;
+      } catch {
+        this.later();
+      }
+    });
   }
 
   private later(): void {

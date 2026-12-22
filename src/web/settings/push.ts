@@ -240,6 +240,11 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       });
     });
 
+    // 窓を開いている間に、このブラウザの購読がログインした人に移ったら、登録の様子を読み直す
+    effect(() => {
+      if (sync.note) untrack(() => void load());
+    });
+
     /**
      * 条件は、端末どうしでそろえていれば端末に覚えた条件。そろえていなければ、このブラウザが Web Push に
      * 登録してあればその条件、無ければ端末に覚えた条件

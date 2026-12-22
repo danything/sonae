@@ -106,8 +106,10 @@ function browserValues(p: Page, v: PageView): Values {
   // 端末どうしで設定をそろえるときに、どちらを使うか選んでもらう (`state/sync.ts`)
   const ask = sync.state === "ask";
   // 登録した地域のどれとも違う市町村にいるときに、今日だけ足すかを聞く (`state/away.ts`)
-  const offer = awayOffer.value;
-  const note = awayNote.value;
+  const moved = sync.note;
+  const offer = moved ? null : awayOffer.value;
+  // 結果の文 (購読をログインした人に移した・お出かけ先を足した)。お出かけ先と同じ所に出す
+  const note = moved || awayNote.value;
   // dock の形: 一覧のタブはチップ。地図のタブは選んだもの・地震・命に関わるいま出ているもの・設定を選んでもらう 1 行・お出かけ先を足すか聞く 1 行・選び方の案内の順
   const dock =
     tab === "list"
