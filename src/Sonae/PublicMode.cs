@@ -18,9 +18,9 @@ public static class PublicMode
 
     /// <summary>
     /// ブラウザに渡す緊急地震速報。画面の TS が使わない項目を外す (速報のデータをそのまま配る口にしない。字は Razor が描く)。
-    /// 発生時刻が無いと、画面は揺れの広がりの円を描かない
+    /// 発生時刻は、揺れの広がりの円を描くのに要る。到達時刻は、家族用と同じくどこにも持たない (docs/design.md の 5 章)
     /// </summary>
-    public static Eew Slim(Eew e) => e with { OriginTime = null, AreaInts = null };
+    public static Eew Slim(Eew e) => e with { AreaInts = null };
 
     public static SonaeEvent Slim(SonaeEvent e) =>
         e.Type == "eew" && Json.Read<Eew>(e.Data) is { } eew ? e with { Data = Json.Write(Slim(eew)) } : e;

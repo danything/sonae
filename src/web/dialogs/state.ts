@@ -5,6 +5,7 @@
 import { readPref, removePref, writePref } from "#lib/prefs.ts";
 import { viewHref } from "#lib/view.ts";
 
+import { isPublic } from "../public.ts";
 import { computed, root, signal } from "../signal.ts";
 import { createKmoniFeed, type KmoniFeed } from "../state/kmoni-feed.ts";
 
@@ -21,11 +22,15 @@ export const miniShown = signal(false);
  * 地図の左下の小さな強震モニタを出すか (端末に覚える。既定で出す)。隠していても、緊急地震速報が出ている間は出す
  * (`kmoniMiniShown`。決めるのは置く側)
  */
-export const kmoniMiniPref = signal(readPref("kmoni.mini") !== "off");
+// 公開モードは既定で出さない (見る人の数だけ防災科研への読み込みが増える)
+const miniDefault = !isPublic();
+export const kmoniMiniPref = signal(
+  (readPref("kmoni.mini") ?? (miniDefault ? "on" : "off")) !== "off",
+);
 export function setKmoniMini(on: boolean): void {
   kmoniMiniPref.value = on;
-  if (on) removePref("kmoni.mini");
-  else writePref("kmoni.mini", "off");
+  if (on === miniDefault) removePref("kmoni.mini");
+  else writePref("kmoni.mini", on ? "on" : "off");
 }
 
 /** どれかの窓が開いているか (自動で開くときの `dialog`) */

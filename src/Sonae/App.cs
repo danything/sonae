@@ -228,7 +228,7 @@ public static class App
             log.LogWarning(settings.AuthSkipped
                 ? "AUTH_DISABLED=1 なので、ログイン無しで開けます (手元の開発だけ)"
                 : "OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_CLIENT_SECRET が揃っていません。画面は開きません (/health など、ログイン無しで開ける所だけ答えます)");
-        if (settings.Production && settings.PublicUrl.Length == 0)
+        if (!settings.Public && settings.Production && settings.PublicUrl.Length == 0)
             log.LogWarning("PUBLIC_URL が空です。ログインの戻り先を要求の Host から組みます (本番では sonae を開く URL (例: https://sonae.example.com) を入れてください)");
         if (settings.PublicUrlBroken)
             log.LogWarning("PUBLIC_URL ({Url}) を URL として読めません。ログインできず、Webhook の本文にも URL を付けません (例: https://sonae.example.com)", settings.PublicUrl);

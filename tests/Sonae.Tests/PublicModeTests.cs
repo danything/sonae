@@ -238,7 +238,8 @@ public sealed class PublicModeTests
             UpdatedAt = "2026-12-22T00:00:00Z",
         };
         var slim = PublicMode.Slim(eew);
-        Assert.IsNull(slim.OriginTime);
+        // 揺れの広がりの円を描くのに要る
+        Assert.AreEqual(eew.OriginTime, slim.OriginTime);
         Assert.IsNull(slim.AreaInts);
         Assert.AreEqual(eew.MaxInt, slim.MaxInt);
         Assert.AreEqual(hypocenter, slim.Hypocenter);

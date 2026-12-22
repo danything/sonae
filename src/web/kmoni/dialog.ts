@@ -105,15 +105,14 @@ export function mount(el: HTMLElement, p: KmoniDialogProps): () => void {
           ),
           h("p", { class: "small" }, KMONI_NOTE),
           // 地図の左下の小さな枠を出すか (端末に覚える。隠していても、緊急地震速報が出ている間は出す)
-          // 公開モードでは出さないので、選ばせない (防災科研への読み込みが見る人の数だけ増える)
-          isPublic()
-            ? null
-            : h(
-                "label",
-                { class: "small" },
-                mini,
-                " 地図の左下に小さく出す (緊急地震速報が出ている間はいつも出す)",
-              ),
+          h(
+            "label",
+            { class: "small" },
+            mini,
+            isPublic()
+              ? " 地図の左下に小さく出す"
+              : " 地図の左下に小さく出す (緊急地震速報が出ている間はいつも出す)",
+          ),
           h(
             "p",
             { class: "tiny muted", "data-testid": "kmoni-credit" },
