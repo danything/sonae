@@ -453,7 +453,18 @@ public static class App
                     stops.Add(voice.OnVoice(id => send(VoiceFrame(id))));
                 }
                 // その人の端末どうしでそろえる設定も、つないだときと替わったときに送る (2.4)
-                if (http.Items[typeof(User)] is User { Account: true } user) stops.Add(shared.Connect(user.Subject, send));
+                if (http.Items[typeof(User)] is User { Account: true } user)
+                {
+                    // 設定を読めなくても、情報の配信は続ける
+                    try
+                    {
+                        stops.Add(shared.Connect(user.Subject, send));
+                    }
+                    catch (Exception err)
+                    {
+                        logs.CreateLogger("sse").LogWarning("[settings] 設定を送れませんでした: {Error}", err.Message);
+                    }
+                }
                 // 観測点の表といまの揺れは、つないだときと替わったときに送る (2.9・2.10)
                 foreach (var board in new[] { receiver.Rts, receiver.Seis })
                 {

@@ -1127,23 +1127,21 @@ export function payloadOf(n: Notice, renotify: boolean): PushPayload {
 
 /**
  * 「通知」の窓の住んでいる地域の下に出す文。何で照らすか (地震の細分区域・津波予報区) と、
- * 選んでいないときに「住んでいる地域と現在地」がどうなるかを言う。`push` は、閉じている間も知らせるか (公開モードは false)
+ * 選んでいないときに「住んでいる地域と現在地」がどうなるかを言う
  */
-export function homeNote({ home, places }: PushPrefs, push = true): string {
+export function homeNote({ home, places }: PushPrefs): string {
   if (!home && places) return "";
-  if (!home && !push)
-    return "選んでいないと、「住んでいる地域と現在地のものだけ」の種類は、地図の現在地を出している間だけ知らせます。";
   if (!home)
-    return "選んでいないと、「住んでいる地域と現在地のものだけ」の種類は、開いている画面で地図の現在地を出している間だけ知らせます。その種類の Web Push と Webhook には、どこに出ても知らせるもの (大津波警報・噴火警報・特別警報など) だけが届きます。";
-  const parts = [home.name];
-  if (home.quake) parts.push(`地震は「${home.quake.name}」の震度で見ます`);
+    return "選ばないと、「住んでいる地域と現在地のものだけ」は、地図の現在地を出している間しか知らせません。";
+  const parts = [];
+  if (home.quake) parts.push(`地震は「${home.quake.name}」で見ます。`);
   if (home.tsunami)
     parts.push(
       home.tsunami.length > 0
-        ? `津波は「${home.tsunami.map((t) => t.name).join("」「")}」の予報区で見ます`
-        : "海に面していないので、津波は現在地の予報区と、どこに出たものでも大津波警報で見ます",
+        ? `津波は「${home.tsunami.map((t) => t.name).join("」「")}」で見ます。`
+        : "津波の予報区はありません。",
     );
-  return `${parts.join("。")}。`;
+  return parts.join("");
 }
 
 /** 「通知」の窓の種類の名前 */
@@ -1190,12 +1188,12 @@ export function scopeText(
     intensityRank(QUAKE_LOCAL_FLOOR) < intensityRank(min)
       ? `と、住んでいる地域か現在地で${q(QUAKE_LOCAL_FLOOR)}の地震`
       : "";
-  const advisory = "注意報だけの通知は、地域ごとに 1 日 1 回までです。";
+  const advisory = "注意報だけなら、地域ごとに 1 日 1 回までです。";
   const texts: Record<ScopeKind, Record<"everywhere" | "nearby", string>> = {
     eew: {
       everywhere: "どこに出た警報と予報も知らせます。",
       nearby:
-        "住んでいる地域か現在地が対象の警報と予報を知らせます。対象の地域が書かれていない予報は、どこに出たものも知らせます。",
+        "住んでいる地域か現在地が対象のものと、地域の書かれていない予報を知らせます。",
     },
     quake: {
       everywhere: `最大${q(min)}の地震${floor}を知らせます。`,
@@ -1204,17 +1202,17 @@ export function scopeText(
     tsunami: {
       everywhere: "どこに出た津波注意報・津波警報・大津波警報も知らせます。",
       nearby:
-        "住んでいる地域か現在地の沿岸の予報区に出た津波注意報以上と、どこに出た大津波警報も知らせます。",
+        "住んでいる地域か現在地の津波注意報以上と、どこに出た大津波警報も知らせます。",
     },
     volcano: {
       everywhere:
-        "どこに出た噴火速報と噴火警報 (レベル 4・5) も知らせます。住んでいる地域か現在地が対象なら、火口周辺警報 (レベル 2・3) と多量の降灰の降灰予報も知らせます。",
+        "どこに出た噴火速報と噴火警報 (レベル 4・5) も、住んでいる地域か現在地の火口周辺警報と多量の降灰も知らせます。",
       nearby:
-        "住んでいる地域か現在地が対象の噴火速報・火口周辺警報・多量の降灰の降灰予報と、どこに出た噴火警報 (レベル 4・5) も知らせます。",
+        "住んでいる地域か現在地の噴火速報・火口周辺警報・多量の降灰と、どこに出た噴火警報 (レベル 4・5) も知らせます。",
     },
     weather: {
-      everywhere: `住んでいる地域か現在地の注意報以上と記録的短時間大雨情報・竜巻注意情報・線状降水帯・短時間大雪 (気象防災速報) に加え、どこに出た危険警報 (レベル 4) と特別警報も知らせます。${advisory}`,
-      nearby: `住んでいる地域か現在地の注意報以上と記録的短時間大雨情報・竜巻注意情報・線状降水帯・短時間大雪 (気象防災速報)、どこに出た特別警報を知らせます。${advisory}`,
+      everywhere: `住んでいる地域か現在地の注意報以上と大雨・竜巻・大雪の速報、どこに出た危険警報 (レベル 4) と特別警報も知らせます。${advisory}`,
+      nearby: `住んでいる地域か現在地の注意報以上と大雨・竜巻・大雪の速報、どこに出た特別警報も知らせます。${advisory}`,
     },
   };
   return texts[kind][scope];

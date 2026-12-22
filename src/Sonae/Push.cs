@@ -324,9 +324,9 @@ public sealed class Pusher
             using (var w = new System.Text.Json.Utf8JsonWriter(ms, new() { Encoder = Json.Options.Encoder })) PushPrefsJson.WritePlace(w, place);
             json = Encoding.UTF8.GetString(ms.ToArray());
         }
-        // 同じ所をもう一度送ったとき (購読の登録し直し) は、期限も控えもそのまま
+        // 同じ所をもう一度送ったとき (購読の登録し直し・同じ所で足し直した) は、控えをそのままにして鳴らし直さない
         var same = json is not null && Sql.Texts(c, "SELECT away FROM push_subscriptions WHERE endpoint = ? AND subject = ? AND away_until > ?", endpoint, subject, now()).Contains(json);
-        var ok = same || Sql.Run(c, "UPDATE push_subscriptions SET away = ?, away_until = ? WHERE endpoint = ? AND subject = ?",
+        var ok = Sql.Run(c, "UPDATE push_subscriptions SET away = ?, away_until = ? WHERE endpoint = ? AND subject = ?",
             json, json is null ? null : Math.Min(until, AwayUntil(now())), endpoint, subject) > 0;
         if (ok && !same) ForgetAway(c, endpoint);
         tx.Commit();

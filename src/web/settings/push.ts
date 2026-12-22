@@ -609,7 +609,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
         h(
           "p",
           { class: "small", id: "voice-note" },
-          "声はこの家の全部の端末で同じになります (サーバーに保存します)。「音と読み上げ」の選択は端末ごとです。",
+          "声はこの家の全部の端末で同じになります。",
         ),
         status(() => voiceMessage.value, "voice-status"),
       );
@@ -645,16 +645,12 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       children: () => [
         h("h1", { id: "push-title" }, "通知"),
         syncChoice(alerter),
-        small(
-          " muted",
+        small(" muted", () =>
           isPublic()
-            ? "条件はこのブラウザごとに覚え、開いているときの通知・音・読み上げに使います。閉じている間は知らせません。訓練・試験も知らせません。"
-            : () =>
-                `${
-                  sync.state === "synced"
-                    ? "条件と一覧の種類は、ログインした端末どうしでそろえ"
-                    : "条件はこのブラウザごとに覚え"
-                }、開いているときの通知・音・読み上げと、Web Push・Webhook に使います。訓練・試験は知らせません。`,
+            ? "条件は、この端末だけに覚えます。閉じている間は知らせません。"
+            : sync.state === "synced"
+              ? "条件は、ログインした端末どうしで同じになります。"
+              : "条件は、ブラウザごとに覚えます。",
         ),
         // 条件は変えたらすぐ覚える (change はここまで上がってくる)
         h(
@@ -664,12 +660,9 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
             "fieldset",
             { class: "home", "data-testid": "home" },
             h("legend", null, "住んでいる地域"),
-            small(
-              " muted",
-              isPublic()
-                ? "下の「住んでいる地域と現在地」に使います。この端末に覚えます。"
-                : "下の「住んでいる地域と現在地」に使います。タブを閉じていても通知を送るため、サーバーに市町村だけを覚えさせます。",
-            ),
+            isPublic()
+              ? null
+              : small(" muted", "緯度・経度は送らず、市町村だけを送ります。"),
             h(
               "div",
               { class: "home-pick" },
@@ -691,7 +684,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
               ),
             ),
             h("p", { class: "small muted", "data-testid": "home-note" }, () =>
-              homeNote(prefs.value, !isPublic()),
+              homeNote(prefs.value),
             ),
             placesSection({
               alerter,
@@ -707,7 +700,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
           scopeRows,
           small(
             " muted",
-            "特別警報にあたるもの (気象の特別警報・大津波警報・噴火警報 (レベル 4・5)) と、南海トラフ地震臨時情報・南海トラフ地震関連解説情報 (定例外)・後発地震注意情報は、「知らせない」を選んでもいつも知らせます。",
+            "特別警報・大津波警報・噴火警報 (レベル 4・5)・南海トラフ地震臨時情報・後発地震注意情報などは、「知らせない」でも知らせます。",
           ),
           status(() => prefsMessage.value, "prefs-status"),
         ),
@@ -716,7 +709,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
         h("h2", { class: "section-head" }, "開いているとき"),
         small(
           " muted",
-          "sonae を開いている間に条件に合う情報を受けたら、OS の通知と、短い音と読み上げで知らせます。OS の通知は、通知を許可していれば画面を押す前でも OS の通知音で鳴ります。音と読み上げは、ふつうは画面を一度押すまでブラウザが止めます。sonae をアプリとして入れる (Chrome・Edge) か、サイトの設定で自動再生を許す (Firefox・Safari・Edge) と、開いただけで鳴らせることがあります。",
+          "音と読み上げは、画面を一度押すまで鳴らないことがあります。",
         ),
         when(
           () => alerter.alerting && isDesktopEdge(ua()),
@@ -739,19 +732,6 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
         when(
           () => alerter.permission === "default",
           () => small(" muted", "オンにすると、通知の許可を聞きます。"),
-        ),
-        when(
-          () =>
-            alerter.permission !== "unsupported" &&
-            alerter.permission !== "default" &&
-            !(alerter.permission === "denied" && !notifyMessage.value) &&
-            alerter.notifying &&
-            alerter.settings.sound,
-          () =>
-            small(
-              " muted",
-              "音を鳴らせたときは、通知を音なしで出します (2 つの音を重ねない)。",
-            ),
         ),
         status(() => notifyMessage.value),
         h("label", null, "音と読み上げ ", audio),
@@ -789,19 +769,14 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
               ),
             ),
         ),
-        small(
-          " muted",
-          "画面への配信が 30 秒続けて切れたら、上でオンにしたもの (通知・音・読み上げ) で知らせます。戻ったら短く知らせます。切れている間も、自動で再接続します。",
-        ),
+        small(" muted", "30 秒続けてつながらないときも知らせます。"),
         h(
           "p",
           { class: "small muted", "data-testid": "alert-here-city" },
           () =>
-            `地図で現在地を出している間は、いる市町村も「住んでいる地域と現在地」に使います。位置はこの端末の中で市町村にするだけで、サーバーに送りません。${
-              alerter.here
-                ? `いまは${alerter.here.name}にいます。`
-                : "いまは地図の現在地がオフか、まだ取れていないので、住んでいる地域だけで見ます。"
-            }`,
+            alerter.here
+              ? `現在地は${alerter.here.name}です。`
+              : "地図の現在地がオフか、まだ取れていません。",
         ),
 
         isPublic()
@@ -845,8 +820,8 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
           frag.append(
             small(" muted", () =>
               registered.value
-                ? "このブラウザは登録済みです。上の条件を変えると、Web Push にもそのまま使います。"
-                : "登録すると、上の条件でこのブラウザに通知を送ります。",
+                ? "このブラウザは登録済みです。"
+                : "上の条件で、このブラウザに通知を送ります。",
             ),
             h(
               "div",
