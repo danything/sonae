@@ -3,6 +3,7 @@
  * (docs/design.md の 2.4・docs/push.md)。ヘッダーのナビ (スマホの形は下のタブ) の「通知」から開くダイアログ 1 つにまとめる。
  * 閉じるのは左下の「閉じる」・幕・Esc。
  * 条件はブラウザごとに 1 つで、音・読み上げのために端末 (localStorage) に、Web Push のためにサーバー (購読) に持つ。
+ * ログインしていれば、その人の端末どうしでそろえる (`state/sync.ts`)。
  * サーバーに VAPID の鍵が無いときは、Web Push の節にそう出すだけ (条件と、開いているときの通知・音・読み上げは使える)
  */
 import {
@@ -52,6 +53,7 @@ import {
 } from "../signal.ts";
 import type { Alerter } from "../state/alerter.ts";
 import {
+  editPrefs,
   homeAt,
   loadCities as readCities,
   prefsSettled,
@@ -62,6 +64,8 @@ import {
   readPushState,
   sendPrefs,
 } from "../state/push-client.ts";
+import { sync } from "../state/sync.ts";
+import { syncChoice, syncFoot } from "./sync.ts";
 import { webhookSection } from "./webhook.ts";
 
 export interface PushProps {
@@ -220,7 +224,25 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       );
     });
 
-    /** 条件は、このブラウザが Web Push に登録してあればその条件、無ければ端末に覚えた条件 */
+    /** 窓の条件を、端末に覚えた条件にする */
+    const showPrefs = (next: PushPrefs) => {
+      setPrefs(normalizePrefs(next));
+      pref.value = prefs.peek().home?.code.slice(0, 2) ?? "";
+    };
+    // 端末どうしでそろえていて、ほかの端末で替わったら、窓の条件も替える
+    effect(() => {
+      const next = alerter.prefs;
+      if (sync.state !== "synced") return;
+      untrack(() => {
+        if (JSON.stringify(next) !== JSON.stringify(prefs.peek()))
+          showPrefs(next);
+      });
+    });
+
+    /**
+     * 条件は、端末どうしでそろえていれば端末に覚えた条件。そろえていなければ、このブラウザが Web Push に
+     * 登録してあればその条件、無ければ端末に覚えた条件
+     */
     async function load(): Promise<void> {
       // 閉じて開き直したとき、送っている途中の条件より古い条件をサーバーから読まないよう、送り終わるのを待つ
       await prefsSettled();
@@ -228,8 +250,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       prefsMessage.value = "";
       notifyMessage.value = "";
       alerter.refreshPermission();
-      setPrefs(normalizePrefs(alerter.prefs));
-      pref.value = prefs.peek().home?.code.slice(0, 2) ?? "";
+      showPrefs(alerter.prefs);
       if (Object.keys(cities.peek()).length === 0) void loadCities();
       block.value = pushBlock();
       let state: PushState;
@@ -248,25 +269,35 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       const i = state.info;
       if (!i.enabled || block.peek()) return;
       const mine = i.subscriptions.find((s) => s.endpoint === state.endpoint);
-      if (mine) {
-        setPrefs(normalizePrefs(mine.prefs));
-        pref.value = prefs.peek().home?.code.slice(0, 2) ?? "";
-      }
+      if (!mine) return;
+      if (sync.state !== "synced") showPrefs(mine.prefs);
+      // そろえた設定と購読の条件が食い違っていたら (前の版の画面で替えたなど)、購読を合わせる
+      else if (
+        JSON.stringify(normalizePrefs(mine.prefs)) !==
+        JSON.stringify(normalizePrefs(alerter.prefs))
+      )
+        sync.attach();
     }
 
     /**
      * 条件を変えたらすぐ端末に覚え、Web Push に登録してあればサーバーにも送る (保存のボタンは無い)。
-     * 続けて変えたときに前の送信と追い越さないよう、送るのは 1 つずつ順に (`queuePrefs`。地図のメニューと同じ列)
+     * 続けて変えたときに前の送信と追い越さないよう、送るのは 1 つずつ順に (`queuePrefs`。地図のメニューと同じ列)。
+     * 端末どうしでそろえていれば、そちらに 1 回送るだけ (購読の条件はサーバーが替える)
      */
     function savePrefs(note = ""): void {
       // 範囲を替えたら、震度が既定のままなら替えた先の既定にする (`normalizePrefs` が既定と同じ値を外す)
       setPrefs(normalizePrefs(structuredClone(prefs.peek())));
-      alerter.setPrefs(prefs.peek());
+      const shared = editPrefs(prefs.peek(), alerter);
       // Webhook にも同じ条件を使う (この人の Webhook 全部。無ければ送らない)
       if (!isPublic())
         void syncWebhookPrefs(structuredClone(prefs.peek())).then((failed) => {
           if (failed) prefsMessage.value = `${note}${failed}`;
         });
+      if (shared) {
+        prefsMessage.value = `${note}保存しています…`;
+        void shared.then((result) => (prefsMessage.value = `${note}${result}`));
+        return;
+      }
       if (!registered.peek()) {
         prefsMessage.value = `${note}保存しました`;
         return;
@@ -638,11 +669,17 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       boxClass: "modal-box stack",
       children: () => [
         h("h1", { id: "push-title" }, "通知"),
+        syncChoice(alerter),
         small(
           " muted",
           isPublic()
             ? "条件はこのブラウザごとに覚え、開いているときの通知・音・読み上げに使います。閉じている間は知らせません。訓練・試験も知らせません。"
-            : "条件はこのブラウザごとに覚え、開いているときの通知・音・読み上げと、Web Push・Webhook に使います。訓練・試験は知らせません。",
+            : () =>
+                `${
+                  sync.state === "synced"
+                    ? "条件と一覧の種類は、ログインした端末どうしでそろえ"
+                    : "条件はこのブラウザごとに覚え"
+                }、開いているときの通知・音・読み上げと、Web Push・Webhook に使います。訓練・試験は知らせません。`,
         ),
         // 条件は変えたらすぐ覚える (change はここまで上がってくる)
         h(
@@ -689,6 +726,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
           ),
           status(() => prefsMessage.value, "prefs-status"),
         ),
+        syncFoot(),
 
         h("h2", { class: "section-head" }, "開いているとき"),
         small(

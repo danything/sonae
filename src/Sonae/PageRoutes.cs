@@ -18,6 +18,7 @@ public static class PageRoutes
     {
         app.MapMethods("/", ["GET", "HEAD"], async Task<IResult> (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time) =>
         {
+            using var turn = await Turn(http, settings);
             var page = Read(http, store, settings, time, receiver, relay);
             var slice = Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay))
             {
@@ -26,23 +27,31 @@ public static class PageRoutes
                 // いま出ている緊急地震速報の箱は、最初の HTML では描かない (JS 無しでも同じ形)
                 Detail = Views.Detail(page.View, DetailSources(store, page.View, _ => false)),
             });
-            // 細切れに書き出すと圧縮が効かない (br で 3 倍ほどになる) ので、公開モードではまとめて書く
-            return settings.Public ? Results.Content(await Slices.Markup.Render(slice), "text/html; charset=utf-8") : slice;
+            // 細切れに書き出すと圧縮が効かない (br では gzip より大きくなる) ので、公開モードではまとめて書く
+            return settings.Public ? Results.Bytes(Encoding.UTF8.GetBytes(await Slices.Markup.Render(slice)), "text/html; charset=utf-8") : slice;
         });
-        app.MapMethods("/api/page", ["GET", "HEAD"], (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time) =>
+        app.MapMethods("/api/page", ["GET", "HEAD"], async (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time) =>
         {
             http.Response.ContentType = "application/json";
             http.Response.Headers.CacheControl = "private, no-store";
-            var page = Read(http, store, settings, time, receiver, relay);
-            var json = Data(http, page, store, receiver, relay);
-            // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
-            if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
-                json = $"{json[..^1]},\"view\":{Views.Write(LiveView(page, store))},\"detail\":{Str(Detail(page, store, assets))}}}";
-            var bytes = Encoding.UTF8.GetBytes(json);
+            byte[] bytes;
+            using (await Turn(http, settings))
+            {
+                var page = Read(http, store, settings, time, receiver, relay);
+                var json = Data(http, page, store, receiver, relay);
+                // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
+                if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
+                    json = $"{json[..^1]},\"view\":{Views.Write(LiveView(page, store))},\"detail\":{Str(Detail(page, store, assets))}}}";
+                bytes = Encoding.UTF8.GetBytes(json);
+            }
             http.Response.ContentLength = bytes.Length;
-            return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : http.Response.Body.WriteAsync(bytes).AsTask();
+            if (!HttpMethods.IsHead(http.Request.Method)) await http.Response.Body.WriteAsync(bytes);
         });
     }
+
+    /// <summary>公開モードで画面を組む順番 (<see cref="SharedPage.Enter"/>)。家族用は待たない</summary>
+    static async Task<IDisposable?> Turn(HttpContext http, Settings settings) =>
+        settings.Public ? await http.RequestServices.GetRequiredService<SharedPage>().Enter(http.RequestAborted) : null;
 
     /// <summary>ブラウザに渡す緊急地震速報。公開モードでは、いま出ているものだけを画面に要る項目で渡す
     /// (終わったものは、一覧をサーバーが描き、選んだ 1 つは eew で渡すので、要らない)</summary>
@@ -286,8 +295,22 @@ public sealed record PageRead((string Kind, string Id)? Selected, ViewInput View
 /// </summary>
 public sealed class SharedPage(Store store, Settings settings, TimeProvider time)
 {
+    // 1 つ組むのに数 MB 使うので、大勢が一度に来てもメモリが足りるようにする
+    readonly SemaphoreSlim turns = new(8);
     readonly Lock gate = new();
     (long Seq, double At, ViewInput View, string Snapshot)? last;
+
+    /// <summary>組む順番を待つ。組み終わったら (書き出す前に) 返す</summary>
+    public async Task<IDisposable> Enter(CancellationToken cancel)
+    {
+        await turns.WaitAsync(cancel);
+        return new Turn(turns);
+    }
+
+    sealed record Turn(SemaphoreSlim Turns) : IDisposable
+    {
+        public void Dispose() => Turns.Release();
+    }
 
     public (ViewInput View, string Snapshot) Get()
     {

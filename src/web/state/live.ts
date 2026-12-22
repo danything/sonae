@@ -325,12 +325,14 @@ export class Live {
    * `onEvent`: 新しく受けたイベントごとに呼ぶ (開いているときの音と読み上げ。`alerter.ts`)。
    * `onHealth`: つながっているか (5 秒ごとと、変わったとき。切れたままなら知らせる `alerter.connection`)。
    * `onVoice`: この家の読み上げの声 (つないだときと、替わったとき)。
+   * `onSettings`: 端末どうしでそろえる設定 (ログインした人だけ。つないだときと、替わったとき。`sync.ts`)。
    */
   connect(
     onResync: () => void = () => {},
     onEvent: (e: SonaeEvent) => void = () => {},
     onHealth: (connected: boolean) => void = () => {},
     onVoice: (voice: number) => void = () => {},
+    onSettings: (message: unknown) => void = () => {},
   ): () => void {
     const backoff = new Backoff();
     let stopped = false;
@@ -414,6 +416,10 @@ export class Live {
         const v = (JSON.parse((m as MessageEvent).data) as { voice?: unknown })
           .voice;
         if (typeof v === "number" && Number.isInteger(v)) onVoice(v);
+      });
+      es.addEventListener("settings", (m) => {
+        seen();
+        onSettings(JSON.parse((m as MessageEvent).data));
       });
       // 台湾の観測点 (rts) と SeisJS (seis) の観測点の表といまの揺れ
       // (番号は無い。いまの値だけ。地図の点の色にだけ使う)

@@ -39,8 +39,14 @@ import {
   QUIET_DENY_MS,
   registerFailedText,
 } from "#lib/push-support.ts";
-import { base64UrlToBytes, type Home, type PushPrefs } from "#lib/push.ts";
+import {
+  base64UrlToBytes,
+  type Home,
+  normalizePrefs,
+  type PushPrefs,
+} from "#lib/push.ts";
 import { syncWebhookPrefs } from "#lib/webhook-client.ts";
+import { sync } from "./sync.ts";
 
 interface Registered {
   endpoint: string;
@@ -199,12 +205,29 @@ export async function sendPrefs(
         label: navigator.userAgent,
       }),
     });
+    if (res.ok) sync.attach();
     return res.ok
       ? "保存しました"
       : `保存できませんでした (${res.status}): ${await res.text()}`;
   } catch (err) {
     return registerFailedText(err);
   }
+}
+
+/**
+ * 人が替えた条件を端末に覚える。端末どうしでそろえていれば、それも送って結果の文を返す
+ * (そろえていなければ null。Web Push の購読は呼ぶ側が送る)
+ */
+export function editPrefs(
+  next: PushPrefs,
+  a: Pick<typeof alerter, "prefs" | "setPrefs"> = alerter,
+): Promise<string> | null {
+  const before = a.prefs;
+  a.setPrefs(next);
+  return sync.edited(
+    { prefs: before, only: null },
+    { prefs: a.prefs, only: null },
+  );
 }
 
 /** 条件を送る列。「通知」の窓と地図のメニューで 1 本を使う */
@@ -307,6 +330,18 @@ export async function saveHome(home: Home): Promise<string> {
   // 「通知」の窓で変えた条件をまだ送っている途中なら、それが終わってからサーバーの条件を読む
   // (古い条件に住んでいる地域だけを足して送り、窓で変えた所を戻さない)
   await prefsSettled();
+  // 端末どうしでそろえていれば、端末の条件が正しい。購読の条件はサーバーが替える
+  if (sync.state === "synced") {
+    const prefs = normalizePrefs({ ...alerter.prefs, home });
+    const saved = editPrefs(prefs);
+    const failed = await syncWebhookPrefs(prefs);
+    const result = await saved;
+    return [
+      `${home.name}を住んでいる地域にしました`,
+      ...(result && result !== "保存しました" ? [result] : []),
+      ...(failed ? [failed] : []),
+    ].join("。");
+  }
   let state: PushState | null = null;
   try {
     state = await readPushState();
@@ -314,7 +349,7 @@ export async function saveHome(home: Home): Promise<string> {
     // サーバーの登録を読めなくても、端末には覚える (そう知らせる)
   }
   const plan = planHomeSave(state, alerter.prefs, home);
-  alerter.setPrefs(plan.prefs);
+  void editPrefs(plan.prefs);
   // Webhook にも同じ条件を使う (「通知」の窓で変えたときと同じ)
   const hook = isPublic() ? null : syncWebhookPrefs(plan.prefs);
   const key = plan.publicKey;

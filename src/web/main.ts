@@ -13,6 +13,7 @@ import { createRouter } from "./router.ts";
 import { batch, signal } from "./signal.ts";
 import { alerter } from "./state/alerter.ts";
 import { live } from "./state/live.ts";
+import { sync } from "./state/sync.ts";
 
 /** 読み直しを間引く長さ (SSE が続けて来たとき・打っている間) */
 const REFRESH_MS = 200;
@@ -79,4 +80,5 @@ live.connect(
   (e) => alerter.handle(e),
   (ok) => alerter.connection(ok),
   (voice) => alerter.applyVoice(voice),
+  (settings) => sync.receive(settings),
 );
