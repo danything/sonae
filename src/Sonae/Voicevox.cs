@@ -444,10 +444,18 @@ public sealed class Voicevox
             query = JsJson.Stringify(doc.RootElement);
             if (doc.RootElement.TryGetProperty("accent_phrases", out var given) && JsonArray.Create(given) is { } phrases && Accents.Apply(phrases))
             {
-                using var fix = JsonContent(phrases.ToJsonString(Json.NodeOptions));
-                var node = JsonObject.Create(doc.RootElement)!;
-                node["accent_phrases"] = JsonArray.Create(await JsonOf(await Call($"/mora_data?speaker={sp}", HttpMethod.Post, fix)));
-                query = node.ToJsonString(Json.NodeOptions);
+                // 直せなくても読み上げは止めない (直す前のまま合成する)
+                try
+                {
+                    using var fix = JsonContent(phrases.ToJsonString(Json.NodeOptions));
+                    var node = JsonObject.Create(doc.RootElement)!;
+                    node["accent_phrases"] = JsonArray.Create(await JsonOf(await Call($"/mora_data?speaker={sp}", HttpMethod.Post, fix, 5_000)));
+                    query = node.ToJsonString(Json.NodeOptions);
+                }
+                catch (Exception e)
+                {
+                    Console.Error.WriteLine($"[voicevox] アクセントを直せませんでした: {e.Message}");
+                }
             }
         }
         using var content = JsonContent(query);
