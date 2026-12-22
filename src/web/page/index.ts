@@ -27,7 +27,7 @@ import { effect, onCleanup, root, signal, untrack } from "../signal.ts";
 import { answerAway, awayNote, awayOffer, watchAway } from "../state/away.ts";
 import { sync } from "../state/sync.ts";
 import { mountAutoOpen } from "./auto-open.ts";
-import { only, query } from "./client.ts";
+import { nameOutlooks, only, query } from "./client.ts";
 import { getters } from "./dom.ts";
 import { mountBands } from "./header.ts";
 import { mountKeys } from "./keys.ts";
@@ -134,6 +134,7 @@ function browserValues(p: Page, v: PageView): Values {
     sseClass: `side-sub${connected ? "" : " bad"}`,
     voiceCredit:
       credits.length > 0 ? `読み上げの声: ${credits.join("・")}` : undefined,
+    outlooks: nameOutlooks(v.outlooks),
     evac: portal !== null,
     evacHref: portal?.href,
     evacText: portal ? `避難情報 (${portal.name}) ` : undefined,

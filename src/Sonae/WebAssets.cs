@@ -4,6 +4,9 @@ using System.Text.Json;
 
 namespace Sonae;
 
+/// <summary>市町村等の名前と、台風の暴風域に入る確率の電文の地域のコード (cities.json)</summary>
+public sealed record CityArea(string Name, string Area);
+
 /// <summary>静的なファイル 1 つ (assets.json の files)</summary>
 public sealed record StaticFile(string FullPath, string Type, string ETag, bool Immutable);
 
@@ -28,24 +31,24 @@ public sealed class WebAssets
     long BuiltAtSeconds => DateTimeOffset.TryParse(BuiltAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) ? t.ToUnixTimeSeconds() : 0;
 
     /// <summary>
-    /// 市町村等のコードから、台風の暴風域に入る確率の電文の地域のコード (static/areas/cities.json の 5 列目)。
+    /// 市町村等のコードから、名前と、台風の暴風域に入る確率の電文の地域のコード (static/areas/cities.json の 1・5 列目)。
     /// 詳しい内容の「住んでいる地域が暴風域に入る確率」に使う。初めて引くときに読む。無ければ null
     /// </summary>
-    public string? ProbabilityArea(string code) => areas.Value.GetValueOrDefault(code);
+    public CityArea? ProbabilityArea(string code) => areas.Value.GetValueOrDefault(code);
 
-    readonly Lazy<FrozenDictionary<string, string>> areas;
+    readonly Lazy<FrozenDictionary<string, CityArea>> areas;
 
     public WebAssets() => areas = new(() => ReadAreas(Files.GetValueOrDefault("/areas/cities.json")?.FullPath));
 
-    /// <summary>cities.json (<c>{ コード: [名前, …, 確率の地域, …] }</c>) から、コードと確率の地域の表を作る</summary>
-    public static FrozenDictionary<string, string> ReadAreas(string? path)
+    /// <summary>cities.json (<c>{ コード: [名前, …, 確率の地域, …] }</c>) から、コードと、名前・確率の地域の表を作る</summary>
+    public static FrozenDictionary<string, CityArea> ReadAreas(string? path)
     {
-        if (path is null || !File.Exists(path)) return FrozenDictionary<string, string>.Empty;
+        if (path is null || !File.Exists(path)) return FrozenDictionary<string, CityArea>.Empty;
         using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
-        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var map = new Dictionary<string, CityArea>(StringComparer.Ordinal);
         foreach (var c in doc.RootElement.EnumerateObject())
             if (c.Value.ValueKind == JsonValueKind.Array && c.Value.GetArrayLength() > 4 && c.Value[4].GetString() is { Length: > 0 } area)
-                map[c.Name] = area;
+                map[c.Name] = new(c.Value[0].GetString() ?? "", area);
         return map.ToFrozenDictionary(StringComparer.Ordinal);
     }
 

@@ -256,8 +256,8 @@ public sealed record DetailSources
     public required Func<Eew, bool> Active { get; init; }
     /// <summary>台風の一連の番号から、いちばん新しい暴風域に入る確率</summary>
     public Func<string, TyphoonProbability?> TyphoonProbability { get; init; } = _ => null;
-    /// <summary>市町村等のコードから、確率の電文の地域のコード (cities.json の 5 列目)</summary>
-    public Func<string, string?> ProbabilityArea { get; init; } = _ => null;
+    /// <summary>市町村等のコードから、名前と確率の電文の地域のコード (cities.json)</summary>
+    public Func<string, CityArea?> ProbabilityArea { get; init; } = _ => null;
 }
 
 public static partial class Views
@@ -657,8 +657,8 @@ public static partial class Views
         if (w.Typhoon is null || w.Status != "normal" || w.Cancelled || (w.TyphoonForecasts ?? []).Count == 0) return null;
         if (!c.HasHome || c.HomeCode is not { Length: > 0 } code) return new() { Note = "「通知」で住んでいる地域を選ぶと、その地域が暴風域に入る確率を出します。" };
         if (s.TyphoonProbability(w.Series) is not { } prob) return new() { Note = "この台風の暴風域に入る確率は、まだ受けていません。" };
-        if (s.ProbabilityArea(code) is not { } area || c.HomeName is not { } name) return new();
-        var a = prob.Areas.GetValueOrDefault(area);
+        if (s.ProbabilityArea(code) is not { } city) return new();
+        var a = prob.Areas.GetValueOrDefault(city.Area);
         static string Plus(string iso, double hours) =>
             DateTimeOffset.FromUnixTimeMilliseconds((long)(Sources.Time.Parse(iso) + hours * 3_600_000)).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
         static string Tail(string t) => t.Length > 5 ? t[^5..] : t;
@@ -668,7 +668,7 @@ public static partial class Views
         var last = all.FindLastIndex(x => x.P > 0);
         return new()
         {
-            Name = a?.Name ?? name,
+            Name = a?.Name ?? city.Name,
             At = Jst(prob.ReportedAt),
             Zero = a is null,
             Days = [.. prob.DayHours.Select((h, i) => (JsNumber.Text(h), Jst(Plus(prob.BaseTime, h)), JsNumber.Text(At(a?.Days, i))))],

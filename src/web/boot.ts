@@ -56,6 +56,8 @@ export interface PageView extends Values {
   listing?: true;
   /** 「出典と注意」を開くリンク */
   aboutHref: string;
+  /** 登録した地域の警報級の可能性 (key・label・text・href)。無ければ無い */
+  outlooks?: Values[];
   /** 種類で絞るチップ (key・label・count・pressed・testid) */
   chips: Values[];
   /** 一覧の先頭に貼るもの (tpl: eew・tsunami・special・volcano・info)。無ければ無い */

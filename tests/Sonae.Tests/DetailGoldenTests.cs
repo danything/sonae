@@ -19,7 +19,7 @@ public sealed partial class DetailGoldenTests
     public static IEnumerable<object[]> ProbNames => Golden.Names("html").Where(n => ((string)n[0]).StartsWith("typhoon-prob/", StringComparison.Ordinal));
 
     /// <summary>市町村等と確率の地域の表 (static/areas/cities.json)</summary>
-    static readonly System.Collections.Frozen.FrozenDictionary<string, string> Areas =
+    static readonly System.Collections.Frozen.FrozenDictionary<string, CityArea> Areas =
         WebAssets.ReadAreas(Path.Combine(Golden.Root, "static", "areas", "cities.json"));
 
     /// <summary>材料 (Store の golden か足した材料) の読み出し</summary>
