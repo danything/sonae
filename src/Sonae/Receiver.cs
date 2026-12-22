@@ -46,7 +46,8 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
 
     public void Emit(Incoming m)
     {
-        foreach (var e in store.Ingest(m)) broker.Publish(e);
+        if (settings.Public) m = m with { Items = [.. m.Items.Where(PublicMode.Accepts)] };
+        foreach (var e in store.Ingest(m)) broker.Publish(settings.Public ? PublicMode.Slim(e) : e);
     }
 
     public bool Seen(string source, string key) => store.Seen(source, key);
@@ -67,6 +68,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     /// <summary>情報源を起こすか、切ってあれば状態 off を並べてログに出す</summary>
     void Add(ISource? s, string id, string reason, string log)
     {
+        if (settings.Public && PublicMode.Skips(id)) return;
         if (s is not null)
         {
             sources.Add(s);
@@ -176,7 +178,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
             }, CancellationToken.None));
         }
         // 受けたものを Web Push (鍵が無ければ何もしない) と Webhook (Discord・Slack など) でも知らせる
-        var unpush = notifiers.Start(broker);
+        var unpush = settings.Public ? () => Task.CompletedTask : notifiers.Start(broker);
         // 読み上げの音を前もって作る (VOICEVOX が無ければ何もしない)
         var voice = speech.Voice;
         var unvoice = voice is null ? null : broker.Subscribe(voice.Handle);

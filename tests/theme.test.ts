@@ -10,7 +10,7 @@ describe("テーマの既定は端末に合わせる", () => {
   const html = read("src/Sonae/Slices/Page.cshtml");
 
   test("<html> に決めたテーマを書かない (描く前のスクリプトが付ける)", () => {
-    expect(html).toMatch(/<html lang="ja">/);
+    expect(html).toMatch(/<html lang="ja"/);
     expect(html).not.toMatch(/<html[^>]*data-theme=/);
   });
 

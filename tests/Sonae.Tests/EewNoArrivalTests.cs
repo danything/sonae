@@ -25,9 +25,11 @@ public sealed partial class EewNoArrivalTests
     }
 
     [TestMethod]
-    public async Task 揺れの広がりの説明は到達時刻を示さないと書き秒数を出さない()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task 揺れの広がりの説明は到達時刻を示さないと書き秒数を出さない(bool open)
     {
-        var html = await Markup.Render(About.Create(new PageModel(new WebAssets(), null, "{}")));
+        var html = await Markup.Render(About.Create(new PageModel(new WebAssets(), null, "{}") { Public = open }));
         var dd = Regex.Match(html, @"<dt>緊急地震速報の揺れの広がり \(目安\)</dt>\s*<dd>([^<]*)</dd>");
         Assert.IsTrue(dd.Success);
         Assert.Contains("到達時刻や揺れの強さを示すものではありません", dd.Groups[1].Value);

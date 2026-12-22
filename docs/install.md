@@ -131,6 +131,7 @@ Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると�
 | `SONAE_TIDE_PROBE=off`                                     | 津波・大きな地震・波浪警報の間に、気象庁の潮位観測情報の遅れを測らない ([design.md の「情報源の判断」にある「測り直し」](design.md#情報源の判断))                                                                                                                                                                                    |
 | `SONAE_RELAY_CACHE_MB`                                     | 地図のタイルなどの中継 (サーバーが配信元から取って覚え、家の中の端末で使い回す) で覚える量の上限 (MB)。既定は 64。メモリに置き、超えたら長く使っていないものから捨てる ([design.md の 2.14](design.md#214-外のものをサーバーで中継する))                                                                                             |
 | `SONAE_RELAY_MAX_TTL`                                      | 中継で覚える期限の上限 (秒)。既定は 86400 (1 日)。配信元がもっと長い期限を書いても、これより長くは覚えない ([design.md の 2.14](design.md#214-外のものをサーバーで中継する))                                                                                                                                                         |
+| `SONAE_PUBLIC=on`                                          | ログイン無しで誰でも見られ、見るだけの公開モード (下の「公開モード」)。家族用とは別に立てる                                                                                                                                                                                                                                          |
 | `SONAE_RECEIVE=off`                                        | 情報源につながない (画面だけ触りたいとき)                                                                                                                                                                                                                                                                                            |
 
 読み上げの声と通知の条件・Webhook は環境変数では決めず、画面の「通知」で選びます (下の「VOICEVOX」)。
@@ -188,6 +189,16 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 
 `ORIGIN` を書くと、ほかの URL で開いたときのログアウトは 403 になります。`http://<IP>:3030` で開いたときは、`ORIGIN` があっても無くても 403 です (sonae が、`ORIGIN` が無ければ https とみなすため)。
 ログアウトはログイン (OIDC) した人にだけ出すので、家の LAN の中からログインなしで開いた人には出ません。
+
+## 公開モード
+
+`SONAE_PUBLIC=on` で、誰でもログイン無しで見られる sonae になります。何を出さないかは [design.md の 2.15](design.md#215-公開モード) です。家族用の sonae とは、データの置き場も分けて別に立てます。
+
+- `OIDC_*`・`TRUSTED_NETWORKS`・`ALLOWED_HOSTS`・`VAPID_*`・`AXIS_TOKEN` は書きません (書いても使いません)
+- 読み上げの声は既定の 1 つで、画面では選べません。VOICEVOX が無ければ、端末の読み上げで読みます
+- **`TRUSTED_PROXIES` には、sonae の前にいる前段をすべて書きます。** 足りないと、前段の IP を見る人の IP として数え、大勢をまとめて断ってしまいます。Cloudflare の後ろなら、クラスタの中のアドレスの範囲と [Cloudflare の IP の範囲](https://www.cloudflare.com/ja-jp/ips/)の両方です。
+  前段の外から直接つなげると `X-Forwarded-For` を書き換えられるので、Cloudflare からの接続だけを通します
+- Cloudflare の既定では、HTML と `/api` を覚えません。Cache Rules で `/`・`/api/*`・`/relay/*` (`/api/stream` は除く) を「Eligible for cache」、Edge TTL を「Use cache-control header if present, bypass cache if not」にします
 
 ## VOICEVOX
 

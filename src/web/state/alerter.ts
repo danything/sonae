@@ -72,9 +72,10 @@ import {
   readAway,
   withAway,
 } from "#lib/push.ts";
-import { CONNECTION, readoutOfAll, SAMPLE } from "#lib/readout.ts";
+import { CONNECTION, FIXED_TEXTS, readoutOfAll, SAMPLE } from "#lib/readout.ts";
 import { creditOf, type SpeechInfo } from "#lib/voices.ts";
 
+import { isPublic } from "../public.ts";
 import { effect, fields, root } from "../signal.ts";
 
 /** 控えを持つ数の上限 (長く開いたままでも増え続けない) */
@@ -83,6 +84,8 @@ const SENT_MAX = 200;
 const LEFT_MAX = 20;
 /** 音 (チャイムか OS の通知音) の後に読み上げるまでの間 (ミリ秒。音と声を重ねない) */
 const SPEAK_AFTER_MS = 750;
+/** 公開モードの自動の読み上げで、読む番が来てから音を待つ長さ */
+const PUBLIC_WAIT_MS = 1500;
 /** チャイムが鳴り始めるのを待つ長さ。過ぎたら鳴らなかったとみなし、通知を OS の通知音で出す */
 const CHIME_WAIT_MS = 300;
 /** 「読み上げを聞く」で音を待っていると出すまでの間 (すぐ取れるときにちらつかせない) */
@@ -128,6 +131,8 @@ export class Alerter {
 
   private audio: HTMLAudioElement | undefined;
   private voiceAudio: HTMLAudioElement | undefined;
+  /** 公開モードで、冒頭の決まった文を取りに行ったか */
+  private openings = false;
   private url: string | undefined;
   private readonly sent = new Map<string, Sent>();
   /** 受信が切れた・戻ったを知らせるかの判定 (start で作り直す) */
@@ -319,6 +324,19 @@ export class Alerter {
     };
   }
 
+  /** 1 つの文の音。公開モードは、CDN とブラウザに覚えさせるので GET で取る */
+  private askVoice(text: string): Promise<Response> {
+    if (isPublic())
+      return fetch(
+        `/api/speech?${new URLSearchParams({ voice: String(this.voiceId), text })}`,
+      );
+    return fetch("/api/speech", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+  }
+
   /** 選べる声と、この家で読む声を読む */
   private async loadSpeech(): Promise<void> {
     try {
@@ -378,11 +396,7 @@ export class Alerter {
       const key = `${voice}\n${text}`;
       if (this.kept.has(key)) continue;
       try {
-        const res = await fetch("/api/speech", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text }),
-        });
+        const res = await this.askVoice(text);
         // 取得している間に声が替わったら、前の声の音は持たない
         if (!res.ok || res.headers.get("x-voice") !== String(voice)) continue;
         this.kept.set(key, await res.blob());
@@ -390,6 +404,13 @@ export class Alerter {
         // 取れなければ、切れたときは端末の読み上げで読む
       }
     }
+    // 公開モードは、冒頭の決まった文もブラウザに覚えさせておく (地震のときに大勢が同時に取らないように、時をばらす)
+    if (!isPublic() || this.openings) return;
+    this.openings = true;
+    setTimeout(
+      () => void this.fetchAll([...FIXED_TEXTS]),
+      Math.random() * 60_000,
+    );
   }
 
   /**
@@ -821,11 +842,7 @@ export class Alerter {
       if (out.has(text)) continue;
       out.set(
         text,
-        fetch("/api/speech", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text }),
-        })
+        this.askVoice(text)
           .then((r) => (r.ok ? r.blob() : null))
           .catch(() => null),
       );
@@ -858,7 +875,9 @@ export class Alerter {
       for (const text of parts) {
         if (id !== this.speaking) return;
         const got = device ? null : pending.get(text);
-        const blob = await (listening && got ? this.soon(got, id) : got);
+        const blob = await (got && (listening || isPublic())
+          ? this.soon(got, id, listening ? VOICE_WAIT_MS : PUBLIC_WAIT_MS)
+          : got);
         if (id !== this.speaking) return;
         if (blob) await this.play(blob);
         else {
@@ -878,10 +897,11 @@ export class Alerter {
     this.readingOf = null;
   }
 
-  /** 音を待つ。待っていることを画面に出し、端末の読み上げがあれば `VOICE_WAIT_MS` であきらめる (null) */
+  /** 音を待つ。待っていることを画面に出し、端末の読み上げがあれば `wait` であきらめる (null) */
   private async soon(
     got: Promise<Blob | null>,
     id: number,
+    wait: number,
   ): Promise<Blob | null> {
     const show = setTimeout(() => {
       if (id === this.speaking) this.waiting = true;
@@ -892,7 +912,7 @@ export class Alerter {
       return await Promise.race([
         got,
         new Promise<null>((r) => {
-          late = setTimeout(() => r(null), VOICE_WAIT_MS);
+          late = setTimeout(() => r(null), wait);
         }),
       ]);
     } finally {

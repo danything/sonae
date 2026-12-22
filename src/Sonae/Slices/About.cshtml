@@ -9,6 +9,7 @@
 *@
 @{
     var v = Model.View;
+    var full = !Model.Public;
     var axis = v?.AxisOn == true;
     void AxisNotice()
     {
@@ -28,9 +29,14 @@
 <article class="modal-box">
 <h1 id="about-title">出典と注意</h1> 
 <div class="stack body">
+@if (!full)
+{
+<p data-testid="public-about">@PublicMode.About@PublicMode.Advice</p>
+<p>@PublicMode.Purpose</p>
+}
 <p>@Views.NoticeText</p>
-<p>@Sonae.Model.Format.EewNotice</p>
-<template data-if="axisOn"@Markup.On(axis)>@{ AxisNotice(); }</template>@if (axis) { AxisNotice(); }
+<p>@(full ? Sonae.Model.Format.EewNotice : PublicMode.EewNotice)</p>
+@if (full) {<text><template data-if="axisOn"@Markup.On(axis)>@{ AxisNotice(); }</template>@if (axis) { AxisNotice(); }</text>}
 <p class="small">緊急地震速報の最大予測震度と地域ごとの予測震度は、気象庁の発表の値のまま出しています。気象庁の説明では、予測震度には
         ±1 程度の誤差があります (<a href="https://www.jma.go.jp/jma/kishou/know/jishin/eew/shikumi/shousai.html" target="_blank" rel="noopener">緊急地震速報 (警報) 及び (予報) について</a>)。sonae は、地点ごとの震度や到達時刻を自分で予想しません。</p> 
 <h2>受信の状態</h2> 
@@ -48,8 +54,8 @@
 <dt>緊急地震速報の揺れの広がり (目安)</dt> <dd>緊急地震速報の震源と発生時刻から、気象庁の走時表 (JMA2001) で、いま P 波 (青い破線。初めの小さな揺れ) と S 波 (赤い線。後から来る大きな揺れ) が届いていると推定される範囲を円で描きます。毎秒描き直し、取消・最終報・発生から 3 分で消します。仮定震源の報では描きません。円は目安で、各地への到達時刻や揺れの強さを示すものではありません</dd>
 <dt>気象警報・注意報</dt> <dd>市町村等を段の色で塗ります。特別警報 黒・危険警報 紫・警報 赤・注意報 黄 (気象庁の配色)。塗った所を押すと、市町村の名前と出ている警報・注意報が出ます。一覧で府県予報区の警報・注意報を選ぶと、その府県予報区の市町村等を白い線で縁取ります。地震を選んでいる間は、震度の色と重ならないよう塗りを隠します (特別警報は縁取りで出します)</dd>
 <dt>台風</dt> <dd>気象庁の台風解析・予報情報の図の決まりのまま描きます。予報円は白の破線 (台風の中心が 70% の確率で入る範囲)、予報円の中心を結ぶ線は白の細い破線、暴風警戒域は赤の実線、いまの暴風域は赤の太い実線、強風域は黄の実線です。青い線と点は、これまでの経路 (sonae が受けた報の実況の中心を時刻の順につないだもの) です。sonae が報を受けていなかった間 (6 時間を超えて空いた所) は線を引かずに空けます。赤い丸がいまの中心で、丸と予報円の中心を押すと、中心気圧・最大風速と予報の時刻が出ます。台風が無いときと、12 時間より新しい報が無いときは描きません</dd>
-<dt>台湾の観測点の揺れ (非公式)</dt> <dd>ExpTech の観測網 TREM-net の台湾の観測点。ふだんは小さな灰色の点で、地震の間だけ、揺れた観測点をいまの揺れ (計測震度) に当たる震度の色で塗ります。中央氣象署の発表ではない非公式の値で、地図に出すだけです。一覧・音・読み上げ・通知では知らせません。中央氣象署の発表を優先してください</dd>
-<dt>有志の観測点の揺れ (非公式)</dt> <dd>Wolfx Project の SeisJS に参加している有志の観測点。数と場所は参加する人しだいで変わり、日本に 1 か所も無いこともあります。値は観測点が計算した計測震度で、0.5 以上なら震度の色で塗り、それ未満は灰色の点です。気象庁や各国の機関の発表ではない非公式の値で、地図に出すだけです。一覧・音・読み上げ・通知では知らせません</dd>
+@if (full) {<text><dt>台湾の観測点の揺れ (非公式)</dt> <dd>ExpTech の観測網 TREM-net の台湾の観測点。ふだんは小さな灰色の点で、地震の間だけ、揺れた観測点をいまの揺れ (計測震度) に当たる震度の色で塗ります。中央氣象署の発表ではない非公式の値で、地図に出すだけです。一覧・音・読み上げ・通知では知らせません。中央氣象署の発表を優先してください</dd></text>}
+@if (full) {<text><dt>有志の観測点の揺れ (非公式)</dt> <dd>Wolfx Project の SeisJS に参加している有志の観測点。数と場所は参加する人しだいで変わり、日本に 1 か所も無いこともあります。値は観測点が計算した計測震度で、0.5 以上なら震度の色で塗り、それ未満は灰色の点です。気象庁や各国の機関の発表ではない非公式の値で、地図に出すだけです。一覧・音・読み上げ・通知では知らせません</dd></text>}
 <dt>海外の地震</dt> <dd>新しい 50 件。白い縁の丸 (色と大きさは震源と同じ)</dd>
 <dt>プレート境界</dt> <dd>淡い橙の破線。Peter Bird の研究の模型 PB2002 (2003 年) の線で、どの機関の公式の線でもありません。震源との位置の見当に使ってください</dd>
 <dt>火山</dt> <dd>噴火警戒レベル 2 以上の火山と、選んだ情報の火山の三角。中の数字はレベルです。レベルが分からない火山は灰色の三角で、右に種類の名前 (噴火速報は「噴火速報」) を出します</dd>
@@ -74,11 +80,13 @@
 <dt>現在地</dt> <dd>地図の右下の現在地のボタンがオンの間 (既定はオン) だけ、白い縁の青い点と、位置の誤差の淡い円を出します。位置 (緯度・経度) は端末の中で使うだけで、サーバーには送りません。「通知」の「現在地を今日だけ追加」を押したときだけ、いまいる市町村をサーバーに送り、次の朝 5 時に消えます</dd>
 <dt>住んでいる地域</dt> <dd>「通知」で選んだ住んでいる地域 (市町村) と、ほかに登録した地域・お出かけ先を、黒い縁の上に水色の破線で縁取ります。地図を右クリック (スマホは長押し) して「ここを住んでいる地域にする」でも選べます</dd>
 <dt>活断層</dt> <dd>都市圏活断層図。地形の分類で塗った全面の図なので、いつもは重ねず、地図の右下の「重ねる」の見出し「地震の備え」で「活断層」を選んだときだけ出します。大きく寄せたとき (ズーム 11 以上) だけ出ます</dd>
-<dt>地震の揺れの確率・地盤の揺れやすさ</dt> <dd>防災科研の J-SHIS の図。地図の右下の「重ねる」の見出し「地震の備え」で選んだときだけ出します。「揺れの確率 (30 年)」は今後 30 年に震度 6 弱以上の揺れに見舞われる確率 (2024 年版)、「地盤の揺れやすさ」は表層地盤で揺れが何倍になるかの目安 (地盤増幅率) です。どちらも評価にもとづく計算で、誤差を含みます。確率が低い所でも、強い揺れに見舞われないとは限りません。選んでいる間は、ハザードマップと同じく面で塗る色を隠します</dd></dl> 
+@if (full) {<text><dt>地震の揺れの確率・地盤の揺れやすさ</dt> <dd>防災科研の J-SHIS の図。地図の右下の「重ねる」の見出し「地震の備え」で選んだときだけ出します。「揺れの確率 (30 年)」は今後 30 年に震度 6 弱以上の揺れに見舞われる確率 (2024 年版)、「地盤の揺れやすさ」は表層地盤で揺れが何倍になるかの目安 (地盤増幅率) です。どちらも評価にもとづく計算で、誤差を含みます。確率が低い所でも、強い揺れに見舞われないとは限りません。選んでいる間は、ハザードマップと同じく面で塗る色を隠します</dd></text>}
+</dl> 
 <h2>もっと詳しく</h2> 
 <ul class="small">
 <li><a href="https://www.data.jma.go.jp/eqev/data/gaikyo/" target="_blank" rel="noopener" data-testid="gaikyo">各月の地震活動のまとめ (気象庁)</a>。月ごとの地震活動の解説と図。sonae
           には取り込まず、気象庁のページを開きます</li> 
+@if (!full) {<text><li><a href="/terms" target="_blank" rel="noopener" data-testid="terms">利用規約</a></li></text>}
 <li><a href="/privacy" target="_blank" rel="noopener" data-testid="privacy">プライバシーポリシー</a>。このサーバーが持つものと、YouTube のライブカメラ (YouTube API
           Services) の扱い</li></ul> 
 <h2>出典</h2> 
@@ -100,15 +108,15 @@
 <li><span class="bold">引いたときの衛星画像:</span> Blue Marble: Next Generation (2004 年 8 月、陰影つき。NASA Earth Observatory。日本全体を見るような引いた縮尺 (ズーム 8 まで) で写真の代わりに出します)。We acknowledge the use of imagery provided by services from NASA's <a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">Global Imagery Browse Services (GIBS)</a>, part of NASA's Earth Science Data and Information System (ESDIS).</li>
 <li><span class="bold">活断層:</span> 地理院タイル「活断層図（都市圏活断層図）」(国土地理院。地図の右下の「重ねる」の見出し「地震の備え」で「活断層」を選んだときに重ねます)。調査者は図ごとに異なり、国土地理院の「<a href="https://www.gsi.go.jp/bousaichiri/active_fault.html" target="_blank" rel="noopener">活断層図（都市圏活断層図）について</a>」の各図に明記されています (例: 岡田篤正・廣内大助・松多信尚・宮内崇裕(2017):1:25,000都市圏活断層図「中津川」，国土地理院．)</li>
 <li><span class="bold">プレート境界:</span> Contains information from <a href="https://github.com/fraxen/tectonicplates" target="_blank" rel="noopener">PB2002</a> (Bird, 2003; Hugo Ahlenius, Nordpil) which is made available under the <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener">ODC Attribution License</a>。2003 年の研究の模型の線で、どの機関の公式の線でもありません。簡略化して表示しています</li>
-<li><span class="bold">場所の検索:</span> 市町村は気象庁の予報区等 GIS データから作った手元の表で探します。住所・地名は「<a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener">地理院地図</a>の地名検索APIを利用」して、sonae のサーバーの中継を通して問い合わせます (住所は「<a href="https://geocode.csis.u-tokyo.ac.jp/" target="_blank" rel="noopener">CSISシンプルジオコーディング実験</a>（街区レベル位置参照情報）」による)。検索結果は sonae で加工しています (市町村と重なるものを除き、数を絞って並べています)。送るのは打った文字だけで、sonae のサーバーは打った文字を覚えず、記録にも残しません</li>
+<li><span class="bold">場所の検索:</span> 市町村は気象庁の予報区等 GIS データから作った手元の表で探します。住所・地名は「<a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener">地理院地図</a>の地名検索APIを利用」して、sonae のサーバーの中継を通して問い合わせます (住所は「<a href="https://geocode.csis.u-tokyo.ac.jp/" target="_blank" rel="noopener">CSISシンプルジオコーディング実験</a>（街区レベル位置参照情報）」による)。検索結果は sonae で加工しています (市町村と重なるものを除き、数を絞って並べています)。送るのは打った文字だけで、@if (full) {<text>sonae のサーバーは打った文字を覚えず、記録にも残しません</text>} else {<text>同じ問い合わせを減らすため、文字と答えを 1 時間ほどメモリに覚えます</text>}</li>
 <li><span class="bold">指定緊急避難場所・指定避難所:</span> 出典：国土地理院「<a href="https://www.gsi.go.jp/bousaichiri/hinanbasho.html" target="_blank" rel="noopener">指定緊急避難場所・指定避難所データ</a>」(指定緊急避難場所・指定避難所 (一般)・指定避難所 (福祉))。最新でない場合や載っていない場合があるので、最新の状況は市町村で確かめてください</li>
 <li><span class="bold">ハザードマップ:</span> 出典：「<a href="https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html" target="_blank" rel="noopener">ハザードマップポータルサイト</a>」。「ハザードマップポータルサイト」を加工して作成 (透かして重ねて表示)。元のデータ: 洪水浸水想定区域（想定最大規模）・浸水継続時間（想定最大規模）・家屋倒壊等氾濫想定区域は国土交通省各地方整備局等・都道府県、内水（雨水出水）浸水想定区域は市町村（流域下水道、一部事務組合を含む）、高潮浸水想定区域は都道府県、土砂災害警戒区域は国土数値情報（土砂災害警戒区域）をもとに国土地理院が加工、津波浸水想定は都道府県</li>
-<li><span class="bold">地震の揺れの確率・地盤の揺れやすさ:</span> 出典：防災科学技術研究所「<a href="https://www.j-shis.bosai.go.jp/" target="_blank" rel="noopener">J-SHIS 地震ハザードステーション</a>」の WMS の地図画像 (確率論的地震動予測地図 2024 年版の「30 年間で震度 6 弱以上となる確率」(平均ケース・全ての地震)・表層地盤 V4 の「地盤増幅率」)。地図の右下で選んだときに、このサーバーが J-SHIS から取って覚え、透かして地図に重ねます。地図画像を、この家庭の外へは配りません。表層地盤のデータの参考文献は J-SHIS の「<a href="https://www.j-shis.bosai.go.jp/map/JSHIS2/data/DOC/DataFileRule/Z-RULES.pdf" target="_blank" rel="noopener">表層地盤データ記述ファイル規約</a>」にあります</li>
+@if (full) {<text><li><span class="bold">地震の揺れの確率・地盤の揺れやすさ:</span> 出典：防災科学技術研究所「<a href="https://www.j-shis.bosai.go.jp/" target="_blank" rel="noopener">J-SHIS 地震ハザードステーション</a>」の WMS の地図画像 (確率論的地震動予測地図 2024 年版の「30 年間で震度 6 弱以上となる確率」(平均ケース・全ての地震)・表層地盤 V4 の「地盤増幅率」)。地図の右下で選んだときに、このサーバーが J-SHIS から取って覚え、透かして地図に重ねます。地図画像を、この家庭の外へは配りません。表層地盤のデータの参考文献は J-SHIS の「<a href="https://www.j-shis.bosai.go.jp/map/JSHIS2/data/DOC/DataFileRule/Z-RULES.pdf" target="_blank" rel="noopener">表層地盤データ記述ファイル規約</a>」にあります</li></text>}
 <li><span class="bold">強震モニタ (リアルタイム震度):</span> 出典：防災科学技術研究所「<a href="https://www.kyoshin.bosai.go.jp/ja/about_kmoni/" target="_blank" rel="noopener">強震モニタ</a>」「<a href="https://www.lmoni.bosai.go.jp/monitor/" target="_blank" rel="noopener">長周期地震動モニタ</a>」(K-NET・KiK-net)。「強震モニタ」の窓か地図の左下の小さな枠を出している間だけ、ブラウザが長周期地震動モニタから地表のリアルタイム震度の画像を直接読み、公式のページと同じく背景の地図と凡例に重ねて、そのまま出します。sonae のサーバーは画像を取得も保存も配布もせず、色から値を読み取ることもしません。<!---->色の変化には、地震のほか生活振動やノイズも含まれます。気象庁が発表する震度とは一致しません。</li>
 <li><span class="bold">海底地殻変動観測点・海域火山・海上保安部署・潮汐推算:</span> 出典：海洋状況表示システム（<a href="https://www.msil.go.jp/" target="_blank" rel="noopener">https://www.msil.go.jp/</a>）。海しるの「海底地殻変動観測点」「海域火山DB」「海上保安部署等」「潮汐推算」を加工して作成 (点の属性を選んで並べ、表示用に整えています。点はサーバーが 1 日 1 回取ります。潮汐推算の値は地点を押したときにサーバーが取り、満潮・干潮の時刻と高さを値の並びから読み取って 1 日の図にしています)。潮汐推算は月と太陽の動きから計算した推算の潮位で、津波や高潮の観測ではありません。航海には海上保安庁の「潮汐表」を使ってください。<!---->このサービスは、海しるAPIを利用して取得した情報をもとに作成しているが、サービスの内容は海上保安庁によって保証されたものではない。<!---->海しるの API のキーがあるサーバーでだけ出します</li>
 <li><span class="bold">災害時の通行止め・通れた道 (目安):</span> 出典：国土交通省「<a href="https://www.mlit.go.jp/road/index.html" target="_blank" rel="noopener">通れるマップ</a>」(災害ごとのページ。道路規制情報・ETC2.0速度データ)。国土交通省のデータを加工して作成 (全面通行止めで解除されていない区間と、平均速度の区分を選んで表示)。国土交通省 道路局のページで見つけた災害 (と、サーバーの管理者が登録した URL) の分を出します。ここに無くても通れるとは限りません</li>
 <li><span class="bold">渋滞・通行規制 (外のサイト):</span> <a href="https://www.road-info-prvs.mlit.go.jp/roadinfo/pc/" target="_blank" rel="noopener">道路情報提供システム (国土交通省)</a>・<a href="https://www.jartic.or.jp/" target="_blank" rel="noopener">日本道路交通情報センター (JARTIC)</a>・<a href="https://www.driveplaza.com/traffic/" target="_blank" rel="noopener">NEXCO 東日本 (ドラぷら)</a>・<a href="https://www.c-ihighway.jp/" target="_blank" rel="noopener">NEXCO 中日本 (アイハイウェイ中日本)</a>・<a href="https://ihighway.jp/" target="_blank" rel="noopener">NEXCO 西日本 (アイハイウェイ)</a>。sonae には取り込んでいません</li>
-<li><span class="bold">緊急地震速報:</span> Wolfx Project・P2P地震情報</li>
+@if (full) {<text><li><span class="bold">緊急地震速報:</span> Wolfx Project・P2P地震情報</li></text>} else {<text><li><span class="bold">緊急地震速報:</span> Wolfx Project</li></text>}
 <li><span class="bold">地震情報・津波予報の速報:</span> P2P地震情報</li>
 <li><span class="bold">地震情報の速報 (P2P地震情報の予備):</span> Wolfx Project</li>
 <li><span class="bold">津波予報の速報 (P2P地震情報の予備):</span> Wolfx Project が中継した気象庁の情報。気象庁「防災情報XML」の津波警報・注意報・予報を加工して作成 (予報区の種類・第 1 波の時刻・予想の高さの文だけを使い、Wolfx が独自に決めた状態は使いません)。気象庁 XML が届いたら、そちらに置き換えます</li>
@@ -118,14 +126,14 @@
 <li><span class="bold">海外の地震:</span> Earthquake data courtesy of the U.S. Geological Survey・EMSC-CSEM SeismicPortal, <a href="https://www.seismicportal.eu" target="_blank" rel="noopener">https://www.seismicportal.eu</a> (CC BY 4.0、M4.5 以上を選んで表示)</li>
 <li><span class="bold">ニュージーランドの地震:</span> We acknowledge the New Zealand GeoNet programme and its sponsors NHC, Earth Sciences NZ, LINZ, NEMA and MBIE for providing data (CC BY 3.0 NZ)</li>
 <li><span class="bold">台湾付近の地震:</span> 交通部中央氣象署 (政府資料開放授權條款 第 1 版)</li>
-<li><span class="bold">台湾の観測点の揺れ:</span> 資料來源：ExpTech Studio TREM（<a href="https://exptech.dev" target="_blank" rel="noopener">exptech.dev</a>）・非商業使用・非官方資訊，以中央氣象署發布為準。ExpTech の観測網 TREM-net の観測点の、いまの揺れ (計測震度) を地図の点の色で出しています。中央氣象署の発表ではない非公式の値で、遅れたり誤ったりすることがあります。中央氣象署の発表を優先してください。sonae はこの値を地図に出すだけで、一覧・音・読み上げ・通知では知らせません。避難などの判断の唯一の根拠にしないでください</li>
-<li><span class="bold">有志の観測点の揺れ:</span> <a href="https://seis.wolfx.jp/" target="_blank" rel="noopener">Wolfx Project (SeisJS)</a>。SeisJS に参加している有志の観測点が計算した、いまの揺れ (計測震度) を地図の点の色で出しています。気象庁や各国の機関の発表ではない非公式の値で、遅れたり誤ったりすることがあります。公式の発表を優先してください。sonae はこの値を地図に出すだけで、一覧・音・読み上げ・通知では知らせません</li>
+@if (full) {<text><li><span class="bold">台湾の観測点の揺れ:</span> 資料來源：ExpTech Studio TREM（<a href="https://exptech.dev" target="_blank" rel="noopener">exptech.dev</a>）・非商業使用・非官方資訊，以中央氣象署發布為準。ExpTech の観測網 TREM-net の観測点の、いまの揺れ (計測震度) を地図の点の色で出しています。中央氣象署の発表ではない非公式の値で、遅れたり誤ったりすることがあります。中央氣象署の発表を優先してください。sonae はこの値を地図に出すだけで、一覧・音・読み上げ・通知では知らせません。避難などの判断の唯一の根拠にしないでください</li></text>}
+@if (full) {<text><li><span class="bold">有志の観測点の揺れ:</span> <a href="https://seis.wolfx.jp/" target="_blank" rel="noopener">Wolfx Project (SeisJS)</a>。SeisJS に参加している有志の観測点が計算した、いまの揺れ (計測震度) を地図の点の色で出しています。気象庁や各国の機関の発表ではない非公式の値で、遅れたり誤ったりすることがあります。公式の発表を優先してください。sonae はこの値を地図に出すだけで、一覧・音・読み上げ・通知では知らせません</li></text>}
 <li><span class="bold">太平洋の津波の参考情報:</span> NOAA/NWS Pacific Tsunami Warning Center (PTWC)。米国の政府の情報で、気象庁の発表ではありません</li><template data-if="voiceCredit">@{ VoiceCredit(); }</template></ul>
 <ul class="small">
 <li><a href="https://www.data.jma.go.jp/developer/xml/feed/" target="_blank" rel="noopener">気象庁防災情報 XML</a> (<a href="https://www.jma.go.jp/jma/kishou/info/coment.html" target="_blank" rel="noopener">気象庁ホームページの利用規約</a>)</li> 
 <li><a href="https://www.p2pquake.net/" target="_blank" rel="noopener">P2P地震情報</a></li> 
 <li><a href="https://wolfx.jp/" target="_blank" rel="noopener">Wolfx Project</a></li> 
-<template data-if="axisOn"@Markup.On(axis)>@{ AxisCredit(); }</template>@if (axis) { AxisCredit(); }
+@if (full) {<text><template data-if="axisOn"@Markup.On(axis)>@{ AxisCredit(); }</template>@if (axis) { AxisCredit(); }</text>}
 <li><a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS Earthquake Hazards Program</a> (<a href="https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits" target="_blank" rel="noopener">利用条件</a>)</li> 
 <li><a href="https://www.seismicportal.eu/" target="_blank" rel="noopener">EMSC-CSEM SeismicPortal</a> (<a href="https://www.seismicportal.eu/terms.html" target="_blank" rel="noopener">利用条件</a>、<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>)</li> 
 <li><a href="https://www.geonet.org.nz/" target="_blank" rel="noopener">GeoNet</a> (<a href="https://www.geonet.org.nz/policy" target="_blank" rel="noopener">利用条件</a>、<a href="https://creativecommons.org/licenses/by/3.0/nz/" target="_blank" rel="noopener">CC BY 3.0 NZ</a>)</li> 

@@ -11,6 +11,7 @@ import { viewHref } from "#lib/view.ts";
 
 import type { App } from "../app.ts";
 import { mount as mountKmoni } from "../kmoni/dialog.ts";
+import { isPublic } from "../public.ts";
 import { mount as mountPush } from "../settings/push.ts";
 import { effect, onCleanup, root, untrack } from "../signal.ts";
 import { adopt } from "./modal.ts";
@@ -59,7 +60,8 @@ export function mount(el: HTMLElement, app: App): () => void {
         setMini: setKmoniMini,
       }),
     );
-    if (untrack(() => app.data.value.user))
+    // 公開モードは、ログインなしで通知の窓を出す
+    if (isPublic() || untrack(() => app.data.value.user))
       onCleanup(
         mountPush(el, {
           open: () => pushOpen.value,

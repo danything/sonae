@@ -13,6 +13,7 @@ import {
 
 import { h } from "../h.ts";
 import { list } from "../list.ts";
+import { isPublic } from "../public.ts";
 import { effect, signal } from "../signal.ts";
 import type { Alerter } from "../state/alerter.ts";
 import { awayEnds, setAway, whereAmI } from "../state/push-client.ts";
@@ -106,8 +107,9 @@ export function placesSection(p: PlacesProps): Node {
           ),
         ),
     ),
-    awaySection(p),
   );
+  // お出かけ先は、閉じている間も Web Push で受けるためのもの
+  if (!isPublic()) frag.append(awaySection(p));
   return frag;
 }
 

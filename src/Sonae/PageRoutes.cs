@@ -16,32 +16,49 @@ public static class PageRoutes
 
     public static void Map(WebApplication app)
     {
-        app.MapMethods("/", ["GET", "HEAD"], IResult (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time, Speech speech) =>
+        app.MapMethods("/", ["GET", "HEAD"], async Task<IResult> (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time, Speech speech) =>
         {
+            using var turn = await Turn(http, settings);
             var page = Read(http, store, settings, time, receiver, relay);
             speech.Voice?.Open(Spoken(page, store));
-            return Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay))
+            var slice = Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay))
             {
+                Public = settings.Public,
                 View = Views.Of(page.View),
                 // いま出ている緊急地震速報の箱は、最初の HTML では描かない (JS 無しでも同じ形)
-                Detail = Views.Detail(page.View, DetailSources(store, _ => false)),
+                Detail = Views.Detail(page.View, DetailSources(store, page.View, _ => false)),
             });
+            // 細切れに書き出すと圧縮が効かない (br では gzip より大きくなる) ので、公開モードではまとめて書く
+            return settings.Public ? Results.Bytes(Encoding.UTF8.GetBytes(await Slices.Markup.Render(slice)), "text/html; charset=utf-8") : slice;
         });
-        app.MapMethods("/api/page", ["GET", "HEAD"], (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time, Speech speech) =>
+        app.MapMethods("/api/page", ["GET", "HEAD"], async (HttpContext http, Store store, Receiver receiver, Relay relay, Settings settings, WebAssets assets, TimeProvider time, Speech speech) =>
         {
             http.Response.ContentType = "application/json";
             http.Response.Headers.CacheControl = "private, no-store";
-            var page = Read(http, store, settings, time, receiver, relay);
-            speech.Voice?.Open(Spoken(page, store));
-            var json = Data(http, page, store, receiver, relay);
-            // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
-            if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
-                json = $"{json[..^1]},\"view\":{Views.Write(LiveView(page, store))},\"detail\":{Str(Detail(page, store, assets))}}}";
-            var bytes = Encoding.UTF8.GetBytes(json);
+            byte[] bytes;
+            using (await Turn(http, settings))
+            {
+                var page = Read(http, store, settings, time, receiver, relay);
+                speech.Voice?.Open(Spoken(page, store));
+                var json = Data(http, page, store, receiver, relay);
+                // view=1: 画面の値 (view) と詳しい内容の HTML (detail) を足す。選び直しと SSE の後に TS が読む (src/web/bind.ts で埋める)
+                if (WebUrl.ParseQuery(App.RawTarget(http).Query).Any(p => p.Key == "view" && p.Value == "1"))
+                    json = $"{json[..^1]},\"view\":{Views.Write(LiveView(page, store))},\"detail\":{Str(Detail(page, store, assets))}}}";
+                bytes = Encoding.UTF8.GetBytes(json);
+            }
             http.Response.ContentLength = bytes.Length;
-            return HttpMethods.IsHead(http.Request.Method) ? Task.CompletedTask : http.Response.Body.WriteAsync(bytes).AsTask();
+            if (!HttpMethods.IsHead(http.Request.Method)) await http.Response.Body.WriteAsync(bytes);
         });
     }
+
+    /// <summary>公開モードで画面を組む順番 (<see cref="SharedPage.Enter"/>)。家族用は待たない</summary>
+    static async Task<IDisposable?> Turn(HttpContext http, Settings settings) =>
+        settings.Public ? await http.RequestServices.GetRequiredService<SharedPage>().Enter(http.RequestAborted) : null;
+
+    /// <summary>ブラウザに渡す緊急地震速報。公開モードでは、いま出ているものだけを画面に要る項目で渡す
+    /// (終わったものは、一覧をサーバーが描き、選んだ 1 つは eew で渡すので、要らない)</summary>
+    static string EewsOf(ViewInput view, IReadOnlyList<Eew> eews) =>
+        Arr(view.Public ? eews.Where(ActiveOf(view)).Select(PublicMode.Slim) : eews);
 
     /// <summary>画面の slice (型は text/html)。model.Data が無ければ 404 の画面</summary>
     public static RazorSlices.RazorSlice Page(PageModel model)
@@ -56,7 +73,7 @@ public static class PageRoutes
     internal static PageView LiveView(PageRead page, Store store)
     {
         var v = page.View with { Live = true };
-        var (selected, quake) = Views.Dock(v, DetailSources(store, ActiveOf(v)));
+        var (selected, quake) = Views.Dock(v, DetailSources(store, v, ActiveOf(v)));
         return Views.Of(v) with { DockSelected = selected, DockQuake = quake };
     }
 
@@ -105,9 +122,26 @@ public static class PageRoutes
     {
         // view=1 は /api/page の読み方の印で、画面の query ではない (行や「出典と注意」のリンクに入れない)
         // only・find・home・now は TS が足す端末に覚えるものと端末の時計 (ClientPrefs)。これも画面の query ではない
-        var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view")]);
+        var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view" && !(settings.Public && p.Key == "seq"))]);
+        var shared = settings.Public ? http.RequestServices.GetRequiredService<SharedPage>().Get() : ((ViewInput View, string Snapshot)?)null;
+        var view = (shared?.View ?? Stored(store, settings)) with
+        {
+            Query = query,
+            // 端末の時計 (view=1 で TS が足す) があればそれで「いま出ている」を決める
+            Now = client.Now ?? Sources.Time.NowMs(time),
+            Statuses = receiver?.Statuses() ?? [],
+            Relay = relay?.Statuses() ?? [],
+            PickedAt = PickedAt(store, Selected(query)),
+            Client = client,
+        };
+        return new PageRead(Selected(query), view, shared?.Snapshot);
+    }
+
+    /// <summary>誰が見ても同じ材料 (Store の分。ほかは空)</summary>
+    internal static ViewInput Stored(Store store, Settings settings)
+    {
         var training = settings.Env("SONAE_TRAINING")?.Trim() == "on";
-        var view = new ViewInput
+        return new ViewInput
         {
             Quakes = store.Quakes(100),
             Tsunamis = store.Tsunamis(20),
@@ -121,17 +155,14 @@ public static class PageRoutes
             // 解除された市町村等 (released) は通知にだけ使うので、画面には渡さない (大きさを抑える)
             Warnings = [.. store.CurrentWarnings().Where(w => w.Areas.Count > 0).Select(w => w with { Released = [] })],
             WeatherInfos = store.WeatherInfos(100),
-            Query = query,
-            // 端末の時計 (view=1 で TS が足す) があればそれで「いま出ている」を決める
-            Now = client.Now ?? Sources.Time.NowMs(time),
-            Statuses = receiver?.Statuses() ?? [],
-            Relay = relay?.Statuses() ?? [],
+            Query = [],
+            Now = 0,
+            Statuses = [],
+            Relay = [],
             VolcanoLevels = store.VolcanoLevels(),
-            PickedAt = PickedAt(store, Selected(query)),
             Outlooks = store.Outlooks(),
-            Client = client,
+            Public = settings.Public,
         };
-        return new PageRead(Selected(query), view);
     }
 
     /// <summary>
@@ -186,7 +217,7 @@ public static class PageRoutes
     /// </summary>
     internal static string Detail(PageRead page, Store store, WebAssets assets)
     {
-        var detail = Views.Detail(page.View, DetailSources(store, ActiveOf(page.View)) with
+        var detail = Views.Detail(page.View, DetailSources(store, page.View, ActiveOf(page.View)) with
         {
             TyphoonProbability = store.TyphoonProbability,
             ProbabilityArea = assets.ProbabilityArea,
@@ -196,7 +227,7 @@ public static class PageRoutes
     }
 
     /// <summary>詳しい内容の材料のうち、Store から引くもの (Data の引き当てと同じ)</summary>
-    internal static DetailSources DetailSources(Store store, Func<Eew, bool> active) => new()
+    internal static DetailSources DetailSources(Store store, ViewInput view, Func<Eew, bool> active) => new()
     {
         Quake = store.Quake,
         LongPeriod = q => q.EventId is { Length: > 0 } ev ? store.LongPeriodOf(ev, q.Status) : null,
@@ -208,9 +239,28 @@ public static class PageRoutes
         Advisory = store.Advisory,
         WeatherInfo = store.WeatherInfo,
         Lifted = code => LiftedOfficeOf(store.OfficeWarnings(code)),
-        Outlooks = store.Outlooks(),
+        Outlooks = view.Outlooks,
         Active = active,
     };
+
+    /// <summary>Data の snapshot のうち、Store から読んだもの (外の {} は付けない)</summary>
+    internal static string Snapshot(ViewInput v, long lastSeq)
+    {
+        var sb = new StringBuilder();
+        sb.Append("\"lastSeq\":").Append(lastSeq);
+        sb.Append(",\"eews\":").Append(EewsOf(v, v.Eews));
+        sb.Append(",\"quakes\":").Append(Arr(v.Quakes));
+        sb.Append(",\"tsunamis\":").Append(Arr(v.Tsunamis));
+        sb.Append(",\"advisories\":").Append(Arr(v.Advisories));
+        sb.Append(",\"foreignQuakes\":").Append(Arr(v.ForeignQuakes));
+        sb.Append(",\"volcanoes\":").Append(Arr(v.Volcanoes));
+        sb.Append(",\"volcanoLevels\":").Append(Arr(v.VolcanoLevels));
+        sb.Append(",\"longPeriods\":").Append(Arr(v.LongPeriods));
+        sb.Append(",\"warnings\":").Append(Arr(v.Warnings));
+        sb.Append(",\"weatherInfos\":").Append(Arr(v.WeatherInfos));
+        sb.Append(",\"outlooks\":").Append(Arr(v.Outlooks));
+        return sb.ToString();
+    }
 
     /// <summary>画面のデータ (JSON。JSON.stringify と同じ書き方)</summary>
     internal static string Data(HttpContext http, PageRead page, Store store, Receiver receiver, Relay relay)
@@ -227,22 +277,11 @@ public static class PageRoutes
             : null;
         var sb = new StringBuilder();
         sb.Append("{\"user\":").Append(user is null ? "null" : $"{{\"subject\":{Str(user.Subject)},\"name\":{Str(user.Name)}}}");
-        sb.Append(",\"snapshot\":{\"lastSeq\":").Append(store.LastSeq());
-        sb.Append(",\"eews\":").Append(Arr(v.Eews));
-        sb.Append(",\"quakes\":").Append(Arr(v.Quakes));
-        sb.Append(",\"tsunamis\":").Append(Arr(v.Tsunamis));
-        sb.Append(",\"advisories\":").Append(Arr(v.Advisories));
-        sb.Append(",\"foreignQuakes\":").Append(Arr(v.ForeignQuakes));
-        sb.Append(",\"volcanoes\":").Append(Arr(v.Volcanoes));
-        sb.Append(",\"volcanoLevels\":").Append(Arr(v.VolcanoLevels));
-        sb.Append(",\"longPeriods\":").Append(Arr(v.LongPeriods));
-        sb.Append(",\"warnings\":").Append(Arr(v.Warnings));
-        sb.Append(",\"weatherInfos\":").Append(Arr(v.WeatherInfos));
-        sb.Append(",\"outlooks\":").Append(Arr(store.Outlooks()));
+        sb.Append(",\"snapshot\":{").Append(page.Snapshot ?? Snapshot(v, store.LastSeq()));
         sb.Append(",\"statuses\":").Append(Json.Write(receiver.Statuses()));
         sb.Append(",\"relay\":").Append(Json.Write(relay.Statuses()));
         sb.Append("},\"training\":").Append(v.Training ? "true" : "false");
-        sb.Append(",\"eewHistory\":").Append(Arr(v.EewHistory));
+        sb.Append(",\"eewHistory\":").Append(EewsOf(v, v.EewHistory));
         sb.Append(",\"quake\":").Append(OrNull(quake));
         sb.Append(",\"longPeriod\":").Append(OrNull(lp));
         sb.Append(",\"tsunami\":").Append(OrNull(kind == "tsunami" ? store.Tsunami(id) : null));
@@ -252,7 +291,8 @@ public static class PageRoutes
         sb.Append(",\"weatherInfo\":").Append(OrNull(kind == "weather" && !id.StartsWith(OfficePrefix, StringComparison.Ordinal) ? store.WeatherInfo(id) : null));
         sb.Append(",\"foreign\":").Append(OrNull(kind == "foreign" ? store.ForeignQuake(id) : null));
         // 訓練・試験は SONAE_TRAINING がオフでも、リンクで開けば出す (docs/design.md の 2.2)
-        sb.Append(",\"eew\":").Append(OrNull(kind == "eew" ? store.Eew(id) ?? store.Eew(id, "training") ?? store.Eew(id, "test") : null));
+        var eew = kind == "eew" ? store.Eew(id) ?? store.Eew(id, "training") ?? store.Eew(id, "test") : null;
+        sb.Append(",\"eew\":").Append(OrNull(eew is not null && v.Public ? PublicMode.Slim(eew) : eew));
         sb.Append('}');
         return sb.ToString();
     }
@@ -281,13 +321,55 @@ public static class PageRoutes
     public static readonly HtmlEncoder Html = HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All);
 }
 
-/// <summary>画面のために Store から読んだもの (選んだものと、画面の値の材料)</summary>
-public sealed record PageRead((string Kind, string Id)? Selected, ViewInput View);
+/// <summary>画面のために Store から読んだもの (選んだものと、画面の値の材料)。Snapshot は、公開モードで作ってある snapshot の JSON</summary>
+public sealed record PageRead((string Kind, string Id)? Selected, ViewInput View, string? Snapshot = null);
+
+/// <summary>
+/// 公開モードで、Store から読んだ材料を使い回す。人ごとに違うのは住んでいる地域や検索の字だけなので、DB を読んで JSON にするのは、
+/// 新しいものを受けたときと 5 秒たったときの 1 回にする
+/// </summary>
+public sealed class SharedPage(Store store, Settings settings, TimeProvider time)
+{
+    // 1 つ組むのに数 MB 使うので、大勢が一度に来てもメモリが足りるようにする
+    readonly SemaphoreSlim turns = new(8);
+    readonly Lock gate = new();
+    (long Seq, double At, ViewInput View, string Snapshot)? last;
+
+    /// <summary>組む順番を待つ。組み終わったら (書き出す前に) 返す</summary>
+    public async Task<IDisposable> Enter(CancellationToken cancel)
+    {
+        await turns.WaitAsync(cancel);
+        return new Turn(turns);
+    }
+
+    sealed record Turn(SemaphoreSlim Turns) : IDisposable
+    {
+        public void Dispose() => Turns.Release();
+    }
+
+    public (ViewInput View, string Snapshot) Get()
+    {
+        var now = Sources.Time.NowMs(time);
+        // 材料より先に番号を読む (読む間に受けたものは、画面が SSE からもう 1 度受けるだけ)
+        var seq = store.LastSeq();
+        lock (gate)
+        {
+            if (last is { } l && l.Seq >= seq && now - l.At < 5000) return (l.View, l.Snapshot);
+            var view = PageRoutes.Stored(store, settings) with { Now = now };
+            var snapshot = PageRoutes.Snapshot(view, seq);
+            last = (seq, now, view, snapshot);
+            return (view, snapshot);
+        }
+    }
+}
 
 /// <summary>画面の slice に渡すもの。Data が null なら 404 の画面。View は Razor が描く値</summary>
 public sealed record PageModel(WebAssets Assets, User? User, string? Data)
 {
     public PageView? View { get; init; }
+
+    /// <summary>公開モード (<see cref="PublicMode"/>)</summary>
+    public bool Public { get; init; }
 
     /// <summary>選んだものの詳しい内容 (Slices/Detail.cshtml)。選んでいなければ null</summary>
     public DetailView? Detail { get; init; }

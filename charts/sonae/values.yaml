@@ -36,6 +36,9 @@ sonae:
   # Web Push の連絡先 (VAPID の subject。mailto: か https:)。空なら publicUrl。
   # 秘密鍵は下の `secrets` の Secret から読む (docs/push.md)
   vapidSubject: ""
+  # ログイン無しで誰でも見られ、見るだけの公開モード。true で SONAE_PUBLIC=on。家族用とは別の namespace に立てる
+  # (docs/install.md の「公開モード」)
+  public: false
   # 緊急地震速報の訓練・試験も一覧と地図に出す。true で SONAE_TRAINING=on。出しても通知・音・読み上げ・Web Push・
   # Webhook では知らせない (docs/design.md の 2.2)
   training: false
@@ -65,7 +68,7 @@ secrets:
   name: ""
   # Secret の中のキーの名前
   keys:
-    # OIDC のクライアントシークレット。**要る** (無いと Pod が起動しない。ログインの設定の漏れに起動してすぐ気づけるよう、
+    # OIDC のクライアントシークレット。公開モードのほかは**要る** (無いと Pod が起動しない。ログインの設定の漏れに起動してすぐ気づけるよう、
     # optional を付けていない。docs/design.md の 8 章)
     oidcClientSecret: oidc-client-secret
     # Web Push の VAPID の秘密鍵 (JWK の JSON)。任意。無ければ Web Push を切って動く (docs/push.md)

@@ -12,6 +12,7 @@
 
 import { untrack } from "../signal.ts";
 
+import { isPublic } from "../public.ts";
 import { alerter } from "./alerter.ts";
 import {
   type AreaFeature,
@@ -86,6 +87,8 @@ export const pushBlock = (): PushBlock | null =>
   pushBlockOf(pushFeatures()) ?? endpointBlocked;
 
 async function readInfo(): Promise<PushInfo> {
+  // 公開モードは、開いている間だけ知らせる
+  if (isPublic()) return { enabled: false };
   const res = await fetch("/api/push");
   if (!res.ok) throw new Error(String(res.status));
   return (await res.json()) as PushInfo;
@@ -448,7 +451,7 @@ export async function saveHome(home: Home): Promise<string> {
   const plan = planHomeSave(state, alerter.prefs, home);
   void editPrefs(plan.prefs);
   // Webhook にも同じ条件を使う (「通知」の窓で変えたときと同じ)
-  const hook = syncWebhookPrefs(plan.prefs);
+  const hook = isPublic() ? null : syncWebhookPrefs(plan.prefs);
   const key = plan.publicKey;
   const result =
     key === null ? null : await queuePrefs(() => sendPrefs(key, plan.prefs));
