@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { fullWait } from "#lib/connection.ts";
 import { noticeOf } from "#lib/notify.ts";
 
+import { type PageData, publicReader } from "../../src/web/boot.ts";
 import { placesSection } from "../../src/web/settings/places.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
-import { Live } from "../../src/web/state/live.ts";
+import { Live, type Snapshot } from "../../src/web/state/live.ts";
 
 import { NOW, quake } from "../events.ts";
 import { useDom } from "./dom.ts";
@@ -90,6 +91,36 @@ describe("公開モードの SSE", () => {
   });
 });
 
+test("誰が見ても同じ分は、番号が進んだときだけ別の URL から読む", async () => {
+  let seq = 5;
+  const asked: string[] = [];
+  const fake = (async (u: string) => {
+    asked.push(u);
+    return Response.json(
+      u.startsWith("/api/snapshot")
+        ? { lastSeq: seq, quakes: [seq] }
+        : { snapshot: { lastSeq: seq, statuses: ["s"], relay: [] } },
+    );
+  }) as unknown as typeof fetch;
+  const first = { lastSeq: 5, quakes: [5] } as unknown as Snapshot;
+  const read = publicReader(first, fake);
+  const url = new URL("http://localhost/?home=1");
+  const quakes = (d: PageData) => d.snapshot.quakes as unknown as number[];
+
+  expect(quakes(await read(url))).toEqual([5]);
+  seq = 6;
+  const next = await read(url);
+  expect(quakes(next)).toEqual([6]);
+  expect(next.snapshot.statuses as unknown).toEqual(["s"]);
+  await read(url);
+  expect(asked).toEqual([
+    "/api/page?home=1&view=1",
+    "/api/page?home=1&view=1",
+    "/api/snapshot?seq=6",
+    "/api/page?home=1&view=1",
+  ]);
+});
+
 test("お出かけ先 (Web Push のためのもの) は家族用にだけ出す", () => {
   const alerter = new Alerter();
   const draw = () => {
@@ -121,7 +152,13 @@ test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET
   }) as typeof fetch;
   try {
     const a = new Alerter();
-    a.speech = { available: true, defaultSpeaker: 21, voice: 21, voices: [] };
+    a.speech = {
+      available: true,
+      defaultSpeaker: 21,
+      voice: 21,
+      voices: [],
+      rev: "a1",
+    };
     a.listen([noticeOf(quake(), NOW)!], "/");
     await new Promise((r) => setTimeout(r, 20));
   } finally {
@@ -130,6 +167,6 @@ test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET
   expect(asked.length).toBeGreaterThan(0);
   for (const [method, url] of asked) {
     expect(method).toBe("GET");
-    expect(url).toStartWith("/api/speech?voice=21&text=");
+    expect(url).toStartWith("/api/speech?voice=21&rev=a1&text=");
   }
 });

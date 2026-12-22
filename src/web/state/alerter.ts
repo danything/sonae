@@ -328,7 +328,7 @@ export class Alerter {
   private askVoice(text: string): Promise<Response> {
     if (isPublic())
       return fetch(
-        `/api/speech?${new URLSearchParams({ voice: String(this.voiceId), text })}`,
+        `/api/speech?${new URLSearchParams({ voice: String(this.voiceId), rev: this.speech?.rev ?? "", text })}`,
       );
     return fetch("/api/speech", {
       method: "POST",

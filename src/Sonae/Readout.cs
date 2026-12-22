@@ -256,15 +256,18 @@ public static partial class Readout
     /// <summary>format.ts の kindText (「レベル３大雨警報」の全角の数字を半角に)</summary>
     static string KindText(string name) => string.Concat(name.Select(c => c is >= '０' and <= '９' ? (char)(c - 0xfee0) : c));
 
+    /// <summary>種類の名前の読む形</summary>
+    internal static string KindWords(string name) => Clean(KindText(name));
+
     /// <summary>出ている種類の名前 (段の高い順。「レベル4土砂災害危険警報」)</summary>
     static IEnumerable<string> KindNames(WarningArea a, long min = 1) =>
-        Merge.StableSort(a.Kinds.Where(k => k.Level >= min), (x, y) => y.Level - x.Level).Select(k => Clean(KindText(k.Name)));
+        Merge.StableSort(a.Kinds.Where(k => k.Level >= min), (x, y) => y.Level - x.Level).Select(k => KindWords(k.Name));
 
     /// <summary>府県予報区ごとに言う段。どこかの特別警報と、「全国」の危険警報。無ければ 0</summary>
     static long WideLevel(Notice n) => n.Special == true ? n.Level : n.Level >= 5 ? 5 : 0;
 
     /// <summary>同じ字で読みが違う町村 (南牧村は群馬県が「なんもくむら」、長野県が「みなみまきむら」)。readout.ts の SAME_NAMES と同じ</summary>
-    static readonly HashSet<string> SameNames = ["南牧村", "明和町", "朝日町", "池田町", "川西町", "広川町", "松前町"];
+    internal static readonly HashSet<string> SameNames = ["南牧村", "明和町", "朝日町", "池田町", "川西町", "広川町", "松前町"];
 
     /// <summary>市町村等の名前。同じ字で読みが違うものは、読み分けられるよう府県予報区の名前を付ける (「群馬県南牧村」)</summary>
     static string CityName(string name, WeatherWarning w) => SameNames.Contains(name) ? w.Office.Name + name : name;

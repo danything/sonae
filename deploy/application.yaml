@@ -40,7 +40,7 @@ spec:
         image:
           # イメージに関わる変更が main に入るたびに、docker-publish.yml がこの 1 行をそのコミットの sha に書き換えて
           # main に push する。手で触らない
-          tag: d5b28a3471776e0b05c2df61f02f5600863ba50b
+          tag: aa98926726ee6724ba2ba5fbf8fee24ae0a0d77d
           pullPolicy: IfNotPresent
 
         sonae:
@@ -86,6 +86,9 @@ spec:
               kind: ReplicationDestination,
               name: sonae-data-dst,
             }
+          # 読み上げの部品は sonae-speech に分け、バックアップしない (作り直せる)
+          speech:
+            enabled: true
 
         # Cilium Gateway (danything/gitops の deploy/gateway/) に付ける。証明書は Gateway のリスナーが持ち、
         # DNS は Cloudflare の *.doany.io のワイルドカード (プロキシ経由) で引ける

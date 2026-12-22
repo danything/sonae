@@ -2,6 +2,7 @@
 # その Secret (volsync-<pvc>) は secrets.sops.yaml。取り方・時刻は danything/gitops の deploy/volsync/application.yaml。アプリと一緒に置くので、
 # アプリを消せばこれも消える (R2 のリポジトリは残る。要らなければ gitops の deploy/backup/README.md の「やめる」)。
 # PVC を足したら、ReplicationSource と secrets.sops.yaml の volsync-<pvc> を 1 組足す。
+# sonae-speech (読み上げの部品) は作り直せるので取らない。
 apiVersion: volsync.backube/v1alpha1
 kind: ReplicationSource
 metadata:

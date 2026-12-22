@@ -19,6 +19,8 @@ export interface SpeechInfo {
   /** この家で読む声 (サーバーに 1 つ。全部の端末で同じ) */
   voice: number;
   voices: Voice[];
+  /** 公開モードだけ。読みやエンジンが変わると変わる。音の URL に付けて、CDN とブラウザに覚えさせた古い音を使わないようにする */
+  rev?: string;
 }
 
 /** クレジット (「VOICEVOX:剣崎雌雄」)。出典と注意の窓に、読む声を出す */
