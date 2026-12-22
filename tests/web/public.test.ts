@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { fullWait } from "#lib/connection.ts";
+import { noticeOf } from "#lib/notify.ts";
 
 import { placesSection } from "../../src/web/settings/places.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
 import { Live } from "../../src/web/state/live.ts";
 
+import { NOW, quake } from "../events.ts";
 import { useDom } from "./dom.ts";
 
 useDom();
@@ -107,4 +109,27 @@ test("お出かけ先 (Web Push のためのもの) は家族用にだけ出す"
   document.documentElement.setAttribute("data-public", "");
   expect(draw()).toContain("ほかの地域");
   expect(draw()).not.toContain("お出かけ先");
+});
+
+test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET で音を取る", async () => {
+  document.documentElement.setAttribute("data-public", "");
+  const asked: [string, string][] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = ((url: string, init?: RequestInit) => {
+    asked.push([init?.method ?? "GET", url]);
+    return Promise.resolve(new Response("", { status: 404 }));
+  }) as typeof fetch;
+  try {
+    const a = new Alerter();
+    a.speech = { available: true, defaultSpeaker: 21, voice: 21, voices: [] };
+    a.listen([noticeOf(quake(), NOW)!], "/");
+    await new Promise((r) => setTimeout(r, 20));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  expect(asked.length).toBeGreaterThan(0);
+  for (const [method, url] of asked) {
+    expect(method).toBe("GET");
+    expect(url).toStartWith("/api/speech?voice=21&text=");
+  }
 });
