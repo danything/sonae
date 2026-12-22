@@ -72,6 +72,8 @@ public sealed class Settings
         var web = Get("SONAE_WEB");
         if (Get("SONAE_PUBLIC") is not ("" or "on" or "off"))
             warnings.Add("SONAE_PUBLIC は on か off です。公開モードにはしません");
+        if (Get("SONAE_PUBLIC") == "on" && Get("SONAE_FRONT_SECRET").Trim().Length == 0)
+            warnings.Add("SONAE_FRONT_SECRET が無いので、前段を通らない接続も受けます");
         return new Settings
         {
             DataDir = data.Length > 0 ? data : "./data",
