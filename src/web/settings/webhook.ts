@@ -148,7 +148,7 @@ export function webhookSection(p: WebhookProps): DocumentFragment {
     h(
       "p",
       { class: "small muted" },
-      "Discord や Slack の Incoming Webhook の URL を足すと、上の条件に合う情報を Web Push と同じ見出しと本文で送ります。条件は、上で最後に変えたものを使います。URL を知っていれば誰でも投稿できるので、足した後は送り先のホストだけを出します。",
+      "Incoming Webhook の URL を足すと、上の条件で送ります。足した URL は、後から見られません。",
     ),
     h(
       "form",
