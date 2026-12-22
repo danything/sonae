@@ -1,0 +1,91 @@
+# 誰でも見られる公開モードの sonae (docs/install.md の「公開モード」)。家族用 (application.yaml) とは名前空間・DB・秘密・
+# VOICEVOX を分ける。**main に入ると、そのまま sn.doany.io で公開される。**
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sonae-public
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sonae-public
+  source:
+    repoURL: https://github.com/danything/sonae.git
+    targetRevision: main
+    path: charts/sonae
+    helm:
+      releaseName: sonae
+      valuesObject:
+        image:
+          # application.yaml と同じく docker-publish.yml が書き換える
+          tag: d5b28a3471776e0b05c2df61f02f5600863ba50b
+          pullPolicy: IfNotPresent
+
+        sonae:
+          public: true
+          publicUrl: https://sn.doany.io
+          extraEnv:
+            # 前段: Gateway の Envoy (Pod の範囲) と、家の入口の中継が付け替えた送り元 (danything/gitops の docs/relay.md)
+            - name: TRUSTED_PROXIES
+              value: 10.42.0.0/16,198.18.0.1,2001:2::1
+          # 負荷試験 (SSE 3,000 本と、500 本同時の別々の要求) で、メモリは 660 MiB、CPU は 4 コアまで。
+          # CPU にも上限を付け、家族用の sonae と VOICEVOX の分を残す
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "4"
+              memory: 1Gi
+
+        # 任意の 3 つ (cwa-api-key・msil-api-key・youtube-api-key) だけを入れる Secret。無くても、その 3 つを切って動く。
+        # 家族用の Secret (OIDC・VAPID・AXIS) は渡さない
+        secrets:
+          name: sonae-public-secrets
+
+        # 家族用のエンジンと分け、公開の読み上げが混んでも家族用の緊急の読み上げを待たせない
+        voicevox:
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              # 合成のスレッドもこの数になる
+              cpu: "8"
+              memory: 2Gi
+
+        networkPolicy:
+          egress:
+            enabled: true
+
+        # 人の設定もログインも持たず、いまの情報は起動すれば取り直すので、バックアップ (VolSync) は付けない。
+        # 消えるのは、取り直せない過去の履歴 (緊急地震速報など) だけ
+        persistence:
+          storageClassName: local-path
+          protectFromPruning: false
+
+        httpRoute:
+          enabled: true
+          parentRefs:
+            - name: doany
+              namespace: kube-system
+              sectionName: https
+          hostnames:
+            - sn.doany.io
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  # PVC に入る volumeName は触らない (理由は application.yaml)
+  ignoreDifferences:
+    - group: ""
+      kind: PersistentVolumeClaim
+      jsonPointers:
+        - /spec/volumeName

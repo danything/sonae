@@ -79,7 +79,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # deploy/application.yaml の image.tag を、上の段で push したイメージの sha に書き換えて main に入れる
+      # deploy/application.yaml と deploy/public.yaml の image.tag を、上の段で push したイメージの sha に書き換えて main に入れる
       # (PR を作らない理由と流れは docs/design.md の 8 章)。作業用のブランチに置いて必須のチェック (check・build) を書き、
       # 同じコミットを main に fast-forward で push する
       - name: Push the image tag update to main
@@ -89,7 +89,7 @@ jobs:
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
-          file=deploy/application.yaml
+          files="deploy/application.yaml deploy/public.yaml"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           branch="bump-sonae-image"
@@ -103,17 +103,19 @@ jobs:
           for attempt in 1 2 3; do
             git fetch --depth=1 origin main
             git checkout -B "$branch" FETCH_HEAD
-            count=$(grep -cE "$pattern" "$file" || true)
-            if [ "$count" != "1" ]; then
-              echo "$file の image.tag (40 桁の sha) が 1 行ではありません (${count} 行)" >&2
-              exit 1
-            fi
-            sed -i -E "s#^( +tag:) [0-9a-f]{40}\$#\1 ${GITHUB_SHA}#" "$file"
-            if git diff --quiet -- "$file"; then
-              echo "$file already points at ${GITHUB_SHA}; nothing to deploy"
+            for file in $files; do
+              count=$(grep -cE "$pattern" "$file" || true)
+              if [ "$count" != "1" ]; then
+                echo "$file の image.tag (40 桁の sha) が 1 行ではありません (${count} 行)" >&2
+                exit 1
+              fi
+              sed -i -E "s#^( +tag:) [0-9a-f]{40}\$#\1 ${GITHUB_SHA}#" "$file"
+            done
+            if git diff --quiet -- $files; then
+              echo "$files already points at ${GITHUB_SHA}; nothing to deploy"
               exit 0
             fi
-            git add "$file"
+            git add $files
             git commit -m "chore: update sonae image to ${GITHUB_SHA::7}" -m "Automated image tag bump for commit ${GITHUB_SHA}."
             sha=$(git rev-parse HEAD)
             # 結果を書くコミットは GitHub に無ければならないので、先に作業用のブランチに置く
