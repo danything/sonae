@@ -12292,6 +12292,66 @@
     },
     "per": {}
   },
+  "readout:warning-same-name": {
+    "event": {
+      "seq": 9,
+      "type": "warning",
+      "data": {
+        "id": "VPWW56-100000",
+        "code": "VPWW56",
+        "office": {
+          "code": "100000",
+          "name": "群馬県"
+        },
+        "status": "normal",
+        "infoType": "発表",
+        "reportedAt": "2026-11-14T09:05:00+09:00",
+        "title": "群馬県土砂災害警報・注意報",
+        "headline": "",
+        "areas": [
+          {
+            "code": "1038300",
+            "name": "南牧村",
+            "kinds": [
+              {
+                "code": "49",
+                "name": "レベル４土砂災害危険警報",
+                "level": 4,
+                "status": "発表"
+              }
+            ]
+          },
+          {
+            "code": "1020900",
+            "name": "藤岡市",
+            "kinds": [
+              {
+                "code": "49",
+                "name": "レベル４土砂災害危険警報",
+                "level": 4,
+                "status": "発表"
+              }
+            ]
+          }
+        ],
+        "released": [],
+        "updatedAt": "2026-11-14T00:05:00Z"
+      }
+    },
+    "now": 1794615000000,
+    "notice": {
+      "readout": [],
+      "candidates": [
+        "気象の危険警報です。",
+        "群馬県に、レベル4土砂災害危険警報が出ています。",
+        "対象の市町村は、群馬県南牧村、藤岡市です。",
+        "群馬県南牧村には、レベル4土砂災害危険警報が出ています。",
+        "藤岡市には、レベル4土砂災害危険警報が出ています。"
+      ],
+      "here": []
+    },
+    "per": {}
+  },
   "readout:volcano-warning": {
     "event": {
       "seq": 9,

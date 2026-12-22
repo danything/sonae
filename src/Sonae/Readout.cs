@@ -263,6 +263,12 @@ public static partial class Readout
     /// <summary>府県予報区ごとに言う段。どこかの特別警報と、「全国」の危険警報。無ければ 0</summary>
     static long WideLevel(Notice n) => n.Special == true ? n.Level : n.Level >= 5 ? 5 : 0;
 
+    /// <summary>同じ字で読みが違う町村 (南牧村は群馬県が「なんもくむら」、長野県が「みなみまきむら」)。readout.ts の SAME_NAMES と同じ</summary>
+    static readonly HashSet<string> SameNames = ["南牧村", "明和町", "朝日町", "池田町", "川西町", "広川町", "松前町"];
+
+    /// <summary>市町村等の名前。同じ字で読みが違うものは、読み分けられるよう府県予報区の名前を付ける (「群馬県南牧村」)</summary>
+    static string CityName(string name, WeatherWarning w) => SameNames.Contains(name) ? w.Office.Name + name : name;
+
     /// <summary>
     /// 気象警報・注意報。住んでいる地域の段か、どこかの特別警報・危険警報。種類の名前と見出しは電文のまま読む。
     /// 地域は電文の市町村等の名前で読む (サーバーが前もって合成できるように)
@@ -277,7 +283,7 @@ public static partial class Readout
             var names = special.SelectMany(a => KindNames(a, wide)).Distinct();
             o.Add(wide >= 5 ? Openings.WeatherSpecial : Openings.WeatherDanger);
             o.Add($"{Clean(w.Office.Name)}に、{string.Join("、", names)}が出ています。");
-            o.Add($"対象の市町村は、{ListOf(special.Select(a => a.Name), "市町村")}です。");
+            o.Add($"対象の市町村は、{ListOf(special.Select(a => CityName(a.Name, w)), "市町村")}です。");
         }
         else
         {
@@ -290,7 +296,7 @@ public static partial class Readout
             if (kinds.Count > 0)
             {
                 if (n.Here == true) o.Add(Here);
-                o.Add($"{Clean(area.Name)}には、{string.Join("、", kinds)}が出ています。");
+                o.Add($"{Clean(CityName(area.Name, w))}には、{string.Join("、", kinds)}が出ています。");
             }
         }
         o.AddRange(Sentences(Clean(w.Headline)));
