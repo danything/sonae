@@ -458,6 +458,34 @@ public sealed class Voicevox
         lock (gate) voices = found;
     }
 
+    /// <summary>/import_user_dict に渡す形。読みと核のほかは、/user_dict_word が固有名詞に付ける値と同じ</summary>
+    static byte[] DictionaryJson(Dictionary<string, Reading> words)
+    {
+        using var ms = new MemoryStream();
+        using (var w = new Utf8JsonWriter(ms))
+        {
+            w.WriteStartObject();
+            foreach (var (id, r) in words)
+            {
+                w.WriteStartObject(id);
+                w.WriteString("surface", r.Surface);
+                w.WriteNumber("priority", 10);
+                w.WriteNumber("context_id", 1348);
+                w.WriteString("part_of_speech", "名詞");
+                w.WriteString("part_of_speech_detail_1", "固有名詞");
+                w.WriteString("part_of_speech_detail_2", "一般");
+                foreach (var key in new[] { "part_of_speech_detail_3", "inflectional_type", "inflectional_form", "stem", "accent_associative_rule" })
+                    w.WriteString(key, "*");
+                w.WriteString("yomi", r.Pronunciation);
+                w.WriteString("pronunciation", r.Pronunciation);
+                w.WriteNumber("accent_type", r.Accent);
+                w.WriteEndObject();
+            }
+            w.WriteEndObject();
+        }
+        return ms.ToArray();
+    }
+
     /// <summary>ユーザー辞書に足りない読みを足す (読みの違う語は直す)。足した・直した語の数</summary>
     public async Task<int> SyncDictionary(IReadOnlyList<Reading>? readings = null)
     {
@@ -469,22 +497,19 @@ public sealed class Voicevox
             var w = p.Value;
             bySurface[w.GetProperty("surface").GetString() ?? ""] = (p.Name, w.GetProperty("pronunciation").GetString() ?? "", w.GetProperty("accent_type").GetDouble());
         }
-        var changed = 0;
+        // 1 語ずつ足すとエンジンがそのたびに辞書を組み直し、700 語で十数秒かかる。まとめて 1 回で入れる
+        var words = new Dictionary<string, Reading>();
         foreach (var r in readings ?? Readings.All)
         {
             var has = bySurface.TryGetValue(r.Surface, out var have);
             if (has && have.Pronunciation == r.Pronunciation && have.Accent == r.Accent) continue;
-            var q = YoutubeSource.Form([
-                ("surface", r.Surface),
-                ("pronunciation", r.Pronunciation),
-                ("accent_type", r.Accent.ToString(CultureInfo.InvariantCulture)),
-                ("word_type", "PROPER_NOUN"),
-                ("priority", "10"),
-            ]);
-            using var _ = await Call(has ? $"/user_dict_word/{have.Id}?{q}" : $"/user_dict_word?{q}", has ? HttpMethod.Put : HttpMethod.Post, timeout: 10_000);
-            changed++;
+            words[has ? have.Id : Guid.NewGuid().ToString()] = r;
         }
-        return changed;
+        if (words.Count == 0) return 0;
+        using var content = new ByteArrayContent(DictionaryJson(words));
+        content.Headers.ContentType = new("application/json");
+        using var _ = await Call("/import_user_dict?override=true", HttpMethod.Post, content);
+        return words.Count;
     }
 
     /// <summary>

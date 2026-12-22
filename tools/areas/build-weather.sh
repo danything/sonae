@@ -57,4 +57,7 @@ bun "$DIR/tsunami-cities.ts"
 # 府県予報区ごとの市町村等と面の外枠 (地図で選んだ府県予報区を縁取り、寄せる)
 bun "$DIR/offices.ts" "$OUT/warning-areas.geojson" "$OUT/cities.json" "$OUT/offices.json"
 
+# 読み上げに出る地名と、気象庁のふりがな (docs/design.md の 2.4)
+bun "$DIR/../readings/names.ts" "$(ls "$SRC"/jmaxml_*_Code.zip)" "$DIR/../readings/names.tsv"
+
 ls -la "$OUT"
