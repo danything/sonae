@@ -1,10 +1,9 @@
 name: Installers
 
 # **1 行で入れるインストーラ (install.sh・install.ps1) を、各 OS のランナーで通しで流す** (docs/install.md)。
-# Mac と Windows は、リリースと同じ組み方 (bundles.yml) で組んだ本体の配布物を手元のファイルとして渡し、
-# VOICEVOX のエンジンは本物を VOICEVOX/voicevox_engine のリリースから取る (2 GB ほど)。
+# Mac と Windows は、リリースと同じ組み方 (bundles.yml) で組んだ本体の配布物を手元のファイルとして渡す。
 # Linux は compose.prod.yml をこのコミットのものにして、このコミットから組んだイメージ (`sonae:ci`) で起こす。
-# どれも、答えるまで・VOICEVOX が既定の声で合成できるまで・上げ直し・外すまでを見る。
+# どれも、答えるまで・読み上げの 1 文を合成できるまで・上げ直し・外すまでを見る。
 #
 # 重いので、インストーラと配布物に関わるファイルを変えたときと、手で回したときだけ
 # (手で回すときは下の release。`gh workflow run installers.yml -f release=latest`)。
@@ -18,6 +17,9 @@ on:
       - global.json
       - src/Sonae/Sonae.csproj
       - src/Sonae/Program.cs
+      - src/Sonae/SpeechChild.cs
+      - src/Sonae/SpeechCore.cs
+      - src/voicevox/**
       - src/Sonae/Settings.cs
       - src/web/build.ts
       # 誰を通すか (インストーラが書く TRUSTED_NETWORKS の既定と組みで確かめる)
@@ -114,6 +116,9 @@ jobs:
           echo "genkan $(code --resolve sonae.localhost:80:127.0.0.1 http://sonae.localhost/) lan $(code "http://$lan:3030/") evil $(code -H 'Host: evil.example.com' "http://$lan:3030/")"
           test "$(code --resolve sonae.localhost:80:127.0.0.1 http://sonae.localhost/)" = 200
           test "$(code "http://$lan:3030/")" = 200
+          # 読み上げの 1 文 (決まった文) を合成できる
+          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors -H 'content-type: application/json' -d '{"text":"現在地の情報です。"}' -o voice.wav "http://$lan:3030/api/speech"
+          test "$(head -c 4 voice.wav)" = RIFF
           test "$(code -H 'Host: evil.example.com' "http://$lan:3030/")" = 403
           grep -q '^TRUSTED_NETWORKS=192.168.0.0/16,10.0.0.0/8,' ~/sonae/sonae.env
           grep -q 'TRUSTED_PROXIES:' ~/sonae/compose.override.yml
@@ -151,7 +156,7 @@ jobs:
           name: bundles
           path: ${{ runner.temp }}\bundles
       # Windows に最初から入っている PowerShell 5.1 で流す (irm | iex で流す人と同じ)。install.ps1 は UTF-8 として読んで渡す。
-      # このステップの中身は ASCII だけにする (5.1 は BOM の無いスクリプトを ANSI で読む)。上げ直しでは VOICEVOX を取り直さず、鍵も替えない
+      # このステップの中身は ASCII だけにする (5.1 は BOM の無いスクリプトを ANSI で読む)。上げ直しでは鍵を替えない
       - name: install.ps1 end to end
         shell: powershell
         run: |
@@ -161,6 +166,17 @@ jobs:
               if ($env:RELEASE -ne 'latest') { $env:SONAE_VERSION = $env:RELEASE }
           } else {
               $env:SONAE_SERVER_ZIP = (Get-ChildItem "$env:RUNNER_TEMP\bundles\sonae-*-windows-x64.zip" | Select-Object -First 1).FullName
+          }
+          # The runner has the Visual C++ runtime; remove it so that the installer has to install it
+          $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          foreach ($p in @(Get-ItemProperty $keys | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -match '^Microsoft Visual C\+\+ (20[1-9]\d|v14).*x64' })) {
+              if ($p.UninstallString -match 'msiexec') { Start-Process msiexec.exe '/x', $p.PSChildName, '/qn', '/norestart', 'IGNOREDEPENDENCIES=ALL' -Wait }
+              else { Start-Process ($p.UninstallString -replace '^"([^"]+)".*$', '$1') '/uninstall', '/quiet', '/norestart' -Wait }
+          }
+          # Files in use stay behind; move them away
+          foreach ($name in 'msvcp140', 'msvcp140_1', 'vcruntime140', 'vcruntime140_1') {
+              $dll = "$env:WINDIR\System32\$name.dll"
+              if (Test-Path $dll) { Move-Item $dll "$dll.old" -Force }
           }
           $installer = [scriptblock]::Create([IO.File]::ReadAllText("$PWD\install.ps1"))
           & $installer -NoOpen
@@ -174,21 +190,24 @@ jobs:
           $envFile = "$env:ProgramData\sonae\sonae.env"
           $key = (Select-String -LiteralPath $envFile -Pattern '^VAPID_PRIVATE_JWK=').Line
           if (-not $key) { throw 'no VAPID key' }
-          ./.github/check-voicevox.ps1
-          # sonae and VOICEVOX run as LOCAL SERVICE (S-1-5-19), not SYSTEM
-          foreach ($exe in 'sonae.exe', 'run.exe') {
-              $procs = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq $exe -and $_.CommandLine -like '*\sonae\*' })
-              if ($procs.Count -eq 0) { throw "$exe is not running" }
-              foreach ($p in $procs) {
-                  $sid = (Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid).Sid
-                  if ($sid -ne 'S-1-5-19') { throw "$exe runs as $sid, not LOCAL SERVICE" }
-              }
+          # Synthesize one fixed sentence ("genzaichi no jouhou desu.") with the speech child process
+          $ask = "$env:RUNNER_TEMP\ask.json"
+          [IO.File]::WriteAllText($ask, '{"text":"\u73fe\u5728\u5730\u306e\u60c5\u5831\u3067\u3059\u3002"}')
+          & curl.exe -fsS --retry 20 --retry-delay 3 --retry-all-errors -H 'content-type: application/json' --data-binary "@$ask" -o "$env:RUNNER_TEMP\voice.wav" http://127.0.0.1:3030/api/speech
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:ProgramData\sonae\logs\sonae.log" -Encoding UTF8; throw 'speech' }
+          $head = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\voice.wav"), 0, 4)
+          if ($head -ne 'RIFF') { throw "not a WAV: $head" }
+          # The server and its speech child run as LOCAL SERVICE (S-1-5-19), not SYSTEM
+          $procs = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'sonae.exe' })
+          if ($procs.Count -ne 2) { throw "expected 2 sonae.exe (server and speech), got $($procs.Count)" }
+          foreach ($p in $procs) {
+              $sid = (Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid).Sid
+              if ($sid -ne 'S-1-5-19') { throw "sonae.exe runs as $sid, not LOCAL SERVICE" }
           }
           $log = "$env:ProgramData\sonae\logs\sonae.log"
           if (-not (Select-String -LiteralPath $log -Pattern '\[push\] Web Push' -Quiet -Encoding UTF8)) { Get-Content $log -Encoding UTF8; throw 'Web Push is off' }
           & $installer -NoOpen
           if ((Select-String -LiteralPath $envFile -Pattern '^VAPID_PRIVATE_JWK=').Line -ne $key) { throw 'VAPID key changed' }
-          ./.github/check-voicevox.ps1
           & $installer -Uninstall
           if (Get-ScheduledTask -TaskName sonae -ErrorAction SilentlyContinue) { throw 'task left' }
           if (Test-Path "$env:ProgramFiles\sonae") { throw 'Program Files left' }
@@ -224,15 +243,15 @@ jobs:
           env_file="/Library/Application Support/sonae/data/sonae.env"
           key=$(sudo grep '^VAPID_PRIVATE_JWK=' "$env_file")
           test -n "$key"
-          bash .github/check-voicevox.sh
-          # 本体と VOICEVOX は専用のユーザー _sonae で動く (root ではない)
-          owner() { ps -axo user=,command= | awk -v pat="$1" 'index($0, pat) && !/awk/ { print $1; exit }'; }
-          test "$(owner 'sonae/server/bin/sonae')" = _sonae
-          test "$(owner 'sonae/voicevox/run')" = _sonae
+          # 読み上げの 1 文 (決まった文) を合成できる
+          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors -H 'content-type: application/json' -d '{"text":"現在地の情報です。"}' -o voice.wav http://127.0.0.1:3030/api/speech \
+            || { sudo cat /Library/Logs/sonae/sonae.log; exit 1; }
+          test "$(head -c 4 voice.wav)" = RIFF
+          # 本体と合成の子プロセスは専用のユーザー _sonae で動く (root ではない)
+          test "$(ps -axo user=,command= | awk '/sonae\/server\/bin\/sonae/ && !/awk/ { print $1 }' | sort | uniq -c | xargs)" = "2 _sonae"
           sudo grep -q 'Web Push を送ります' /Library/Logs/sonae/sonae.log
           sudo -E bash install.sh --no-open
           test "$(sudo grep '^VAPID_PRIVATE_JWK=' "$env_file")" = "$key"
-          bash .github/check-voicevox.sh
           sudo bash install.sh --uninstall
           if sudo launchctl print system/io.github.danything.sonae > /dev/null 2>&1; then exit 1; fi
           test ! -e "/Library/Application Support/sonae/server"

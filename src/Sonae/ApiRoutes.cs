@@ -17,7 +17,7 @@ public static partial class ApiRoutes
     /// <summary>道ごとの使えるメソッド (405 の allow に書く並び)</summary>
     public static readonly (string Path, string[] Methods)[] Routes =
     [
-        ("/api/speech", ["GET", "POST", "PUT", "HEAD"]),
+        ("/api/speech", ["GET", "POST", "HEAD"]),
         ("/api/livecams", ["GET", "HEAD"]),
         ("/api/marine", ["GET", "HEAD"]),
         ("/api/roads", ["GET", "HEAD"]),
@@ -29,15 +29,7 @@ public static partial class ApiRoutes
 
     public static void AddApi(IServiceCollection services)
     {
-        // VOICEVOX のエンジンへの HTTP (同じクラスタの中。転送は追わない)
-        services.AddHttpClient("voicevox", Fetching.Named).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-        {
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            AllowAutoRedirect = false,
-            UseCookies = false,
-        });
-        services.AddSingleton(sp => new Speech(Voicevox.FromEnv(sp.GetRequiredService<Settings>(), sp.GetRequiredService<Database>(),
-            sp.GetRequiredService<IHttpClientFactory>().CreateClient("voicevox"), sp.GetRequiredService<WebAssets>())));
+        services.AddSingleton(sp => new Speech(Voicevox.Find(sp.GetRequiredService<Settings>(), sp.GetRequiredService<WebAssets>())));
         services.AddSingleton<Tides>();
     }
 
@@ -45,7 +37,6 @@ public static partial class ApiRoutes
     {
         app.MapMethods("/api/speech", ["GET", "HEAD"], (HttpContext http, Speech s, Settings settings) =>
             PushRoutes.Handle(http, () => settings.Public && http.Request.Query["text"] is [{ } text] ? ServeSpeech(http, s.Voice, text, true) : SpeechGet(http, s)));
-        app.MapMethods("/api/speech", ["PUT"], (HttpContext http, Speech s) => PushRoutes.Handle(http, () => ChangeVoice(http, s.Voice)));
         app.MapMethods("/api/speech", ["POST"], (HttpContext http, Speech s) => PushRoutes.Handle(http, () => SpeechPost(http, s)));
         // 引数が HttpContext だけだと RequestDelegate に読まれ、道の生成器と合わない。使わない Settings を受ける
         app.MapMethods("/api/livecams", ["GET", "HEAD"], (HttpContext http, Settings _) =>
@@ -145,62 +136,12 @@ public static partial class ApiRoutes
         return Encoding.UTF8.GetString(ms.ToArray());
     }
 
-    // --- /api/speech (読み上げの音。docs/design.md の 2.4。声はこの家で 1 つ) ---
+    // --- /api/speech (読み上げの音。docs/design.md の 2.4) ---
 
-    /// <summary>VOICEVOX が無いときの声の情報</summary>
-    static readonly SpeechInfo Off = new(false, Voices.DefaultSpeaker, Voices.DefaultSpeaker, []);
+    /// <summary>読み上げの音を作れるか</summary>
+    static Task SpeechGet(HttpContext http, Speech s) => PushRoutes.Json(http, (s.Voice?.Info() ?? new(false)).Write);
 
-    /// <summary>選べる声・読む声と、つながっているか</summary>
-    static Task SpeechGet(HttpContext http, Speech s) => PushRoutes.Json(http, (s.Voice?.Info() ?? Off).Write);
-
-    /// <summary>
-    /// この家の声を替える (本文は { voice })。ログインした人なら誰でも。本文は JSON だけ受ける (415)。
-    /// VOICEVOX を使っていなければ 404、選べない声は 400。替えたら声の情報を返す
-    /// </summary>
-    internal static async Task ChangeVoice(HttpContext http, Voicevox? v)
-    {
-        if (http.Items[typeof(User)] is not User user)
-        {
-            await App.Plain(http, 401, "login required");
-            return;
-        }
-        if (!(App.HeaderOf(http.Request)("content-type") ?? "").StartsWith("application/json", StringComparison.Ordinal))
-        {
-            await App.Plain(http, 415, "JSON の本文が要ります");
-            return;
-        }
-        if (v is null)
-        {
-            await App.Plain(http, 404, "VOICEVOX は使っていません");
-            return;
-        }
-        JsonElement body;
-        try
-        {
-            using var doc = await JsonDocument.ParseAsync(http.Request.Body, cancellationToken: http.RequestAborted);
-            body = doc.RootElement.Clone();
-        }
-        catch (JsonException)
-        {
-            await App.Plain(http, 400, "JSON の本文が要ります");
-            return;
-        }
-        if (PushRoutes.Prop(body, "voice") is not { ValueKind: JsonValueKind.Number } id || !double.IsInteger(id.GetDouble()))
-        {
-            await App.Plain(http, 400, "voice が要ります");
-            return;
-        }
-        var d = id.GetDouble();
-        if (d is < int.MinValue or > int.MaxValue || !v.SetVoice((int)d, user.Subject))
-        {
-            await App.Plain(http, 400, "選べない声です");
-            return;
-        }
-        // 型に charset を付ける
-        await PushRoutes.Json(http, v.Info().Write, 200, ("content-type", "application/json;charset=utf-8"));
-    }
-
-    /// <summary>1 つの文の音 (WAV)。本文は { text }。声はこの家で選んである声</summary>
+    /// <summary>1 つの文の音 (WAV)。本文は { text }</summary>
     static async Task SpeechPost(HttpContext http, Speech s)
     {
         var v = s.Voice ?? throw new HttpError(503, "VOICEVOX は使っていません");
@@ -211,8 +152,8 @@ public static partial class ApiRoutes
     }
 
     /// <summary>
-    /// 1 つの文の音を、選んである声で返す。合成してよい文 (決まった文と、受けた事象の原稿) でなければ 404。
-    /// たいていは合成が済んでいる。まだなら待つ。どの声かは x-voice で返す。
+    /// 1 つの文の音を返す。合成してよい文 (決まった文と、受けた事象の原稿) でなければ 404。
+    /// たいていは合成が済んでいる。まだなら待つ。
     /// shared は公開モード: CDN とブラウザに覚えさせ、列が詰まっていたら 503 (画面は端末の読み上げで読む。合成は続ける)
     /// </summary>
     internal static async Task ServeSpeech(HttpContext http, Voicevox? v, string text, bool shared = false)
@@ -224,14 +165,13 @@ public static partial class ApiRoutes
         }
         if (!v.Available)
         {
-            await TextReply(http, 503, "VOICEVOX につながりません");
+            await TextReply(http, 503, "VOICEVOX が動いていません");
             return;
         }
-        var speaker = v.Speaker;
         byte[] wav;
         try
         {
-            var audio = v.Audio(speaker, text, true);
+            var audio = v.Audio(text);
             wav = await (shared ? audio.WaitAsync(PublicMode.SpeechWait, http.RequestAborted) : audio);
         }
         catch (TimeoutException)
@@ -247,7 +187,6 @@ public static partial class ApiRoutes
         var res = http.Response;
         res.ContentType = "audio/wav";
         res.Headers.CacheControl = shared ? "public, max-age=86400" : "private, no-store";
-        res.Headers["x-voice"] = speaker.ToString(CultureInfo.InvariantCulture);
         res.ContentLength = wav.Length;
         await res.Body.WriteAsync(wav, http.RequestAborted);
     }

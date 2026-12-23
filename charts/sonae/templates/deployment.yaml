@@ -172,11 +172,6 @@ spec:
                   optional: true
             {{- end }}
             {{- end }}
-            {{- if .Values.voicevox.enabled }}
-            # 読み上げの声を作る VOICEVOX (templates/voicevox.yaml)
-            - name: VOICEVOX_URL
-              value: http://voicevox:50021
-            {{- end }}
             {{- if not .Values.sonae.receive }}
             - name: SONAE_RECEIVE
               value: "off"

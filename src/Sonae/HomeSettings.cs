@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Sonae.Sources;
 
@@ -32,23 +31,4 @@ public static class HomeSettings
         ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by,
           updated_at = excluded.updated_at
         """, key, json, by, now ?? Time.NowMs()));
-}
-
-/// <summary>選んである声の置き場</summary>
-public interface IVoiceStore
-{
-    int? Load();
-    /// <summary>by は替えた人 (IdP の sub)</summary>
-    void Save(int id, string by);
-}
-
-/// <summary>読み上げの声 (VOICEVOX のスタイルの id) の置き場 (DB の settings の voice)</summary>
-public sealed class DbVoiceStore(Database db) : IVoiceStore
-{
-    public int? Load() =>
-        HomeSettings.Read(db, "voice") is { ValueKind: JsonValueKind.Number } v && v.GetDouble() is var d && double.IsInteger(d) && d >= 0 && d <= int.MaxValue
-            ? (int)d
-            : null;
-
-    public void Save(int id, string by) => HomeSettings.Write(db, "voice", id.ToString(CultureInfo.InvariantCulture), by);
 }

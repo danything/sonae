@@ -266,7 +266,7 @@ public sealed class SseTests
     {
         var listeners = new List<Action<int>>();
         var gate = new Lock();
-        static string Frame(int id) => Sse.Frame($"{{\"voice\":{id}}}", "voice");
+        static string Frame(int id) => Sse.Frame($"{{\"id\":{id}}}", "extra");
         var run = Start(new SseOptions
         {
             Backlog = _ => [],
@@ -283,11 +283,11 @@ public sealed class SseTests
                 };
             },
         });
-        Assert.Contains("event: voice\ndata: {\"voice\":21}\n\n", await run.Until("event: voice\ndata: {\"voice\":21}\n\n"));
+        Assert.Contains("event: extra\ndata: {\"id\":21}\n\n", await run.Until("event: extra\ndata: {\"id\":21}\n\n"));
         Action<int>[] now;
         lock (gate) now = [.. listeners];
         foreach (var fn in now) fn(52);
-        await run.Until("data: {\"voice\":52}");
+        await run.Until("data: {\"id\":52}");
         await run.Close();
         lock (gate) Assert.IsEmpty(listeners);
     }

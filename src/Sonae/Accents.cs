@@ -3,9 +3,9 @@ using System.Text.Json.Nodes;
 namespace Sonae;
 
 /// <summary>
-/// 読み上げのアクセントを直す (docs/design.md の 2.4 の「アクセント」)。エンジンの辞書では、いくつもの語にまたがる
-/// 句の切れ目と核を決められない (「レベル4土砂災害危険警報」「出ています」) ので、audio_query の答えを、読みの並びで見つけて直す。
-/// 高さと長さは、直した後に /mora_data で計算し直してもらう。市町村等の核は辞書で直す (Readings.gen.cs)
+/// 読み上げのアクセントを直す (docs/design.md の 2.4 の「アクセント」)。CORE の辞書では、いくつもの語にまたがる
+/// 句の切れ目と核を決められない (「レベル4土砂災害危険警報」「出ています」) ので、文を読みにした答えを、読みの並びで見つけて直す。
+/// 高さと長さは、直した後に CORE に計算し直してもらう (replace_mora_data)。市町村等の核は辞書で直す (Readings.gen.cs)
 /// </summary>
 public static class Accents
 {

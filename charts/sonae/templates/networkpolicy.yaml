@@ -1,32 +1,5 @@
-{{- if and .Values.voicevox.enabled .Values.networkPolicy.voicevox }}
-# VOICEVOX に入れるのは sonae の Pod からだけ。エンジンから外へは何も出さない (DNS も使わない)
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: voicevox
-  namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "sonae.labels" . | nindent 4 }}
-spec:
-  podSelector:
-    matchLabels:
-      app: voicevox
-  policyTypes:
-    - Ingress
-    - Egress
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: sonae
-      ports:
-        - protocol: TCP
-          port: 50021
-  egress: []
-{{- end }}
 {{- if .Values.networkPolicy.egress.enabled }}
----
-# sonae の外向きを、DNS と公開のインターネットと VOICEVOX だけにする。
+# sonae の外向きを、DNS と公開のインターネットだけにする。
 # 外へ出る宛先は情報源・YouTube Data API (キーがあるとき)・OIDC の IdP・Web Push の配信サービス・Webhook の送り先 (一覧は docs/design.md の 8 章)。
 # 地図のタイルなどの中継 (/relay。docs/design.md の 2.14) も、ここを通って配信元から取得する。
 # ブラウザが直接読むもの (YouTube のプレーヤー・防災科研の強震モニタの画像) は、ここを通らない。
@@ -58,16 +31,6 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    {{- if .Values.voicevox.enabled }}
-    # 読み上げの声を作る VOICEVOX (同じ名前空間の Pod)
-    - to:
-        - podSelector:
-            matchLabels:
-              app: voicevox
-      ports:
-        - protocol: TCP
-          port: 50021
-    {{- end }}
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

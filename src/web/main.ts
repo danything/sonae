@@ -83,7 +83,6 @@ live.connect(
   resync,
   (e) => alerter.handle(e),
   (ok) => alerter.connection(ok),
-  (voice) => alerter.applyVoice(voice),
   (settings) => sync.receive(settings),
   () => alerter.stopReading(),
 );

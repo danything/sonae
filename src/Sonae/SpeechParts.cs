@@ -13,7 +13,7 @@ namespace Sonae;
 /// 置き場は <c>&lt;データ&gt;/speech/&lt;鍵&gt;/</c>。無くなっても作り直せるので、バックアップは要らない。
 /// 読めない・書けない・空きが足りないときは、部品を使わないだけにする
 /// </summary>
-public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, Func<long>? free = null)
+public sealed class SpeechParts(string root, string version, Func<IEnumerable<string>> cities, Func<long>? free = null)
 {
     /// <summary>部品の作り方を変えたら 1 つ進める (作り直す)</summary>
     const int Format = 1;
@@ -30,30 +30,28 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
     readonly OrderedDictionary<string, bool> texts = [];
     /// <summary>先に作る部品 (電文に出た市町村)</summary>
     readonly Queue<string> wanted = [];
-    /// <summary>作れなかった部品 (鍵が変わるまでやり直さない)</summary>
+    /// <summary>作れなかった部品 (起動し直すまでやり直さない)</summary>
     readonly HashSet<string> failed = [];
     /// <summary>合成がエラーになった回数。3 回で諦める</summary>
     readonly Dictionary<string, int> errors = [];
     readonly HashSet<string> have = [];
-    /// <summary>合成したが、読みの辞書が入っていたことをまだ確かめていない部品</summary>
-    readonly List<(string Text, byte[] Wav)> held = [];
-    string? key;
-    int speaker;
+    /// <summary>エンジン・読み・アクセント・作り方のどれかが変わったら変わる</summary>
+    readonly string key = KeyOf(version);
+    bool ready;
     bool full;
     bool broken;
 
-    /// <summary>エンジンのバージョン・声・読み・アクセント・作り方のどれかが変わったら変わる</summary>
-    public static string KeyOf(string version, int speaker)
+    public static string KeyOf(string version)
     {
         var s = new StringBuilder();
-        s.Append(CultureInfo.InvariantCulture, $"{Format}\n{version}\n{speaker}\n{Accents.Source}\n");
+        s.Append(CultureInfo.InvariantCulture, $"{Format}\n{version}\n{Accents.Source}\n");
         foreach (var r in Readings.All) s.Append(CultureInfo.InvariantCulture, $"{r.Surface}\t{r.Pronunciation}\t{r.Accent}\n");
         return Hash(s.ToString());
     }
 
     static string Hash(string s) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(s)))[..16];
 
-    string Dir => Path.Combine(root, key!);
+    string Dir => Path.Combine(root, key);
     string PathOf(string text) => Path.Combine(Dir, Hash(text) + ".wav");
 
     /// <summary>市町村等の名前 (cities.json の 1 列目)。同じ字で読みが違うものは、府県予報区の名前の付いた形にする</summary>
@@ -79,27 +77,21 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
         return [text[..(at + To.Length)], .. kinds[..^1].Select(k => k + "、"), kinds[^1] + End];
     }
 
-    /// <summary>部品の前と後ろの無音 (秒)。つなぐと、一度に作った文の間 (0.4 秒ほど) と同じになる</summary>
-    public static (double Before, double After) Edge(string part) => (0.05, part.EndsWith('。') ? 0.1 : 0.31);
+    /// <summary>つなぐ音の前と後ろの無音 (秒)。つなぐと、一度に作った文の間 (0.4 秒ほど) と同じになる</summary>
+    internal const double Before = 0.05;
+    internal const double Pause = 0.31;
 
-    /// <summary>この鍵の部品を使う。もうある部品を数える</summary>
-    public void Use(string version, int voice)
+    /// <summary>部品の前と後ろの無音 (秒)</summary>
+    public static (double Before, double After) Edge(string part) => (Before, part.EndsWith('。') ? 0.1 : Pause);
+
+    /// <summary>使い始める。もうある部品を数える。書けない・空きが足りないときは、直ったかを見る</summary>
+    public void Open()
     {
-        var next = KeyOf(version, voice);
         lock (gate)
         {
-            if (next == key) return;
-            held.Clear();
-            failed.Clear();
-            errors.Clear();
-            have.Clear();
-            wanted.Clear();
-            var before = key;
-            key = next;
-            speaker = voice;
             try
             {
-                if (texts.Count == 0)
+                if (!ready)
                 {
                     foreach (var k in Kinds)
                     {
@@ -107,21 +99,36 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
                         texts.TryAdd(k + End, true);
                     }
                     foreach (var c in cities()) texts.TryAdd(Readout.Clean(c) + To, true);
+                    Directory.CreateDirectory(Dir);
+                    var files = Directory.EnumerateFiles(Dir, "*.wav").Select(Path.GetFileNameWithoutExtension).ToHashSet();
+                    foreach (var t in texts.Keys)
+                        if (files.Contains(Hash(t))) have.Add(t);
+                    ready = true;
                 }
-                Directory.CreateDirectory(Dir);
-                var files = Directory.EnumerateFiles(Dir, "*.wav").Select(Path.GetFileNameWithoutExtension).ToHashSet();
-                foreach (var t in texts.Keys)
-                    if (files.Contains(Hash(t))) have.Add(t);
-                // 残すのは 1 つ前まで (声を何度も替えても増え続けない)
-                if (before is not null) RemoveOthers(before);
+                else if (broken)
+                {
+                    var test = Path.Combine(Dir, "test.tmp");
+                    File.WriteAllBytes(test, [0]);
+                    File.Delete(test);
+                }
                 broken = false;
+                Room(0);
             }
             catch (Exception err)
             {
                 Broken(err);
-                key = null;
             }
         }
+    }
+
+    /// <summary>size バイトを書く空きがあるかを見る (gate の中で呼ぶ)。足りなければ、ほかの鍵の部品を消す</summary>
+    bool Room(long size)
+    {
+        var was = full;
+        if (free() - size < Reserve) RemoveOthers();
+        full = free() - size < Reserve;
+        if (full && !was) Console.Error.WriteLine("[voicevox] ディスクの空きが足りないので、部品を作るのを止めます。無い部品の文はその場で合成します");
+        return !full;
     }
 
     void Broken(Exception err)
@@ -137,7 +144,7 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
         lock (gate)
             foreach (var p in parts)
             {
-                if (key is null) return;
+                if (!ready) return;
                 // 市町村等の表に無い名前 (区分けの変わったものなど)。前に作ったものがあれば使う
                 if (texts.TryAdd(p, true) && File.Exists(PathOf(p))) have.Add(p);
                 if (!have.Contains(p) && !wanted.Contains(p)) wanted.Enqueue(p);
@@ -149,22 +156,39 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
     {
         lock (gate)
         {
-            if (key is null || full || broken) return null;
-            bool Missing(string t) => !have.Contains(t) && !failed.Contains(t) && !held.Any(h => h.Text == t);
+            if (!ready || full || broken) return null;
+            bool Missing(string t) => !have.Contains(t) && !failed.Contains(t);
             while (wanted.TryDequeue(out var w))
                 if (Missing(w)) return w;
             return texts.Keys.FirstOrDefault(Missing);
         }
     }
 
-    /// <summary>合成した部品を預かる。書くのは、辞書が入っていたことを確かめてから (Confirm)</summary>
-    public void Hold(int voice, string text, byte[] wav)
+    /// <summary>合成した部品を書く。そろったら、前の鍵の部品を消す</summary>
+    public void Put(string text, byte[] wav)
     {
         lock (gate)
         {
-            if (key is null || voice != speaker) return;
-            if (Sound(wav).Data.IsEmpty) failed.Add(text);
-            else held.Add((text, wav));
+            if (Sound(wav).Data.IsEmpty)
+            {
+                failed.Add(text);
+                return;
+            }
+            try
+            {
+                if (!Room(wav.Length)) return;
+                var path = PathOf(text);
+                File.WriteAllBytes(path + ".tmp", wav);
+                File.Move(path + ".tmp", path, true);
+                have.Add(text);
+                if (!texts.Keys.All(t => have.Contains(t) || failed.Contains(t))) return;
+                Console.WriteLine($"[voicevox] 部品がそろいました ({have.Count} 個)");
+                RemoveOthers();
+            }
+            catch (Exception err)
+            {
+                Broken(err);
+            }
         }
     }
 
@@ -175,81 +199,24 @@ public sealed class SpeechParts(string root, Func<IEnumerable<string>> cities, F
             if ((errors[text] = errors.GetValueOrDefault(text) + 1) >= 3) failed.Add(text);
     }
 
-    /// <summary>いま預かっている数。辞書を確かめる前に数え、Confirm に渡す</summary>
-    public int Held
-    {
-        get
-        {
-            lock (gate) return held.Count;
-        }
-    }
-
-    /// <summary>預かった部品のうち先の count 個を書く。エンジンが起動し直して辞書が消えていたら (ok が false)、読みが違うかもしれないので全部捨てる</summary>
-    public void Confirm(int count, bool ok)
-    {
-        lock (gate)
-        {
-            if (key is null) return;
-            if (!ok) held.Clear();
-            var ready = held.Take(count).ToList();
-            held.RemoveRange(0, ready.Count);
-            try
-            {
-                // 書けるようになったかを見る (書けない間は部品を作らない)
-                if (broken)
-                {
-                    var test = Path.Combine(Dir, "test.tmp");
-                    File.WriteAllBytes(test, [0]);
-                    File.Delete(test);
-                }
-                broken = false;
-                var size = ready.Sum(p => (long)p.Wav.Length);
-                var was = full;
-                if (free() - size < Reserve) RemoveOthers();
-                full = free() - size < Reserve;
-                if (full)
-                {
-                    if (!was) Console.Error.WriteLine("[voicevox] ディスクの空きが足りないので、部品を作るのを止めます。無い部品の文はその場で合成します");
-                    return;
-                }
-                foreach (var (text, wav) in ready)
-                {
-                    var path = PathOf(text);
-                    File.WriteAllBytes(path + ".tmp", wav);
-                    File.Move(path + ".tmp", path, true);
-                    have.Add(text);
-                }
-                if (ready.Count > 0 && texts.Keys.All(t => have.Contains(t) || failed.Contains(t)))
-                {
-                    Console.WriteLine($"[voicevox] 部品がそろいました ({have.Count} 個)");
-                    RemoveOthers();
-                }
-            }
-            catch (Exception err)
-            {
-                Broken(err);
-            }
-        }
-    }
-
-    /// <summary>いまの鍵 (と keep) のほかの部品を消す (名前が鍵の形のフォルダだけ)</summary>
-    void RemoveOthers(string? keep = null)
+    /// <summary>いまの鍵のほかの部品を消す (名前が鍵の形のフォルダだけ)</summary>
+    void RemoveOthers()
     {
         foreach (var d in Directory.EnumerateDirectories(root))
         {
             var name = Path.GetFileName(d);
-            if (name != key && name != keep && name.Length == 16 && name.All(char.IsAsciiHexDigitLower)) Directory.Delete(d, true);
+            if (name != key && name.Length == 16 && name.All(char.IsAsciiHexDigitLower)) Directory.Delete(d, true);
         }
     }
 
     /// <summary>部品をつないだ WAV。部品がそろっていなければ null</summary>
-    public byte[]? Join(int voice, string text)
+    public byte[]? Join(string text)
     {
         if (Split(text) is not { } parts) return null;
         string[] paths;
         lock (gate)
         {
-            if (key is null || voice != speaker || !parts.All(have.Contains)) return null;
+            if (!parts.All(have.Contains)) return null;
             paths = [.. parts.Select(PathOf)];
         }
         var files = new byte[paths.Length][];

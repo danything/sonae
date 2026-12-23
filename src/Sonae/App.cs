@@ -238,7 +238,7 @@ public static class App
             log.LogWarning("PUBLIC_URL が空です。ログインの戻り先を要求の Host から組みます (本番では sonae を開く URL (例: https://sonae.example.com) を入れてください)");
         if (settings.PublicUrlBroken)
             log.LogWarning("PUBLIC_URL ({Url}) を URL として読めません。ログインできず、Webhook の本文にも URL を付けません (例: https://sonae.example.com)", settings.PublicUrl);
-        // VOICEVOX には受信を止めていてもつなぐ (「試しに鳴らす」で読み上げられるように)
+        // 読み上げの合成は、受信を止めていても動かす (「試しに鳴らす」で読み上げられるように)
         var speech = app.Services.GetRequiredService<Speech>();
         app.Lifetime.ApplicationStarted.Register(speech.Start);
         app.Lifetime.ApplicationStopping.Register(speech.Stop);
@@ -421,12 +421,11 @@ public static class App
     /// <summary>
     /// SSE (docs/design.md の 2.3)。Last-Event-ID (張り直したとき) か ?after= (最初の接続) より後を DB から送ってから、
     /// 生の配信に移る。30 秒ごとに : ping と情報源の状況 (event: status) と中継の源の様子 (event: relay、2.14) を送る。
-    /// 中継の源の様子は、変わったときにも送る。読み上げの声 (event: voice、{ voice }) は、つないだときと替わったときに送る (2.4)。
-    /// 端末どうしでそろえる設定 (event: settings) も同じで、その人の画面にだけ送る。
+    /// 中継の源の様子は、変わったときにも送る。端末どうしでそろえる設定 (event: settings) は、つないだときと替わったときに、その人の画面にだけ送る。
     /// 公開モードの切り替え (event: site、2.16) も、つないだときと替わったときに送る。
     /// どれも番号を付けず、埋め直しもしない (いまの値だけ)
     /// </summary>
-    static async Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, Speech speech, UserSettings shared, Settings settings, SiteControls controls, UsageStats stats, ILoggerFactory logs)
+    static async Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, UserSettings shared, Settings settings, SiteControls controls, UsageStats stats, ILoggerFactory logs)
     {
         if (HttpMethods.IsHead(http.Request.Method))
         {
@@ -458,13 +457,6 @@ public static class App
                     send(Sse.Frame(controls.ViewJson, "site"));
                     controls.Changed += Site;
                     stops.Add(() => controls.Changed -= Site);
-                }
-                // 読み上げの声は、つないだときと替わったときに送る (2.4)
-                if (speech.Voice is { } voice)
-                {
-                    static string VoiceFrame(int id) => Sse.Frame($"{{\"voice\":{id.ToString(CultureInfo.InvariantCulture)}}}", "voice");
-                    send(VoiceFrame(voice.Speaker));
-                    stops.Add(voice.OnVoice(id => send(VoiceFrame(id))));
                 }
                 // その人の端末どうしでそろえる設定も、つないだときと替わったときに送る (2.4)
                 if (http.Items[typeof(User)] is User { Account: true } user)

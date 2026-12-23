@@ -7,8 +7,8 @@ public sealed record Reading(string Surface, string Pronunciation, int Accent);
 /// VOICEVOX が読み違える地名と警報の名前の読み (ユーザー辞書。docs/design.md の 2.4)。
 ///
 /// 気象庁のコード表に「ふりがな」のある地名 (市町村等・府県予報区・細分区域・津波予報区・活火山) と警報の名前は、
-/// tools/readings/check.ts がエンジンの読みと比べる (CI の readings.yml)。市町村等はそこから作る (Readings.gen.cs)。
-/// ふりがなの無い震央地名 (343) は、エンジンに読ませたカナを見て、読み違えたものを足した (2026-11-14)。
+/// tools/readings/check.ts が CORE の読みと比べる (CI の readings.yml)。市町村等はそこから作る (Readings.gen.cs)。
+/// ふりがなの無い震央地名 (343) は、VOICEVOX に読ませたカナを見て、読み違えたものを足した (2026-11-14)。
 /// 短い名前は長い名前の一部に当たるので (「道南」と「東海道南方沖」)、足したら全部を比べ直す。
 /// </summary>
 public static partial class Readings

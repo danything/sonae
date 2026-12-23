@@ -35,7 +35,6 @@ import {
   SCOPES,
   withQuakeMin,
 } from "#lib/push.ts";
-import { voiceLabel } from "#lib/voices.ts";
 import { syncWebhookPrefs } from "#lib/webhook-client.ts";
 
 import { modal } from "../dialogs/modal.ts";
@@ -137,9 +136,6 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
     const prefsMessage = signal("");
     /** 開いているときの通知のスイッチの結果 (許可されなかったとき) */
     const notifyMessage = signal("");
-    /** 声を保存したかどうか (声の選択のすぐ下に出す) */
-    const voiceMessage = signal("");
-    const voiceSaving = signal(false);
 
     const setPrefs = (next: PushPrefs) => (prefs.value = next);
     const patch = (part: Partial<PushPrefs>) =>
@@ -194,22 +190,6 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       ]);
       rows.push(["ブラウザ", navigator.userAgent]);
       diag.value = rows;
-    }
-
-    /**
-     * 声は選んだらすぐサーバーに保存する (この家の全部の端末で同じになる)。保存している間は、
-     * 選択と「試しに鳴らす」を止める (読み上げもなら、前の声で試しの文を読まないように)
-     */
-    async function setVoice(select: HTMLSelectElement): Promise<void> {
-      voiceSaving.value = true;
-      voiceMessage.value = "保存しています…";
-      const failed = await alerter.saveVoice(Number(select.value));
-      voiceSaving.value = false;
-      voiceMessage.value =
-        failed ?? "保存しました。この家の全部の端末で、この声で読みます";
-      // 保存できなかったときは選択を戻す
-      if (failed && alerter.voiceId !== undefined)
-        select.value = String(alerter.voiceId);
     }
 
     const others = computed(() => {
@@ -593,35 +573,6 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       () => audioModeOf(alerter.settings),
     );
 
-    const voiceBlock = () => {
-      const sel = options(
-        h("select", {
-          disabled: () => voiceSaving.value,
-          onchange: (e: Event) =>
-            void setVoice(e.currentTarget as HTMLSelectElement),
-          "aria-describedby": "voice-note",
-          "data-testid": "alert-voice",
-        }),
-        () =>
-          (alerter.speech?.voices ?? []).map((v) => ({
-            value: String(v.id),
-            label: voiceLabel(v),
-          })),
-        () => String(alerter.voiceId ?? ""),
-      );
-      const frag = document.createDocumentFragment();
-      frag.append(
-        h("label", null, "声 ", sel),
-        h(
-          "p",
-          { class: "small", id: "voice-note" },
-          "声はこの家の全部の端末で同じになります。",
-        ),
-        status(() => voiceMessage.value, "voice-status"),
-      );
-      return frag;
-    };
-
     const othersList = h("ul", { class: "small" });
     list(
       othersList,
@@ -748,15 +699,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
               "このブラウザは読み上げに対応していないため、通知音だけを鳴らします。",
             ),
         ),
-        when(
-          () =>
-            alerter.settings.speech &&
-            !isPublic() &&
-            alerter.voicevox &&
-            alerter.speech !== undefined,
-          voiceBlock,
-        ),
-        // いまの選択どおりに鳴らす (読み上げもなら、選んである声で試しの文も読む)。声の保存中は止める
+        // いまの選択どおりに鳴らす (読み上げもなら、試しの文も読む)
         when(
           () => alerter.settings.sound,
           () =>
@@ -767,7 +710,6 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
                 () => "試しに鳴らす",
                 () => alerter.preview(),
                 {
-                  disabled: () => alerter.settings.speech && voiceSaving.value,
                   "data-testid": "alert-preview",
                 },
               ),

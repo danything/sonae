@@ -106,7 +106,7 @@ jobs:
           docker buildx imagetools inspect "$image:$VERSION"
 
   # **Mac と Windows でそのまま動かす本体をリリースに添える** (組み方は bundles.yml と .github/bundle.sh。installers.yml も同じものを試す)。
-  # 中身は Native AOT の本体と画面のファイルと、VOICEVOX のエンジンの取り方 (voicevox.txt)。エンジンそのものは入れない。
+  # 中身は Native AOT の本体と画面のファイルと、読み上げの声に使うもの。
   # **リリースを作ったときだけ** (手で回したときは、入力のタグを取り出して組むと別物を添えうるので組まない)
   bundle-tag:
     if: github.event_name == 'release'

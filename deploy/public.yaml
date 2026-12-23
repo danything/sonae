@@ -1,5 +1,5 @@
-# 誰でも見られる公開モードの sonae (docs/install.md の「公開モード」)。家族用 (application.yaml) とは名前空間・DB・秘密・
-# VOICEVOX を分ける。**main に入ると、そのまま sn.doany.io で公開される。**
+# 誰でも見られる公開モードの sonae (docs/install.md の「公開モード」)。家族用 (application.yaml) とは名前空間・DB・秘密を
+# 分ける。**main に入ると、そのまま sn.doany.io で公開される。**
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -33,30 +33,20 @@ spec:
             clientId: b0fa498f-7e6a-4fe1-a1c6-16fbbb6f397e
             role: admin
           # 負荷試験 (接続の上限なし) では、20,000 人が一度に読み直してもメモリは 830 MiB で、先に尽きるのは CPU (docs/design.md の 2.15)。
-          # CPU にも上限を付け、家族用の sonae と VOICEVOX の分を残す
+          # CPU にも上限を付け、家族用の sonae の分を残す。
+          # 読み上げの合成 (VOICEVOX CORE の子プロセス。多くて 1.5 GiB) も入る。合成のスレッドは CPU の上限の半分 (6)
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 500m
+              memory: 512Mi
             limits:
-              cpu: "4"
-              memory: 1Gi
+              cpu: "12"
+              memory: 3Gi
 
         # 公開用の秘密 (public-secrets.sops.yaml)。VAPID の鍵 (vapid-private-jwk) があるので Web Push も送る。連絡先は publicUrl。
         # 家族用の Secret (AXIS・家族用の VAPID) は渡さない
         secrets:
           name: sonae-public-secrets
-
-        # 家族用のエンジンと分け、公開の読み上げが混んでも家族用の緊急の読み上げを待たせない
-        voicevox:
-          resources:
-            requests:
-              cpu: 500m
-              memory: 1Gi
-            limits:
-              # 合成のスレッドもこの数になる
-              cpu: "8"
-              memory: 2Gi
 
         networkPolicy:
           egress:

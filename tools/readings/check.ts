@@ -1,19 +1,21 @@
 /**
- * VOICEVOX のエンジンに辞書 (src/Sonae/Readings*.cs) を入れて地名を読ませ、気象庁の「ふりがな」と比べる
+ * VOICEVOX CORE に辞書 (src/Sonae/Readings*.cs) を入れて地名を読ませ、気象庁の「ふりがな」と比べる
  * (docs/design.md の 2.4 の「地名の読み」)。違うものがあれば書き出して 1 で終わる。
  *
- *   bun tools/readings/check.ts http://127.0.0.1:50021           比べる (CI の readings.yml)
- *   bun tools/readings/check.ts http://127.0.0.1:50021 --write   市町村等の読み (Readings.gen.cs) を作り直してから比べる
+ *   src/voicevox/fetch.sh linux-x64 /tmp/voicevox
+ *   bun tools/readings/check.ts /tmp/voicevox           比べる (CI の readings.yml)
+ *   bun tools/readings/check.ts /tmp/voicevox --write   市町村等の読み (Readings.gen.cs) を作り直してから比べる
  *
- * エンジンは起動したばかりのもの (辞書が空) を使う。市町村等は、エンジンが読みか核を間違えるものだけを Readings.gen.cs に書く。
+ * 市町村等は、CORE が読みか核を間違えるものだけを Readings.gen.cs に書く。
  * ほかの地名と、市町村の中を分けた区域は Readings.cs に手で書く
  */
 
+import { CString, dlopen, type Pointer, ptr } from "bun:ffi";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [url, mode] = process.argv.slice(2);
-if (!url) throw new Error("エンジンの URL を渡してください");
+const [voicevox, mode] = process.argv.slice(2);
+if (!voicevox) throw new Error("fetch.sh の出した先を渡してください");
 const ROOT = join(import.meta.dirname, "../..");
 const HAND = join(ROOT, "src/Sonae/Readings.cs");
 const GENERATED = join(ROOT, "src/Sonae/Readings.gen.cs");
@@ -26,15 +28,45 @@ interface Phrase {
   moras: { text: string }[];
 }
 
-async function call(path: string, body?: unknown): Promise<Response> {
-  const res = await fetch(`${url}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (!res.ok) throw new Error(`${path} ${res.status} ${await res.text()}`);
-  return res;
+/** CORE の C の API のうち、文を読みにするところだけ (声のモデルは要らない。voicevox_core.h) */
+const { symbols: core } = dlopen(join(voicevox, "libvoicevox_core.so"), {
+  voicevox_get_onnxruntime_lib_recommended_versioned_filename: {
+    returns: "cstring",
+  },
+  voicevox_open_jtalk_rc_new: { args: ["cstring", "ptr"], returns: "i32" },
+  voicevox_open_jtalk_rc_use_user_dict: {
+    args: ["ptr", "ptr"],
+    returns: "i32",
+  },
+  voicevox_open_jtalk_rc_analyze: {
+    args: ["ptr", "cstring", "ptr"],
+    returns: "i32",
+  },
+  voicevox_user_dict_new: { returns: "ptr" },
+  voicevox_user_dict_add_word: { args: ["ptr", "ptr", "ptr"], returns: "i32" },
+  voicevox_string_free: { args: ["ptr"], returns: "void" },
+  voicevox_error_result_to_message: { args: ["i32"], returns: "cstring" },
+});
+const cstr = (s: string) => Buffer.from(`${s}\0`);
+function ok(code: number): void {
+  if (code !== 0)
+    throw new Error(`${code}: ${core.voicevox_error_result_to_message(code)}`);
 }
+
+// 使う ONNX Runtime (src/voicevox/files.txt) が、この CORE の決めたバージョンか
+const runtime = `${core.voicevox_get_onnxruntime_lib_recommended_versioned_filename()}`;
+const used = /voicevox_onnxruntime-([\d.]+)/.exec(
+  read(join(voicevox, "version.txt")),
+)?.[1];
+if (!used || !runtime.includes(used))
+  throw new Error(
+    `CORE の決めた ONNX Runtime は ${runtime} です (files.txt は ${used})`,
+  );
+
+const out = new BigUint64Array(1);
+const taken = () => Number(out[0]) as Pointer;
+ok(core.voicevox_open_jtalk_rc_new(cstr(join(voicevox, "dic")), ptr(out)));
+const jtalk = taken();
 
 const katakana = (s: string) =>
   s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
@@ -119,39 +151,28 @@ const wordsIn = (path: string): Word[] =>
     Number(m[3]),
   ]);
 
-/** src/Sonae/Voicevox.cs の SyncDictionary と同じ形で、まとめて入れる */
-const load = (words: Word[]) =>
-  call(
-    "/import_user_dict?override=true",
-    Object.fromEntries(
-      words.map(([surface, text, accent]) => [
-        crypto.randomUUID(),
-        {
-          surface,
-          priority: 10,
-          context_id: 1348,
-          part_of_speech: "名詞",
-          part_of_speech_detail_1: "固有名詞",
-          part_of_speech_detail_2: "一般",
-          part_of_speech_detail_3: "*",
-          inflectional_type: "*",
-          inflectional_form: "*",
-          stem: "*",
-          yomi: text,
-          pronunciation: text,
-          accent_type: accent,
-          accent_associative_rule: "*",
-        },
-      ]),
-    ),
-  );
+/** src/Sonae/SpeechCore.cs と同じ入れ方。前に入れた語と合わせて組み直す */
+const dict = core.voicevox_user_dict_new();
+function load(words: Word[]): void {
+  for (const [surface, text, accent] of words) {
+    // VoicevoxUserDictWord: 表記・発音・核・種類 (固有名詞は 0)・優先度
+    const s = cstr(surface);
+    const p = cstr(text);
+    const word = Buffer.alloc(32);
+    word.writeBigUInt64LE(BigInt(ptr(s)), 0);
+    word.writeBigUInt64LE(BigInt(ptr(p)), 8);
+    word.writeBigUInt64LE(BigInt(accent), 16);
+    word.writeUInt8(10, 28);
+    ok(core.voicevox_user_dict_add_word(dict, word, Buffer.alloc(16)));
+  }
+  ok(core.voicevox_open_jtalk_rc_use_user_dict(jtalk, dict));
+}
 
-/** エンジンの読み (カタカナ) と、1 つの句で読んだときの核の位置 */
-async function engineReads(text: string): Promise<[string, number?]> {
-  const q = new URLSearchParams({ speaker: "21", text });
-  const phrases = (await (
-    await call(`/accent_phrases?${q}`)
-  ).json()) as Phrase[];
+/** CORE の読み (カタカナ) と、1 つの句で読んだときの核の位置 */
+function coreReads(text: string): [string, number?] {
+  ok(core.voicevox_open_jtalk_rc_analyze(jtalk, cstr(text), ptr(out)));
+  const phrases = JSON.parse(`${new CString(taken())}`) as Phrase[];
+  core.voicevox_string_free(taken());
   return [
     phrases.flatMap((p) => p.moras.map((m) => m.text)).join(""),
     phrases.length === 1 ? phrases[0]?.accent : undefined,
@@ -196,11 +217,11 @@ const isCity = (n: Name) =>
   !/市.+[区市]$/.test(n.name);
 
 /** 読みの違うもの。市区町村は核の位置も比べる */
-async function wrong(list: Name[]): Promise<[Name, string][]> {
+function wrong(list: Name[]): [Name, string][] {
   const out: [Name, string][] = [];
   for (const n of list) {
     // 読み上げの文 (Readout.Clean) と同じく、括弧は読点にする
-    const [got, accent] = await engineReads(n.name.replace(/[（）]/g, "、"));
+    const [got, accent] = coreReads(n.name.replace(/[（）]/g, "、"));
     const want = isCity(n) ? cityWord(n.name, n.kana[0] ?? "")[2] : accent;
     if (!n.kana.some((k) => plain(k) === plain(got)) || accent !== want)
       out.push([n, `${got} (核 ${accent ?? "なし"})`]);
@@ -209,19 +230,19 @@ async function wrong(list: Name[]): Promise<[Name, string][]> {
 }
 
 const hand = wordsIn(HAND);
-await load(hand);
+load(hand);
 if (mode === "--write") {
   // 短い名前が長い名前の一部に当たることがある (「三川町」と「上三川町」) ので、足すものが無くなるまで比べ直す
   const words: Word[] = [];
   for (;;) {
-    const found = (await wrong(names.filter(isCity))).map(([n]) =>
+    const found = wrong(names.filter(isCity)).map(([n]) =>
       cityWord(n.name, n.kana[0] ?? ""),
     );
     if (found.length === 0) break;
     if (found.some(([name]) => words.some((w) => w[0] === name)))
       throw new Error(`足しても直らない: ${JSON.stringify(found)}`);
     words.push(...found);
-    await load(found);
+    load(found);
   }
   writeFileSync(
     GENERATED,
@@ -230,7 +251,7 @@ namespace Sonae;
 
 public static partial class Readings
 {
-    /// <summary>エンジンが読みか核を間違える市町村等 (気象庁のコード表のふりがな。核は市・区・町・村の直前)</summary>
+    /// <summary>CORE が読みか核を間違える市町村等 (気象庁のコード表のふりがな。核は市・区・町・村の直前)</summary>
     static Reading[] Municipalities =>
     [
 ${words.map(([s, p, a]) => `        new("${s}", "${p}", ${a}),`).join("\n")}
@@ -239,9 +260,9 @@ ${words.map(([s, p, a]) => `        new("${s}", "${p}", ${a}),`).join("\n")}
 `,
   );
   console.log(`Readings.gen.cs: ${words.length} 語`);
-} else await load(wordsIn(GENERATED));
+} else load(wordsIn(GENERATED));
 
-const left = await wrong(names);
+const left = wrong(names);
 console.log(`${names.length} 件のうち、読みの違うもの ${left.length} 件`);
 for (const [n, got] of left)
   console.log(`  ${n.kind}\t${n.name}\t${n.kana.join("・")} → ${got}`);

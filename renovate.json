@@ -1,11 +1,43 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>5ym/repo-config"],
+  "customManagers": [
+    {
+      "description": "読み上げの声に使うもの。sha256 はリリースの添付の digest。4.vvm は大きく、github-release-attachments だと調べるたびに 1 GB ほど取るので、API の digest を読む (下の voicevox-vvm)",
+      "customType": "regex",
+      "managerFilePatterns": ["/^src/voicevox/files\\.txt$/"],
+      "matchStrings": [
+        "(?<currentDigest>[0-9a-f]{64}) (?<depName>VOICEVOX/\\S+) (?<currentValue>\\S+) [^4\\s]\\S+"
+      ],
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^src/voicevox/files\\.txt$/"],
+      "matchStrings": [
+        "(?<currentDigest>[0-9a-f]{64}) (?<depName>VOICEVOX/voicevox_vvm) (?<currentValue>\\S+) 4\\.vvm"
+      ],
+      "datasourceTemplate": "custom.voicevox-vvm"
+    }
+  ],
+  "customDatasources": {
+    "voicevox-vvm": {
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/VOICEVOX/voicevox_vvm/releases",
+      "transformTemplates": [
+        "{\"releases\": [$[prerelease = false].{\"version\": tag_name, \"releaseTimestamp\": published_at, \"digest\": $substringAfter(assets[name = \"4.vvm\"].digest, \"sha256:\")}]}"
+      ]
+    }
+  },
   "packageRules": [
     {
-      "description": "VOICEVOX のエンジンのイメージは charts/sonae/values.yaml (helm-values) と compose.yml・compose.prod.yml の 3 か所にあり (Mac と Windows の配布物のバージョンも compose.prod.yml から読む。.github/bundle.sh)、同じバージョンにそろえる。sonae のイメージ (deploy/application.yaml の image.tag) は公開のワークフローが差し替えるので Renovate は見ない",
-      "matchPackageNames": ["voicevox/voicevox_engine"],
-      "groupName": "VOICEVOX engine"
+      "description": "読み上げの声に使うもの (src/voicevox/files.txt) のうち、VOICEVOX CORE と声のモデルは一緒に上げる",
+      "matchFileNames": ["src/voicevox/files.txt"],
+      "groupName": "VOICEVOX"
+    },
+    {
+      "description": "VOICEVOX ONNX Runtime のバージョンは CORE が決める。CORE を上げる PR で手で合わせる (tools/readings/check.ts が比べる)",
+      "matchPackageNames": ["VOICEVOX/onnxruntime-builder"],
+      "enabled": false
     },
     {
       "description": "npm は出てから 3 日待って上げる (乗っ取られた版は数日のうちに見つかって取り下げられることが多い)。5ym/repo-config の 1 時間より後に書くので、こちらが勝つ",
@@ -13,7 +45,7 @@
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "Dockerfile のベースのイメージ (oven/bun) はダイジェストで固定する。タグを差し替えられても、組むイメージは変わらない。compose と chart の VOICEVOX は、タグをインストーラと配布物 (.github/bundle.sh) が読むので固定しない",
+      "description": "Dockerfile のベースのイメージ (oven/bun) はダイジェストで固定する。タグを差し替えられても、組むイメージは変わらない",
       "matchManagers": ["dockerfile"],
       "pinDigests": true
     }

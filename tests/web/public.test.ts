@@ -116,7 +116,7 @@ test("緊急地震速報を止めたら、覚えられた古い答えが来て�
   live.setSite(site(1, true));
   let stopped = 0;
   const none = () => {};
-  const end = live.connect(none, none, none, none, none, () => stopped++);
+  const end = live.connect(none, none, none, none, () => stopped++);
   const es = FakeSource.all[0]!;
   const eews = [{ eventId: "1" }];
   const snapshot = { lastSeq: 5, eews } as unknown as Snapshot;
@@ -199,13 +199,7 @@ test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET
   }) as typeof fetch;
   try {
     const a = new Alerter();
-    a.speech = {
-      available: true,
-      defaultSpeaker: 21,
-      voice: 21,
-      voices: [],
-      rev: "a1",
-    };
+    a.speech = { available: true, rev: "a1" };
     a.listen([noticeOf(quake(), NOW)!], "/");
     await new Promise((r) => setTimeout(r, 20));
   } finally {
@@ -214,6 +208,6 @@ test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET
   expect(asked.length).toBeGreaterThan(0);
   for (const [method, url] of asked) {
     expect(method).toBe("GET");
-    expect(url).toStartWith("/api/speech?voice=21&rev=a1&text=");
+    expect(url).toStartWith("/api/speech?rev=a1&text=");
   }
 });

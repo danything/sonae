@@ -23,6 +23,13 @@ COPY src/web/ src/web/
 COPY static/ static/
 RUN bun src/web/build.ts /web
 
+# 読み上げの声に使うもの (VOICEVOX CORE・ONNX Runtime・声のモデル・辞書)
+FROM --platform=$BUILDPLATFORM ${SDK_IMAGE} AS voicevox
+WORKDIR /src
+COPY src/voicevox/ ./
+ARG TARGETARCH
+RUN ./fetch.sh "linux-$(echo "${TARGETARCH:-amd64}" | sed s/amd64/x64/)" /out
+
 # AOT は動かす CPU と同じ CPU で組む
 FROM ${SDK_IMAGE} AS build
 WORKDIR /src
@@ -49,6 +56,8 @@ RUN mkdir -p /out/data
 FROM ${RUNTIME_IMAGE}
 ENV NODE_ENV=production SONAE_DATA=/data TZ=Asia/Tokyo ASPNETCORE_HTTP_PORTS= DOTNET_GCgen0size=0x400000
 COPY --from=build --chown=1000:1000 /out/data /data
+# 大きい (190 MB) が、sonae を変えても変わらない層。実行ファイルの隣の ../lib/voicevox を読む
+COPY --from=voicevox /out/ /usr/local/lib/voicevox/
 COPY --from=build /out/app/Sonae /usr/local/bin/sonae
 COPY --from=build /out/app/*.so /usr/local/bin/
 # 画面のファイル (実行ファイルの隣の ../share/sonae を読む)

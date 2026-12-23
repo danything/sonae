@@ -195,49 +195,30 @@ public sealed class PublicModeTests
     }
 
     [TestMethod]
-    public async Task 音は既定の声だけをGETで返しCDNに覚えさせる()
+    public async Task 音をGETで返しCDNに覚えさせる()
     {
-        var v = new Voicevox("http://vv:50021", new HttpClient(new FakeEngine()), now: () => PushKit.Now, shared: true);
+        var v = new Voicevox(new FakeEngine(), () => PushKit.Now, shared: true);
         Assert.IsTrue(await v.Check());
         await using var s = await Start(voice: v);
-        Assert.AreEqual("""{"available":true,"defaultSpeaker":21,"voice":21,"voices":[{"id":21,"name":"剣崎雌雄","style":"ノーマル"}],"rev":"REV"}""".Replace("REV", SpeechParts.KeyOf("0.26.1", 21), StringComparison.Ordinal),
-            await (await Send(s, "/api/speech")).Content.ReadAsStringAsync(TestContext.CancellationToken));
-        var wav = await Send(s, "/api/speech?voice=52&text=" + Uri.EscapeDataString(Readout.Sample));
+        Assert.EndsWith($"\"rev\":\"{SpeechParts.KeyOf("1")}\"}}", await (await Send(s, "/api/speech")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+        var wav = await Send(s, "/api/speech?rev=a1&text=" + Uri.EscapeDataString(Readout.Sample));
         Assert.AreEqual(HttpStatusCode.OK, wav.StatusCode);
         Assert.AreEqual("public, max-age=86400", CacheOf(wav));
-        Assert.AreEqual($"21:{Readout.Sample}", await wav.Content.ReadAsStringAsync(TestContext.CancellationToken));
+        Assert.AreSequenceEqual(FakeEngine.Wav(Readout.Sample), await wav.Content.ReadAsByteArrayAsync(TestContext.CancellationToken));
         Assert.AreEqual(HttpStatusCode.NotFound, (await Send(s, "/api/speech?text=" + Uri.EscapeDataString("勝手な文です。"))).StatusCode);
         Assert.AreEqual(HttpStatusCode.NotFound, (await Send(s, "/api/speech", "POST")).StatusCode);
-    }
-
-    /// <summary>合成を、合図が来るまで止める</summary>
-    sealed class Held(HttpMessageHandler inner, Task go) : DelegatingHandler(inner)
-    {
-        public readonly TaskCompletionSource Started = new();
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            if (request.RequestUri!.AbsolutePath == "/synthesis")
-            {
-                Started.TrySetResult();
-                await go;
-            }
-            return await base.SendAsync(request, cancellationToken);
-        }
     }
 
     [TestMethod]
     public async Task 緊急地震速報の文は待っている気象の文より先に合成する()
     {
-        var go = new TaskCompletionSource();
-        var e = new FakeEngine();
-        var held = new Held(e, go.Task);
-        var v = new Voicevox("http://vv:50021", new HttpClient(held), now: () => PushKit.Now, shared: true);
+        var e = new FakeEngine { HoldAt = Readout.FixedTexts[0] };
+        var v = new Voicevox(e, () => PushKit.Now, shared: true);
         Assert.IsTrue(await v.Check());
-        await held.Started.Task;
-        var weather = v.Audio(21, "厚木市には、大雨警報が出ています。");
+        await e.Reached.Task;
+        var weather = v.Audio("厚木市には、大雨警報が出ています。");
         v.Handle(PushKit.Eew(x => x with { Kind = "warning", Hypocenter = new Hypocenter { Name = "相模湾" }, WarnAreas = ["神奈川"] }));
-        go.SetResult();
+        e.Release.SetResult();
         await weather;
         var made = e.Made.ToList();
         Assert.IsGreaterThan(made.FindIndex(x => x.Contains("相模湾")), made.FindIndex(x => x.Contains("厚木市")));

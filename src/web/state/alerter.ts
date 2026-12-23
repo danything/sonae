@@ -11,8 +11,7 @@
  *   読み始めるときに `onread` を呼び、画面がその報の詳しい内容を開く (`#lib/auto-open.ts`)。
  * - 詳しい内容の「読み上げを聞く」は、音と読み上げがオフの端末でも、押した操作の中で読み始める (`listen`)。
  * - 「音と読み上げ」の選択と鳴らす条件は端末ごとに localStorage に持つ (既定は「オフ」)。
- *   条件は Web Push と同じ形 (`PushPrefs`)。声はこの家で 1 つで、サーバーに持つ
- *   (`PUT /api/speech`。替わったら SSE の `event: voice` で届く)。
+ *   条件は Web Push と同じ形 (`PushPrefs`)。
  * - ブラウザは、人がページを一度操作するまで音を出させない (自動再生の制限)。最初の操作で `<audio>` と
  *   読み上げを一度だけ無音で動かして、後から鳴らせるようにする。鳴らせない間は `blocked` が立ち、
  *   ヘッダーのすぐ下 (スマホの形は画面のいちばん上) に帯 (押すと鳴らせるようになる) を出す。
@@ -73,7 +72,6 @@ import {
   withAway,
 } from "#lib/push.ts";
 import { CONNECTION, FIXED_TEXTS, readoutOfAll, SAMPLE } from "#lib/readout.ts";
-import { creditOf, type SpeechInfo } from "#lib/voices.ts";
 
 import { isPublic } from "../public.ts";
 import { effect, fields, root } from "../signal.ts";
@@ -96,6 +94,14 @@ const VOICE_WAIT_MS = 5000;
 const permissionNow = (): Permission =>
   typeof Notification === "undefined" ? "unsupported" : Notification.permission;
 
+/** 読み上げの情報 (`GET /api/speech`) */
+export interface SpeechInfo {
+  /** サーバーの VOICEVOX が動いている */
+  available: boolean;
+  /** 公開モードだけ。読みやエンジンが変わると変わる。音の URL に付けて、CDN とブラウザに覚えさせた古い音を使わないようにする */
+  rev?: string;
+}
+
 export class Alerter {
   declare settings: AlertSettings;
   declare prefs: PushPrefs;
@@ -117,7 +123,7 @@ export class Alerter {
   declare private autoplay: boolean;
   /** 操作の後でも、ブラウザが音を止めた */
   declare private failed: boolean;
-  /** サーバーの VOICEVOX (選べる声)。読めるまでは無い */
+  /** サーバーの VOICEVOX。読めるまでは無い */
   declare speech: SpeechInfo | undefined;
   /** 通知の許可 (ブラウザのサイトの設定で変わることがあるので、見えるようになったときに読み直す) */
   declare permission: Permission;
@@ -210,21 +216,6 @@ export class Alerter {
   /** 読み上げられる (VOICEVOX か、端末の読み上げ) */
   get canSpeak(): boolean {
     return this.voicevox || this.speechSupported;
-  }
-
-  /** この家で読む声 (サーバーに 1 つ。全部の端末で同じ) */
-  get voiceId(): number | undefined {
-    return this.speech?.voice;
-  }
-
-  /**
-   * 読む声のクレジット。VOICEVOX が使えないときは空。読み上げがオフの端末でも「読み上げを聞く」で
-   * 聞けるので、設定によらず出す
-   */
-  get credits(): string[] {
-    if (!this.speech?.available) return [];
-    const v = this.speech.voices.find((x) => x.id === this.speech?.voice);
-    return v ? [creditOf(v)] : [];
   }
 
   /** 開いているときに OS の通知を出す (許可があり、スイッチを切っていない) */
@@ -328,7 +319,7 @@ export class Alerter {
   private askVoice(text: string): Promise<Response> {
     if (isPublic())
       return fetch(
-        `/api/speech?${new URLSearchParams({ voice: String(this.voiceId), rev: this.speech?.rev ?? "", text })}`,
+        `/api/speech?${new URLSearchParams({ rev: this.speech?.rev ?? "", text })}`,
       );
     return fetch("/api/speech", {
       method: "POST",
@@ -337,7 +328,7 @@ export class Alerter {
     });
   }
 
-  /** 選べる声と、この家で読む声を読む */
+  /** サーバーの VOICEVOX が使えるかを読む */
   private async loadSpeech(): Promise<void> {
     try {
       const res = await fetch("/api/speech");
@@ -349,57 +340,16 @@ export class Alerter {
   }
 
   /**
-   * この家の声を替える (サーバーに保存し、全部の端末に伝わる)。保存できたら null、できなければ理由
-   */
-  async saveVoice(voice: number): Promise<string | null> {
-    try {
-      const res = await fetch("/api/speech", {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ voice }),
-      });
-      if (!res.ok)
-        return res.status === 401
-          ? "ログインが切れています。ページを再読み込みしてください"
-          : `保存できませんでした (${res.status})`;
-      this.speech = (await res.json()) as SpeechInfo;
-      void this.keepConnectionVoice();
-      return null;
-    } catch {
-      return "保存できませんでした (つながりません)";
-    }
-  }
-
-  /** ほかの端末 (または自分) が声を替えた (SSE の `event: voice`。つないだときにも来る) */
-  applyVoice(voice: number): void {
-    if (!this.speech || this.speech.voice === voice) return;
-    // 一覧に無い声なら (エンジンが替わったなど) 読み直す
-    if (!this.speech.voices.some((v) => v.id === voice)) {
-      void this.loadSpeech();
-      return;
-    }
-    this.speech = { ...this.speech, voice };
-    void this.keepConnectionVoice();
-  }
-
-  /**
    * 受信が切れた・戻ったときの文の音を、前もって取っておく (切れている間はサーバーから取得できない)。
-   * 読み上げがオンで VOICEVOX が使えるときだけ。声が替わったら取り直す
+   * 読み上げがオンで VOICEVOX が使えるときだけ
    */
   private async keepConnectionVoice(): Promise<void> {
     if (!this.settings.speech || !this.voicevox) return;
-    const voice = this.voiceId;
-    // 前の声の音は捨てる
-    for (const key of this.kept.keys())
-      if (!key.startsWith(`${voice}\n`)) this.kept.delete(key);
     for (const text of Object.values(CONNECTION)) {
-      const key = `${voice}\n${text}`;
-      if (this.kept.has(key)) continue;
+      if (this.kept.has(text)) continue;
       try {
         const res = await this.askVoice(text);
-        // 取得している間に声が替わったら、前の声の音は持たない
-        if (!res.ok || res.headers.get("x-voice") !== String(voice)) continue;
-        this.kept.set(key, await res.blob());
+        if (res.ok) this.kept.set(text, await res.blob());
       } catch {
         // 取れなければ、切れたときは端末の読み上げで読む
       }
@@ -440,7 +390,7 @@ export class Alerter {
       ? await this.showConnection(signal, chimed)
       : false;
     if (!reads) return;
-    const blob = this.kept.get(`${this.voiceId}\n${text}`) ?? null;
+    const blob = this.kept.get(text) ?? null;
     const pending = new Map([[text, Promise.resolve(blob)]]);
     const go = () => void this.speak([text], pending);
     if (chimed || notified) setTimeout(go, SPEAK_AFTER_MS);

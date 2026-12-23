@@ -123,10 +123,8 @@ Wolfx の利用規約は 2026-11-14 23:02 (日本時間) に改訂された (Wol
 | 防災科研の長周期地震動モニタの画像 (地表のリアルタイム震度・背景の地図・凡例)                                 | 「強震モニタ」の窓と地図の左下の小さな枠 (出ていて画面が見えている間だけ)              | [強震モニタの利用条件](https://www.kyoshin.bosai.go.jp/ja/about_kmoni/) (長周期地震動モニタも同じ)。複製は私的使用か引用などだけで、複製したものの転載・改変・送信・再配布はお断り。色から観測値を取り出した情報の公開・配信を控えるよう求めている。見る人のブラウザが直接読んでそのまま出し、sonae は取得も保存も配布もせず、色も読まない (下の「入れない」の強震モニタの行)                                                                                                                                                                                                                                                                                                             | 可 (ブラウザが直接読む形だけ)        | 可 (ブラウザが直接読む形だけ。防災科研は個別の判断や承認をしないので、家庭と同じく利用条件に沿う形で出す) |
 | NASA GIBS の Blue Marble (`BlueMarble_ShadedRelief`)                                                          | 引いたときの下地                                                                       | NASA のミッションのデータは CC0 で、使い方に制限は無い。出典を書くよう強く求め、NASA が推していると見せることを禁じる ([Data Use Guidance](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance))。[GIBS](https://nasa-gibs.github.io/gibs-api-docs/) は謝辞の文を求める                                                                                                                                                                                                                                                                                                                                                                          | 可                                   | 可 (出典。NASA が推していると見せない)                                                                    |
 | PB2002 のプレート境界 (`static/plates/`)                                                                      | プレート境界の線                                                                       | [ODC Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/)。商用も可で、出典の文を出す ([map.md](map.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 可                                   | 可 (出典)                                                                                                 |
-| VOICEVOX ENGINE (ソフトウェア)                                                                                | 読み上げの合成                                                                         | [利用規約](https://voicevox.hiroshiba.jp/term/) は「商用・非商用問わず利用することができます」で、「VOICEVOX を利用したことがわかるクレジット表記が必要」。無断の再配布はできないので、sonae はエンジンを配らず公式のものを取る ([install.md](install.md))                                                                                                                                                                                                                                                                                                                                                                                                                                | 可                                   | 可 (出典)                                                                                                 |
-| VOICEVOX の声「剣崎雌雄」(既定の声)                                                                           | 読み上げの声                                                                           | VOICEVOX の配る規約の要約 ([voicevox_resource の policy.md](https://github.com/VOICEVOX/voicevox_resource/blob/main/character_info/剣崎雌雄_1a17ca16-7ee5-4ea5-b191-2f02ace24d21/policy.md)) は「「VOICEVOX:剣崎雌雄」とクレジットを記載すれば、商用・非商用で利用可能」。全文は [『VOICE VOX剣崎雌雄』利用規約](https://frontier.creatia.cc/fanclubs/413/posts/4507)。申請・報告が要らないことは 2026-11-14 に読み、2026-11-19 に全文を最後まで読み直した (2.4 の「読み上げ」の記録)                                                                                                                                                                                                     | 可                                   | 可 (出典)                                                                                                 |
-
-既定でない声も、選べるのは「クレジットを出すだけで、会社が公開するアプリの中で使える」と確かめたものだけ (2.4 の `Voices.Allowed`) なので、SaaS でも出典を書けば使える。
+| VOICEVOX CORE・VOICEVOX ONNX Runtime・声のモデル (VVM)                                                        | 読み上げの合成                                                                         | CORE は MIT。ONNX Runtime と VVM の利用規約 ([ONNX Runtime](https://github.com/VOICEVOX/voicevox_resource/blob/main/onnxruntime/README.md)・[VVM](https://github.com/VOICEVOX/voicevox_vvm/blob/main/TERMS.txt)) は、アプリケーションに組み込んだ再配布を許し、逆コンパイル・リバースエンジニアリングを禁じる (2026-12-23 に読んだ)。規約の全文を `lib/voicevox/licenses/` に付ける                                                                                                                                                                                                                                                                                                       | 可                                   | 可 (出典)                                                                                                 |
+| VOICEVOX の声「剣崎雌雄」                                                                                     | 読み上げの声                                                                           | VOICEVOX の配る規約の要約 ([voicevox_resource の policy.md](https://github.com/VOICEVOX/voicevox_resource/blob/main/character_info/剣崎雌雄_1a17ca16-7ee5-4ea5-b191-2f02ace24d21/policy.md)) は「「VOICEVOX:剣崎雌雄」とクレジットを記載すれば、商用・非商用で利用可能」。全文は [『VOICE VOX剣崎雌雄』利用規約](https://frontier.creatia.cc/fanclubs/413/posts/4507)。申請・報告が要らないことは 2026-11-14 に読み、2026-11-19 に全文を最後まで読み直した (2.4 の「読み上げ」の記録)                                                                                                                                                                                                     | 可                                   | 可 (出典)                                                                                                 |
 
 **見送る・分からない**
 
@@ -623,7 +621,7 @@ type QuakeReport = {
   - 切れたり戻ったりを繰り返しても鳴りすぎないよう、前の「切れました」から 10 分 (`OUTAGE_COOLDOWN_MS`) は次の「切れました」を言わない (経った後も切れたままなら言う)。
   - 知らせ方は「通知」の「開いているとき」でオンにしたものだけ。切れたときは事象と同じく、チャイム・OS の通知 (tag `sonae:connection`。チャイムが鳴ったら音なし)・読み上げ。戻ったときは読み上げと、切れたときの通知が残っていれば音なしで置き換えるだけ (チャイムは鳴らさない。警報と紛れるため)。
   - 止めるスイッチは無く、いつも知らせる (設定を減らす持ち主の決定、2026-11-16)。前のスイッチ「受信が切れたら知らせる」の値 (`sonae.alert` の `outage`) は読まず、残っていれば開いたときに消す。
-  - 読む文は `Readout.ConnectionDown`・`ConnectionBack` の 2 文 (画面は `#lib/readout.ts` の `CONNECTION`) で、決まった文として起動したときに合成しておく。切れている間はサーバーから音を取得できないので、画面は読み上げがオンで VOICEVOX が使えるときに前もって取っておき (この家の声が替わったら取り直す)、取れていなければ端末の読み上げで読む。
+  - 読む文は `Readout.ConnectionDown`・`ConnectionBack` の 2 文 (画面は `#lib/readout.ts` の `CONNECTION`) で、決まった文として起動したときに合成しておく。切れている間はサーバーから音を取得できないので、画面は読み上げがオンで VOICEVOX が使えるときに前もって取っておき、取れていなければ端末の読み上げで読む。
   - タブが幾つあっても 1 つだけが知らせる (Web Locks。タブごとに見ているので 60 秒持つ)。
   - 画面の印も合わせる。切れている間は、ヘッダーの注意の印が「受信が切れています・再接続しています」(スマホの形は dock の印で、読み上げソフトには「受信が切れています」)、受信の状態の「画面への配信」が「再接続しています」になる。印の一言は、読み上げと OS の通知の「受信が切れました」にそろえて「受信」と呼ぶ (2026-11-19 に「配信が切れています」から替えた。`#lib/connection.ts` の `troubleLabel`)。
 - 最初の表示の中身はページ (サーバーが描いた HTML と `/api/page`) で渡し、SSE は差分だけにする。
@@ -806,51 +804,30 @@ type QuakeReport = {
 
 #### 読み上げ (VOICEVOX)
 
-**読み上げの声は、sonae と一緒に動かす VOICEVOX のエンジンで作る。** `docker compose up` でも Helm chart (`charts/sonae`) でも、sonae と VOICEVOX のコンテナが一緒に起き、sonae は `VOICEVOX_URL` (`http://voicevox:50021`) でつなぐ。
-VOICEVOX が止まっている・つながらないときは、画面が端末の読み上げ (`speechSynthesis`) で同じ原稿を読む。
+**読み上げの声は VOICEVOX CORE で作る。声は剣崎雌雄 (ノーマル、スタイルの id 21) だけ** (持ち主の決定、2026-12-23)。「安心感のある落ち着いた声」(公式の紹介) で、警報を落ち着いて伝えるのに合う。
+使えないときは、画面が端末の読み上げ (`speechSynthesis`) で同じ原稿を読む。
 
-- **エンジンの選び方 (2026-11-14):** 日本語の自然さ、CPU だけでの速さ、地名の読みを直すユーザー辞書の API、公式の CPU 用の Docker イメージ、クレジットを出せば無料で使えること、の 5 つで比べ、VOICEVOX にした。
-  Kokoro・MeloTTS・Piper・GPT-SoVITS・Fish Speech・CosyVoice・Chatterbox・F5 は、日本語が弱い・GPU が要る・読み始めるまでが長すぎる・ライセンスが合わない、のどれかで外した。
-- **sonae のイメージに入れず、別のコンテナにする理由** (公式の文書で確かめた):
-  - ライセンス: VOICEVOX ENGINE は LGPL-3.0 (と別の許諾の二重)、VOICEVOX CORE は MIT だが、エンジンが読む VOICEVOX の ONNX Runtime と音声モデル (VVM) は独自の利用規約で、逆コンパイル・リバースエンジニアリングを禁じている ([VOICEVOX ONNX Runtime 利用規約](https://github.com/VOICEVOX/voicevox_resource/blob/main/onnxruntime/README.md)・[音声モデル利用規約](https://github.com/VOICEVOX/voicevox_vvm/blob/main/TERMS.txt))。AGPL-3.0 の sonae と 1 つのイメージにまとめて配ると、自由なソフトウェアの条件の無いものを sonae として一緒に配ることになる。公式のイメージを別に動かし HTTP で話せば、sonae のイメージは AGPL のままで、VOICEVOX の部分は VOICEVOX の配布物をそのまま使う形になる。
-  - 大きさ: 公式の CPU のイメージは 2.4 GB (0.26.1 のとき、手元の `wslc image list`)。sonae のイメージ (約 46 MB) の 50 倍ほどあり、sonae を直すたびの公開と入れ替えが重くなる。エンジンの更新は sonae と別の周期 (Renovate) でする。
-  - 分離: 合成は CPU を数秒使い切り、モデルを読んだ声ごとにメモリを使う (手元で 3 人を読んで 1.9 GiB)。別のコンテナなら CPU とメモリの上限を別に掛けられ、エンジンが落ちたりメモリの上限で止められたりしても、受信・SSE・Web Push は止まらない。
-- **流れ:** サーバーは事象を受けたら (Broker の配信と同時に)、読み上げの原稿 (`src/Sonae/Readout.cs` の `Readout.Of`) を作り、変わる文を**選んである声 1 つで**合成してメモリに持つ (`src/Sonae/Voicevox.cs`)。
-  画面も同じ原稿を自分で作り、文ごとに `POST /api/speech` (`{ text }`、ログインが要る。声は送らず、サーバーが選んである声で返す) で WAV を取って順に鳴らす。取れない文は端末の読み上げで読む。
-  - 合成できるのは、決まった文と、受けた事象・人が詳しい内容を開いた事象の原稿の文だけ (ほかの文は 404。エンジンに勝手な文を読ませない)。開いた事象の文は、サーバーが DB の事象から作って足す (`Voicevox.Open`。起動し直した後と古い事象でも「読み上げを聞く」で読めるように)。合成は画面がリクエストしたときだけ。
-  - 音は (声, 文) の組でメモリに 64 MB まで持ち、古いものから捨てる。選んである声の決まった文は捨てない (前の声の決まった文は、ほかと同じく古いものから捨てる)。合成は 1 つずつ順にリクエストし、事象の文を下ごしらえより先にする。事象の文の中では、緊急地震速報・津波・地震の文が先。
-  - つながりは 1 分ごとに確かめ、つながり直したら声の一覧と辞書を読み直して、決まった文を合成し直す。
-- **すぐに読み始める:** 冒頭の決まった文 (`Readout.Openings`。「緊急地震速報です。強い揺れに警戒してください。」など 18 文) と試しの文と、受信が切れた・戻ったときの文 (`ConnectionDown`・`ConnectionBack`。2.3) と、現在地の情報の前に読む文 (`Here`。「現在地の情報です。」) は、起動したとき・つながり直したとき・声を替えたときに、選んである声で合成しておく。変わる文 (地域・震源) は、決まった文を読んでいる間に合成する。
-  - 手元の測定 (2026-11-14、Ryzen 5 5600X、エンジンに 2 CPU・スレッド 2): 4 秒ほどの文の合成に 1.5〜2 秒、12 秒ほどの文に 4〜6 秒 (実時間の 0.4〜0.5 倍)。
-    緊急地震速報 (警報) は受けてすぐ冒頭を鳴らせ (リクエストしてから 1 ms。持っている音を返すだけ)、2 度目の冒頭を読み終える 8.2 秒より前に、地域の文 (11 秒) が 4.6 秒で、震源の文が 5.3 秒で揃った。起動して既定の声の冒頭 11 文 (2026-11-14 のときの数) がそろうまで 13 秒。
-  - 家のクラスタの Z440 では測っていない (CPU が遅ければ合成も遅くなる)。そのため chart は VOICEVOX の CPU を絞らず (limits 無し)、合成のスレッドにマシンの論理 CPU の全部を使わせる (`voicevox.cpuThreads` の既定 0。8 章)。
+- **VOICEVOX にした理由 (2026-11-14):** 日本語の自然さ、CPU だけでの速さ、地名の読みを直す辞書、クレジットを出せば無料で使えることで比べた。Kokoro・MeloTTS・Piper・GPT-SoVITS・Fish Speech・CosyVoice・Chatterbox・F5 は、日本語が弱い・GPU が要る・読み始めるまでが長すぎる・ライセンスが合わない、のどれかで外した。
+- **ENGINE (HTTP のサーバー) をやめて CORE を直に呼ぶ (2026-12-23):** ENGINE のイメージは 2.4 GB で、CORE と声 1 つなら 190 MB。音はほぼ同じ (16 ビットの値の差が 2 まで)。別のコンテナもサービスも通信も要らなくなった。
+- **子プロセスで動かす** (`src/Sonae/SpeechChild.cs`): sonae が自分の実行ファイルを `--speech` で起こし、標準入出力で 1 文ずつやり取りする。CORE が落ちても受信・SSE・Web Push は止まらず、起こし直して (1 秒ほど) 1 度だけやり直す。1 つの合成を待つのは 30 秒まで。CORE の呼び出しは `SpeechCore.cs` の LibraryImport。
+  - スレッドは CPU の半分、多くて 6。それより増やしても速くならず、受信が待たされる。
+  - **メモリ:** CORE は長い文を合成するとメモリが増えたまま減らない (33 秒の音を一度に作ると 2.2 GB)。そこで 80 字より長い文は「。」(無ければ「、」) で区切ってつなぐ。間の無音は部品のつなぎと同じ。子が 512 MiB を超えたら手の空いたときに、1 GiB を超えたら次の合成の前に起こし直す。津波の予報区 70 か所 (音 115 秒) を一度に作ると 6.2 GB、区切って 8 報続けても 772 MB だった (2026-12-23)。
+  - 使うもの (CORE・ONNX Runtime・4.vvm・辞書) は `src/voicevox/files.txt` に sha256 で固定し、`fetch.sh` が公式のリリースから取って `lib/voicevox/` に並べる。イメージと配布物に入れる。ONNX Runtime のバージョンは CORE が決める。CORE か声のモデルを上げるときは、規約が変わっていないかも読む。
+- **流れ:** サーバーは事象を受けたら (Broker の配信と同時に)、読み上げの原稿 (`src/Sonae/Readout.cs` の `Readout.Of`) を作り、変わる文を合成してメモリに持つ (`src/Sonae/Voicevox.cs`)。
+  画面も同じ原稿を自分で作り、文ごとに `POST /api/speech` (`{ text }`、ログインが要る) で WAV を取って順に鳴らす。取れない文は端末の読み上げで読む。
+  - 合成できるのは、決まった文と、受けた事象・人が詳しい内容を開いた事象の原稿の文だけ (ほかの文は 404。勝手な文を読ませない)。開いた事象の文は、サーバーが DB の事象から作って足す (`Voicevox.Open`。起動し直した後と古い事象でも「読み上げを聞く」で読めるように)。合成は画面がリクエストしたときだけ。
+  - 音はメモリに 64 MB まで持ち、古いものから捨てる。決まった文は捨てない。合成は 1 つずつ順にし、事象の文を下ごしらえより先にする。事象の文の中では、緊急地震速報・津波・地震の文が先。
+- **すぐに読み始める:** 冒頭の決まった文 (`Readout.Openings`。「緊急地震速報です。強い揺れに警戒してください。」など 18 文) と試しの文と、受信が切れた・戻ったときの文 (`ConnectionDown`・`ConnectionBack`。2.3) と、現在地の情報の前に読む文 (`Here`。「現在地の情報です。」) は、起動したときに合成しておく。変わる文 (地域・震源) は、決まった文を読んでいる間に合成する (6 スレッドで、13 秒の文に 3 秒)。
 - **部品をつなぐ (気象警報・注意報の「<市町村>には、〜が出ています。」):** 全国に一斉に出ると、市町村の数だけ合成が要る。そこで前もって部品を合成してディスクに置き、つないで 1 つの WAV で返す (`src/Sonae/SpeechParts.cs`)。
   - 部品は「厚木市には、」「レベル3大雨警報、」「雷注意報が出ています。」の 3 種類。最後の種類は「が出ています。」まで続けて作る (分けると「が」の高さが合わない)。1 つでも無ければ、今までどおりその場で合成する。
-  - 置き場は `/data/speech/<鍵>/`。鍵はエンジンのバージョン・声・読み・アクセントから作り、変わったら作り直す。前の部品は、新しいものがそろうか、空きが足りないときに消す。
+  - 置き場は `/data/speech/<鍵>/`。鍵は `lib/voicevox/version.txt` (取ったもののバージョン)・読み・アクセントから作り、変わったら作り直す。前の部品は、新しいものがそろうか、空きが足りないときに消す。
   - 作るのは、ほかに合成するものが無いときだけ、1 つずつ。1 つ作るたびに、かかった時間の 3 倍 (短くても 1 秒) 休む。電文に出た市町村のものを先に作る。
-  - エンジンが起動し直すと辞書が消えて読みが変わるので、次に辞書を確かめてから (1 分ごと) 書く。
   - 書いた後の空きが 256 MB を切るなら作らない。書けない・読めないときも、その場で合成する動きに戻るだけ。
   - 公開モードのサーバーも同じように自分の部品を作る。家族用とは置き場を分け合わない。
   - 無くなっても作り直せる。バックアップに入れたくなければ、chart の `persistence.speech.enabled` で別の PVC に置く。
-- **声を選ぶ:** 「通知」のダイアログの「音と読み上げ」で「読み上げも」を選んでいて VOICEVOX が使えるとき、その下に声の選択肢 1 つを置く。声を試すのは「開いているとき」の「試しに鳴らす」1 つで、いまの選択どおりに鳴らす (通知音だけなら音、読み上げもなら音の後に選んである声で試しの文。2026-11-16 に「試しに聞く」をまとめた。持ち主の声「2 つ並んでいて分かりにくい」)。選択肢は動いているエンジンの `/speakers` から作り、名前とスタイルを並べる (コードには書かない)。
-  - **声はこの家で 1 つで、サーバーに持つ** (2026-11-15。持ち主の声「声は端末ごとじゃなくてサーバ側に保存して」)。DB の `settings` (2.5) の `voice` (VOICEVOX のスタイルの id) に、替えた人 (IdP の sub) と一緒に持つ。まだ選んでいなければ既定の声 (剣崎雌雄)。選んである声がエンジンの選べる声に無くなったら (エンジンを替えた・規約で外した)、既定の声で読む。
-    前は端末ごとに `sonae.alert` の `voice` に持ち、サーバーは端末が使う声を「使われている声」として `voices.json` に覚えて声ごとに合成していた。端末ごとに違う声を選ぶと合成が声の数だけ増え、最後の声は最初の文が鳴るまで遅れた (本番では 4 つの声が使われていた)。端末の `voice` は読まずに消し、サーバーの `voices.json` も読まずに消す。
-  - 選んだらすぐ保存する (`PUT /api/speech`、`{ voice }`。保存のボタンは無い)。保存している間は選択と、「読み上げも」のときの「試しに鳴らす」を止める (前の声で試しの文を読まないように)。窓には「声はこの家の全部の端末で同じになります」と書く。音と読み上げの選択は、これまでどおり端末ごと。
-  - **替えられるのは、ログインした人なら誰でも。** 通すロールは `OIDC_ROLE` の 1 つだけで (2.6)、ログインした人はみな同じロールを持ち、管理の役割を見分ける仕組みが無いため。家族と共有するのは家族が使う声を決めるためでもあるので、家族の誰が替えてもよいとした。
-  - API はログインの関所 (`App.cs` の `Guard`) の内側にあり (無ければ 401)、本文は `application/json` だけ受ける (ほかは 415)。別のオリジンから JSON で送るにはプリフライトが要り、sonae は答えないので通らない。フォームの形は別のオリジンから受けない (`App.cs` の CSRF の検査)。セッションの Cookie も `SameSite=Lax`。
-  - 替えたら、サーバーは新しい声で決まった文をすぐ合成し直し、開いている全部の画面に SSE の `event: voice` (`{ voice }`。番号は付けない) で知らせる。つないだとき (張り直したときも) にも送るので、切れていた間に替わっても揃う。画面は 5 分ごとにも `GET /api/speech` を読み直す。
-  - 替えた直後の数十秒は、新しい声の冒頭がまだ合成できていないことがある。そのときは合成を待つ (前の声で代わりに読まない。鳴る声とクレジットを 1 つにするため)。
-  - エンジンは一度読んだ声のモデルを手放さない (外す API が無い) ので、何度も替えるとエンジンのメモリが増える。メモリの上限で止められたら、エンジンは入れ替わり、sonae がつながり直して選んである声で決まった文を合成し直す。
-  - 選べるキャラクターは、利用規約を読んで「クレジットを出すだけで、会社が公開するアプリの中で使える」と確かめたものだけ (`src/Sonae/Voicevox.cs` の `Voices.Allowed`、2026-11-14 にエンジン 0.26.1 の 44 人を読んだ)。エンジンが新しく足したキャラクターは、規約を読んで足すまで出さない。
-  - 外したもの: 企業が関わる利用・商用利用に事前の確認や申請が要るもの (青山龍星・もち子さん・後鬼・No.7・ユーレイちゃん・猫使アル・猫使ビィ・夜語トバリ・暁記ミタマ・里石ユカ・ぞん子)、法人の利用を許していないもの (Voidoll)、詳しい規約の本文が見つからないもの (琴詠ニア)。sonae は会社 (danything) が公開し、使う人が会社のこともあるので、個人の利用だけを許す規約では足りない。
-  - 規約は予告なく変わる。エンジンを上げるときに、足されたキャラクターと規約の変わったものを読み直し、下に記録する。
-    - 2026-11-14 (エンジン 0.26.1): 44 人のキャラクターの規約を読み、上の選べるものと外したものに分けた。
-    - 2026-11-19 (エンジン 0.26.2。2026-11-14 公開): 変わった点は無い。0.26.2 の変更は Windows で合成できないことがある問題の修正と、依存パッケージの更新 (セキュリティの更新) だけで、規約・LICENSE・話者には触れていない。
-      [VOICEVOX の利用規約](https://voicevox.hiroshiba.jp/term/) (サイトのソースの最後の変更は 2024-12-23)・[ONNX Runtime 利用規約](https://github.com/VOICEVOX/voicevox_resource/blob/main/onnxruntime/README.md) (2025-02-16)・[音声モデル利用規約](https://github.com/VOICEVOX/voicevox_vvm/blob/main/TERMS.txt) (2026-10-31)・voicevox_resource の `character_info` (2026-10-31 の 0.26.1 向けの変更が最後。44 人) は、前に読んだときから変わっていない。
-      既定の声の剣崎雌雄は、[規約の全文](https://frontier.creatia.cc/fanclubs/413/posts/4507) (2022-06-30 の投稿。改定日の記載は無い) を最後まで読んだ。「VOICEVOX:剣崎雌雄」の表記で商用・非商用に使え、申請・報告は要らない (ハッシュタグで知らせてほしいという任意のお願いだけ)。作者はいつでも規約を変えられるとある。
-- **既定の声は剣崎雌雄 (ノーマル、スタイルの id 21)。** 公式の紹介は「安心感のある落ち着いた声」で、警報を落ち着いて伝えるのに合う。利用規約は「VOICEVOX:剣崎雌雄」と書けば商用・非商用で使え、申請や報告は要らない ([規約](https://frontier.creatia.cc/fanclubs/413/posts/4507))。まだ画面で選んでいないときは、いつもこの声で読む (`Voices.DefaultSpeaker`)。
-  前は環境変数 `VOICEVOX_SPEAKER` (スタイルの id) で替えられたが、声は画面で選べる (サーバーの DB に持つ) ので、2026-11-16 に環境変数をやめた (設定を減らす持ち主の決定)。入れたままでも読まない。
-- **クレジット:** VOICEVOX につながっていれば、「出典と注意」の窓の出典に、この家で選んである声を「VOICEVOX:<名前>」で出す (鳴る声はそれ 1 つ)。読み上げがオフの端末でも「読み上げを聞く」で聞けるので、設定によらず出す。
+- **声は選べない:** 2026-11-15 から、家で 1 つの声を画面で選べたが (DB の `settings` の `voice`)、剣崎雌雄だけにして選択をやめた。DB に残っている値は読まない。`GET /api/speech` の `voice`・`voices` は、選べたころの画面を開いたままの端末のために残している。
+- **規約:** 剣崎雌雄は「VOICEVOX:剣崎雌雄」と書けば商用・非商用で使え、申請・報告は要らない ([規約の全文](https://frontier.creatia.cc/fanclubs/413/posts/4507)。2022-06-30 の投稿、2026-11-19 に最後まで読んだ)。予告なく変わることがある。
+- **クレジット:** 「出典と注意」の窓に「VOICEVOX:剣崎雌雄」と使っているソフトウェアを、いつも出す。読み上げがオフの端末でも「読み上げを聞く」で聞けるため。
 - **原稿 (`src/Sonae/Readout.cs`。画面は `src/lib/readout.ts` で同じ原稿を作る):** 冒頭の決まった文のあと、変わる所を 1 文ずつ。気象庁の文 (見出し・津波の付加文・噴火速報の見出し) は言い換えずに読む。取消・解除は読まない (鳴らさないので)。
   - 緊急地震速報 (警報): 冒頭の文を 2 度読み (テレビ・ラジオの伝え方と同じ)、「強い揺れに警戒が必要な地域は、〜です。」「震源は〜です。」。**予測震度と到達予測時刻は読まない** (予報も同じ)。最大予測震度は画面と通知の文には出すが、読み上げは短くして身を守る動きにつなげたいので読まない (テレビ・ラジオも数字を読まず「強い揺れに警戒」と伝える)。
   - 緊急地震速報 (予報): 「緊急地震速報、予報です。」「震源は〜、規模はマグニチュード〜と推定されています。」。仮定震源なら規模を言わず「震源は仮のものです。」。
@@ -865,15 +842,15 @@ VOICEVOX が止まっている・つながらないときは、画面が端末�
   - **気象の予想は作らない** (5 章)。読むのは電文の種類の名前・見出し・有効期限だけ。
   - これから足す種類は、`Readout.Of` と `src/lib/readout.ts` の `readoutOf` の両方に種類の分を足す。足すまでは、通知の見出しと本文を読む。
   - 地域は 10 まで並べ、超えたら「など、N の地域」と言う (津波の警報の地域は縮めない)。読み上げるだけの文なので、半角の数字と日本語の間に空白を入れない。
-- **地名の読み:** VOICEVOX が読み違える地名は、ユーザー辞書 (`src/Sonae/Readings.cs` と、市町村等の `Readings.gen.cs`) で直す。エンジンは辞書をコンテナの中に持つので、sonae がつながるたびに足りない語をまとめて足す (優先度 10。700 語ほどで 0.1 秒)。
-  - 正しい読みは、気象庁のコード表の「ふりがな」(`tools/readings/names.tsv`) と、決まった言葉の表 (`words.tsv`)。`tools/readings/check.ts` がエンジンに全部を読ませて比べ、GitHub Actions の `readings.yml` が、辞書・表・エンジンのバージョンが変わる PR で走らせる。
+- **地名の読み:** VOICEVOX が読み違える地名は、ユーザー辞書 (`src/Sonae/Readings.cs` と、市町村等の `Readings.gen.cs`) で直す。子プロセスが起きるときに入れる (優先度 10。700 語ほどで 0.1 秒)。
+  - 正しい読みは、気象庁のコード表の「ふりがな」(`tools/readings/names.tsv`) と、決まった言葉の表 (`words.tsv`)。`tools/readings/check.ts` が CORE に全部を読ませて比べ、GitHub Actions の `readings.yml` が、辞書・表・CORE のバージョンが変わる PR で走らせる。
   - 辞書に入れるのは読み違えるものだけ。短い名前は長い名前の一部に当たるので (「三川町」と「上三川町」)、足した後に全部を比べ直す。
   - 同じ字で読みが違う 7 つの町村 (南牧村・明和町・朝日町・池田町・川西町・広川町・松前町) は、原稿で府県予報区の名前を付けて読み分ける (「群馬県南牧村には、」)。気象庁の見出しの文は言い換えないので、見出しに出たものは読み違えることがある。
   - 端末の読み上げに渡す文は、読みを直さない (ブラウザの API に読みを渡す方法が無い)。
   - 震央地名 (343) はコード表に「ふりがな」が無いので、エンジンが出したカナを見て確かめた (2026-11-14)。アクセントは聞いて確かめていない。
 - **アクセント:** 直し方は 2 つ。
   - 市区町村の名前は辞書の核で直す。「市・区・町・村」の直前の拍に置き、そこが特殊拍 (撥音・促音・長音・母音の後ろのイ) なら 1 つ前へずらす (「センダ'イシ」)。「井」「居」のイはずらさない。`check.ts` が核の位置も比べる。
-  - 句の切れ目は辞書で決められないので、`src/Sonae/Accents.cs` が audio_query の答えを読みの並びで見つけて直し、`/mora_data` で高さと長さを計算し直す。警報・注意報の種類 33、「出ています」、時刻、震度、一部の地域の名前。
+  - 句の切れ目は辞書で決められないので、`src/Sonae/Accents.cs` が audio_query の答えを読みの並びで見つけて直し、CORE の replace_mora_data で高さと長さを計算し直す。警報・注意報の種類 33、「出ています」、時刻、震度、一部の地域の名前。
   - 種類や決まった文を足したら、エンジンの句と核を見て、おかしければ `Accents.cs` の表に足す。
 
 #### 幾つかの地域とお出かけ先
@@ -940,7 +917,7 @@ VOICEVOX が止まっている・つながらないときは、画面が端末�
 | `sessions`                                    | ログインのセッション (ID は SHA-256。2.6)                                                                                                                                                          | 180 日。使うと延ばす (1 日に 1 回まで)。切れたものは次のログインで消す |
 | `connection_stats` / `push_stats`             | 公開モードの、1 分ごとの接続の最大 / 発表ごとの送信の数と時間 (2.16)                                                                                                                               | 30 日                                                                  |
 | `admin_log`                                   | 公開モードの管理画面で、いつ誰が何を変えたか (2.16)                                                                                                                                                | 無期限 (消すのも直すのも DB が断る)                                    |
-| `settings`                                    | この家の設定 (key ごとに JSON の値と、替えた人)。読み上げの声 (`voice`) と、AXIS のトークンを替えたもの (`axis-token`) と替えに行った時刻 (`axis-token-refresh-at`。替えた人は `axis`)             | 無期限                                                                 |
+| `settings`                                    | この家の設定 (key ごとに JSON の値と、替えた人)。AXIS のトークンを替えたもの (`axis-token`) と替えに行った時刻 (`axis-token-refresh-at`。替えた人は `axis`)                                        | 無期限                                                                 |
 | `push_subscriptions` / `push_log`             | ブラウザごとの購読と通知の条件 / 事象ごとに最後に送ったもの (2.4)                                                                                                                                  | 控えは 30 日                                                           |
 | `user_settings`                               | ログインした人の端末どうしでそろえる設定 (IdP の sub・通知の条件・一覧に出す種類・項目ごとに替えた時刻。2.4)                                                                                       | 180 日開かなければ消す。画面からも消せる                               |
 | `webhooks` / `webhook_log`                    | Webhook の送り先 (URL は秘密)・条件・直近の結果 / 同じく控え (2.4)                                                                                                                                 | 控えは 30 日                                                           |
@@ -964,7 +941,7 @@ VOICEVOX が止まっている・つながらないときは、画面が端末�
   - **アドレスに加えて名前も見る** (DNS リバインディング除け)。通すのは IP の直書き・localhost・ドットの無い名前・家の中だけの名前 (`.localhost`・`.local`・`.lan`・`.home.arpa`・`.internal`)・`ALLOWED_HOSTS` だけ。名前は `Host` と、`HOST_HEADER` を設定していればそのヘッダーで見る
   - 接続元は、直の相手が前段 (`TRUSTED_PROXIES`) のときだけ `X-Forwarded-For` を右から読む。`ADDRESS_HEADER` を設定していたら、信頼するネットワークは使わない (誰でも名乗れるため)
   - 中の人でも、ログインしてあれば (有効なセッションの Cookie があれば) その人として扱う。家の中と外で設定や購読が分かれないように
-  - ログインしていない人は、全員 1 人の利用者 (`trusted-network`、「家のネットワーク」) として扱う。**その中の誰でも、読み上げの声・通知の条件・Web Push の購読・Webhook を変えられる**
+  - ログインしていない人は、全員 1 人の利用者 (`trusted-network`、「家のネットワーク」) として扱う。**その中の誰でも、通知の条件・Web Push の購読・Webhook を変えられる**
   - OIDC と一緒に使える (外の人はログイン、中の人はログインなし)。OIDC が無いとき、外の人には 403 と接続元を返す
   - **ログインなしの経路では、ほかのサイトから送らせた書き込みを断る** (`Trust.CrossSiteWrite`)。Cookie の SameSite が効かず、LAN の人が開いた悪いサイトが `http://<LAN の IP>:3030/api/...` へ送らせることができるため。
     GET・HEAD・OPTIONS 以外は、`Sec-Fetch-Site` が same-origin (か none) のときだけ通す。`Sec-Fetch-Site` を付けない古いブラウザは `Origin` が自分のオリジンのときだけ。どちらも無い、ブラウザでないツールは通す
@@ -1207,7 +1184,7 @@ AXIS で来た VXSE62 は読まずに捨てる (2.1)。
 - **見つけた URL を絞る:** 使うのは、正規表現 `DiscoveredGeojson` に合う URL だけにする。`https://www.mlit.go.jp/road/saigai/<名前>/map/json/` の下の、道路規制情報 (`dourokisei*.geojson`) と ETC2.0 の速度 (`ETC2.0_speed_data*.geojson`) で、`<名前>` は英小文字・数字・`_`・`-` だけ。地図のページにあっても、ほかのホスト・ほかの災害の下・通行実績 (`tukoujisseki.geojson`) など形の違うものは捨てる。ページの中身でサーバーが取得する先が決まるので、手で登録する URL (下) よりも狭く絞る
 - **一覧が読めないとき:** トップページが読めないか、タイトルが道路局のもの (「道路 - 国土交通省」) でなければ、ページの作りが変わったとみなす。前に見つけたものを出し続け、「受信の状態」に「一覧が読めません」と注意の色で出し、30 分後に読み直す。地図のページが読めない災害や、使える GeoJSON が見つからない災害も、名前を添えて同じように出す。リンクが 1 つも無いのは「災害が無い」(正常) として扱う
 - **手で登録する URL: 環境変数 `SONAE_ROAD_GEOJSON`** (カンマか空白で区切る。chart は `sonae.roadGeojson` の並び。1 行のインストーラは `sonae.env`)。自動で見つからない災害 (地方整備局が出すものなど) のための予備で、見つけたものと合わせて取る。環境変数にした訳は次のとおり。
-  - サーバーが取得する先を決めるもので、sonae に「管理者」の役は無い (画面を開ける人は全員、声や通知の条件を変えられる。2.6)。画面や DB の設定にすると、家族や信頼するネットワークの誰でも、サーバーに好きな所を取得させられる (SSRF)
+  - サーバーが取得する先を決めるもので、sonae に「管理者」の役は無い (画面を開ける人は全員、通知の条件を変えられる。2.6)。画面や DB の設定にすると、家族や信頼するネットワークの誰でも、サーバーに好きな所を取得させられる (SSRF)
   - 取得する先はさらに https の `*.go.jp` に絞る (`Roads.UrlProblem`)。地方整備局 (`qsr.mlit.go.jp` など) も通る
   - 使わない URL と、10 を超えた分は、起動したときにログに出して外す
   - 自動の発見を切り、登録も無ければ情報源を作らず、「受信の状態」に「オフ (SONAE_ROAD_DISCOVER=off で切ってあり、URL も登録されていません)」と並べるだけで、何もしない
@@ -1312,7 +1289,7 @@ AXIS で来た VXSE62 は読まずに捨てる (2.1)。
 
 - **緊急地震速報は、画面に要る形だけを渡す。** 画面の TS が使わない項目を外し (`PublicMode.Slim`)、`/api` と `/relay` はほかのサイトのページから読ませない。データをそのまま取り出せる公開 API にしない
 - **地名検索は、答えを 1 時間覚え、全体で 1 分に 120 回まで国土地理院へ問い合わせる。** 超えたときと国土地理院が落ちたときは、手元の市町村の候補だけを出す
-- **読み上げの声は既定の 1 つ (剣崎雌雄)。** 文は 1 回だけ合成し、`GET /api/speech?rev=…&text=…` で渡して、CDN とブラウザに 1 日覚えさせる (`rev` は読みやエンジンが変わると変わるので、古い音は残らない。合成してよい文だけを受けるのは 2.4 と同じ)。冒頭の決まった文は、読み上げをオンにした端末が 1 分の間にばらして前もって取る。
+- **読み上げ:** 文は 1 回だけ合成し、`GET /api/speech?rev=…&text=…` で渡して、CDN とブラウザに 1 日覚えさせる (`rev` は読みやエンジンが変わると変わるので、古い音は残らない。合成してよい文だけを受けるのは 2.4 と同じ)。冒頭の決まった文は、読み上げをオンにした端末が 1 分の間にばらして前もって取る。
   合成の列では緊急地震速報・津波・地震の文を先にし、合成が 10 秒で終わらないか、読む番が来て 1.5 秒待っても音が無ければ、端末の読み上げで読む
 - **知らせ方:** 最初に開いたとき、ヘッダーの下に断り書きを出す (閉じたら端末に覚える)。同じ文を「出典と注意」・利用規約 (`/terms`)・プライバシーポリシー (`/privacy`) にも置く
 - **Web Push はログイン無しで受けられる** (持ち主の決定、2026-12-23)。
@@ -1569,22 +1546,22 @@ Leaflet の 1.9 は 3 年以上出ておらず、2.0 はまだ beta。
 - **アダプター:** 情報源のサーバーを立てない。HTTP の応答と WebSocket を差し替えて、304・切断・張り直し・heartbeat の途絶を試す。
 - **中継 (`tests/Sonae.Tests/RelayTests.cs`):** 配信元のまねの応答と時計を渡し、配信元が落ちた・混んだ場面 (5xx・429・時間切れ・つながらない) を作る。古いものを取った時刻つきで返すこと、源ごとの長さを過ぎたら返さないこと、続けて失敗したら源ごと控えること、源の様子と知らせ、上限を超えたときに捨てる順を試す。許可の表のパスは「源の表のパス」の試験で見る (中継で読む層や URL を足したら、そこにも足す)。画面が組む中継の URL は `Golden/relay-urls.json` に並べ、画面の試験 (`tests/relay-urls.test.ts`) が同じ並びを組むことを、サーバーの試験がどれも許可の表に通ることを見る。
 - **E2E (後で):** Playwright で、ログインを飛ばした画面に SSE で fixture を流し、表示と通知の判定を見る。GPU を切った CPU の測定もここで。
-- **CI:** 画面の TS は `bun run lint` (bun lint・`bun fmt --check`)・`bun run check` (bun check)・`bun test tests`・`bun run build` (`src/web/build.ts`)。サーバーは `dotnet format`・`dotnet build` (警告もエラー)・`tests/Sonae.Tests` (MSTest)・Docker のビルド (AOT の publish) と、起動して `/health` を見る (`docker-build-check.yml`)。chart は `chart.yml` (8 章)、インストーラは `installers.yml` (インストーラと配布物に関わるファイルと、誰を通すかのコード (`Trust.cs`・`Address.cs`) を変えたときと、手で回したときだけ。各 OS で入れて、上げ直して、外すまで)。火山の表の作り直しは `map-data.yml` (1 日 1 回。[map.md](map.md) の「火山の表を作り直す」)、区域の GIS データの取り込みは `jma-gis.yml` (週 1 回。[map.md](map.md) の「GIS データの更新を取り込む」)。
+- **CI:** 画面の TS は `bun run lint` (bun lint・`bun fmt --check`)・`bun run check` (bun check)・`bun test tests`・`bun run build` (`src/web/build.ts`)。サーバーは `dotnet format`・`dotnet build` (警告もエラー)・`tests/Sonae.Tests` (MSTest)・Docker のビルド (AOT の publish) と、起動して `/health` と読み上げの 1 文を見る (`docker-build-check.yml`)。chart は `chart.yml` (8 章)、インストーラは `installers.yml` (インストーラと配布物に関わるファイルと、誰を通すかのコード (`Trust.cs`・`Address.cs`) を変えたときと、手で回したときだけ。各 OS で入れて、上げ直して、外すまで)。火山の表の作り直しは `map-data.yml` (1 日 1 回。[map.md](map.md) の「火山の表を作り直す」)、区域の GIS データの取り込みは `jma-gis.yml` (週 1 回。[map.md](map.md) の「GIS データの更新を取り込む」)。
 
 ## 8. 家のクラスタへの載せ方
 
 **家の本番も、セルフホストの人と同じ Helm chart (`charts/sonae`) で出す。** denpa と同じ形で、gitops の ApplicationSet が `deploy/argocd.yaml` を探して `deploy/` を素のマニフェストとして同期し、その中の `deploy/application.yaml` (Argo CD の Application `sonae-chart`) が chart を展開する (App-of-Apps)。家の値は `application.yaml` の `helm.valuesObject` にインラインで持つ。
 
-- chart (`charts/sonae`): sonae の Deployment (レプリカ 1・Recreate・uid 1000・`/health` のプローブ (起きていることだけを見る。情報源の受信の状態は見ない))・Service・HTTPRoute か Ingress・PVC `sonae-data`・VOICEVOX のエンジン (公式のイメージ `voicevox/voicevox_engine:<バージョン>` (CPU 用) の Deployment・Service。CPU は絞らず (limits 無し・requests 2)、合成のスレッドはマシンの全部を使う (`voicevox.cpuThreads`)。メモリの上限 3Gi。PVC は持たない。イメージは Renovate が上げる)・NetworkPolicy (VOICEVOX は sonae の Pod からしか受けず外へ出ない。sonae の外向きは DNS と公開のインターネットと VOICEVOX だけ)。リソースの名前は素のマニフェストのころと同じにしてあり、変えない (PVC を作り直すとデータが消える)。
+- chart (`charts/sonae`): sonae の Deployment (レプリカ 1・Recreate・uid 1000・`/health` のプローブ (起きていることだけを見る。情報源の受信の状態は見ない))・Service・HTTPRoute か Ingress・PVC `sonae-data`・NetworkPolicy (sonae の外向きは DNS と公開のインターネットだけ)。リソースの名前は素のマニフェストのころと同じにしてあり、変えない (PVC を作り直すとデータが消える)。
 - 家の値 (`deploy/application.yaml`): ホスト名 `s.doany.io` (Cilium Gateway の `doany`)、OIDC は docs/entra.md の表のとおり (Entra は共用の Main で、リダイレクト URI `https://s.doany.io/auth/callback` は gitops の `pulumi/entra.ts` で足した)、Secret は `sonae-secrets`、sonae の resources (chart の既定は空)、PVC は `local-path` 1Gi で `dataSourceRef` で VolSync から戻す、外向きの NetworkPolicy を出す。
-- 公開モードのもの (`deploy/public.yaml`): `sn.doany.io`。同じ chart を別の名前空間 `sonae-public` に出し、DB・Secret・VOICEVOX を家族用と分ける。値の理由はファイルのコメント
+- 公開モードのもの (`deploy/public.yaml`): `sn.doany.io`。同じ chart を別の名前空間 `sonae-public` に出し、DB・Secret を家族用と分ける。値の理由はファイルのコメント
 - chart に入れないもの (`deploy/` に素のまま): `argocd.yaml`・`volsync.yaml` (毎日 19:30 UTC に R2 へ。時刻はアプリごとに gitops で散らしてある)・`secrets.sops.yaml` (`oidc-client-secret` (Main の共用のもの)・VolSync の restic。VAPID の秘密鍵 `vapid-private-jwk` と中央氣象署の授権碼 `cwa-api-key`・海しるの API のキー `msil-api-key`・YouTube Data API のキー `youtube-api-key`・AXIS のトークン `axis-token` は任意で、入れ方は docs/push.md と docs/cwa.md と 2.11・2.13 と docs/install.md の「AXIS のトークン」。家は `axis-token` を入れている (2026-11-30))。R2 にまだバックアップが無い最初の 1 回は、populator が空の PVC を作る (gitops の recovery/README.md の 6)。`.sops.yaml` はほかのリポジトリと同じ鍵。この家の Argo CD は Secret を同期しないので、chart は Secret を作らず、名前 (`secrets.name`) で指す。
   `secrets.name` の Secret に `oidc-client-secret` のキーが無いと、Pod は起動しない (`secretKeyRef` に `optional` を付けない。持ち主の決定、2026-11-19)。ログインの設定の漏れに、起動したときすぐ気づけるようにするため。付けると Pod は起動するが、画面は開かず `/health` だけ答えるので、漏れに気づくのが遅れる。任意の `vapid-private-jwk`・`cwa-api-key`・`msil-api-key`・`youtube-api-key`・`axis-token` は `optional: true` で、無ければその機能だけを切って動く。
-- 環境変数 (chart の `templates/deployment.yaml`): `PUBLIC_URL` と `ORIGIN` はどちらも `sonae.publicUrl` (家は `https://s.doany.io`)。`SHUTDOWN_TIMEOUT=5` (SSE は終わらないので長く待たない)。`VOICEVOX_URL=http://voicevox:50021` (2.4 の「読み上げ」)。
+- 環境変数 (chart の `templates/deployment.yaml`): `PUBLIC_URL` と `ORIGIN` はどちらも `sonae.publicUrl` (家は `https://s.doany.io`)。`SHUTDOWN_TIMEOUT=5` (SSE は終わらないので長く待たない)。
 - 外向きの NetworkPolicy は ashi と同じ形 (kube-dns と、プライベートでないアドレス全部)。クラスタに既定で閉じるポリシーは無いので、これが無くても外へは出られる。家の LAN とクラスタの中を閉じるために置く。DNS の Pod のラベルはクラスタで違うので、chart の既定では出さない。
 - イメージ: main にマージすると `docker-publish.yml` が `ghcr.io/danything/sonae:<sha>` と `latest` を作り、`deploy/application.yaml` と `deploy/public.yaml` の `image.tag` を差し替えるコミットを、`check`・`build` の status を付けて main に push する (PR は作らない。GITHUB_TOKEN で作った PR はすぐにマージすると pull_request の run が「workflow file issue」で落ちるため)。**イメージの中身に関わらないものだけを変えたマージでは組まず、差し替えもしない** (`paths-ignore` の `docs/`・`tests/`・`tools/`・`charts/`・`deploy/`・`.github/`・直下の `*.md` など)。入れ替えは Recreate で、そのたびに数秒〜十数秒つながらないため。並べるのはビルドが読まないと言い切れるものだけで、分からないものは組む側に倒す。タグのコミットにイメージが無ければ、`release.yml` は中身を変えた最後のコミットのものを使う (同じ除外の一覧を持つ)。
-- **更新の前に、新しいイメージをノードに取っておく。** Recreate は古い Pod を止めてからイメージを取るので、取得にかかる間 (2026-12-22 の 3 回は 34・35・133 秒) は何も知らせられなかった。chart の Job `sonae-prepull` (Helm の pre-upgrade。Argo CD は PreSync として動かす) が、同じイメージを `--vapid-key` で動かしてすぐ終わる。情報源にも DB にも触らないので、接続は倍にならない。取れなければ 10 分で失敗し、更新は止まって古い Pod が動き続ける。Argo CD は 5 回までやり直し、それでもだめなら、手で同期するか次のコミットが入るまで古いまま。ノードがいくつもあるクラスタでは、別のノードで取ることがある (そのときは前と同じだけ止まる)。VOICEVOX のイメージは先に取らない (止まっても知らせは届き、読み上げは端末の声になる)。
-- chart: PR と main で `chart.yml` が `helm lint` と `helm template` (chart の既定値・外向きの宛先を足した値・家の値・Ingress あり VOICEVOX 無し) を回す。リリースを作ると `release.yml` が chart を `oci://ghcr.io/danything/charts/sonae` に出す。
+- **更新の前に、新しいイメージをノードに取っておく。** Recreate は古い Pod を止めてからイメージを取るので、取得にかかる間 (2026-12-22 の 3 回は 34・35・133 秒) は何も知らせられなかった。chart の Job `sonae-prepull` (Helm の pre-upgrade。Argo CD は PreSync として動かす) が、同じイメージを `--vapid-key` で動かしてすぐ終わる。情報源にも DB にも触らないので、接続は倍にならない。取れなければ 10 分で失敗し、更新は止まって古い Pod が動き続ける。Argo CD は 5 回までやり直し、それでもだめなら、手で同期するか次のコミットが入るまで古いまま。ノードがいくつもあるクラスタでは、別のノードで取ることがある (そのときは前と同じだけ止まる)。
+- chart: PR と main で `chart.yml` が `helm lint` と `helm template` (chart の既定値・外向きの宛先を足した値・家の値・Ingress あり) を回す。リリースを作ると `release.yml` が chart を `oci://ghcr.io/danything/charts/sonae` に出す。
 - 実行のイメージは `Dockerfile` の Native AOT の実行ファイル 1 つと画面のファイル (`/usr/local/share/sonae`) を、シェルの無い chiseled (`runtime-deps`。uid 1000) に載せたもの。Mac と Windows の配布物も同じ本体を各 OS のランナーで組む (`bundles.yml`)。
 - **DB を読む:** イメージにはシェルも sqlite3 も無いので、一時のコンテナを Pod に足し、DB の PVC (Pod の中の名前は `sonae-data`) を同じ `/data` に付けて読む。読むだけなので `-readonly` を付ける。`kubectl debug` は Deployment を受けないので、Pod の名前で指す。sonae のプロセスの根 (`/proc/1/root`) から読む形は、要る SYS_PTRACE (`--profile=general` が足す) を家の PSA (baseline) が断るので使わない。`--profile=baseline` の一時のコンテナは root で動き (`apk add` に要る)、DB のファイルの持ち主 (uid 1000) は変わらない (wslc で確かめた)。一時のコンテナは、Pod を作り直すまで Pod の定義に残る。家のクラスタではまだ流していない。
 

@@ -8,8 +8,6 @@ services:
   sonae:
     image: ghcr.io/danything/sonae:latest
     restart: unless-stopped
-    depends_on:
-      - voicevox
     # 秘密 (VAPID・OIDC) と手で足す環境変数 (docs/install.md・docs/entra.md)
     env_file:
       - path: ./sonae.env
@@ -20,7 +18,6 @@ services:
       SONAE_DATA: /data
       PORT: "3000"
       HOST: 0.0.0.0
-      VOICEVOX_URL: http://voicevox:50021
       # SSE は終わらないので、止めるときに長く待たない
       SHUTDOWN_TIMEOUT: "5"
     volumes:
@@ -28,15 +25,6 @@ services:
     ports:
       # 3000 は denpa などと重なりやすい
       - "3030:3000"
-
-  # 読み上げの声 (外には出さない)。声の利用規約は docs/install.md の「VOICEVOX」
-  voicevox:
-    image: voicevox/voicevox_engine:0.26.2
-    restart: unless-stopped
-    environment:
-      VV_CPU_NUM_THREADS: "2"
-    cpus: 2
-    mem_limit: 3g
 
 volumes:
   sonae-data:

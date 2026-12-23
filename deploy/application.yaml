@@ -52,24 +52,23 @@ spec:
             clientId: b0fa498f-7e6a-4fe1-a1c6-16fbbb6f397e
             # 通すのはアプリロール admin を割り当てられた人だけ。家族と共有するときは family 用のロールに替える
             role: admin
-          # sonae 本体の分。いくつもの情報源を受けて読み、地図の状態を持つ。重い VOICEVOX は下で別に見積もる
+          # sonae 本体の分。いくつもの情報源を受けて読み、地図の状態を持つ。読み上げの合成 (VOICEVOX CORE の子プロセス) も入る。
+          # 本体は 200 MB ほど。子は手が空いていれば 130 MB、長い津波の文が続くと 800 MB ほどまで増える。1 GiB を超えると
+          # 次の合成の前に起こし直すので、多くても 1.5 GiB (docs/design.md の 2.4)。合成は 6 スレッドまで
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: "1"
+              memory: 512Mi
             limits:
-              memory: 1Gi
+              memory: 2Gi
 
         # 中身は SopsSecret (deploy/secrets.sops.yaml) が作る Secret。
         # chart に作らせないのは、この Argo CD が Secret を同期しないため (denpa で chart の Secret が作られず、起動できなかった)
         secrets:
           name: sonae-secrets
 
-        # VOICEVOX は chart の既定のまま (charts/sonae/values.yaml の voicevox)。ノードの論理 CPU の全部 (44) を使い、
-        # CPU の limits は付けず、requests の 2 で denpa の録画やエンコードと取り合っても負けないようにする
-
         networkPolicy:
-          # 外向きを DNS と公開のインターネットと VOICEVOX だけにする (家の LAN の Webhook には送れない)。
+          # 外向きを DNS と公開のインターネットだけにする (家の LAN の Webhook には送れない)。
           # この家の DNS は kube-system の kube-dns
           egress:
             enabled: true

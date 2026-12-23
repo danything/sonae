@@ -65,7 +65,6 @@ jobs:
       - name: Bundle
         env:
           TAG: ${{ inputs.tag }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           for pair in darwin-arm64:osx-arm64 darwin-x64:osx-x64 windows-x64:win-x64; do

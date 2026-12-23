@@ -46,15 +46,15 @@ https://github.com/user-attachments/assets/18562868-c1cd-46c3-adf2-664088f2ea77
 ほかの段 (注意報も知らせるかなど) は決めてあり、選んだもので何を知らせるかを画面に 1 文で出す ([docs/design.md の 2.4](docs/design.md#24-web-push) の表)。
 特別警報にあたるもの (気象の特別警報・大津波警報・噴火警報 (レベル 4・5)) と、南海トラフ地震臨時情報・南海トラフ地震関連解説情報 (定例外)・後発地震注意情報は、「知らせない」を選んでもいつも知らせる。
 
-開いている画面では、条件に合う情報を短い音と読み上げで知らせる (「オフ」「通知音だけ」「読み上げも」から選ぶ)。読み上げの声は、sonae と一緒に動かす [VOICEVOX](https://voicevox.hiroshiba.jp/) のエンジンで作る (既定の声は「VOICEVOX:剣崎雌雄」。声は画面で選べ、この家の全部の端末で同じ声になる)。
-エンジンは sonae とは別のプロセスで動かし (理由は [docs/design.md の 2.4 の「読み上げ」](docs/design.md#読み上げ-voicevox))、1 行のインストーラでも `docker compose up` でも Helm chart でも sonae と一緒に起きる。
+開いている画面では、条件に合う情報を短い音と読み上げで知らせる (「オフ」「通知音だけ」「読み上げも」から選ぶ)。読み上げの声は [VOICEVOX](https://voicevox.hiroshiba.jp/) (CORE) で作る (声は「VOICEVOX:剣崎雌雄」)。
+使うものは sonae のイメージと配布物に入っていて、合成は sonae が起こす子プロセスでする ([docs/design.md の 2.4 の「読み上げ」](docs/design.md#読み上げ-voicevox))。
 エンジンが止まっているときは、ブラウザの読み上げで同じ文を読む。
 
 タブを閉じていても、条件に合う情報を Web Push でブラウザに届ける。Discord や Slack の Incoming Webhook の URL を「通知」に足せば、同じ情報を同じ見出しと本文でチャンネルにも送る (Home Assistant のような、JSON を受ける送り先にも送れる。[docs/push.md の「Webhook」](docs/push.md#webhook))。
 
 ## 1 行で入れる
 
-**1 行で、sonae と VOICEVOX のエンジンが立ち上がり、ブラウザが開く。** clone は要らない。
+**1 行で sonae が立ち上がり、ブラウザが開く。** clone は要らない。
 
 ```sh
 # Linux (x86_64。Docker は先に入れておく)
@@ -68,16 +68,16 @@ curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | s
 irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 ```
 
-- Linux は Docker Compose で動かす。Mac と Windows はコンテナを使わず、配布物の本体 (Native AOT の実行ファイル)、公式の VOICEVOX のエンジン (CPU 用) をそのまま動かす (Mac は専用のユーザー `_sonae` の LaunchDaemon、Windows は LOCAL SERVICE のタスク)
+- Linux は Docker Compose で動かす。Mac と Windows はコンテナを使わず、配布物の本体 (Native AOT の実行ファイル) をそのまま動かす (Mac は専用のユーザー `_sonae` の LaunchDaemon、Windows は LOCAL SERVICE のタスク)
 - 開くのは、Mac・Windows は <http://localhost:3030>、Linux は <http://sonae.localhost> (genkan。genkan を入れられないときと、LAN のほかの機器からは `http://<IP>:3030`)。もう一度流せば最新に上げ直し、`--uninstall` (Windows は `-Uninstall`) で止めて外す (DB と設定は残す。Linux はコンテナを止めて消すだけ)
 - **家の LAN (とそのマシンのブラウザ) からは、ログインなしで開ける** (`sonae.env` の `TRUSTED_NETWORKS`)。その中の誰でも設定を変えられるので、家の外からも開くならログイン (OIDC) を足す。http の LAN の IP で開いた端末では Web Push は使えない
 - https の前段 (リバースプロキシ) の後ろに置くなら、`sonae.env` に `PUBLIC_URL` と `ORIGIN` を同じ値で書く ([docs/install.md の「https の前段を置く」](docs/install.md#https-の前段を置く))
-- 置き場・環境変数・ログイン・VOICEVOX のバージョンと規約は [docs/install.md](docs/install.md) ([Mac](docs/install-mac.md)・[Windows](docs/install-windows.md))
+- 置き場・環境変数・ログイン・VOICEVOX の規約は [docs/install.md](docs/install.md) ([Mac](docs/install-mac.md)・[Windows](docs/install-windows.md))
 
 ## Kubernetes に立てる (Helm chart)
 
 Kubernetes には Helm chart で入れる (セルフホストの考え方は [docs/design.md の 1 章](docs/design.md#1-目的と範囲))。
-chart はリリースのたびに `oci://ghcr.io/danything/charts/sonae` に出る。中身は sonae・VOICEVOX のエンジン・Service・HTTPRoute か Ingress・PVC・NetworkPolicy で、値の意味は [charts/sonae/values.yaml](charts/sonae/values.yaml) のコメントに書いてある。
+chart はリリースのたびに `oci://ghcr.io/danything/charts/sonae` に出る。中身は sonae・Service・HTTPRoute か Ingress・PVC・NetworkPolicy で、値の意味は [charts/sonae/values.yaml](charts/sonae/values.yaml) のコメントに書いてある。
 
 1. OIDC の IdP にクライアントを作り、リダイレクト URI `https://<ホスト名>/auth/callback` を登録する (Entra ID なら [docs/entra.md](docs/entra.md))。ロール `admin` (`sonae.oidc.role` で替えられる) を持つ人だけが開ける。
 2. 秘密を Secret に入れる。chart は Secret を作らない。
@@ -128,7 +128,7 @@ chart はリリースのたびに `oci://ghcr.io/danything/charts/sonae` に出�
 依存はホストに入れず、コンテナの中で動かす。サーバーは .NET (Native AOT、`src/Sonae`)、画面は RazorSlices と TypeScript (`src/web`)。
 
 ```sh
-docker compose up --build    # https://sonae.localhost (genkan 経由)。VOICEVOX のエンジンも一緒に起きる
+docker compose up --build    # https://sonae.localhost (genkan 経由)
 # サーバーの整形・ビルド・試験
 docker run --rm -v "$PWD:/w" -w /w mcr.microsoft.com/dotnet/sdk:11.0 sh -c 'dotnet format Sonae.slnx --verify-no-changes && dotnet build Sonae.slnx && dotnet run --project tests/Sonae.Tests --no-build'
 # 画面の TS: lint と整形の確認・型 (bun check)・試験・組む
@@ -145,6 +145,9 @@ Web Push は VAPID の鍵が無ければ切って動く。鍵の作り方と入�
 ## ライセンス
 
 [AGPL-3.0](LICENSE)
+
+イメージと配布物には、読み上げの声のために、AGPL ではないものも入っている。[VOICEVOX ONNX Runtime](https://github.com/VOICEVOX/voicevox_resource/blob/main/onnxruntime/README.md) と[声のモデル](https://github.com/VOICEVOX/voicevox_vvm/blob/main/TERMS.txt) (VVM) は独自の規約 (組み込んで配れるが、逆コンパイルとリバースエンジニアリングは禁止) で、VOICEVOX CORE は MIT、Open JTalk の辞書は BSD。
+それぞれの全文は `lib/voicevox/licenses/` にある。これらを `lib/voicevox/` ごと外しても sonae は動き、端末の読み上げで読む ([docs/install.md の「VOICEVOX」](docs/install.md#voicevox))。
 
 使っている情報源の条件は、それぞれの規約に従う ([docs/design.md の「情報源の判断」](docs/design.md#情報源の判断))。
 台湾の観測点の揺れ (ExpTech の TREM-RTS) は、ExpTech の[授權頁](https://exptech.dev/docs/api/start/license/)で「註明來源・不可商用」(出典を書けば非商用で使える) のデータ。

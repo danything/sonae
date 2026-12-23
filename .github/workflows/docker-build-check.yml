@@ -26,15 +26,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 組んだイメージが chiseled (シェルの無いもの) のまま起動して /health に答えるか。chart の securityContext と同じく、
+      # 組んだイメージが chiseled (シェルの無いもの) のまま起動して /health に答え、読み上げの 1 文を合成できるか。chart の securityContext と同じく、
       # ルートを読み取り専用にし (書けるのは /data のボリュームと /tmp だけ)、権限を全部落として動かす
       - name: Smoke test
         run: |
-          # 情報源にはつながない (CI から気象庁・P2P・Wolfx に余計な接続を増やさない)
-          docker run -d --name sonae -p 3000:3000 -e SONAE_RECEIVE=off \
+          # 情報源にはつながない (CI から気象庁・P2P・Wolfx に余計な接続を増やさない)。読み上げの音は公開モードなら GET で取れる
+          docker run -d --name sonae -p 3000:3000 -e SONAE_RECEIVE=off -e SONAE_PUBLIC=on \
             --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges sonae:check
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:3000/health; then exit 0; fi
+            if curl -fsS http://localhost:3000/health \
+              && curl -fsS -G -o voice.wav --data-urlencode "text=現在地の情報です。" http://localhost:3000/api/speech \
+              && test "$(head -c 4 voice.wav)" = RIFF; then exit 0; fi
             sleep 1
           done
           docker logs sonae
