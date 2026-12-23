@@ -199,7 +199,7 @@ public sealed class ApiRoutesTests
         Assert.AreEqual("no-store", Header(live.Res, "cache-control"));
         Assert.AreEqual("""{"enabled":false,"cams":{}}""", live.Body);
         var marine = await Send(s, Req("/api/marine"));
-        Assert.AreEqual("private, max-age=3600", Header(marine.Res, "cache-control"));
+        Assert.AreEqual("private, max-age=60", Header(marine.Res, "cache-control"));
         // キーの並びも見る (type が先)
         Assert.AreEqual("""{"enabled":false,"fetchedAt":{},"data":{"type":"FeatureCollection","features":[]}}""", marine.Body);
         var roads = await Send(s, Req("/api/roads"));
@@ -212,6 +212,19 @@ public sealed class ApiRoutesTests
         var post = await Send(s, Req("/api/roads", "POST", "{}"));
         Assert.AreEqual(HttpStatusCode.MethodNotAllowed, post.Status);
         Assert.AreEqual("GET, HEAD", Header(post.Res, "allow"));
+    }
+
+    [TestMethod]
+    public async Task 海しるの点は全部の層が揃ってから長く覚えさせる()
+    {
+        await using var s = await Start(env: new() { ["MSIL_API_KEY"] = "test" });
+        var cache = new LayerCache(s.App.Services.GetRequiredService<Database>());
+        foreach (var l in Msil.Layers)
+        {
+            Assert.AreEqual("private, max-age=60", Header((await Send(s, Req("/api/marine"))).Res, "cache-control"), l.Kind);
+            cache.Put(Msil.CacheId(l.Kind), """{"type":"FeatureCollection","features":[]}""");
+        }
+        Assert.AreEqual("private, max-age=3600", Header((await Send(s, Req("/api/marine"))).Res, "cache-control"));
     }
 
     [TestMethod]

@@ -50,8 +50,13 @@ public static partial class ApiRoutes
         // 引数が HttpContext だけだと RequestDelegate に読まれ、道の生成器と合わない。使わない Settings を受ける
         app.MapMethods("/api/livecams", ["GET", "HEAD"], (HttpContext http, Settings _) =>
             Raw(http, JsonSerializer.Serialize(YoutubeSource.CurrentResponse(), RoadsJson.Relaxed.LivecamResponse), "no-store"));
+        // 揃うまでは短くする (キーを入れたすぐ後や初めて取る前の空の答えを、CDN とブラウザが 1 時間出し続けないように)
         app.MapMethods("/api/marine", ["GET", "HEAD"], (HttpContext http, Database db, Settings settings) =>
-            Raw(http, JsonSerializer.Serialize(Msil.Response(db, Msil.Key(settings.Env) is not null), MsilJson.Plain.MarineResponse), "private, max-age=3600"));
+        {
+            var marine = Msil.Response(db, Msil.Key(settings.Env) is not null);
+            return Raw(http, JsonSerializer.Serialize(marine, MsilJson.Plain.MarineResponse),
+                marine.FetchedAt.Count == Msil.Layers.Count ? "private, max-age=3600" : "private, max-age=60");
+        });
         app.MapMethods("/api/roads", ["GET", "HEAD"], (HttpContext http, Database db, Settings settings) =>
         {
             var urls = Roads.ActiveUrls(db, Roads.Urls(settings.Env("SONAE_ROAD_GEOJSON")).Urls, RoadDiscover.On(settings.Env("SONAE_ROAD_DISCOVER")));
