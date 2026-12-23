@@ -39,14 +39,6 @@ public static class Sse
         return sb.Append("data: ").Append(json).Append("\n\n").ToString();
     }
 
-    /// <summary>つなぐ数の上限を超えた (公開モード)。画面に混んでいると伝えて閉じる (503 だと EventSource には理由が分からない)</summary>
-    public static Task Full(HttpContext http)
-    {
-        http.Response.ContentType = "text/event-stream; charset=utf-8";
-        http.Response.Headers.CacheControl = "no-store, no-transform";
-        return http.Response.WriteAsync("retry: 60000\n\n" + Frame("{}", "full"), http.RequestAborted);
-    }
-
     static string EventFrame(SonaeEvent e) => Frame(e.Data, e.Type, e.Seq);
 
     /// <summary>
