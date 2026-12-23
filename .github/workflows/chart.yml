@@ -81,7 +81,8 @@ jobs:
           helm template sonae charts/sonae -n sonae-public -f "$RUNNER_TEMP/public-values.yaml" > "$RUNNER_TEMP/public.yaml"
           names=$(yq -N 'select(.kind == "Deployment") | .spec.template.spec.containers[].env[].name' "$RUNNER_TEMP/public.yaml")
           grep -qx SONAE_PUBLIC <<< "$names"
-          ! grep -qx OIDC_CLIENT_SECRET <<< "$names"
+          # 役割の指定が抜けると、テナントの誰でも管理画面に入れる
+          grep -qx OIDC_ROLE <<< "$names"
 
       - name: Render with Ingress
         run: |
