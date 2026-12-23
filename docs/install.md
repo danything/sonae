@@ -193,8 +193,10 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 
 `SONAE_PUBLIC=on` で、誰でもログイン無しで見られる sonae になります。何を出さないかは [design.md の 2.15](design.md#215-公開モード) です。家族用の sonae とは、データの置き場も分けて別に立てます。
 
-- `OIDC_*`・`TRUSTED_NETWORKS`・`ALLOWED_HOSTS`・`VAPID_*`・`AXIS_TOKEN` は書きません (書いても使いません)
-- `SONAE_FRONT_SECRET` に長い乱数を書くと、前段を通らない (ヘッダー `x-sonae-front` に同じ値の無い) 要求を断ります (`/health` は除く)。
+- `OIDC_*`・`TRUSTED_NETWORKS`・`ALLOWED_HOSTS`・`AXIS_TOKEN` は書きません (書いても使いません)
+- `VAPID_PRIVATE_JWK` を書くと、ログイン無しで通知 (Web Push) を受けられます。鍵は家族用と分け、公開用に新しく作ります ([push.md](push.md#公開モードの鍵))。無ければ、開いている間だけ知らせます
+- 通知を受けるなら、DB (`/data`) をバックアップします。失くすと、画面を開き直した人にしか届かなくなります
+- 誰でも開ける所に置くなら、`SONAE_FRONT_SECRET` を必ず書きます。長い乱数を書くと、前段を通らない (ヘッダー `x-sonae-front` に同じ値の無い) 要求を断ります (`/health` は除く)。
   Cloudflare なら、その名前への要求に Transform Rules (Modify Request Header の Set static) でこのヘッダーを付けます。先に Cloudflare で付けてから、sonae に書きます
 - Cloudflare の既定では、HTML と `/api` を覚えません。Cache Rules で `/`・`/api/*`・`/relay/*` (`/api/stream` は除く) を「Eligible for cache」、Edge TTL を「Use cache-control header if present, bypass cache if not」にします
 

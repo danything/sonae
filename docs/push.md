@@ -55,6 +55,11 @@ chart は `secrets.name` の Secret の `vapid-private-jwk` (`secrets.keys.vapid
 4. sonae を開き (家の本番は <https://s.doany.io>)、ヘッダーの「通知」(スマホの形は下のタブの「通知」)→「このブラウザで受ける」→「試しに送る」で届くか見る。
    iPhone・iPad は、Safari の共有ボタンから「ホーム画面に追加」した sonae (iOS 16.4 以降) で開いてからにする。
 
+### 公開モードの鍵
+
+家族用の鍵は使い回さず、上の 1 で新しく作る。`deploy/public-secrets.sops.yaml` を `sops edit` で開き、`sonae-public-secrets` に `vapid-private-jwk` を足す。
+鍵を替えると、画面を開き直した端末から順に作り直すので、それまで届かない。バックアップと一緒に失くさないようにする。
+
 手元で試すときは、`compose.override.yml` に `VAPID_PRIVATE_JWK` と `VAPID_SUBJECT` (`mailto:...`。手元の
 `PUBLIC_URL` は https でないことが多い) を書く。
 

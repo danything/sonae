@@ -603,7 +603,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
         syncChoice(alerter),
         small(" muted", () =>
           isPublic()
-            ? "条件は、この端末だけに覚えます。閉じている間は知らせません。"
+            ? "条件は、この端末に覚えます。"
             : sync.state === "synced"
               ? "条件は、ログインした端末どうしで同じになります。"
               : "条件は、ブラウザごとに覚えます。",
@@ -616,9 +616,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
             "fieldset",
             { class: "home", "data-testid": "home" },
             h("legend", null, "住んでいる地域"),
-            isPublic()
-              ? null
-              : small(" muted", "緯度・経度は送らず、市町村だけを送ります。"),
+            small(" muted", "緯度・経度は送らず、市町村だけを送ります。"),
             h(
               "div",
               { class: "home-pick" },
@@ -726,19 +724,13 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
               : "地図の現在地がオフか、まだ取れていません。",
         ),
 
-        isPublic()
-          ? null
-          : h(
-              "h2",
-              { class: "section-head" },
-              "Web Push (タブを閉じていても届く)",
-            ),
+        h("h2", { class: "section-head" }, "Web Push (タブを閉じていても届く)"),
         when(
-          () => !isPublic() && !info.value,
+          () => !info.value,
           () => small(" muted", "読んでいます…"),
         ),
         when(
-          () => !isPublic() && info.value?.enabled === false,
+          () => info.value?.enabled === false,
           () =>
             small(
               "",
@@ -770,6 +762,18 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
                 ? "このブラウザは登録済みです。"
                 : "上の条件で、このブラウザに通知を送ります。",
             ),
+            ...(isPublic()
+              ? [
+                  h(
+                    "p",
+                    { class: "small muted", "data-testid": "push-public" },
+                    "緊急地震速報は、警報だけを送ります。どの通知も、遅れたり届かなかったりします。" +
+                      "登録すると、通知の宛先と、選んだ市町村と条件をサーバーに預けます。解除すると消えます (",
+                    h("a", { href: "/privacy" }, "プライバシーポリシー"),
+                    ")。",
+                  ),
+                ]
+              : []),
             h(
               "div",
               { class: "cluster" },
@@ -777,15 +781,17 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
                 () => registered.value,
                 () => {
                   const f = document.createDocumentFragment();
+                  // 公開モードは、登録したときにサーバーが 1 つ送る
+                  if (!isPublic())
+                    f.append(
+                      secondary(
+                        () => "試しに送る",
+                        () => void test(),
+                        { disabled: () => busy.value },
+                      ),
+                      " ",
+                    );
                   f.append(
-                    secondary(
-                      () => "試しに送る",
-                      () => void test(),
-                      {
-                        disabled: () => busy.value,
-                      },
-                    ),
-                    " ",
                     secondary(
                       () => "解除",
                       () => void remove(endpoint.peek()),
