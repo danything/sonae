@@ -70,7 +70,6 @@ public static class App
         AuthRoutes.AddAuth(builder.Services);
         if (settings.Public)
         {
-            builder.Services.AddSingleton<PublicGate>();
             builder.Services.AddSingleton<SharedPage>();
             builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
             // 同じ URL の答えを 5 秒使い回す (地震のときは、つないでいる全員が同じものを読み直す)
@@ -161,7 +160,7 @@ public static class App
         app.Use(Guard);
         if (settings.Public)
         {
-            app.Use(app.Services.GetRequiredService<PublicGate>().Invoke);
+            app.Use(PublicGate.Invoke);
             app.UseWhen(http => PublicMode.Shares(http.Request.Path), b => b.UseOutputCache().UseResponseCompression());
         }
 

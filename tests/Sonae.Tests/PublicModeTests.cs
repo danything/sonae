@@ -29,7 +29,7 @@ public sealed class PublicModeTests
         }
     }
 
-    async Task<Server> Start(PublicLimits? limits = null, bool open = true, Voicevox? voice = null, TimeProvider? time = null, string front = "")
+    async Task<Server> Start(bool open = true, Voicevox? voice = null, TimeProvider? time = null, string front = "")
     {
         var dir = Directory.CreateTempSubdirectory("sonae-").FullName;
         var settings = new Settings
@@ -39,9 +39,7 @@ public sealed class PublicModeTests
             ReceiveOff = true,
             Public = open,
             AuthDisabledRequested = !open,
-            PublicLimits = limits ?? new(),
             FrontSecret = front,
-            Trust = TrustConfig.From(k => k == "TRUSTED_PROXIES" ? "127.0.0.1, 173.245.48.0/20" : null),
         };
         var app = App.Build(settings, b =>
         {
@@ -195,45 +193,6 @@ public sealed class PublicModeTests
     }
 
     [TestMethod]
-    public async Task IPごとの上限は書き足したXForwardedForで逃げられない()
-    {
-        await using var s = await Start(new() { Page = (2, 1) });
-        // Cloudflare は、届いた値の右に本当の接続元を足す
-        Task<HttpResponseMessage> From(string forged, string real) => Send(s, "/terms", forwarded: $"{forged}, {real}, 173.245.48.9");
-        Assert.AreEqual(HttpStatusCode.OK, (await From("198.51.100.1", "203.0.113.5")).StatusCode);
-        Assert.AreEqual(HttpStatusCode.OK, (await From("198.51.100.2", "203.0.113.5")).StatusCode);
-        var over = await From("198.51.100.3", "203.0.113.5");
-        Assert.AreEqual(HttpStatusCode.TooManyRequests, over.StatusCode);
-        Assert.AreEqual("no-store", CacheOf(over));
-        Assert.IsNotNull(over.Headers.RetryAfter);
-        Assert.AreEqual(HttpStatusCode.OK, (await From("198.51.100.1", "203.0.113.6")).StatusCode);
-        // 接続元が分からないときは、全員を 1 人に数えない
-        for (var i = 0; i < 5; i++) Assert.AreEqual(HttpStatusCode.OK, (await Send(s, "/terms")).StatusCode);
-    }
-
-    [TestMethod]
-    public async Task SSEが満員なら分かる形で閉じ空いたら入れる()
-    {
-        await using var s = await Start(new() { Streams = 1 });
-        var first = await Send(s, "/api/stream");
-        Assert.AreEqual(HttpStatusCode.OK, first.StatusCode);
-        var second = await Send(s, "/api/stream");
-        Assert.AreEqual(HttpStatusCode.OK, second.StatusCode);
-        Assert.Contains("event: full", await second.Content.ReadAsStringAsync(TestContext.CancellationToken));
-        first.Dispose();
-        for (var i = 0; ; i++)
-        {
-            using var again = await Send(s, "/api/stream");
-            using var reader = new StreamReader(await again.Content.ReadAsStreamAsync(TestContext.CancellationToken));
-            var head = "";
-            for (var n = 0; n < 4 && await reader.ReadLineAsync(TestContext.CancellationToken) is { } line; n++) head += line + "\n";
-            if (!head.Contains("event: full")) break;
-            Assert.IsLessThan(100, i, "空いても入れない");
-            await Task.Delay(50, TestContext.CancellationToken);
-        }
-    }
-
-    [TestMethod]
     public async Task 音は既定の声だけをGETで返しCDNに覚えさせる()
     {
         var v = new Voicevox("http://vv:50021", new HttpClient(new FakeEngine()), now: () => PushKit.Now, shared: true);
@@ -326,8 +285,49 @@ public sealed class PublicModeTests
         Assert.AreEqual(hypocenter, slim.Hypocenter);
     }
 
+    /// <summary>同じ道の、いろいろな書き方。大文字・末尾や途中の /・% の符号化・.. ・絶対の URL</summary>
+    static IEnumerable<string> Ways(string p)
+    {
+        var (head, tail) = (p[..p.LastIndexOf('/')], p[(p.LastIndexOf('/') + 1)..]);
+        var coded = $"%{(int)tail[0]:x2}{tail[1..]}";
+        return
+        [
+            p, $"{p}/", $"{p}//", $"/{p}", $"{head}//{tail}", p.ToUpperInvariant(), $"{p.ToUpperInvariant()}/", $"{head}/{coded}", $"{head}/{coded}/",
+            $"{head}%2F{tail}", $"{head}\\{tail}", $"{head}/./{tail}", $"/x/..{p}", $"/%2e%2e{p}", $"{p}/x/..", $"{p};a=1", $"{p}%00", $"{p}?a=1",
+            $"http://127.0.0.1{p}", $"http://127.0.0.1/{p}",
+        ];
+    }
+
+    /// <summary>書いたとおりのパスで送る (HttpClient はパスを直してしまう)。答えの番号を返す</summary>
+    async Task<int> Raw(Server s, string method, string target)
+    {
+        using var tcp = new System.Net.Sockets.TcpClient();
+        await tcp.ConnectAsync(s.Http.BaseAddress!.Host, s.Http.BaseAddress.Port, TestContext.CancellationToken);
+        var stream = tcp.GetStream();
+        var body = method is "GET" or "HEAD" ? "" : "content-type: application/json\r\ncontent-length: 2\r\n";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes($"{method} {target} HTTP/1.1\r\nhost: 127.0.0.1\r\nconnection: close\r\n{body}\r\n{(body.Length > 0 ? "{}" : "")}"), TestContext.CancellationToken);
+        using var reader = new StreamReader(stream);
+        return int.Parse((await reader.ReadLineAsync(TestContext.CancellationToken))!.Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     [TestMethod]
-    [DataRow("203.0.113.5", "203.0.113.5")]
-    [DataRow("2001:db8:1:2:3:4:5:6", "2001:db8:1:2:0:0:0:0")]
-    public void IPv6は1軒の単位でまとめる(string ip, string want) => Assert.AreEqual(want, Address.Site(ip));
+    public async Task 閉じた道はどう書いても開かない()
+    {
+        await using var s = await Start();
+        foreach (var path in new[] { "/api/push", "/api/push/away", "/api/push/test", "/api/webhooks", "/api/webhooks/test", "/api/settings", "/api/settings/push", "/auth/login", "/auth/logout" })
+            foreach (var method in new[] { "GET", "POST", "PUT", "DELETE", "put" })
+                foreach (var way in Ways(path))
+                    // 308 は末尾の / を外した先へ送るだけ
+                    Assert.Contains(await Raw(s, method, way), new[] { 400, 404, 308 }, $"{method} {way}");
+    }
+
+    [TestMethod]
+    public async Task 前段の合言葉はパスをどう書いても要る()
+    {
+        await using var s = await Start(front: "aikotoba");
+        foreach (var path in new[] { "/api/page", "/api/stream", "/relay/gsi", "/terms", "/service-worker.js" })
+            foreach (var way in Ways(path)) Assert.Contains(await Raw(s, "GET", way), new[] { 400, 403 }, way);
+        Assert.AreEqual(200, await Raw(s, "GET", "/health"));
+        Assert.AreEqual(403, await Raw(s, "GET", "/HEALTH"));
+    }
 }

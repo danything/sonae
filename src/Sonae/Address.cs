@@ -23,9 +23,6 @@ public static partial class Address
     public static readonly string[] Private =
         ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10"];
 
-    /// <summary>1 軒の単位にまとめる。IPv6 は /64、IPv4 はそのまま</summary>
-    public static string Site(string address) => Parse(address) is { V4: false, Value: var v } ? FormatV6(v >> 64 << 64) : address;
-
     /// <summary>アドレスがそのネットワーク (CIDR かアドレスそのまま) の中か。IPv4 と IPv6 は互いに当たらない</summary>
     public static bool InNetwork(string address, string entry)
     {
