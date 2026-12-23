@@ -404,8 +404,12 @@ public static partial class PushRoutes
         {
             prefs = PublicMode.Keep(prefs);
             // 初めての宛先には先に 1 つ送り、届くものだけを預かる (作り物の宛先をためない)
-            if (!p.Has(sub.Endpoint) && await p.SendAsync(sub, TestPayload("このブラウザに通知が届きます。"), 60, "normal") != "ok")
-                throw new HttpError(400, "配信サービスが通知を受け付けませんでした");
+            if (!p.Has(sub.Endpoint))
+                switch (await p.SendAsync(sub, TestPayload("このブラウザに通知が届きます。"), 60, "normal"))
+                {
+                    case "gone": throw new HttpError(400, "この宛先には届きません。もう一度登録してください");
+                    case "error": throw new HttpError(502, "配信サービスが通知を受け付けませんでした");
+                }
         }
         switch (p.Save(OwnerOf(http, sub.Endpoint), sub, prefs, label))
         {

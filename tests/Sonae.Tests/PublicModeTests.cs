@@ -388,6 +388,62 @@ public sealed class PublicModeTests
     }
 
     [TestMethod]
+    public async Task 断られ続けた購読だけを30日で消し配信サービスの障害では消さない()
+    {
+        const long day = 24 * 60 * 60_000;
+        const string host = "https://fcm.googleapis.com/fcm/send/";
+        var now = PushKit.Now;
+        var bad = HttpStatusCode.Forbidden;
+        var good = HttpStatusCode.Created;
+        using var kit = new NotifyKit.TempDb();
+        var http = new HttpClient(new PushKit.FakeHttp(url => url.EndsWith("/good", StringComparison.Ordinal) ? good : bad));
+        Pusher New(Func<Notice, Notice?>? shape) => new(kit.Db, PushKit.Vapid(), http, () => now, shape);
+        var pusher = New(PublicMode.ForPush);
+        void Add(string name) => pusher.Save(host + name, PushKit.Subscription(host + name), PushPrefs.Default, "");
+        List<string> Left() => [.. pusher.List().Select(s => s.Endpoint[host.Length..]).Order()];
+        async Task Send(params string[] names)
+        {
+            foreach (var s in pusher.List().Where(s => names.Contains(s.Endpoint[host.Length..])))
+                await pusher.SendAsync(s, new PushPayload("t", "b", "g", "/", false, false, now), 60, "normal");
+        }
+        foreach (var n in new[] { "good", "bad", "idle", "back" }) Add(n);
+
+        await Send("bad", "back", "good");
+        now += 29 * day;
+        await Send("bad", "back", "good");
+        // 起動し直しても、断られ始めた時刻は残る。1 度届いたら数え直す
+        pusher = New(PublicMode.ForPush);
+        bad = HttpStatusCode.Created;
+        await Send("back");
+        bad = HttpStatusCode.Forbidden;
+        now += 2 * day;
+
+        // 配信サービスの障害 (どれも失敗) と、鍵の間違い (どれも断られる)
+        foreach (var down in new[] { HttpStatusCode.ServiceUnavailable, HttpStatusCode.TooManyRequests, HttpStatusCode.Unauthorized })
+        {
+            (good, bad) = (down, down);
+            await Send("good", "bad", "back", "idle");
+            Assert.AreSequenceEqual(["back", "bad", "good", "idle"], Left(), down.ToString());
+        }
+        // ほかの人に届いているのに断られ続けているものだけを消す
+        (good, bad) = (HttpStatusCode.Created, HttpStatusCode.ServiceUnavailable);
+        await Send("good", "bad");
+        Assert.AreSequenceEqual(["back", "bad", "good", "idle"], Left());
+        bad = HttpStatusCode.Forbidden;
+        await Send("good", "bad", "back");
+        Assert.AreSequenceEqual(["back", "good", "idle"], Left());
+        // 送っていなければ、いつまでも消えない
+        now += 400 * day;
+        await Send("good");
+        Assert.AreSequenceEqual(["back", "good", "idle"], Left());
+
+        // 家族用は消さない
+        pusher = New(null);
+        for (var i = 0; i < 5; i++, now += 20 * day) await Send("good", "back");
+        Assert.AreSequenceEqual(["back", "good", "idle"], Left());
+    }
+
+    [TestMethod]
     public void 緊急地震速報の通知は警報と取消だけで予測震度を書かず1分で捨てる()
     {
         static Notice? Of(Func<Eew, Eew> f) => PublicMode.ForPush(Notify.NoticeOf(PushKit.Eew(f), PushKit.Now)!);

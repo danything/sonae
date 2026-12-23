@@ -28,6 +28,8 @@ public sealed record StoredSubscription(string Endpoint, string P256dh, string A
 {
     /// <summary>このブラウザだけのお出かけ先と、消す時刻 (ミリ秒)</summary>
     public (Home Place, long Until)? Away { get; init; }
+    /// <summary>前に送ったとき、配信サービスに断られた</summary>
+    public bool Refused { get; init; }
 
     /// <summary>判定に使う条件 (期限の内のお出かけ先を足す)</summary>
     public PushPrefs At(long now) => Away is { } a && a.Until > now ? Prefs.WithAway(a.Place) : Prefs;
@@ -253,6 +255,8 @@ public sealed class Pusher
     readonly SentLog log = new("push_log");
     /// <summary>送る形に直す (公開モード)。null なら送らない</summary>
     readonly Func<Notice, Notice?> shape;
+    /// <summary>断られ続けている購読を消すか (公開モード)</summary>
+    readonly bool tidy;
 
     /// <summary>
     /// 同時に送る数。配信サービスへは HTTP/2 にまとめるので、接続は数本で済む
@@ -283,6 +287,7 @@ public sealed class Pusher
     public Pusher(Database db, VapidKey vapid, HttpClient http, Func<long>? now = null, Func<Notice, Notice?>? shape = null)
     {
         this.shape = shape ?? (static n => n);
+        tidy = shape is not null;
         this.db = db;
         Vapid = vapid;
         this.http = http;
@@ -341,6 +346,7 @@ public sealed class Pusher
         r.GetString(r.GetOrdinal("subject")), PushPrefsJson.Normalize(r.GetString(r.GetOrdinal("prefs"))),
         r.GetString(r.GetOrdinal("label")), r.GetInt64(r.GetOrdinal("created_at")))
     {
+        Refused = r["refused_at"] is long,
         Away = r["away"] is string away && r["away_until"] is long until && ReadAway(away) is { } place ? (place, until) : null,
     };
 
@@ -520,6 +526,43 @@ public sealed class Pusher
         return made;
     }
 
+    /// <summary>
+    /// 断られ続けている購読を消すまでの日数と回数。公開モードだけ (家族用は「ほかのブラウザ」から解除する)
+    /// </summary>
+    const int RefusedDays = 30, RefusedTimes = 3;
+
+    /// <summary>起動してから断られた購読と、配信サービスごとの最後に届いた時刻</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> refused = new();
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> reached = new();
+
+    /// <summary>配信サービスが受けた。断られた記録があれば戻す</summary>
+    void Reached(Subscription sub)
+    {
+        reached[WebUrl.Origin(sub.Endpoint) ?? ""] = now();
+        if (refused.TryRemove(sub.Endpoint, out _) || sub is StoredSubscription { Refused: true })
+            db.Use(c => Sql.Run(c, "UPDATE push_subscriptions SET refused_at = NULL, refused = 0 WHERE endpoint = ?", sub.Endpoint));
+    }
+
+    /// <summary>
+    /// 配信サービスがこの購読を断った。30 日の間、送るたびに断られていたら消す。配信サービスの障害や鍵の間違いで大勢を消さないよう、
+    /// 5xx・429・つながらないときは数えず、消すのは同じ配信サービスのほかの購読に 1 日以内に届いているときだけ
+    /// </summary>
+    void Refuse(Subscription sub)
+    {
+        var at = now();
+        refused[sub.Endpoint] = 0;
+        var alive = reached.TryGetValue(WebUrl.Origin(sub.Endpoint) ?? "", out var last) && at - last < 24 * 60 * 60_000;
+        var gone = db.Use(c =>
+        {
+            Sql.Run(c, "UPDATE push_subscriptions SET refused_at = coalesce(refused_at, ?), refused = refused + 1 WHERE endpoint = ?", at, sub.Endpoint);
+            return alive ? Sql.Run(c, "DELETE FROM push_subscriptions WHERE endpoint = ? AND refused >= ? AND refused_at <= ?",
+                sub.Endpoint, RefusedTimes, at - RefusedDays * 24L * 60 * 60_000) : 0;
+        });
+        if (gone == 0) return;
+        refused.TryRemove(sub.Endpoint, out _);
+        Console.WriteLine($"[push] {RefusedDays} 日の間届かなかった購読を消しました");
+    }
+
     /// <summary>1 つの購読に送る。404・410 なら購読を消す。結果は ok / gone / error</summary>
     public async Task<string> SendAsync(Subscription sub, PushPayload payload, int ttl, string urgency, string? topic = null)
     {
@@ -539,13 +582,18 @@ public sealed class Pusher
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             // 受け付けた配信サービスの外へ転送させない (転送は追わず、失敗として扱う。HttpClient の側で切ってある)
             using var res = await http.SendAsync(req, cts.Token);
-            if (res.IsSuccessStatusCode) return "ok";
+            if (res.IsSuccessStatusCode)
+            {
+                if (tidy) Reached(sub);
+                return "ok";
+            }
             if (res.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
             {
                 db.Use(c => Sql.Run(c, "DELETE FROM push_subscriptions WHERE endpoint = ?", sub.Endpoint));
                 Console.WriteLine($"[push] 購読が切れていたので消しました ({host}, {(int)res.StatusCode})");
                 return "gone";
             }
+            if (tidy && (int)res.StatusCode is >= 400 and < 500 and not 429) Refuse(sub);
             var text = await res.Content.ReadAsStringAsync(cts.Token);
             Console.Error.WriteLine($"[push] 送れませんでした ({host}, {(int)res.StatusCode}): {(text.Length > 200 ? text[..200] : text)}");
             return "error";

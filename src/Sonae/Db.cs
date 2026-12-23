@@ -295,6 +295,11 @@ public static class Db
         ALTER TABLE push_subscriptions ADD COLUMN away TEXT;
         ALTER TABLE push_subscriptions ADD COLUMN away_until INTEGER;
         """,
+        // 配信サービスに断られ続けている購読の、断られ始めた時刻と回数 (届いたら戻す)
+        """
+        ALTER TABLE push_subscriptions ADD COLUMN refused_at INTEGER;
+        ALTER TABLE push_subscriptions ADD COLUMN refused INTEGER NOT NULL DEFAULT 0;
+        """,
     ];
 
     /// <summary>開いて、WAL・busy_timeout・外部キーを効かせ、スキーマを上げる</summary>
