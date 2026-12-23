@@ -21,7 +21,10 @@ public sealed record PollOptions
     public string? BackfillUrl { get; init; }
     public required double IntervalMs { get; init; }
     public required double MinIntervalMs { get; init; }
+    /// <summary>続けて失敗したときの間隔の上限 (既定は 15 分)</summary>
     public double? MaxBackoffMs { get; init; }
+    /// <summary>答えが返らない失敗 (回線切れなど) のときの間隔の上限。回数制限のある相手では延ばす</summary>
+    public double MaxOfflineMs { get; init; } = 2 * 60_000;
     public double? GapMs { get; init; }
     public IReadOnlyDictionary<string, string>? Headers { get; init; }
     /// <summary>受けた本文から、渡すものを作る。読めなければ例外を投げる</summary>
@@ -100,7 +103,7 @@ public sealed partial class PollSource : ISource
         }
         using var res = await o.Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if ((int)res.StatusCode == 304) return;
-        if (!res.IsSuccessStatusCode) throw new HttpRequestException($"{(int)res.StatusCode} が返りました");
+        if (!res.IsSuccessStatusCode) throw new HttpRequestException($"{(int)res.StatusCode} が返りました", null, res.StatusCode);
         var text = await res.Content.ReadAsStringAsync(timeout.Token);
         var tools = new Tools(this, stop);
         var items = await o.Parse(text, url, tools);
@@ -129,9 +132,11 @@ public sealed partial class PollSource : ISource
         var wait = o.Sleep ?? Fetching.Sleep;
         var log = o.Log ?? Console.WriteLine;
         var maxBackoff = Math.Max(interval, o.MaxBackoffMs ?? 15 * 60_000);
+        var maxOffline = Math.Clamp(o.MaxOfflineMs, interval, maxBackoff);
         var gap = o.GapMs ?? 10 * 60_000;
         long lastOk = 0;
         var failures = 0;
+        var offline = false;
         while (!stop.IsCancellationRequested)
         {
             try
@@ -147,11 +152,12 @@ public sealed partial class PollSource : ISource
             {
                 if (stop.IsCancellationRequested) break;
                 failures++;
+                offline = err is HttpRequestException { StatusCode: null } or OperationCanceledException;
                 var why = Redact(Fetching.Describe(err));
                 log($"[{o.Id}] 取れませんでした: {why}");
                 status.Set("retrying", why);
             }
-            var delay = failures == 0 ? interval : Math.Min(maxBackoff, interval * Math.Pow(2, failures - 1));
+            var delay = failures == 0 ? interval : Math.Min(offline ? maxOffline : maxBackoff, interval * Math.Pow(2, failures - 1));
             await wait(delay, stop);
         }
         status.Set("stopped");
