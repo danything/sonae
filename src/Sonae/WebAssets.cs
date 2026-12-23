@@ -8,19 +8,25 @@ namespace Sonae;
 public sealed record CityArea(string Name, string Area);
 
 /// <summary>静的なファイル 1 つ (assets.json の files)</summary>
-public sealed record StaticFile(string FullPath, string Type, string ETag, bool Immutable);
+public sealed record StaticFile(string FullPath, string Type, string ETag, string? Cache);
 
 /// <summary>
 /// 画面のファイル (bun src/web/build.ts の出力)。入口の JS・CSS・先に読む JS と、wwwroot のファイルを配る。
 /// GET と HEAD だけ、ログインより前に配る (X-Frame-Options も付けない)。
 /// 型と ETag は組んだときに決めたもの (中身の BLAKE2b の先 16 桁)、Last-Modified は組んだ時刻、
-/// If-None-Match (先に見る) と If-Modified-Since で 304。名前に hash の付いたもの (/_app/immutable/) は 1 年覚えさせる。
+/// If-None-Match (先に見る) と If-Modified-Since で 304。名前に hash の付いたもの (/_app/immutable/) は 1 年、
+/// 地図に描く形と位置の表は 1 時間覚えさせる (Cache-Control が無いと Cloudflare が覚えず、見る人ごとに 1 MB ほど送る)。
 /// 組んだものが無ければ (手元の試験など) 何も配らず、画面は入口の JS 無しで描く
 /// </summary>
 public sealed class WebAssets
 {
-    public const string ImmutablePrefix = "/_app/immutable/";
-    const string ImmutableCache = "public,max-age=31536000,immutable";
+    const string ImmutablePrefix = "/_app/immutable/";
+    static readonly string[] MapData = ["/areas/", "/plates/", "/cameras/", "/traveltime/", "/map/"];
+
+    static string? CacheOf(string path) =>
+        path.StartsWith(ImmutablePrefix, StringComparison.Ordinal) ? "public,max-age=31536000,immutable"
+        : MapData.Any(d => path.StartsWith(d, StringComparison.Ordinal)) ? "public,max-age=3600"
+        : null;
 
     public string? Entry { get; init; }
     public IReadOnlyList<string> Styles { get; init; } = [];
@@ -70,7 +76,7 @@ public sealed class WebAssets
                     Path.Combine(www, f.Name.TrimStart('/')),
                     f.Value.GetProperty("type").GetString() ?? "application/octet-stream",
                     f.Value.GetProperty("etag").GetString() ?? "",
-                    f.Name.StartsWith(ImmutablePrefix, StringComparison.Ordinal));
+                    CacheOf(f.Name));
         return new WebAssets
         {
             Entry = root.TryGetProperty("entry", out var e) ? e.GetString() : null,
@@ -95,7 +101,7 @@ public sealed class WebAssets
         res.ContentType = file.Type;
         res.Headers.LastModified = BuiltAt;
         res.Headers.ETag = file.ETag;
-        if (file.Immutable) res.Headers.CacheControl = ImmutableCache;
+        if (file.Cache is not null) res.Headers.CacheControl = file.Cache;
         if (Fresh(req, file.ETag))
         {
             res.StatusCode = StatusCodes.Status304NotModified;
