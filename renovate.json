@@ -7,7 +7,7 @@
       "customType": "regex",
       "managerFilePatterns": ["/^src/voicevox/files\\.txt$/"],
       "matchStrings": [
-        "(?<currentDigest>[0-9a-f]{64}) (?<depName>VOICEVOX/\\S+) (?<currentValue>\\S+) (?!4\\.vvm)\\S+"
+        "(?<currentDigest>[0-9a-f]{64}) (?<depName>VOICEVOX/\\S+) (?<currentValue>\\S+) [^4\\s]\\S+"
       ],
       "datasourceTemplate": "github-release-attachments"
     },

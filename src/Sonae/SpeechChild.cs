@@ -134,7 +134,16 @@ public sealed class SpeechChild : ISpeechEngine
         var start = command();
         start.RedirectStandardInput = start.RedirectStandardOutput = start.CreateNoWindow = true;
         child = Process.Start(start)!;
-        await Ask(child, []);
+        try
+        {
+            await Ask(child, []);
+        }
+        catch (Refused)
+        {
+            // CORE を読み込めなかった子は、断ってすぐ終わる
+            End();
+            throw;
+        }
         return child;
     }
 
