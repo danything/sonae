@@ -30,7 +30,6 @@ import {
   signal,
 } from "../signal.ts";
 import type { KmoniFeed } from "../state/kmoni-feed.ts";
-import { isPublic } from "../public.ts";
 import { kmoniFigure } from "./figure.ts";
 
 export interface KmoniMiniProps {
@@ -157,12 +156,11 @@ export function mountKmoniSlot(
 ): { slot: ReadSignal<HTMLDivElement | null>; dispose: () => void } {
   const current = signal<HTMLDivElement | null>(null);
   const dispose = root((d) => {
-    // 緊急地震速報が出ている間は、隠していても出す (公開モードでは、選んだ人にだけ出す)
-    const forced = () => !isPublic() && p.eew();
+    // 緊急地震速報が出ている間は、隠していても出す
     const shown = computed(() =>
       kmoniMiniShown({
         hidden: !kmoniMiniPref.value,
-        eew: forced(),
+        eew: p.eew(),
         phone: p.phone(),
         mapTab: p.mapTab(),
       }),
@@ -176,7 +174,7 @@ export function mountKmoniSlot(
       const stop = mount(slot, {
         feed: kmoniFeed(),
         onopen: () => (kmoniOpen.value = true),
-        onhide: () => (forced() ? undefined : hideKmoniMini),
+        onhide: () => (p.eew() ? undefined : hideKmoniMini),
       });
       return () => {
         stop();
