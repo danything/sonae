@@ -30,7 +30,6 @@ public sealed class Settings
     public double RelayMaxTtl { get; init; } = 86_400;
     /// <summary><c>SONAE_PUBLIC=on</c> なら公開モード (<see cref="PublicMode"/>)</summary>
     public bool Public { get; init; }
-    public PublicLimits PublicLimits { get; init; } = new();
     /// <summary><c>SONAE_FRONT_SECRET</c>。公開モードで、前段が <see cref="PublicGate.FrontHeader"/> に入れる合言葉。空なら確かめない</summary>
     public string FrontSecret { get; init; } = "";
     /// <summary>止めるとき、処理中の要求を待つ上限 (<c>SHUTDOWN_TIMEOUT</c>、秒、既定 30)。SSE は終わらないので、チャートは短くする</summary>
