@@ -23,8 +23,6 @@ public sealed record PollOptions
     public required double MinIntervalMs { get; init; }
     /// <summary>続けて失敗したときの間隔の上限 (既定は 15 分)</summary>
     public double? MaxBackoffMs { get; init; }
-    /// <summary>答えが返らない失敗 (回線切れなど) のときの間隔の上限。回数制限のある相手では延ばす</summary>
-    public double MaxOfflineMs { get; init; } = 2 * 60_000;
     public double? GapMs { get; init; }
     public IReadOnlyDictionary<string, string>? Headers { get; init; }
     /// <summary>受けた本文から、渡すものを作る。読めなければ例外を投げる</summary>
@@ -132,7 +130,8 @@ public sealed partial class PollSource : ISource
         var wait = o.Sleep ?? Fetching.Sleep;
         var log = o.Log ?? Console.WriteLine;
         var maxBackoff = Math.Max(interval, o.MaxBackoffMs ?? 15 * 60_000);
-        var maxOffline = Math.Clamp(o.MaxOfflineMs, interval, maxBackoff);
+        // 答えが返らない失敗 (回線切れなど) のときの上限
+        var maxOffline = Math.Clamp(2 * 60_000, interval, maxBackoff);
         var gap = o.GapMs ?? 10 * 60_000;
         long lastOk = 0;
         var failures = 0;

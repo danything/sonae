@@ -93,8 +93,6 @@ public static partial class Cwa
             Url = $"{Url}?Authorization={WebUrl.FormEncode(Trim(key))}&format=JSON&limit=10",
             IntervalMs = 120_000,
             MinIntervalMs = 60_000,
-            // 授権碼ごとに 1 日の回数の上限があるので、答えが返らないときも 15 分まで空ける
-            MaxOfflineMs = 15 * 60_000,
             Headers = new Dictionary<string, string> { ["accept"] = "application/json" },
             Parse = (text, _, _) => Task.FromResult(Parse(text)),
             Http = http,
