@@ -194,8 +194,9 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 
 `SONAE_PUBLIC=on` で、誰でもログイン無しで見られる sonae になります。何を出さないかは [design.md の 2.15](design.md#215-公開モード) です。家族用の sonae とは、データの置き場も分けて別に立てます。
 
-- `OIDC_*`・`TRUSTED_NETWORKS`・`ALLOWED_HOSTS`・`AXIS_TOKEN` は書きません (書いても使いません)
+- `TRUSTED_NETWORKS`・`ALLOWED_HOSTS`・`AXIS_TOKEN` は書きません (書いても使いません)
 - `VAPID_PRIVATE_JWK` を書くと、ログイン無しで通知 (Web Push) を受けられます。鍵は家族用と分け、公開用に新しく作ります ([push.md](push.md#公開モードの鍵))。無ければ、開いている間だけ知らせます
+- `OIDC_ISSUER`・`OIDC_CLIENT_ID`・`OIDC_CLIENT_SECRET`・`PUBLIC_URL` を書くと、管理画面 (`/admin`) が開きます ([design.md の 2.16](design.md#216-管理画面))。IdP にはリダイレクト URI `<PUBLIC_URL>/auth/callback` と、入る人のロール `admin` を足します。書かなければ `/admin` は 404 です
 - 通知を受けるなら、DB (`/data`) をバックアップします。失くすと、画面を開き直した人にしか届かなくなります
 - 読み上げの声は既定の 1 つで、画面では選べません。VOICEVOX が無ければ、端末の読み上げで読みます
 - 誰でも開ける所に置くなら、`SONAE_FRONT_SECRET` を必ず書きます。長い乱数を書くと、前段を通らない (ヘッダー `x-sonae-front` に同じ値の無い) 要求を断ります (`/health` は除く)。

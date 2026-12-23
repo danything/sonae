@@ -1,0 +1,136 @@
+@inherits RazorSlice<AdminView>
+@*
+  公開モードの管理画面 (/admin。docs/design.md の 2.16)。値は Admin/AdminView.cs。
+  data-live の付いた節は、admin.ts が 5 秒ごとに同じ画面を読んで差し替える。切り替えはふつうの form で送るので、JS が無くても使える
+*@
+@{
+    void Chart(ChartView c)
+    {
+        <figure>
+            <figcaption><b>@c.Title</b> <span class="muted num">@c.Most</span></figcaption>
+            <div class="plot" data-chart="@c.Data" data-top="@c.Top">
+                <div class="area"><span class="tick num" style="top: 0">@c.Top.ToString("N0")</span><span class="tick num" style="top: 50%">@((c.Top / 2).ToString("N0"))</span><span class="tick num" style="top: 100%">0</span><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="@(c.Title)の接続数。@c.Most"><path class="grid" d="M0 0H100M0 50H100M0 100H100"></path><path class="line" d="@c.Path"></path></svg><span class="hair" hidden></span><span class="dot" hidden></span><span class="tip small num" hidden></span></div>
+                <div class="when num" aria-hidden="true">@foreach (var (left, text) in c.Ticks) {<span style="left: @(left.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%">@text</span>}<span style="left: 100%">いま</span></div>
+            </div>
+            <details><summary class="small">表で見る</summary>
+                <div class="scroll"><table class="small num"><thead><tr><th scope="col">@c.RowHead</th><th scope="col">最大</th></tr></thead><tbody>@foreach (var (when, most) in c.Rows) {<tr><td>@when</td><td>@most</td></tr>}</tbody></table></div>
+            </details>
+        </figure>
+    }
+    void Switch(string name, string label, bool on, string stop, string start, string? confirm)
+    {
+        <form method="post" action="@AdminRoutes.Path/switch" @Markup.Attr("data-confirm", on ? confirm : null)><input type="hidden" name="name" value="@name"><input type="hidden" name="on" value="@(on ? "false" : "true")"><button class="small secondary" aria-label="@(label)を@(on ? stop : start)">@(on ? stop : start)</button></form>
+    }
+    void Facts(List<(string Label, string Value)> rows)
+    {
+        <dl class="facts">@foreach (var (label, value) in rows) {<dt class="muted">@label</dt><dd class="num">@value</dd>}</dl>
+    }
+}
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>sonae の管理</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // ふつうの画面で選んだテーマに合わせる (無ければ端末に合わせる)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem("sonae.theme");
+        } catch {
+          // 端末に合わせる
+        }
+        document.documentElement.dataset.theme =
+          saved === "light" || saved === "dark"
+            ? saved
+            : matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+      })();
+    </script>
+    @foreach (var href in Model.Assets.Styles.Concat(Model.Assets.Admin.Where(a => a.EndsWith(".css", StringComparison.Ordinal))))
+    {
+    <link href="@href" rel="stylesheet">
+    }
+  </head>
+  <body class="c-admin">
+    <header>
+      <h1>sonae の管理</h1>
+      <div class="cluster small"><span class="muted">@Model.Who</span><form method="post" action="/auth/logout"><button class="small secondary">ログアウト</button></form></div>
+    </header>
+    <main>
+      <section data-live="open" aria-labelledby="open-title">
+        <h2 id="open-title">今の接続</h2>
+        <p class="now num" data-testid="open">@Model.Open</p>
+        <p class="small muted">開いている画面の数です。1 人がタブを 2 つ開くと 2 と数えます。<span class="num">@Model.At</span> 現在<span data-stale></span></p>
+      </section>
+      <section class="charts" data-live="charts" aria-label="接続の推移">
+        @{ Chart(Model.Day); Chart(Model.Month); }
+      </section>
+
+      <section data-live="switches" aria-labelledby="switches-title">
+        <h2 id="switches-title">出すもの</h2>
+        <ul class="rows">
+          @foreach (var s in Model.Switches)
+          {
+          <li data-testid="switch-@s.Name"><div class="grow"><b>@s.Label</b> <span class="small @(s.On && s.Can ? "muted" : "stopped")">@s.Text</span>@if (s.Note is { } note) {<p class="small muted">@note</p>}</div>@if (s.Can) { Switch(s.Name, s.Label, s.On, s.Stop, s.Start, s.Confirm); }</li>
+          }
+        </ul>
+      </section>
+
+      <section aria-labelledby="notice-title">
+        <h2 id="notice-title">お知らせの帯</h2>
+        <p class="small muted">見る人の画面の上に出します。字だけで、リンクは付けられません。@(SiteControls.NoticeMax) 字まで。</p>
+        <form class="stack" method="post" action="@AdminRoutes.Path/notice">
+          <label class="visually-hidden" for="notice-text">お知らせの文</label>
+          <textarea id="notice-text" name="text" rows="3" maxlength="@SiteControls.NoticeMax">@Model.Site.Notice</textarea>
+          <div class="cluster"><button class="small" name="on" value="true">@(Model.Site.NoticeOn ? "この文に直す" : "出す")</button>@if (Model.Site.NoticeOn) {<button class="small secondary" name="on" value="false">しまう</button>}<span class="small @(Model.Site.NoticeOn ? "stopped" : "muted")">@(Model.Site.NoticeOn ? "出しています" : "出していません")</span></div>
+        </form>
+      </section>
+
+      <section data-live="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">情報源</h2>
+        <p class="small muted">止めると接続も切ります。それまでに受けたものは残ります。</p>
+        <ul class="rows">
+          @foreach (var s in Model.Sources)
+          {
+          <li title="@s.Row.Title" data-testid="source-@s.Row.Key"><div class="grow">@s.Row.Label<p class="small @(s.On ? s.Row.Class?.Contains("bad") == true ? "stopped" : "muted" : "stopped")">@s.Row.Text</p></div>@if (s.Can) { Switch($"source:{s.Row.Key}", s.Row.Label!, s.On, "止める", "再開する", $"{s.Row.Label}の受信を止めます。よろしいですか?"); }</li>
+          }
+          @foreach (var r in Model.Relays)
+          {
+          <li><div class="grow">@r.Label <span class="small muted">@Sonae.Model.Format.RelayVia</span><p class="small @(r.Class?.Contains("bad") == true ? "stopped" : "muted")">@r.Text</p></div></li>
+          }
+        </ul>
+        @if (Model.Sources.Count == 0) {<p class="small muted">受信を開始していません</p>}
+      </section>
+
+      <section data-live="push" aria-labelledby="push-title">
+        <h2 id="push-title">通知 (Web Push)</h2>
+        @{ Facts(Model.Push); }
+        @if (Model.Pushes.Count > 0)
+        {
+        <div class="scroll"><table class="small num"><thead><tr><th scope="col">発表</th><th scope="col">種類</th><th scope="col">届けた</th><th scope="col">届かず</th><th scope="col">渡し終えるまで</th></tr></thead><tbody>@foreach (var p in Model.Pushes) {<tr><td>@p.When</td><td>@p.Type</td><td>@p.Ok</td><td>@p.Missed</td><td>@p.Took</td></tr>}</tbody></table></div>
+        <p class="small muted">「渡し終えるまで」は、発表の時刻から、最後の 1 台分を配信サービスに渡すまでです。端末に出た時刻は分かりません。</p>
+        }
+      </section>
+
+      <section data-live="server" aria-labelledby="server-title">
+        <h2 id="server-title">サーバー</h2>
+        @{ Facts(Model.Server); }
+      </section>
+
+      <section data-live="log" aria-labelledby="log-title">
+        <h2 id="log-title">変えた記録</h2>
+        @if (Model.Log.Count == 0) {<p class="small muted">まだありません</p>}
+        else {<ul class="rows small" data-testid="log">@foreach (var (when, who, what) in Model.Log) {<li><span class="muted num">@when</span><span class="grow">@what</span><span class="muted">@who</span></li>}</ul>}
+      </section>
+    </main>
+    @foreach (var src in Model.Assets.Admin.Where(a => a.EndsWith(".js", StringComparison.Ordinal)))
+    {
+    <script type="module" src="@src"></script>
+    }
+  </body>
+</html>

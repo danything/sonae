@@ -7,6 +7,7 @@ import { writePref } from "#lib/prefs.ts";
 
 import { h } from "../h.ts";
 import { icon } from "../icon.ts";
+import { effect } from "../signal.ts";
 import { show } from "./dom.ts";
 import type { Page } from "./state.ts";
 
@@ -18,6 +19,19 @@ export function mountBands(shell: HTMLElement, p: Page): void {
     writePref("public.note", "1");
     note.remove();
   });
+  // 運営者からの知らせ (公開モード)
+  const site = shell.querySelector<HTMLElement>(".site-note");
+  const eew = site?.querySelector<HTMLElement>('[data-note="eew"]');
+  const text = site?.querySelector<HTMLElement>('[data-note="notice"]');
+  if (site && eew && text)
+    effect(() => {
+      const s = p.live.site;
+      if (!s) return;
+      eew.hidden = s.eew;
+      text.hidden = s.notice === null;
+      if (text.textContent !== (s.notice ?? "")) text.textContent = s.notice;
+      site.hidden = eew.hidden && text.hidden;
+    });
   const header = shell.querySelector<HTMLElement>(".navbar");
   // ヘッダーのすぐ下 (スマホの形は画面の上の端) の帯。音か読み上げがオンなのに、ブラウザが音を止めている
   const after = header?.nextSibling ?? shell.querySelector("main");

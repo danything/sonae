@@ -8,7 +8,7 @@
  *   どれも名前に中身の hash が付く (サーバーは `immutable` で 1 年覚えさせる)
  * - `wwwroot/service-worker.js` … Service Worker (src/service-worker/index.ts。IIFE、名前は今のまま)
  * - `wwwroot/` のほか … static/ の中身をそのまま
- * - `assets.json` … サーバーが読む表。入口の JS・CSS・先に読む JS (modulepreload) と、ファイルごとの型と ETag
+ * - `assets.json` … サーバーが読む表。入口の JS・CSS・先に読む JS (modulepreload)・管理画面の JS と CSS と、ファイルごとの型と ETag
  *   (ETag は中身の BLAKE2b-256 の先 16 桁)
  * - `licenses/` … 画面に入った npm のパッケージのライセンスの文と、一覧 (npm.txt。名前・バージョン・種類)
  */
@@ -98,6 +98,24 @@ const css = check(
   "画面の CSS",
 );
 
+// 管理画面だけが読むもの。見る人の JS と CSS には混ぜない
+const admin = check(
+  await Bun.build({
+    entrypoints: [
+      join(import.meta.dir, "admin.ts"),
+      join(import.meta.dir, "css/admin.css"),
+    ],
+    outdir: immutable,
+    target: "browser",
+    format: "esm",
+    minify: true,
+    metafile: true,
+    naming: { entry: "[name]-[hash].[ext]" },
+    publicPath: PREFIX,
+  }),
+  "管理画面",
+);
+
 const serviceWorker = check(
   await Bun.build({
     entrypoints: [join(root, "src/service-worker/index.ts")],
@@ -160,6 +178,7 @@ const assets = {
   entry: urlOf(entry.path),
   styles: stylesheets,
   preload: await preloads(entry.path),
+  admin: admin.outputs.map((o) => urlOf(o.path)),
   files,
 };
 await Bun.write(
@@ -175,7 +194,7 @@ const used = new Set(
     resolve(root, "node_modules", p),
   ),
 );
-for (const result of [main, css, serviceWorker])
+for (const result of [main, css, admin, serviceWorker])
   for (const input of Object.keys(result.metafile?.inputs ?? {})) {
     const m = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(input);
     if (m) used.add(resolve(m[1] as string));

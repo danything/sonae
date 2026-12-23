@@ -283,6 +283,8 @@ public sealed class Pusher
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Until, string Value)> signed = new();
 
     public VapidKey Vapid { get; }
+    /// <summary>1 つ送り終えた (結果は <see cref="HandleAsync"/> と同じ)</summary>
+    public Action<Notice, string>? Delivered { get; init; }
 
     public Pusher(Database db, VapidKey vapid, HttpClient http, Func<long>? now = null, Func<Notice, Notice?>? shape = null)
     {
@@ -475,7 +477,9 @@ public sealed class Pusher
         {
             try
             {
-                s.Done.SetResult(await DeliverAsync(s.Job));
+                var result = await DeliverAsync(s.Job);
+                Delivered?.Invoke(s.Job.Notice, result);
+                s.Done.SetResult(result);
             }
             catch (Exception err)
             {
@@ -503,8 +507,8 @@ public sealed class Pusher
     {
         var (sub, n) = (j.Target, j.Notice);
         var left = n.Expires is { } until ? (int)Math.Ceiling((until - now()) / 1000) : n.Ttl;
-        // 期限が過ぎたものと、知らせる前に取り消されたものは送らない
-        if (left <= 0 || (n.Closing && j.Members.All(m => m.Prev is null)))
+        // 期限が過ぎたもの・知らせる前に取り消されたもの・並んでいる間に送るのを止めたものは送らない
+        if (left <= 0 || shape(n) is null || (n.Closing && j.Members.All(m => m.Prev is null)))
         {
             log.UndoJob(db, sub.Endpoint, j);
             return "dropped";

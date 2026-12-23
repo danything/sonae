@@ -18,11 +18,13 @@ public sealed class Notifiers
     public RateLimit PushTestLimit { get; } = RateLimit.PushTest();
     public RateLimit WebhookTestLimit { get; } = RateLimit.WebhookTest();
 
-    public Notifiers(Database db, Settings settings, HttpClient http, Func<long>? now = null)
+    public Notifiers(Database db, Settings settings, HttpClient http, Func<long>? now = null, SiteControls? controls = null, UsageStats? stats = null)
     {
         var (vapid, problem) = WebPush.FromEnv(settings.Env);
         if (problem is not null) Console.Error.WriteLine($"[push] {problem}。Web Push は切ります");
-        Pusher = vapid is null ? null : new Pusher(db, vapid, http, now, settings.Public ? PublicMode.ForPush : null);
+        Pusher = vapid is null ? null : new Pusher(db, vapid, http, now,
+            settings.Public ? n => controls?.Sends(n) == false ? null : PublicMode.ForPush(n) : null)
+        { Delivered = stats is null ? null : stats.Delivered };
         Webhooks = new Webhooks(db, http, settings.PublicOrigin, now);
     }
 
@@ -100,7 +102,8 @@ public static partial class PushRoutes
             EnableMultipleHttp2Connections = true,
         });
         services.AddSingleton(sp => new Notifiers(sp.GetRequiredService<Database>(), sp.GetRequiredService<Settings>(),
-            sp.GetRequiredService<IHttpClientFactory>().CreateClient("notify")));
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient("notify"),
+            controls: sp.GetRequiredService<SiteControls>(), stats: sp.GetRequiredService<UsageStats>()));
     }
 
     /// <summary>道ごとの使えるメソッド (405 の allow に書く並び: GET POST PUT PATCH DELETE OPTIONS HEAD)</summary>
@@ -116,7 +119,7 @@ public static partial class PushRoutes
     public static void Map(WebApplication app)
     {
         app.MapMethods("/api/push", ["GET", "HEAD"], (HttpContext http, Notifiers n) => Handle(http, () => PushGet(http, n)));
-        app.MapMethods("/api/push", ["PUT"], (HttpContext http, Notifiers n) => Handle(http, () => PushPut(http, n)));
+        app.MapMethods("/api/push", ["PUT"], (HttpContext http, Notifiers n, SiteControls c) => Handle(http, () => PushPut(http, n, c)));
         app.MapMethods("/api/push", ["DELETE"], (HttpContext http, Notifiers n) => Handle(http, () => PushDelete(http, n)));
         app.MapMethods("/api/push/away", ["PUT"], (HttpContext http, Notifiers n) => Handle(http, () => PushAway(http, n)));
         app.MapMethods("/api/push/test", ["POST"], (HttpContext http, Notifiers n) => Handle(http, () => PushTest(http, n)));
@@ -391,7 +394,7 @@ public static partial class PushRoutes
     }
 
     /// <summary>登録・条件の更新。{ subscription: PushSubscription.toJSON(), prefs, label }</summary>
-    static async Task PushPut(HttpContext http, Notifiers n)
+    static async Task PushPut(HttpContext http, Notifiers n, SiteControls controls)
     {
         var open = IsPublic(http);
         if (!open) SubjectOf(http);
@@ -404,7 +407,9 @@ public static partial class PushRoutes
         {
             prefs = PublicMode.Keep(prefs);
             // 初めての宛先には先に 1 つ送り、届くものだけを預かる (作り物の宛先をためない)
-            if (!p.Has(sub.Endpoint))
+            var known = p.Has(sub.Endpoint);
+            if (!known && !controls.Now.Push) throw new HttpError(503, "いまは通知を止めています。しばらくしてからもう一度登録してください");
+            if (!known)
                 switch (await p.SendAsync(sub, TestPayload("このブラウザに通知が届きます。"), 60, "normal"))
                 {
                     case "gone": throw new HttpError(400, "この宛先には届きません。もう一度登録してください");

@@ -105,6 +105,57 @@ test("誰が見ても同じ分は、番号が進んだときだけ別の URL か
   ]);
 });
 
+test("緊急地震速報を止めたら、覚えられた古い答えが来ても出さず、読んでいるものを止める", async () => {
+  const site = (rev: number, eew: boolean) => ({
+    rev,
+    notice: null,
+    eew,
+    push: "on" as const,
+  });
+  const live = new Live();
+  live.setSite(site(1, true));
+  let stopped = 0;
+  const none = () => {};
+  const end = live.connect(none, none, none, none, none, () => stopped++);
+  const es = FakeSource.all[0]!;
+  const eews = [{ eventId: "1" }];
+  const snapshot = { lastSeq: 5, eews } as unknown as Snapshot;
+  live.seed(snapshot);
+  expect(live.eews).toHaveLength(1);
+  const seen = live.changes;
+  es.send("site", JSON.stringify(site(1, true)));
+  expect(live.changes).toBe(seen);
+  es.send("site", JSON.stringify(site(2, false)));
+  expect([live.changes, live.eews.length, stopped]).toEqual([seen + 1, 0, 1]);
+  live.seed(snapshot);
+  expect(live.eews).toHaveLength(0);
+  es.send("site", JSON.stringify(site(3, true)));
+  expect(stopped).toBe(1);
+  end();
+
+  // 番号が同じでも、切り替えが替わったら共通の分を読み直す
+  const asked: string[] = [];
+  const fake = (async (u: string) => {
+    asked.push(u);
+    return Response.json(
+      u.startsWith("/api/snapshot")
+        ? { lastSeq: 5 }
+        : {
+            snapshot: { lastSeq: 5, statuses: [], relay: [] },
+            site: site(3, true),
+          },
+    );
+  }) as unknown as typeof fetch;
+  const read = publicReader(snapshot, fake, 2);
+  await read(new URL("http://localhost/"));
+  await read(new URL("http://localhost/"));
+  expect(asked).toEqual([
+    "/api/page?view=1",
+    "/api/snapshot?seq=5&site=3",
+    "/api/page?view=1",
+  ]);
+});
+
 test("Web Push の登録に、人が付けた地域の名前とブラウザの名前を入れない", () => {
   const place = { code: "1020100", name: "群馬県前橋市", label: "実家" };
   const prefs = normalizePrefs({ ...DEFAULT_PREFS, places: [place] });

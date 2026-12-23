@@ -1,0 +1,182 @@
+/* 公開モードの管理画面 (Slices/Admin.cshtml)。土台は app.css。地のまま、塗らずに余白で分ける */
+.c-admin {
+  box-sizing: border-box;
+  height: auto;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + var(--so-space-4)) var(--so-space-4)
+    var(--so-space-6);
+}
+.c-admin > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--so-space-2);
+  padding: 0;
+}
+.c-admin > main {
+  padding: 0;
+}
+.c-admin h1 {
+  margin: 0;
+  font-size: var(--so-text-lg);
+}
+.c-admin h2 {
+  margin: 0;
+}
+.c-admin section {
+  margin-top: var(--so-space-6);
+}
+.c-admin p {
+  margin: 0;
+}
+.c-admin form,
+.c-admin textarea {
+  margin: 0;
+}
+.c-admin button {
+  width: auto;
+  margin: 0;
+}
+.c-admin .now {
+  font-size: 3rem;
+  font-weight: var(--so-weight-bold);
+  line-height: 1.2;
+}
+.c-admin .stopped,
+.c-admin [data-stale] {
+  color: var(--so-warn-text);
+  font-weight: var(--so-weight-bold);
+}
+/* 名前と状態と、右にボタン 1 つの行 */
+.c-admin .rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--so-space-3);
+  margin: var(--so-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.c-admin .rows > li {
+  display: flex;
+  align-items: center;
+  gap: var(--so-space-3);
+  margin: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.c-admin .rows.small > li {
+  align-items: baseline;
+}
+.c-admin .rows > li > form,
+.c-admin .rows > li > .muted {
+  flex: none;
+}
+.c-admin .facts {
+  font-size: var(--so-text-sm);
+}
+.c-admin .scroll {
+  max-height: 20rem;
+  margin-top: var(--so-space-3);
+  overflow: auto;
+}
+.c-admin td,
+.c-admin th {
+  padding-inline: 0 var(--so-space-3);
+  white-space: nowrap;
+}
+
+/* ---- 接続の折れ線 (1 本なので凡例は無い) ---- */
+.c-admin .charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--so-space-5);
+}
+.c-admin figure {
+  min-width: 0;
+  margin: 0;
+}
+.c-admin figcaption {
+  padding: 0;
+  color: var(--so-fg);
+  font-size: var(--so-text-sm);
+}
+.c-admin .plot {
+  position: relative;
+  margin: var(--so-space-4) var(--so-space-4) var(--so-space-2) 3rem;
+  padding-bottom: var(--so-space-5);
+}
+.c-admin .area {
+  position: relative;
+  height: 9rem;
+  touch-action: pan-y;
+}
+.c-admin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.c-admin path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.c-admin .grid {
+  stroke: var(--so-line);
+  stroke-width: 1px;
+}
+.c-admin .line {
+  stroke: var(--pico-primary);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.c-admin .tick,
+.c-admin .when {
+  color: var(--so-muted);
+  font-size: var(--so-text-xs);
+  line-height: 1;
+}
+.c-admin .tick {
+  position: absolute;
+  right: calc(100% + var(--so-space-2));
+  translate: 0 -50%;
+}
+.c-admin .when span {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.c-admin .hair {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--so-line-strong);
+  pointer-events: none;
+}
+.c-admin .dot {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid var(--so-bg);
+  border-radius: var(--so-radius-full);
+  background: var(--pico-primary);
+  box-sizing: content-box;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.c-admin .tip {
+  position: absolute;
+  bottom: calc(100% + var(--so-space-1));
+  padding: var(--so-space-1) var(--so-space-3);
+  border-radius: var(--so-radius);
+  background: var(--so-pop);
+  box-shadow: var(--so-shadow-pop);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.c-admin [hidden] {
+  display: none;
+}

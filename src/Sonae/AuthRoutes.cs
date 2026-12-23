@@ -151,13 +151,14 @@ public static class AuthRoutes
             await Failed(cause.Message);
             return;
         }
-        var session = sessions.Create(who.Subject, who.Name);
+        var ttl = settings.Public ? AdminRoutes.SessionTtl : Sessions.Ttl;
+        var session = sessions.Create(who.Subject, who.Name, ttl);
         Console.WriteLine($"[auth] ログイン: {(who.Name.Length > 0 ? who.Name : who.Subject)}");
-        http.Response.Headers.Append("set-cookie", App.SetCookie(Sessions.CookieName(https), session.Id, Sessions.Ttl, https));
+        http.Response.Headers.Append("set-cookie", App.SetCookie(Sessions.CookieName(https), session.Id, ttl, https));
         await Redirect(http, 303, Oidc.SafeReturn(pending.To));
     }
 
-    const string LoggedOut = """<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>sonae</title><p>ログアウトしました。<a href="/auth/login">もう一度ログインする</a></p></html>""";
+    static string LoggedOut(bool open) => $"""<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>sonae</title><p>ログアウトしました。<a href="/auth/login{(open ? $"?to={AdminRoutes.Path}" : "")}">もう一度ログインする</a></p></html>""";
 
     /// <summary>
     /// POST だけ。リンクを踏ませてログアウトさせられないように。
@@ -171,7 +172,7 @@ public static class AuthRoutes
         var others = http.Response.Headers.SetCookie.Where(c => c is not null && !c.StartsWith($"{name}=", StringComparison.Ordinal)).ToArray();
         http.Response.Headers.SetCookie = new Microsoft.Extensions.Primitives.StringValues([.. others, DeleteCookie(http, settings, name)]);
         http.Response.ContentType = "text/html; charset=utf-8";
-        var bytes = System.Text.Encoding.UTF8.GetBytes(LoggedOut);
+        var bytes = System.Text.Encoding.UTF8.GetBytes(LoggedOut(settings.Public));
         http.Response.ContentLength = bytes.Length;
         return http.Response.Body.WriteAsync(bytes).AsTask();
     }

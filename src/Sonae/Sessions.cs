@@ -23,11 +23,11 @@ public sealed class Sessions(Database db, TimeProvider time)
 
     long Now => time.GetUtcNow().ToUnixTimeMilliseconds();
 
-    public Session Create(string subject, string name)
+    public Session Create(string subject, string name, long ttl = Ttl)
     {
         var now = Now;
         var id = Tokens.New();
-        var expiresAt = now + Ttl * 1000;
+        var expiresAt = now + ttl * 1000;
         db.Use(c =>
         {
             Run(c, "INSERT INTO sessions (id_hash, subject, name, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)", HashOf(id), subject, name, now, expiresAt);
@@ -37,8 +37,8 @@ public sealed class Sessions(Database db, TimeProvider time)
         return new(id, subject, name, expiresAt);
     }
 
-    /// <summary>生きている控えだけ返す。古くなっていれば寿命を延ばす (延ばしたら Extended)</summary>
-    public Session? Find(string? id)
+    /// <summary>生きている控えだけ返す。古くなっていれば寿命を延ばす (延ばしたら Extended。extend が false なら延ばさない)</summary>
+    public Session? Find(string? id, bool extend = true)
     {
         if (string.IsNullOrEmpty(id)) return null;
         var now = Now;
@@ -52,7 +52,7 @@ public sealed class Sessions(Database db, TimeProvider time)
             if (!r.Read()) return null;
             var (subject, name, expires) = (r.GetString(0), r.GetString(1), r.GetInt64(2));
             if (expires <= now) return null;
-            if (now + Ttl * 1000 - expires < ExtendAfterMs) return new Session(id, subject, name, expires);
+            if (!extend || now + Ttl * 1000 - expires < ExtendAfterMs) return new Session(id, subject, name, expires);
             var next = now + Ttl * 1000;
             r.Close();
             Run(c, "UPDATE sessions SET expires_at = $1 WHERE id_hash = $2", next, hash);

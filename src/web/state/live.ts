@@ -34,6 +34,7 @@ import {
   type RtsStations,
 } from "#lib/rts.ts";
 
+import type { Site } from "../boot.ts";
 import { isPublic } from "../public.ts";
 import { batch, fields } from "../signal.ts";
 
@@ -114,6 +115,8 @@ export class Live {
     "rts" | "seis",
     ReturnType<typeof setTimeout> | undefined
   > = { rts: undefined, seis: undefined };
+  /** 公開モードの切り替え (管理画面で替える。家族用は無い) */
+  declare site: Site | undefined;
   /** 新しく受けたもの (イベント・情報源の状況・中継の様子) の数。画面の値を読み直す合図 (seed では増えない) */
   declare changes: number;
   declare connected: boolean;
@@ -142,6 +145,7 @@ export class Live {
       rts: null,
       seisStations: [],
       seis: null,
+      site: undefined,
       changes: 0,
       connected: false,
       seeded: false,
@@ -161,7 +165,8 @@ export class Live {
     if (s.lastSeq < this.lastSeq) return;
     batch(() => {
       this.lastSeq = s.lastSeq;
-      this.eews = s.eews;
+      // 止める前に覚えられた答えが遅れて来ても出さない
+      this.eews = this.site?.eew === false ? [] : s.eews;
       this.quakes = s.quakes;
       this.tsunamis = s.tsunamis;
       this.advisories = s.advisories;
@@ -175,6 +180,17 @@ export class Live {
       this.statuses = s.statuses;
       this.relay = s.relay;
       this.seeded = true;
+    });
+  }
+
+  /** 公開モードの切り替えを入れる。替わったら画面の値を読み直させ、緊急地震速報を止めていたら出しているものも消す */
+  setSite(next: Site): void {
+    const before = this.site;
+    if (before && before.rev === next.rev) return;
+    batch(() => {
+      this.site = next;
+      if (!next.eew) this.eews = [];
+      if (before) this.changes++;
     });
   }
 
@@ -322,6 +338,7 @@ export class Live {
    * `onEvent`: 新しく受けたイベントごとに呼ぶ (開いているときの音と読み上げ。`alerter.ts`)。
    * `onHealth`: つながっているか (5 秒ごとと、変わったとき。切れたままなら知らせる `alerter.connection`)。
    * `onVoice`: この家の読み上げの声 (つないだときと、替わったとき)。
+   * `onEewStop`: 公開モードで、緊急地震速報を止めた (読んでいるものを止める)。
    * `onSettings`: 端末どうしでそろえる設定 (ログインした人だけ。つないだときと、替わったとき。`sync.ts`)。
    */
   connect(
@@ -330,6 +347,7 @@ export class Live {
     onHealth: (connected: boolean) => void = () => {},
     onVoice: (voice: number) => void = () => {},
     onSettings: (message: unknown) => void = () => {},
+    onEewStop: () => void = () => {},
   ): () => void {
     const backoff = new Backoff();
     let stopped = false;
@@ -410,6 +428,13 @@ export class Live {
         const v = (JSON.parse((m as MessageEvent).data) as { voice?: unknown })
           .voice;
         if (typeof v === "number" && Number.isInteger(v)) onVoice(v);
+      });
+      // 公開モードの切り替え (つないだときと、管理画面で替えたとき。docs/design.md の 2.16)
+      es.addEventListener("site", (m) => {
+        seen();
+        const was = this.site?.eew;
+        this.setSite(JSON.parse((m as MessageEvent).data) as Site);
+        if (was && !this.site?.eew) onEewStop();
       });
       es.addEventListener("settings", (m) => {
         seen();

@@ -21,11 +21,12 @@ const REFRESH_MS = 200;
 const SPREAD_MS = 3000;
 
 const data = signal(readBoot());
+if (data.value.site) live.setSite(data.value.site);
 live.seed(data.value.snapshot);
 
 /** `to` の画面の値を読む (端末に覚えるものを足して) */
 const read = isPublic()
-  ? publicReader(data.value.snapshot)
+  ? publicReader(data.value.snapshot, fetch, data.value.site?.rev)
   : (url: URL) => fetchPage(url, fetch, true);
 const load = (to: URL) => read(clientUrl(to));
 const take = (next: Awaited<ReturnType<typeof load>>) =>
@@ -84,4 +85,5 @@ live.connect(
   (ok) => alerter.connection(ok),
   (voice) => alerter.applyVoice(voice),
   (settings) => sync.receive(settings),
+  () => alerter.stopReading(),
 );

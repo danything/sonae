@@ -52,6 +52,7 @@ import {
   untrack,
 } from "../signal.ts";
 import type { Alerter } from "../state/alerter.ts";
+import { live } from "../state/live.ts";
 import {
   editPrefs,
   loadCities as readCities,
@@ -829,6 +830,16 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
                       "登録すると、通知の宛先と、選んだ市町村と条件をサーバーに預けます。解除すると消えます (",
                     h("a", { href: "/privacy" }, "プライバシーポリシー"),
                     ")。",
+                  ),
+                  h(
+                    "p",
+                    { class: "small bold", "data-testid": "push-stopped" },
+                    () =>
+                      live.site?.push === "off"
+                        ? "いまは、すべての通知を止めています。"
+                        : live.site?.push === "no-eew"
+                          ? "いまは、緊急地震速報の通知を止めています。"
+                          : "",
                   ),
                 ]
               : []),
