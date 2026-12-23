@@ -37,8 +37,8 @@ spec:
               cpu: "4"
               memory: 1Gi
 
-        # 任意の秘密 (public-secrets.sops.yaml)。
-        # 家族用の Secret (OIDC・VAPID・AXIS) は渡さない
+        # 公開用の秘密 (public-secrets.sops.yaml)。VAPID の鍵 (vapid-private-jwk) があるので Web Push も送る。連絡先は publicUrl。
+        # 家族用の Secret (OIDC・AXIS・家族用の VAPID) は渡さない
         secrets:
           name: sonae-public-secrets
 
