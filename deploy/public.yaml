@@ -1,0 +1,95 @@
+# 誰でも見られる公開モードの sonae (docs/install.md の「公開モード」)。家族用 (application.yaml) とは名前空間・DB・秘密・
+# VOICEVOX を分ける。**main に入ると、そのまま sn.doany.io で公開される。**
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sonae-public
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sonae-public
+  source:
+    repoURL: https://github.com/danything/sonae.git
+    targetRevision: main
+    path: charts/sonae
+    helm:
+      releaseName: sonae
+      valuesObject:
+        image:
+          # application.yaml と同じく docker-publish.yml が書き換える
+          tag: 65ecd8f5f30704fb24ca4887329002820df04ac0
+          pullPolicy: IfNotPresent
+
+        sonae:
+          public: true
+          publicUrl: https://sn.doany.io
+          # 負荷試験 (接続の上限なし) では、20,000 人が一度に読み直してもメモリは 830 MiB で、先に尽きるのは CPU (docs/design.md の 2.15)。
+          # CPU にも上限を付け、家族用の sonae と VOICEVOX の分を残す
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "4"
+              memory: 1Gi
+
+        # 公開用の秘密 (public-secrets.sops.yaml)。VAPID の鍵 (vapid-private-jwk) があるので Web Push も送る。連絡先は publicUrl。
+        # 家族用の Secret (OIDC・AXIS・家族用の VAPID) は渡さない
+        secrets:
+          name: sonae-public-secrets
+
+        # 家族用のエンジンと分け、公開の読み上げが混んでも家族用の緊急の読み上げを待たせない
+        voicevox:
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              # 合成のスレッドもこの数になる
+              cpu: "8"
+              memory: 2Gi
+
+        networkPolicy:
+          egress:
+            enabled: true
+
+        persistence:
+          storageClassName: local-path
+          protectFromPruning: false
+          # 新しく作るときは VolSync が R2 の最新から中身を埋める (public-volsync.yaml)
+          dataSourceRef:
+            {
+              apiGroup: volsync.backube,
+              kind: ReplicationDestination,
+              name: sonae-data-dst,
+            }
+
+        httpRoute:
+          enabled: true
+          parentRefs:
+            - name: doany
+              namespace: kube-system
+              sectionName: https
+          hostnames:
+            - sn.doany.io
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # namespace は public-namespace.yaml で作る
+      - CreateNamespace=false
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  # PVC に入る volumeName と、作るときにしか書けない dataSourceRef は触らない (理由は application.yaml)
+  ignoreDifferences:
+    - group: ""
+      kind: PersistentVolumeClaim
+      jsonPointers:
+        - /spec/volumeName
+        - /spec/dataSourceRef
+        - /spec/dataSource
