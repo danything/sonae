@@ -238,7 +238,7 @@ public sealed class PageRoutesTests
         Assert.AreEqual("\"1f6a63b4b8671f6a\"", Header(res, "etag"));
         Assert.AreEqual(BuiltAt, Header(res, "last-modified"));
         Assert.IsNull(Header(res, "x-frame-options"));
-        Assert.IsNull(Header(res, "cache-control"));
+        Assert.AreEqual("public,max-age=3600", Header(res, "cache-control"));
         var hit = await Get(s, "/areas/offices.json", ("if-none-match", "W/\"1f6a63b4b8671f6a\""));
         Assert.AreEqual(HttpStatusCode.NotModified, hit.StatusCode);
         var miss = await Get(s, "/areas/offices.json", ("if-none-match", "\"x\""), ("if-modified-since", BuiltAt));

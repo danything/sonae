@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -118,19 +117,6 @@ public sealed class PublicModeTests
         Assert.DoesNotContain("public-note\"", family);
         foreach (var kept in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.Contains(kept, family, kept);
         Assert.DoesNotContain("s-maxage", CacheOf(await Send(home, "/")) ?? "");
-    }
-
-    [TestMethod]
-    [DataRow("/areas/warning-areas.geojson", 200, "public, max-age=3600")]
-    [DataRow("/map/gsi/anno.json", 200, "public, max-age=3600")]
-    [DataRow("/areas/warning-areas.geojson", 404, "")]
-    [DataRow("/service-worker.js", 200, "")]
-    public void 地図の形のファイルもCDNに覚えさせる(string path, int status, string expected)
-    {
-        var res = new DefaultHttpContext().Response;
-        res.StatusCode = status;
-        PublicGate.Share(res, path);
-        Assert.AreEqual(expected, res.Headers.CacheControl.ToString());
     }
 
     [TestMethod]
