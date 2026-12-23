@@ -5,7 +5,7 @@ import {
   renewIfKeyChanged,
   sameKey,
 } from "#lib/push-renew.ts";
-import { base64UrlToBytes, DEFAULT_PREFS } from "#lib/push.ts";
+import { base64UrlToBytes, DEFAULT_PREFS, type PushPrefs } from "#lib/push.ts";
 
 const OLD_KEY =
   "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -63,7 +63,19 @@ function fakes(
     const status = opts.status?.[method as "DELETE" | "PUT"] ?? 200;
     return new Response("{}", { status });
   }) as unknown as typeof fetch;
-  return { calls, created, deps: { pm, fetch: fetchFake, label: "UA" } };
+  return {
+    calls,
+    created,
+    deps: {
+      pm,
+      fetch: fetchFake,
+      body: (sub: PushSubscription, prefs: PushPrefs) => ({
+        subscription: sub.toJSON(),
+        prefs,
+        label: "UA",
+      }),
+    },
+  };
 }
 
 describe("sameKey", () => {

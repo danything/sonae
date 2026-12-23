@@ -130,7 +130,9 @@ public sealed class PushGoldenTests
         var bun = s["sent"]!["headers"]!.AsObject();
         Assert.AreSequenceEqual(bun.Select(h => h.Key).Order().ToArray(), headers.Keys.Order().ToArray());
         foreach (var (k, v) in bun)
-            if (k != "authorization") Assert.AreEqual((string)v!, headers[k], k);
+            if (k is not ("authorization" or "content-length")) Assert.AreEqual((string)v!, headers[k], k);
+        // golden は 4096 まで埋めていた。いまは 1024 の倍数 (頭 86・印 16)
+        Assert.AreEqual("1126", headers["content-length"]);
         var jwk = (string)s["env"]!["VAPID_PRIVATE_JWK"]!;
         var (bunHeader, bunClaims) = CheckVapid((string)bun["authorization"]!, vapid.PublicKey, jwk);
         var (header, claims) = CheckVapid(headers["authorization"], vapid.PublicKey, jwk);

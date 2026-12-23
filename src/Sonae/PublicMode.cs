@@ -1,12 +1,13 @@
 using System.Collections.Frozen;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Http.Features;
 using Sonae.Model;
 
 namespace Sonae;
 
 /// <summary>
-/// 公開モード (<c>SONAE_PUBLIC=on</c>)。ログイン無しで誰でも見られ、見るだけ。出さない情報源と機能、載せる文をここに集める。
+/// 公開モード (<c>SONAE_PUBLIC=on</c>)。ログイン無しで誰でも見られ、預かるのは Web Push の購読だけ。出さない情報源と機能、載せる文をここに集める。
 /// 出さない理由は docs/design.md の 2.15
 /// </summary>
 public static class PublicMode
@@ -34,19 +35,58 @@ public static class PublicMode
         .Where(kv => kv.Key != "jshis")
         .ToDictionary(kv => kv.Key, kv => kv.Key == "gsi-search" ? kv.Value with { Store = true, Ttl = 3600, PerMinute = 120 } : kv.Value);
 
-    /// <summary>開ける道 (GET と HEAD だけ)。ほかは 404</summary>
+    /// <summary>見るための道 (GET と HEAD だけ)</summary>
     static readonly FrozenSet<string> Paths = new[]
     {
         "/", "/health", "/privacy", "/terms", "/api/page", "/api/snapshot", "/api/stream", "/api/speech", "/api/livecams", "/api/marine", "/api/roads",
-        "/api/volcano-ash", "/api/typhoon-probability", "/api/typhoon-track", "/api/tide",
+        "/api/volcano-ash", "/api/typhoon-probability", "/api/typhoon-track", "/api/tide", PushPath,
     }.ToFrozenSet();
 
-    public static bool Opens(string method, string path) =>
-        method is "GET" or "HEAD" && (Paths.Contains(path) || path.StartsWith("/relay/", StringComparison.Ordinal));
+    /// <summary>書き込める道はここだけ (自分の端末の Web Push の登録と解除)</summary>
+    const string PushPath = "/api/push";
+
+    /// <summary>開ける道。ほかは 404</summary>
+    public static bool Opens(string method, string path) => method switch
+    {
+        "GET" or "HEAD" => Paths.Contains(path) || path.StartsWith("/relay/", StringComparison.Ordinal),
+        "PUT" or "DELETE" => path == PushPath,
+        _ => false,
+    };
+
+    /// <summary>書き込みの本文の上限 (バイト)。条件と地域 5 つ分で足りる</summary>
+    public const int BodyMax = 32 * 1024;
 
     /// <summary>答えを数秒覚えて使い回す道 (<see cref="App"/> の出力の控え)</summary>
     public static bool Shares(PathString path) =>
         path.Value is { } p && p is not ("/health" or "/privacy" or "/terms" or "/api/stream" or "/api/speech") && Paths.Contains(p);
+
+    /// <summary>緊急地震速報を Web Push で送るか。配信元の条件が変わったら false にして、これだけを止める</summary>
+    static bool PushEew => true;
+
+    /// <summary>緊急地震速報 (警報) を Web Push で送る期限 (発表からの秒数)</summary>
+    public const int PushEewSeconds = 60;
+
+    /// <summary>
+    /// Web Push で送る形。緊急地震速報は警報と、その取消だけ。予測震度と猶予の秒数は書かず、公式の配信でないことを添える。
+    /// 送らないものは null
+    /// </summary>
+    public static Notice? ForPush(Notice n)
+    {
+        if (n.Event.Data is not Eew e) return n;
+        if (!PushEew) return null;
+        if (n.Closing) return n;
+        if (e.Kind != "warning") return null;
+        var place = e.Hypocenter?.Name is { Length: > 0 } name ? $"{name}で地震。" : "";
+        var areas = e.WarnAreas.Count > 0 ? $"\n対象: {string.Join('・', e.WarnAreas)}" : "";
+        return n with
+        {
+            Body = Notify.Clip($"{place}強い揺れに警戒してください。公式の配信ではなく、遅れたり届かなかったりします。{areas}"),
+            Expires = n.At + PushEewSeconds * 1000,
+        };
+    }
+
+    /// <summary>購読と一緒に預かる条件。人が付けた地域の名前 (「実家」など) は持たない</summary>
+    public static PushPrefs Keep(PushPrefs p) => p with { Places = [.. p.Places.Select(x => x with { Label = null })] };
 
     /// <summary>まだ無い音の合成を待たせる上限</summary>
     public static readonly TimeSpan SpeechWait = TimeSpan.FromSeconds(10);
@@ -54,7 +94,7 @@ public static class PublicMode
     // 画面の文
 
     public const string About =
-        "個人が自宅のサーバーで動かしている無料のサービスです。止まる・遅れる・欠けることがあり、稼働は保証しません。緊急地震速報も、届かないことや遅れることがあります。";
+        "個人が自宅のサーバーで動かしている無料のサービスです。止まる・遅れる・欠けることがあり、稼働は保証しません。緊急地震速報も通知も、届かないことや遅れることがあります。";
     public const string Advice =
         "災害のときは、いくつもの情報を見て自分で判断してください。避難は自治体の情報に従ってください。";
     public const string Purpose =
@@ -63,7 +103,7 @@ public static class PublicMode
         "緊急地震速報は、Wolfx Project が中継したものを表示しています。気象庁の公式の配信ではなく、無保証です。遅れたり届かなかったりすることがあります。到達予測時刻は表示しません。";
 }
 
-/// <summary>公開モードの入口。見るだけの道だけを通す</summary>
+/// <summary>公開モードの入口。開けると決めた道だけを通す</summary>
 public static class PublicGate
 {
     public const string FrontHeader = "x-sonae-front";
@@ -92,6 +132,7 @@ public static class PublicGate
             await App.Plain(http, 404, "ありません");
             return;
         }
+        if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = PublicMode.BodyMax;
         if (path == "/health")
         {
             await next(http);

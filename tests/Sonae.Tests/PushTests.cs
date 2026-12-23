@@ -277,6 +277,61 @@ public sealed class PushTests
     }
 
     [TestMethod]
+    public async Task 混んでいるときは緊急地震速報を先に送り待っている報は続報に差し替え期限の過ぎたものは捨てる()
+    {
+        var ct = TestContext.CancellationToken;
+        const int many = 300;
+        using var kit = new NotifyKit.TempDb();
+        var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sent = 0;
+        var ttls = new List<string>();
+        var http = new FakeHttp(async r =>
+        {
+            Interlocked.Increment(ref sent);
+            if (r.Headers.GetValues("urgency").Single() == "high") lock (ttls) ttls.Add(r.Headers.GetValues("ttl").Single());
+            await go.Task;
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        });
+        var now = Now;
+        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(http), () => now, PublicMode.ForPush);
+        for (var i = 0; i < many; i++)
+        {
+            var url = $"https://fcm.googleapis.com/fcm/send/{i}";
+            pusher.Save(url, Subscription(url), Prefs(), "");
+        }
+        async Task Until(int n)
+        {
+            for (var i = 0; i < 2000 && Volatile.Read(ref sent) < n; i++) await Task.Delay(5, ct);
+        }
+        var quake = pusher.HandleAsync(Quake());
+        await Until(256);
+        SonaeEvent Warn(int serial, params string[] areas) => Eew(e => e with { Serial = serial, Kind = "warning", WarnAreas = [.. areas] });
+        var warn = pusher.HandleAsync(Warn(1, "茨城県南部"));
+        var more = pusher.HandleAsync(Warn(2, "茨城県南部", "千葉県北西部"));
+        // 全部の条件を見て、並び終えるのを待つ
+        for (var i = 0; i < 2000 && Log(kit).Count < many * 2; i++) await Task.Delay(5, ct);
+        await Task.Delay(100, ct);
+        Assert.AreEqual(256, sent);
+        go.SetResult();
+        Assert.HasCount(many, (await quake).Where(r => r == "ok").ToArray());
+        await Task.WhenAll(warn, more);
+        // 地震 300 と、2 報をまとめた緊急地震速報 300。地震の残りより緊急地震速報が先
+        Assert.AreEqual(many * 2, sent);
+        var order = http.Calls.Select(c => c.Headers["urgency"]).Skip(256).ToList();
+        Assert.IsGreaterThanOrEqualTo(many - 256, order.IndexOf("normal"));
+        // 発表は 30 秒前なので、預かってもらうのは残りの 30 秒
+        Assert.IsTrue(ttls.TrueForAll(t => t == "30"));
+
+        // 期限が過ぎたら送らず、取り消されても、届けていないので取消も送らない
+        now += 31_000;
+        Assert.IsTrue((await pusher.HandleAsync(Eew(e => e with { EventId = "late", Kind = "warning" }))).All(r => r == "dropped"));
+        Assert.IsEmpty(await pusher.HandleAsync(Eew(e => e with { EventId = "late", Cancelled = true })));
+        // 届けた人には取消を送る
+        Assert.IsTrue((await pusher.HandleAsync(Eew(e => e with { Serial = 3, Cancelled = true }))).All(r => r == "ok"));
+        Assert.AreEqual(many * 3, sent);
+    }
+
+    [TestMethod]
     public void 試しの通知は窓の中でmax回まで超えたら待つ秒数を返し人ごとに数える()
     {
         long t = 0;

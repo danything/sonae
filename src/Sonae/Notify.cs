@@ -32,6 +32,8 @@ public sealed record Notice
     public required bool Closing { get; init; }
     /// <summary>事象の時刻 (ミリ秒)</summary>
     public required double At { get; init; }
+    /// <summary>この時刻 (ミリ秒) を過ぎたら、順番を待っていても送らずに捨てる。無ければ捨てない</summary>
+    public double? Expires { get; init; }
     /// <summary>続報を送り直すかを見る値。無ければ見出しと本文</summary>
     public string? ChangeKey { get; init; }
     /// <summary>住んでいる地域でなく、府県予報区ごとに知らせる気象の通知</summary>
@@ -83,7 +85,7 @@ public static partial class Notify
     const int TtlWeather = 60 * 60;
 
     const int BodyMax = 300;
-    static string Clip(string s) => s.Length > BodyMax ? $"{s[..(BodyMax - 1)]}…" : s;
+    internal static string Clip(string s) => s.Length > BodyMax ? $"{s[..(BodyMax - 1)]}…" : s;
 
     static readonly Dictionary<string, int> GradeRank = new()
     {

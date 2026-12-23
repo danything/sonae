@@ -14,7 +14,7 @@ namespace Sonae;
 // Web Push の送り手と、購読の保存 (docs/design.md の 2.4、運用は docs/push.md)。
 // - VAPID の鍵は環境変数 VAPID_PRIVATE_JWK (秘密鍵の JWK の JSON) から読む。無ければ機能を切る。公開鍵は秘密鍵の x・y から作る
 // - 暗号化 (RFC 8291 の aes128gcm) と VAPID (RFC 8292) の署名は System.Security.Cryptography で書く
-//   (本文は 4096 バイトに埋め、JWT は iat・aud・exp・sub)
+//   (本文は 1024 バイトの倍数に埋め、JWT は iat・aud・exp・sub)
 // - 404・410 が返った購読は消す (端末の側で購読が切れた)
 
 /// <summary>VAPID の鍵。秘密鍵 (d・x・y、base64url) と、公開鍵 (非圧縮の点、base64url。ブラウザの applicationServerKey) と連絡先</summary>
@@ -28,6 +28,8 @@ public sealed record StoredSubscription(string Endpoint, string P256dh, string A
 {
     /// <summary>このブラウザだけのお出かけ先と、消す時刻 (ミリ秒)</summary>
     public (Home Place, long Until)? Away { get; init; }
+    /// <summary>前に送ったとき、配信サービスに断られた</summary>
+    public bool Refused { get; init; }
 
     /// <summary>判定に使う条件 (期限の内のお出かけ先を足す)</summary>
     public PushPrefs At(long now) => Away is { } a && a.Until > now ? Prefs.WithAway(a.Place) : Prefs;
@@ -40,6 +42,9 @@ public static class WebPush
     const int HeaderSize = 21 + 65;
     /// <summary>配信サービスが受ける 4096 バイトに頭も入るので、本文はここまで (17 は区切りと GCM の印)</summary>
     public const int MaxPlaintext = RecordSize - HeaderSize - 17;
+
+    /// <summary>本文を埋める単位。ほとんどの通知は 1 つ分に収まる (4096 まで埋めると、1 万台に送る量が 4 倍になる)</summary>
+    const int PadStep = 1024;
 
     internal static bool IsB64Url(string s) => s.Length > 0 && s.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
@@ -87,7 +92,7 @@ public static class WebPush
 
     /// <summary>
     /// 購読 (p256dh と auth) に宛てて本文を暗号にする (RFC 8291 の aes128gcm、1 つきりのレコード)。返すのは頭 + 暗号。
-    /// 本文は 0x02 で区切り、0 で <see cref="MaxPlaintext"/> まで埋める (長さから中身を推させない)。
+    /// 本文は 0x02 で区切り、0 で <see cref="PadStep"/> の倍数まで埋める (長さから中身を推させない)。
     /// <paramref name="sender"/> と <paramref name="salt"/> は試験のためのもの (ふだんは毎回作る)
     /// </summary>
     public static byte[] Encrypt(ReadOnlySpan<byte> uaPublic, ReadOnlySpan<byte> authSecret, ReadOnlySpan<byte> plaintext, ECDiffieHellman? sender = null, byte[]? salt = null)
@@ -109,7 +114,7 @@ public static class WebPush
         var cek = HKDF.Expand(HashAlgorithmName.SHA256, prk, 16, "Content-Encoding: aes128gcm\0"u8.ToArray());
         var nonce = HKDF.Expand(HashAlgorithmName.SHA256, prk, 12, "Content-Encoding: nonce\0"u8.ToArray());
 
-        var padded = new byte[MaxPlaintext + 1];
+        var padded = new byte[Math.Min((plaintext.Length / PadStep + 1) * PadStep, MaxPlaintext + 1)];
         plaintext.CopyTo(padded);
         padded[plaintext.Length] = 0x02;
         var body = new byte[HeaderSize + padded.Length + 16];
@@ -248,11 +253,41 @@ public sealed class Pusher
     readonly HttpClient http;
     readonly Func<long> now;
     readonly SentLog log = new("push_log");
+    /// <summary>送る形に直す (公開モード)。null なら送らない</summary>
+    readonly Func<Notice, Notice?> shape;
+    /// <summary>断られ続けている購読を消すか (公開モード)</summary>
+    readonly bool tidy;
+
+    /// <summary>
+    /// 同時に送る数。配信サービスへは HTTP/2 にまとめるので、接続は数本で済む
+    /// </summary>
+    const int AtOnce = 256;
+    /// <summary>1 度に条件を見る購読の数 (DB を続けて握らず、受信や画面を待たせない)</summary>
+    const int PlanAtOnce = 200;
+
+    /// <summary>送る順番を待つ 1 件</summary>
+    sealed class Slot(Job<StoredSubscription> job)
+    {
+        public Job<StoredSubscription> Job { get; set; } = job;
+        public TaskCompletionSource<string> Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    readonly Lock gate = new();
+    /// <summary>条件を見る列と、送る順番。0 は緊急地震速報と津波、1 はほか。1 は 0 が空のときだけ進む</summary>
+    readonly Task[] planning = [Task.CompletedTask, Task.CompletedTask];
+    readonly Queue<Slot>[] waiting = [new(), new()];
+    /// <summary>まだ送っていないもの (続報が来たら中身を差し替える)</summary>
+    readonly Dictionary<(string Endpoint, string Tag), Slot> pending = [];
+    int working;
+    /// <summary>VAPID の署名。配信サービスごとに 1 時間使い回す</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Until, string Value)> signed = new();
 
     public VapidKey Vapid { get; }
 
-    public Pusher(Database db, VapidKey vapid, HttpClient http, Func<long>? now = null)
+    public Pusher(Database db, VapidKey vapid, HttpClient http, Func<long>? now = null, Func<Notice, Notice?>? shape = null)
     {
+        this.shape = shape ?? (static n => n);
+        tidy = shape is not null;
         this.db = db;
         Vapid = vapid;
         this.http = http;
@@ -311,6 +346,7 @@ public sealed class Pusher
         r.GetString(r.GetOrdinal("subject")), PushPrefsJson.Normalize(r.GetString(r.GetOrdinal("prefs"))),
         r.GetString(r.GetOrdinal("label")), r.GetInt64(r.GetOrdinal("created_at")))
     {
+        Refused = r["refused_at"] is long,
         Away = r["away"] is string away && r["away_until"] is long until && ReadAway(away) is { } place ? (place, until) : null,
     };
 
@@ -372,25 +408,161 @@ public sealed class Pusher
         ? Sql.Rows(c, "SELECT * FROM push_subscriptions", FromRow)
         : Sql.Rows(c, "SELECT * FROM push_subscriptions WHERE subject = ? ORDER BY created_at", FromRow, subject));
 
+    /// <summary>登録してあるか</summary>
+    public bool Has(string endpoint) => db.Use(c => Sql.Texts(c, "SELECT endpoint FROM push_subscriptions WHERE endpoint = ?", endpoint).Count > 0);
+
     /// <summary>
-    /// Broker から受けたイベントを、条件に合う購読に送る。鳴らすかどうかを決めて控えるところまでは同期でする
-    /// (続報が続けて来ても、同じ事象で二重に鳴らさない)。送るのはその後で、待たずに並べる
+    /// Broker から受けたイベントを、条件に合う購読に送る。呼ぶ側 (受信) は待たせない。鳴らすかどうかは受けた順に決めて控える
+    /// (続報が続けて来ても、同じ事象で二重に鳴らさない)。返すのは全部送り終えたときの結果
     /// </summary>
-    public Task<string[]> HandleAsync(SonaeEvent e)
+    public async Task<string[]> HandleAsync(SonaeEvent e)
     {
-        if (Notify.NoticeOf(e, now()) is not { } n) return Task.FromResult(Array.Empty<string>());
-        var at = now();
-        var jobs = log.PlanSends(db, n, List(), s => s.At(at), s => s.Endpoint, at);
-        return Task.WhenAll(jobs.Select(DeliverAsync));
+        if (Notify.NoticeOf(e, now()) is not { } raw || shape(raw) is not { } n) return [];
+        var lane = e.Type is "eew" or "tsunami" ? 0 : 1;
+        Task<List<Task<string>>> plan;
+        lock (gate) planning[lane] = plan = PlanAsync(planning[lane], n, lane);
+        return await Task.WhenAll(await plan);
+    }
+
+    async Task<List<Task<string>>> PlanAsync(Task before, Notice n, int lane)
+    {
+        await before.ConfigureAwait(ConfigureAwaitOptions.ForceYielding | ConfigureAwaitOptions.SuppressThrowing);
+        var sends = new List<Task<string>>();
+        for (var after = 0L; ;)
+        {
+            // 急ぐほうが条件を見終わるのを待つ
+            if (lane == 1) await planning[0].ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            var page = db.Use(c => Sql.Rows(c, "SELECT rowid AS row, * FROM push_subscriptions WHERE rowid > ? ORDER BY rowid LIMIT ?",
+                r => (Row: r.GetInt64(0), Sub: FromRow(r)), after, PlanAtOnce));
+            if (page.Count == 0) return sends;
+            after = page[^1].Row;
+            var at = now();
+            foreach (var j in log.PlanSends(db, n, page.Select(p => p.Sub), s => s.At(at), s => s.Endpoint, at)) sends.Add(Enqueue(j, lane));
+        }
+    }
+
+    /// <summary>送る順番に並べる。同じ事象の前の報がまだ並んでいたら、並べずに中身を差し替える</summary>
+    Task<string> Enqueue(Job<StoredSubscription> j, int lane)
+    {
+        var key = (j.Target.Endpoint, j.Notice.Tag);
+        lock (gate)
+        {
+            if (pending.TryGetValue(key, out var s) && s.Job.Members is [var was] && j.Members is [var next])
+            {
+                s.Job = j with
+                {
+                    Renotify = j.Renotify || (s.Job.Renotify && !j.Notice.Closing),
+                    // 送れなかったときは、前の報の前まで戻す
+                    Members = [next with { Prev = was.Prev, Quota = was.Quota ?? next.Quota }],
+                };
+                return s.Done.Task;
+            }
+            s = new Slot(j);
+            pending[key] = s;
+            waiting[lane].Enqueue(s);
+            if (working < AtOnce)
+            {
+                working++;
+                _ = Task.Run(WorkAsync);
+            }
+            return s.Done.Task;
+        }
+    }
+
+    async Task WorkAsync()
+    {
+        while (Next() is { } s)
+        {
+            try
+            {
+                s.Done.SetResult(await DeliverAsync(s.Job));
+            }
+            catch (Exception err)
+            {
+                s.Done.SetException(err);
+            }
+        }
+    }
+
+    Slot? Next()
+    {
+        lock (gate)
+        {
+            if (!waiting[0].TryDequeue(out var s) && !waiting[1].TryDequeue(out s))
+            {
+                working--;
+                return null;
+            }
+            var key = (s.Job.Target.Endpoint, s.Job.Notice.Tag);
+            if (pending.GetValueOrDefault(key) == s) pending.Remove(key);
+            return s;
+        }
     }
 
     async Task<string> DeliverAsync(Job<StoredSubscription> j)
     {
         var (sub, n) = (j.Target, j.Notice);
-        var r = await SendAsync(sub, Notify.PayloadOf(n, j.Renotify), n.Ttl, n.Urgency, SentLog.TopicOf(n.Tag));
+        var left = n.Expires is { } until ? (int)Math.Ceiling((until - now()) / 1000) : n.Ttl;
+        // 期限が過ぎたものと、知らせる前に取り消されたものは送らない
+        if (left <= 0 || (n.Closing && j.Members.All(m => m.Prev is null)))
+        {
+            log.UndoJob(db, sub.Endpoint, j);
+            return "dropped";
+        }
+        var r = await SendAsync(sub, Notify.PayloadOf(n, j.Renotify), Math.Min(left, n.Ttl), n.Urgency, SentLog.TopicOf(n.Tag));
         // 送れなかったら控えを送る前に戻す (404・410 は購読ごと消えている)
         if (r == "error") log.UndoJob(db, sub.Endpoint, j);
         return r;
+    }
+
+    string Authorization(string endpoint)
+    {
+        var at = now();
+        var origin = WebUrl.Origin(endpoint) ?? "";
+        if (signed.TryGetValue(origin, out var have) && have.Until > at) return have.Value;
+        var made = WebPush.Authorization(Vapid, endpoint, at / 1000);
+        if (signed.Count > 100) signed.Clear();
+        signed[origin] = (at + 60 * 60_000, made);
+        return made;
+    }
+
+    /// <summary>
+    /// 断られ続けている購読を消すまでの日数と回数。公開モードだけ (家族用は「ほかのブラウザ」から解除する)
+    /// </summary>
+    const int RefusedDays = 30, RefusedTimes = 3;
+
+    /// <summary>起動してから断られた購読と、配信サービスごとの最後に届いた時刻</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> refused = new();
+    internal int RefusedCount => refused.Count;
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> reached = new();
+
+    /// <summary>配信サービスが受けた。断られた記録があれば戻す</summary>
+    void Reached(Subscription sub)
+    {
+        reached[WebUrl.Origin(sub.Endpoint) ?? ""] = now();
+        if (refused.TryRemove(sub.Endpoint, out _) || sub is StoredSubscription { Refused: true })
+            db.Use(c => Sql.Run(c, "UPDATE push_subscriptions SET refused_at = NULL, refused = 0 WHERE endpoint = ?", sub.Endpoint));
+    }
+
+    /// <summary>
+    /// 配信サービスがこの購読を断った。30 日の間、送るたびに断られていたら消す。配信サービスの障害や鍵の間違いで大勢を消さないよう、
+    /// 5xx・429・つながらないときは数えず、消すのは同じ配信サービスのほかの購読に 1 日以内に届いているときだけ
+    /// </summary>
+    void Refuse(Subscription sub)
+    {
+        var at = now();
+        var alive = reached.TryGetValue(WebUrl.Origin(sub.Endpoint) ?? "", out var last) && at - last < 24 * 60 * 60_000;
+        var gone = db.Use(c =>
+        {
+            // 預かっていない宛先 (登録の前の試しの通知) は数えない
+            if (Sql.Run(c, "UPDATE push_subscriptions SET refused_at = coalesce(refused_at, ?), refused = refused + 1 WHERE endpoint = ?", at, sub.Endpoint) == 0) return 0;
+            refused[sub.Endpoint] = 0;
+            return alive ? Sql.Run(c, "DELETE FROM push_subscriptions WHERE endpoint = ? AND refused >= ? AND refused_at <= ?",
+                sub.Endpoint, RefusedTimes, at - RefusedDays * 24L * 60 * 60_000) : 0;
+        });
+        if (gone == 0) return;
+        refused.TryRemove(sub.Endpoint, out _);
+        Console.WriteLine($"[push] {RefusedDays} 日の間届かなかった購読を消しました");
     }
 
     /// <summary>1 つの購読に送る。404・410 なら購読を消す。結果は ok / gone / error</summary>
@@ -401,8 +573,8 @@ public sealed class Pusher
         {
             // RFC 8291 (aes128gcm) で暗号化し、RFC 8292 (VAPID) の署名を付ける
             var body = WebPush.Encrypt(WebPush.FromB64Url(sub.P256dh), WebPush.FromB64Url(sub.Auth), WebPush.PayloadJson(payload));
-            using var req = new HttpRequestMessage(HttpMethod.Post, sub.Endpoint) { Content = new ByteArrayContent(body) };
-            req.Headers.TryAddWithoutValidation("authorization", WebPush.Authorization(Vapid, sub.Endpoint, now() / 1000));
+            using var req = new HttpRequestMessage(HttpMethod.Post, sub.Endpoint) { Content = new ByteArrayContent(body), Version = HttpVersion.Version20 };
+            req.Headers.TryAddWithoutValidation("authorization", Authorization(sub.Endpoint));
             req.Headers.TryAddWithoutValidation("ttl", JsNumber.Text(ttl > 0 ? ttl : 60));
             req.Headers.TryAddWithoutValidation("urgency", urgency);
             if (topic is { Length: > 0 }) req.Headers.TryAddWithoutValidation("topic", topic);
@@ -412,13 +584,18 @@ public sealed class Pusher
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             // 受け付けた配信サービスの外へ転送させない (転送は追わず、失敗として扱う。HttpClient の側で切ってある)
             using var res = await http.SendAsync(req, cts.Token);
-            if (res.IsSuccessStatusCode) return "ok";
+            if (res.IsSuccessStatusCode)
+            {
+                if (tidy) Reached(sub);
+                return "ok";
+            }
             if (res.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
             {
                 db.Use(c => Sql.Run(c, "DELETE FROM push_subscriptions WHERE endpoint = ?", sub.Endpoint));
                 Console.WriteLine($"[push] 購読が切れていたので消しました ({host}, {(int)res.StatusCode})");
                 return "gone";
             }
+            if (tidy && (int)res.StatusCode is >= 400 and < 500 and not 429) Refuse(sub);
             var text = await res.Content.ReadAsStringAsync(cts.Token);
             Console.Error.WriteLine($"[push] 送れませんでした ({host}, {(int)res.StatusCode}): {(text.Length > 200 ? text[..200] : text)}");
             return "error";

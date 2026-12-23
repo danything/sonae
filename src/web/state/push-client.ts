@@ -40,6 +40,8 @@ import {
   registerFailedText,
 } from "#lib/push-support.ts";
 import { failureText } from "#lib/failure.ts";
+import { jstDate } from "#lib/format.ts";
+import { readPref, writePref } from "#lib/prefs.ts";
 import {
   type Away,
   awayUntil,
@@ -87,12 +89,71 @@ export const pushBlock = (): PushBlock | null =>
   pushBlockOf(pushFeatures()) ?? endpointBlocked;
 
 async function readInfo(): Promise<PushInfo> {
-  // 公開モードは、開いている間だけ知らせる
-  if (isPublic()) return { enabled: false };
   const res = await fetch("/api/push");
   if (!res.ok) throw new Error(String(res.status));
-  return (await res.json()) as PushInfo;
+  const info = (await res.json()) as PushInfo;
+  if (!isPublic() || !info.enabled) return info;
+  // 公開モードのサーバーは、登録を見せない (endpoint を知る人にも)。このブラウザに購読があれば登録済みとみなす
+  // (サーバーが失くしていても `keepRegistered` が送り直す)
+  const sub = await browserSubscription();
+  const mine = sub && {
+    endpoint: sub.endpoint,
+    label: "",
+    prefs: alerter.prefs,
+    createdAt: 0,
+  };
+  return { ...info, subscriptions: mine ? [mine] : [] };
 }
+
+/** サーバーに登録する中身。公開モードでは、人が付けた地域の名前とブラウザの名前を送らない */
+export function registration(
+  sub: Pick<PushSubscription, "toJSON">,
+  prefs: PushPrefs,
+): { subscription: PushSubscriptionJSON; prefs: PushPrefs; label: string } {
+  const open = isPublic();
+  return {
+    subscription: sub.toJSON(),
+    prefs: open
+      ? {
+          ...prefs,
+          places: prefs.places?.map(({ label: _, ...place }) => place),
+        }
+      : prefs,
+    label: open ? "" : navigator.userAgent,
+  };
+}
+
+const KEPT = "push.kept";
+
+/**
+ * 公開モードで、登録したブラウザが開いたときに、1 日 1 回登録を送り直す。サーバーが登録を失くしても、また届くようにする。
+ * 地震のときに大勢が同時に送らないよう、1 分の間にばらす
+ */
+export function keepRegistered(): void {
+  if (readPref(KEPT) === jstDate(Date.now())) return;
+  setTimeout(() => {
+    void (async () => {
+      const { info, endpoint } = await readPushState();
+      if (!info.enabled || !endpoint) return;
+      const sub = await browserSubscription();
+      if (!sub) return;
+      await queuePrefs(async () => {
+        const res = await put(sub, alerter.prefs);
+        if (res.ok) writePref(KEPT, jstDate(Date.now()));
+        // もう届かない宛先。登録済みと見せない
+        if (res.status === 400) await sub.unsubscribe();
+        return "";
+      });
+    })().catch(() => undefined);
+  }, Math.random() * 60_000);
+}
+
+const put = (sub: PushSubscription, prefs: PushPrefs): Promise<Response> =>
+  fetch("/api/push", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(registration(sub, prefs)),
+  });
 
 /** 作り直した後に読み直す。読めなければ前に読んだもので返す (作り直した結果と文を呼ぶ側に届ける) */
 const readInfoOr = (prev: PushInfo): Promise<PushInfo> =>
@@ -138,7 +199,7 @@ async function readPushStateOnce(): Promise<PushState> {
     sub,
     info.publicKey,
     mine?.prefs ?? null,
-    { pm, fetch, label: navigator.userAgent },
+    { pm, fetch, body: registration },
   );
   switch (renewed.kind) {
     case "same":
@@ -189,6 +250,7 @@ export async function sendPrefs(
         asked,
         quiet: performance.now() - t0 < QUIET_DENY_MS,
       });
+    const had = await browserSubscription();
     const sub = await subscribe(publicKey);
     // 登録できても、届かない宛先を返すブラウザがある (Android の Edge は `permanently-removed.invalid`)。
     // サーバーに送っても断られるだけなので、ここで止めて、何ができないかと代わりの方法を返す
@@ -199,15 +261,11 @@ export async function sendPrefs(
       return pushBlockText(block, navigator.userAgent);
     }
     alerter.setPrefs(prefs);
-    const res = await fetch("/api/push", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        subscription: sub.toJSON(),
-        prefs,
-        label: navigator.userAgent,
-      }),
-    });
+    const res = await put(sub, prefs).catch((err: unknown) => err);
+    // 公開モードは、ブラウザに購読があれば登録済みとみなす。初めての登録が通らなかったら、購読も消す
+    if (isPublic() && !had && !(res instanceof Response && res.ok))
+      await sub.unsubscribe().catch(() => false);
+    if (!(res instanceof Response)) throw res;
     if (res.ok) {
       sync.attach();
       // 購読を作り直したときのために、お出かけ先も付け直す

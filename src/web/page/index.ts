@@ -25,6 +25,7 @@ import { searchField } from "../parts/search-field.ts";
 import { isPublic } from "../public.ts";
 import { effect, onCleanup, root, signal, untrack } from "../signal.ts";
 import { answerAway, awayNote, awayOffer, watchAway } from "../state/away.ts";
+import { keepRegistered } from "../state/push-client.ts";
 import { sync } from "../state/sync.ts";
 import { mountAutoOpen } from "./auto-open.ts";
 import { nameOutlooks, only, query } from "./client.ts";
@@ -261,7 +262,8 @@ export function mount(shell: HTMLElement, app: App): () => void {
       void p.alerter.conditions;
       app.refresh();
     });
-    if (!isPublic()) watchAway();
+    if (isPublic()) keepRegistered();
+    else watchAway();
     // SSE で新しいものが来た (イベント・情報源の状況・中継の様子)
     let seen = untrack(() => p.live.changes);
     effect(() => {
