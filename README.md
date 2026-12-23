@@ -144,7 +144,7 @@ Web Push は VAPID の鍵が無ければ切って動く。鍵の作り方と入�
 
 ## ライセンス
 
-[AGPL-3.0](LICENSE)
+[AGPL-3.0](LICENSE)。下の VOICEVOX ONNX Runtime・声のモデルと組み合わせて配ることは、追加で許可している (AGPL 第 7 条。LICENSE の末尾)。
 
 イメージと配布物には、読み上げの声のために、AGPL ではないものも入っている。[VOICEVOX ONNX Runtime](https://github.com/VOICEVOX/voicevox_resource/blob/main/onnxruntime/README.md) と[声のモデル](https://github.com/VOICEVOX/voicevox_vvm/blob/main/TERMS.txt) (VVM) は独自の規約 (組み込んで配れるが、逆コンパイルとリバースエンジニアリングは禁止) で、VOICEVOX CORE は MIT、Open JTalk の辞書は BSD。
 それぞれの全文は `lib/voicevox/licenses/` にある。これらを `lib/voicevox/` ごと外しても sonae は動き、端末の読み上げで読む ([docs/install.md の「VOICEVOX」](docs/install.md#voicevox))。

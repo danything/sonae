@@ -659,3 +659,14 @@ specific requirements.
 if any, to sign a "copyright disclaimer" for the program, if necessary.
 For more information on this, and how to apply and follow the GNU AGPL, see
 <https://www.gnu.org/licenses/>.
+
+--------------------------------------------------------------------------------
+
+Additional permission under GNU AGPL version 3 section 7
+
+The licensors of sonae grant you additional permission to link or combine
+sonae, modified or not, or any covered work based on it, with VOICEVOX ONNX
+Runtime and VOICEVOX voice models (or modified versions of them), and to
+convey the resulting work. The Corresponding Source for the resulting work
+need not include the source code of VOICEVOX ONNX Runtime or the voice
+models. Their own terms still apply to them.
