@@ -117,7 +117,6 @@ export class Live {
   /** 新しく受けたもの (イベント・情報源の状況・中継の様子) の数。画面の値を読み直す合図 (seed では増えない) */
   declare changes: number;
   declare connected: boolean;
-  /** 公開モードで、つなぐ数の上限を超えて断られている */
   /** 画面のデータの snapshot を入れた (入れる前は `view` が渡されたものをそのまま返す) */
   declare seeded: boolean;
   /** いまの時刻 (有効期限と「いま出ている」の判定に使う。10 秒ごとに進める) */
