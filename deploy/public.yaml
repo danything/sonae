@@ -27,11 +27,7 @@ spec:
         sonae:
           public: true
           publicUrl: https://sn.doany.io
-          extraEnv:
-            # 前段: Gateway の Envoy (Pod の範囲) と、家の入口の中継が付け替えた送り元 (danything/gitops の docs/relay.md)
-            - name: TRUSTED_PROXIES
-              value: 10.42.0.0/16,198.18.0.1,2001:2::1
-          # 負荷試験 (SSE 3,000 本と、500 本同時の別々の要求) で、メモリは 660 MiB、CPU は 4 コアまで。
+          # 負荷試験 (接続の上限なし) では、20,000 人が一度に読み直してもメモリは 830 MiB で、先に尽きるのは CPU (docs/design.md の 2.15)。
           # CPU にも上限を付け、家族用の sonae と VOICEVOX の分を残す
           resources:
             requests:
@@ -41,7 +37,7 @@ spec:
               cpu: "4"
               memory: 1Gi
 
-        # 任意の 4 つ (cwa-api-key・msil-api-key・youtube-api-key・front-secret) だけを入れる Secret。無くても動く。
+        # 任意の秘密 (public-secrets.sops.yaml)。
         # 家族用の Secret (OIDC・VAPID・AXIS) は渡さない
         secrets:
           name: sonae-public-secrets
@@ -61,11 +57,16 @@ spec:
           egress:
             enabled: true
 
-        # 人の設定もログインも持たず、いまの情報は起動すれば取り直すので、バックアップ (VolSync) は付けない。
-        # 消えるのは、取り直せない過去の履歴 (緊急地震速報など) だけ
         persistence:
           storageClassName: local-path
           protectFromPruning: false
+          # 新しく作るときは VolSync が R2 の最新から中身を埋める (public-volsync.yaml)
+          dataSourceRef:
+            {
+              apiGroup: volsync.backube,
+              kind: ReplicationDestination,
+              name: sonae-data-dst,
+            }
 
         httpRoute:
           enabled: true
@@ -80,12 +81,15 @@ spec:
       prune: true
       selfHeal: true
     syncOptions:
-      - CreateNamespace=true
+      # namespace は public-namespace.yaml で作る
+      - CreateNamespace=false
       - ServerSideApply=true
       - RespectIgnoreDifferences=true
-  # PVC に入る volumeName は触らない (理由は application.yaml)
+  # PVC に入る volumeName と、作るときにしか書けない dataSourceRef は触らない (理由は application.yaml)
   ignoreDifferences:
     - group: ""
       kind: PersistentVolumeClaim
       jsonPointers:
         - /spec/volumeName
+        - /spec/dataSourceRef
+        - /spec/dataSource
