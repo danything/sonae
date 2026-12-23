@@ -460,6 +460,50 @@ public sealed class PublicModeTests
     }
 
     [TestMethod]
+    public async Task 受けた緊急地震速報の警報が登録した端末に届く()
+    {
+        const string to = "https://fcm.googleapis.com/fcm/send/a";
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        await using var s = await Start(push: new PushKit.FakeHttp(url =>
+        {
+            sent.Enqueue(url);
+            return HttpStatusCode.Created;
+        }));
+        s.App.Services.GetRequiredService<Notifiers>().Pusher!.Save(to, PushKit.Subscription(to), PushPrefs.Default with { Eew = "everywhere" }, "");
+        var receiver = s.App.Services.GetRequiredService<Receiver>();
+        receiver.StartNotify();
+        void Emit(string id, string kind) => receiver.Emit(new Incoming
+        {
+            Source = "wolfx",
+            Key = id,
+            Code = "jma_eew",
+            Items =
+            [
+                new EewItem(new EewReport
+                {
+                    Source = "wolfx",
+                    EventId = id,
+                    Serial = 1,
+                    IssuedAt = DateTimeOffset.UtcNow.ToString("O"),
+                    Kind = kind,
+                    Final = false,
+                    Cancelled = false,
+                    Status = "normal",
+                    Assumed = false,
+                    Hypocenter = new Hypocenter { Name = "茨城県南部" },
+                    Magnitude = 6.5,
+                    WarnAreas = kind == "warning" ? ["茨城県南部"] : [],
+                }),
+            ],
+        });
+        Emit("20261114090800", "forecast");
+        Emit("20261114090900", "warning");
+        for (var i = 0; i < 100 && sent.IsEmpty; i++) await Task.Delay(50, TestContext.CancellationToken);
+        await Task.Delay(200, TestContext.CancellationToken);
+        Assert.AreSequenceEqual([to], sent.ToArray());
+    }
+
+    [TestMethod]
     public async Task 前段の合言葉はパスをどう書いても要る()
     {
         await using var s = await Start(front: "aikotoba");

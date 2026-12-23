@@ -178,16 +178,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                 }
             }, CancellationToken.None));
         }
-        // 受けたものを Web Push (鍵が無ければ何もしない) と Webhook (Discord・Slack など) でも知らせる
-        var unpush = settings.Public ? () => Task.CompletedTask : notifiers.Start(broker);
-        // 読み上げの音を前もって作る (VOICEVOX が無ければ何もしない)
-        var voice = speech.Voice;
-        var unvoice = voice is null ? null : broker.Subscribe(voice.Handle);
-        unnotify = () =>
-        {
-            unvoice?.Invoke();
-            return unpush();
-        };
+        StartNotify();
         // 古い原文と、Web Push・Webhook の送った控えと、使わなくなった人の設定を捨てる (起動したときと 1 時間ごと)
         loops.Add(Task.Run(async () =>
         {
@@ -213,6 +204,21 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
         }, CancellationToken.None));
         // 並べるのは実際に起こした情報源 (切ってあるものは上で別に出している)
         Console.WriteLine($"[receiver] {string.Join('・', sources.Select(s => SourceLabel.GetValueOrDefault(s.Id, s.Id)))} の受信を始めました");
+    }
+
+    /// <summary>受けたものを知らせ始める</summary>
+    internal void StartNotify()
+    {
+        // Web Push (鍵が無ければ何もしない) と Webhook (Discord・Slack など。公開モードは登録の道が無い)
+        var unpush = notifiers.Start(broker);
+        // 読み上げの音を前もって作る (VOICEVOX が無ければ何もしない)
+        var voice = speech.Voice;
+        var unvoice = voice is null ? null : broker.Subscribe(voice.Handle);
+        unnotify = () =>
+        {
+            unvoice?.Invoke();
+            return unpush();
+        };
     }
 
     /// <summary>起こすのは ApplicationStarted (App.cs)。ここでは何もしない</summary>
