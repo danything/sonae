@@ -12,7 +12,6 @@ import { KMONI_URL, LMONI_URL } from "#lib/kmoni.ts";
 import { KMONI_NOTE } from "#lib/notice.ts";
 
 import { modal } from "../dialogs/modal.ts";
-import { isPublic } from "../public.ts";
 import { when } from "../when.ts";
 import { h } from "../h.ts";
 import { icon } from "../icon.ts";
@@ -109,9 +108,7 @@ export function mount(el: HTMLElement, p: KmoniDialogProps): () => void {
             "label",
             { class: "small" },
             mini,
-            isPublic()
-              ? " 地図の左下に小さく出す"
-              : " 地図の左下に小さく出す (緊急地震速報が出ている間はいつも出す)",
+            " 地図の左下に小さく出す (緊急地震速報が出ている間はいつも出す)",
           ),
           h(
             "p",
