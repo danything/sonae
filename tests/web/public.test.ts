@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { noticeOf } from "#lib/notify.ts";
+import { DEFAULT_PREFS, normalizePrefs } from "#lib/push.ts";
 
 import { type PageData, publicReader } from "../../src/web/boot.ts";
 import { placesSection } from "../../src/web/settings/places.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
 import { Live, type Snapshot } from "../../src/web/state/live.ts";
+import { registration } from "../../src/web/state/push-client.ts";
 
 import { NOW, quake } from "../events.ts";
 import { useDom } from "./dom.ts";
@@ -101,6 +103,18 @@ test("誰が見ても同じ分は、番号が進んだときだけ別の URL か
     "/api/snapshot?seq=6",
     "/api/page?home=1&view=1",
   ]);
+});
+
+test("Web Push の登録に、人が付けた地域の名前とブラウザの名前を入れない", () => {
+  const place = { code: "1020100", name: "群馬県前橋市", label: "実家" };
+  const prefs = normalizePrefs({ ...DEFAULT_PREFS, places: [place] });
+  const sub = { toJSON: () => ({ endpoint: "https://fcm.googleapis.com/x" }) };
+  expect(JSON.stringify(registration(sub, prefs))).toContain("実家");
+  document.documentElement.setAttribute("data-public", "");
+  const sent = registration(sub, prefs);
+  expect(sent.label).toBe("");
+  expect(sent.prefs.places?.[0]?.name).toBe("群馬県前橋市");
+  expect(JSON.stringify(sent)).not.toContain("実家");
 });
 
 test("お出かけ先 (Web Push のためのもの) は家族用にだけ出す", () => {

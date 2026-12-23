@@ -22,7 +22,7 @@ public sealed class Notifiers
     {
         var (vapid, problem) = WebPush.FromEnv(settings.Env);
         if (problem is not null) Console.Error.WriteLine($"[push] {problem}。Web Push は切ります");
-        Pusher = vapid is null ? null : new Pusher(db, vapid, http, now);
+        Pusher = vapid is null ? null : new Pusher(db, vapid, http, now, settings.Public ? PublicMode.ForPush : null);
         Webhooks = new Webhooks(db, http, settings.PublicOrigin, now);
     }
 
@@ -96,6 +96,8 @@ public static partial class PushRoutes
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             AllowAutoRedirect = false,
             UseCookies = false,
+            // 1 本に載るのは 100 件ほどなので、足りなければ増やす
+            EnableMultipleHttp2Connections = true,
         });
         services.AddSingleton(sp => new Notifiers(sp.GetRequiredService<Database>(), sp.GetRequiredService<Settings>(),
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("notify")));
@@ -353,13 +355,20 @@ public static partial class PushRoutes
 
     static Pusher PusherOr404(Notifiers n) => n.Pusher ?? throw new HttpError(404, "Web Push は切ってあります (VAPID の鍵がありません)");
 
-    /// <summary>この人の購読の一覧と、公開鍵。endpoint は自分のブラウザの購読を見分けるのに使う</summary>
+    static bool IsPublic(HttpContext http) => http.RequestServices.GetRequiredService<Settings>().Public;
+
+    /// <summary>
+    /// 購読の持ち主。公開モードは人が分からないので、endpoint そのもの (推せない長い URL で、知っているのはその端末だけ)
+    /// </summary>
+    static string OwnerOf(HttpContext http, string endpoint) => IsPublic(http) ? endpoint : SubjectOf(http);
+
+    /// <summary>この人の購読の一覧と、公開鍵。endpoint は自分のブラウザの購読を見分けるのに使う。公開モードは公開鍵だけ</summary>
     static Task PushGet(HttpContext http, Notifiers n)
     {
-        var subject = SubjectOf(http);
+        var subject = IsPublic(http) ? null : SubjectOf(http);
         var p = n.Pusher;
         if (p is null) return Result(http, "enabled", w => w.WriteBooleanValue(false));
-        var subs = p.List(subject);
+        var subs = subject is null ? [] : p.List(subject);
         return Json(http, w =>
         {
             w.WriteStartObject();
@@ -384,12 +393,25 @@ public static partial class PushRoutes
     /// <summary>登録・条件の更新。{ subscription: PushSubscription.toJSON(), prefs, label }</summary>
     static async Task PushPut(HttpContext http, Notifiers n)
     {
-        var subject = SubjectOf(http);
+        var open = IsPublic(http);
+        if (!open) SubjectOf(http);
         var p = PusherOr404(n);
         var b = await JsonBody(http);
         var sub = WebPush.ParseSubscription(Prop(b, "subscription")) ?? throw new HttpError(400, "購読の形式が違うか、対応していない配信サービスです");
-        var label = Prop(b, "label") is { ValueKind: JsonValueKind.String } l ? l.GetString()! : "";
-        switch (p.Save(subject, sub, PushPrefsJson.Normalize(Prop(b, "prefs")), label))
+        var label = !open && Prop(b, "label") is { ValueKind: JsonValueKind.String } l ? l.GetString()! : "";
+        var prefs = PushPrefsJson.Normalize(Prop(b, "prefs"));
+        if (open)
+        {
+            prefs = PublicMode.Keep(prefs);
+            // 初めての宛先には先に 1 つ送り、届くものだけを預かる (作り物の宛先をためない)
+            if (!p.Has(sub.Endpoint))
+                switch (await p.SendAsync(sub, TestPayload("このブラウザに通知が届きます。"), 60, "normal"))
+                {
+                    case "gone": throw new HttpError(400, "この宛先には届きません。もう一度登録してください");
+                    case "error": throw new HttpError(502, "配信サービスが通知を受け付けませんでした");
+                }
+        }
+        switch (p.Save(OwnerOf(http, sub.Endpoint), sub, prefs, label))
         {
             case "full": throw new HttpError(409, "登録できるブラウザの数の上限です。使っていないものを解除してください");
             case "other": throw new HttpError(409, "ほかの人が登録した購読です");
@@ -400,11 +422,11 @@ public static partial class PushRoutes
     /// <summary>解除。{ endpoint }。自分の購読だけ消せる</summary>
     static async Task PushDelete(HttpContext http, Notifiers n)
     {
-        var subject = SubjectOf(http);
+        if (!IsPublic(http)) SubjectOf(http);
         var p = PusherOr404(n);
         var b = await JsonBody(http);
         if (Prop(b, "endpoint") is not { ValueKind: JsonValueKind.String } ep) throw new HttpError(400, "endpoint が要ります");
-        var ok = p.Remove(subject, ep.GetString()!);
+        var ok = p.Remove(OwnerOf(http, ep.GetString()!), ep.GetString()!);
         await Result(http, "ok", w => w.WriteBooleanValue(ok));
     }
 

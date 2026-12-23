@@ -376,7 +376,8 @@ export function isShown(
     (s) =>
       s.tag === n.options.tag &&
       s.title === n.title &&
-      s.body === n.options.body,
+      // 緊急地震速報は、公開モードの Web Push と画面で本文が違う (`PublicMode.ForPush`)
+      (s.body === n.options.body || n.options.tag.startsWith("eew:")),
   );
 }
 

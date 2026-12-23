@@ -29,8 +29,9 @@ public sealed class PublicModeTests
         }
     }
 
-    async Task<Server> Start(bool open = true, Voicevox? voice = null, TimeProvider? time = null, string front = "")
+    async Task<Server> Start(bool open = true, Voicevox? voice = null, TimeProvider? time = null, string front = "", PushKit.FakeHttp? push = null)
     {
+        var jwk = Vapid.NewPrivateJwk();
         var dir = Directory.CreateTempSubdirectory("sonae-").FullName;
         var settings = new Settings
         {
@@ -40,11 +41,13 @@ public sealed class PublicModeTests
             Public = open,
             AuthDisabledRequested = !open,
             FrontSecret = front,
+            Env = name => push is null ? null : name switch { "VAPID_PRIVATE_JWK" => jwk, "PUBLIC_URL" => "https://s.example", _ => null },
         };
         var app = App.Build(settings, b =>
         {
             if (time is not null) b.Services.AddSingleton(time);
             if (voice is not null) b.Services.AddSingleton(new Speech(voice));
+            if (push is not null) b.Services.AddSingleton(sp => new Notifiers(sp.GetRequiredService<Database>(), settings, new HttpClient(push)));
         });
         await app.StartAsync(TestContext.CancellationToken);
         var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { BaseAddress = new Uri(app.Urls.First()) };
@@ -70,7 +73,7 @@ public sealed class PublicModeTests
             Assert.AreEqual(HttpStatusCode.OK, (await Send(s, path)).StatusCode, path);
         foreach (var (method, path) in new[]
         {
-            ("GET", "/api/push"), ("POST", "/api/push"), ("DELETE", "/api/push"), ("GET", "/api/webhooks"), ("POST", "/api/webhooks"),
+            ("POST", "/api/push"), ("PATCH", "/api/push"), ("POST", "/api/push/test"), ("GET", "/api/webhooks"), ("POST", "/api/webhooks"),
             ("PUT", "/api/push/away"), ("PUT", "/api/settings"), ("DELETE", "/api/settings"),
             ("PUT", "/api/speech"), ("POST", "/api/speech"), ("GET", "/auth/login"), ("POST", "/auth/logout"), ("GET", "/relay-status"),
         })
@@ -103,7 +106,7 @@ public sealed class PublicModeTests
         var page = await (await Send(s, "/")).Content.ReadAsStringAsync(TestContext.CancellationToken);
         Assert.Contains("<html lang=\"ja\" data-public=\"\">", page);
         Assert.Contains("data-testid=\"public-note\"", page);
-        Assert.Contains("緊急地震速報も、届かないことや遅れることがあります", page);
+        Assert.Contains("緊急地震速報も通知も、届かないことや遅れることがあります", page);
         Assert.Contains("data-dialog-open=\"kmoni\"", page);
         foreach (var gone in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.DoesNotContain(gone, page, gone);
         Assert.AreEqual("public, max-age=0, s-maxage=5, no-transform", CacheOf(await Send(s, "/")));
@@ -326,11 +329,178 @@ public sealed class PublicModeTests
     public async Task 閉じた道はどう書いても開かない()
     {
         await using var s = await Start();
-        foreach (var path in new[] { "/api/push", "/api/push/away", "/api/push/test", "/api/webhooks", "/api/webhooks/test", "/api/settings", "/api/settings/push", "/auth/login", "/auth/logout" })
+        foreach (var path in new[] { "/api/push/away", "/api/push/test", "/api/webhooks", "/api/webhooks/test", "/api/settings", "/api/settings/push", "/auth/login", "/auth/logout" })
             foreach (var method in new[] { "GET", "POST", "PUT", "DELETE", "put" })
                 foreach (var way in Ways(path))
                     // 308 は末尾の / を外した先へ送るだけ
                     Assert.Contains(await Raw(s, method, way), new[] { 400, 404, 308 }, $"{method} {way}");
+    }
+
+    static string Registration(Subscription s, string endpoint, string prefs = "{}") =>
+        $$"""{"subscription":{"endpoint":"{{endpoint}}","keys":{"p256dh":"{{s.P256dh}}","auth":"{{s.Auth}}"} },"prefs":{{prefs}},"label":"Chrome"}""";
+
+    async Task<(HttpStatusCode Status, string Body)> Push(Server s, string method, string json)
+    {
+        using var r = new HttpRequestMessage(new HttpMethod(method), "/api/push") { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        r.Headers.TryAddWithoutValidation("accept", "application/json");
+        using var res = await s.Http.SendAsync(r, TestContext.CancellationToken);
+        return (res.StatusCode, await res.Content.ReadAsStringAsync(TestContext.CancellationToken));
+    }
+
+    [TestMethod]
+    public async Task 通知は届く宛先だけを名前なしで預かりほかの人には見せない()
+    {
+        const string mine = "https://fcm.googleapis.com/fcm/send/mine", other = "https://fcm.googleapis.com/fcm/send/other";
+        var http = new PushKit.FakeHttp(url => url.EndsWith("/fake", StringComparison.Ordinal) ? HttpStatusCode.NotFound : HttpStatusCode.Created);
+        await using var s = await Start(push: http);
+        var sub = PushKit.Subscription(mine);
+        var pusher = s.App.Services.GetRequiredService<Notifiers>().Pusher!;
+
+        // 作り物の宛先と、配信サービスでない宛先
+        Assert.AreEqual(HttpStatusCode.BadRequest, (await Push(s, "PUT", Registration(sub, "https://fcm.googleapis.com/fcm/send/fake"))).Status);
+        foreach (var bad in new[] { "https://evil.example/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com:8443/x", "https://fcm.googleapis.com.evil.example/x", "https://127.0.0.1/x" })
+            Assert.AreEqual(HttpStatusCode.BadRequest, (await Push(s, "PUT", Registration(sub, bad))).Status, bad);
+        Assert.HasCount(1, http.Calls);
+        Assert.IsEmpty(pusher.List());
+
+        const string prefs = """{"home":{"code":"1310100","name":"東京都千代田区"},"places":[{"code":"1020100","name":"群馬県前橋市","label":"実家"}]}""";
+        Assert.AreEqual(HttpStatusCode.OK, (await Push(s, "PUT", Registration(sub, mine, prefs))).Status);
+        Assert.AreEqual(HttpStatusCode.OK, (await Push(s, "PUT", Registration(PushKit.Subscription(other), other))).Status);
+        // 条件を替えたときは、試しの通知を送らない
+        Assert.AreEqual(HttpStatusCode.OK, (await Push(s, "PUT", Registration(sub, mine, prefs))).Status);
+        Assert.HasCount(3, http.Calls);
+        var kept = pusher.List().Single(x => x.Endpoint == mine);
+        Assert.AreEqual("", kept.Label);
+        Assert.IsNull(kept.Prefs.Places.Single().Label);
+
+        // 一覧は誰にも出さない
+        var got = await (await Send(s, "/api/push")).Content.ReadAsStringAsync(TestContext.CancellationToken);
+        Assert.Contains("\"subscriptions\":[]", got);
+        Assert.DoesNotContain("fcm", got);
+        // 消せるのは endpoint を知っているものだけ
+        Assert.AreEqual("""{"ok":false}""", (await Push(s, "DELETE", """{"endpoint":"https://fcm.googleapis.com/fcm/send/min"}""")).Body);
+        Assert.AreEqual("""{"ok":true}""", (await Push(s, "DELETE", $$"""{"endpoint":"{{mine}}"}""")).Body);
+        Assert.AreEqual(other, pusher.List().Single().Endpoint);
+        // 大きすぎる本文は読まない
+        Assert.AreEqual(HttpStatusCode.RequestEntityTooLarge, (await Push(s, "PUT", new string(' ', PublicMode.BodyMax) + "{}")).Status);
+        foreach (var way in Ways("/api/push").Skip(1).Where(w => !w.EndsWith("?a=1", StringComparison.Ordinal)))
+            Assert.Contains(await Raw(s, "POST", way), new[] { 400, 404, 308 }, way);
+    }
+
+    [TestMethod]
+    public async Task 断られ続けた購読だけを30日で消し配信サービスの障害では消さない()
+    {
+        const long day = 24 * 60 * 60_000;
+        const string host = "https://fcm.googleapis.com/fcm/send/";
+        var now = PushKit.Now;
+        var bad = HttpStatusCode.Forbidden;
+        var good = HttpStatusCode.Created;
+        using var kit = new NotifyKit.TempDb();
+        var http = new HttpClient(new PushKit.FakeHttp(url => url.EndsWith("/good", StringComparison.Ordinal) ? good : bad));
+        Pusher New(Func<Notice, Notice?>? shape) => new(kit.Db, PushKit.Vapid(), http, () => now, shape);
+        var pusher = New(PublicMode.ForPush);
+        void Add(string name) => pusher.Save(host + name, PushKit.Subscription(host + name), PushPrefs.Default, "");
+        List<string> Left() => [.. pusher.List().Select(s => s.Endpoint[host.Length..]).Order()];
+        async Task Send(params string[] names)
+        {
+            foreach (var s in pusher.List().Where(s => names.Contains(s.Endpoint[host.Length..])))
+                await pusher.SendAsync(s, new PushPayload("t", "b", "g", "/", false, false, now), 60, "normal");
+        }
+        foreach (var n in new[] { "good", "bad", "idle", "back" }) Add(n);
+
+        await Send("bad", "back", "good");
+        now += 29 * day;
+        await Send("bad", "back", "good");
+        // 預かっていない宛先は覚えない
+        await pusher.SendAsync(PushKit.Subscription(host + "stranger"), new PushPayload("t", "b", "g", "/", false, false, now), 60, "normal");
+        Assert.AreEqual(2, pusher.RefusedCount);
+        // 起動し直しても、断られ始めた時刻は残る。1 度届いたら数え直す
+        pusher = New(PublicMode.ForPush);
+        bad = HttpStatusCode.Created;
+        await Send("back");
+        bad = HttpStatusCode.Forbidden;
+        now += 2 * day;
+
+        // 配信サービスの障害 (どれも失敗) と、鍵の間違い (どれも断られる)
+        foreach (var down in new[] { HttpStatusCode.ServiceUnavailable, HttpStatusCode.TooManyRequests, HttpStatusCode.Unauthorized })
+        {
+            (good, bad) = (down, down);
+            await Send("good", "bad", "back", "idle");
+            Assert.AreSequenceEqual(["back", "bad", "good", "idle"], Left(), down.ToString());
+        }
+        // ほかの人に届いているのに断られ続けているものだけを消す
+        (good, bad) = (HttpStatusCode.Created, HttpStatusCode.ServiceUnavailable);
+        await Send("good", "bad");
+        Assert.AreSequenceEqual(["back", "bad", "good", "idle"], Left());
+        bad = HttpStatusCode.Forbidden;
+        await Send("good", "bad", "back");
+        Assert.AreSequenceEqual(["back", "good", "idle"], Left());
+        // 送っていなければ、いつまでも消えない
+        now += 400 * day;
+        await Send("good");
+        Assert.AreSequenceEqual(["back", "good", "idle"], Left());
+
+        // 家族用は消さない
+        pusher = New(null);
+        for (var i = 0; i < 5; i++, now += 20 * day) await Send("good", "back");
+        Assert.AreSequenceEqual(["back", "good", "idle"], Left());
+    }
+
+    [TestMethod]
+    public void 緊急地震速報の通知は警報と取消だけで予測震度を書かず1分で捨てる()
+    {
+        static Notice? Of(Func<Eew, Eew> f) => PublicMode.ForPush(Notify.NoticeOf(PushKit.Eew(f), PushKit.Now)!);
+        Assert.IsNull(Of(e => e));
+        var n = Of(e => e with { Kind = "warning", MaxInt = "6-", WarnAreas = ["茨城県南部", "千葉県北西部"] })!;
+        Assert.AreEqual("緊急地震速報 (警報) 強い揺れに警戒", n.Title);
+        Assert.AreEqual("茨城県南部で地震。強い揺れに警戒してください。公式の配信ではなく、遅れたり届かなかったりします。\n対象: 茨城県南部・千葉県北西部", n.Body);
+        Assert.AreEqual(n.At + 60_000, n.Expires);
+        Assert.IsTrue(Of(e => e with { Cancelled = true })!.Closing);
+        foreach (var status in new[] { "training", "test" }) Assert.IsNull(Notify.NoticeOf(PushKit.Eew(e => e with { Status = status, Kind = "warning" }), PushKit.Now));
+    }
+
+    [TestMethod]
+    public async Task 受けた緊急地震速報の警報が登録した端末に届く()
+    {
+        const string to = "https://fcm.googleapis.com/fcm/send/a";
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        await using var s = await Start(push: new PushKit.FakeHttp(url =>
+        {
+            sent.Enqueue(url);
+            return HttpStatusCode.Created;
+        }));
+        s.App.Services.GetRequiredService<Notifiers>().Pusher!.Save(to, PushKit.Subscription(to), PushPrefs.Default with { Eew = "everywhere" }, "");
+        var receiver = s.App.Services.GetRequiredService<Receiver>();
+        receiver.StartNotify();
+        void Emit(string id, string kind) => receiver.Emit(new Incoming
+        {
+            Source = "wolfx",
+            Key = id,
+            Code = "jma_eew",
+            Items =
+            [
+                new EewItem(new EewReport
+                {
+                    Source = "wolfx",
+                    EventId = id,
+                    Serial = 1,
+                    IssuedAt = DateTimeOffset.UtcNow.ToString("O"),
+                    Kind = kind,
+                    Final = false,
+                    Cancelled = false,
+                    Status = "normal",
+                    Assumed = false,
+                    Hypocenter = new Hypocenter { Name = "茨城県南部" },
+                    Magnitude = 6.5,
+                    WarnAreas = kind == "warning" ? ["茨城県南部"] : [],
+                }),
+            ],
+        });
+        Emit("20261114090800", "forecast");
+        Emit("20261114090900", "warning");
+        for (var i = 0; i < 100 && sent.IsEmpty; i++) await Task.Delay(50, TestContext.CancellationToken);
+        await Task.Delay(200, TestContext.CancellationToken);
+        Assert.AreSequenceEqual([to], sent.ToArray());
     }
 
     [TestMethod]

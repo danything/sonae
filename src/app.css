@@ -457,6 +457,10 @@ a.button {
   --pico-box-shadow: none;
   font-weight: var(--so-weight);
 }
+/* 窓の中のボタンは面も影も無いので、選ぶ欄と同じ線で囲んで、文と見分ける */
+.modal-box :where(button:not([class]), button.secondary) {
+  --pico-border-color: var(--pico-form-element-border-color);
+}
 :where(button, [type="button"], [type="submit"], [role="button"], a.button):is(
     .secondary,
     .ghost
