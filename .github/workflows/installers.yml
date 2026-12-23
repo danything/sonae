@@ -168,9 +168,16 @@ jobs:
               $env:SONAE_SERVER_ZIP = (Get-ChildItem "$env:RUNNER_TEMP\bundles\sonae-*-windows-x64.zip" | Select-Object -First 1).FullName
           }
           # The runner has the Visual C++ runtime; remove it so that the installer has to install it
-          & curl.exe -fsSL -o "$env:RUNNER_TEMP\vc_redist.exe" https://aka.ms/vs/17/release/vc_redist.x64.exe
-          Start-Process "$env:RUNNER_TEMP\vc_redist.exe" '/uninstall', '/quiet', '/norestart' -Wait
-          if (Test-Path "$env:WINDIR\System32\msvcp140_1.dll") { Write-Host '::warning::the Visual C++ runtime is still there, so its installation is not tested' }
+          $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          foreach ($p in @(Get-ItemProperty $keys | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -match '^Microsoft Visual C\+\+ (20[1-9]\d|v14).*x64' })) {
+              if ($p.UninstallString -match 'msiexec') { Start-Process msiexec.exe '/x', $p.PSChildName, '/qn', '/norestart', 'IGNOREDEPENDENCIES=ALL' -Wait }
+              else { Start-Process ($p.UninstallString -replace '^"([^"]+)".*$', '$1') '/uninstall', '/quiet', '/norestart' -Wait }
+          }
+          # Files in use stay behind; move them away
+          foreach ($name in 'msvcp140', 'msvcp140_1', 'vcruntime140', 'vcruntime140_1') {
+              $dll = "$env:WINDIR\System32\$name.dll"
+              if (Test-Path $dll) { Move-Item $dll "$dll.old" -Force }
+          }
           $installer = [scriptblock]::Create([IO.File]::ReadAllText("$PWD\install.ps1"))
           & $installer -NoOpen
           & curl.exe -fsS http://127.0.0.1:3030/health
