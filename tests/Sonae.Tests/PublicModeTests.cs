@@ -411,6 +411,9 @@ public sealed class PublicModeTests
         await Send("bad", "back", "good");
         now += 29 * day;
         await Send("bad", "back", "good");
+        // 預かっていない宛先は覚えない
+        await pusher.SendAsync(PushKit.Subscription(host + "stranger"), new PushPayload("t", "b", "g", "/", false, false, now), 60, "normal");
+        Assert.AreEqual(2, pusher.RefusedCount);
         // 起動し直しても、断られ始めた時刻は残る。1 度届いたら数え直す
         pusher = New(PublicMode.ForPush);
         bad = HttpStatusCode.Created;

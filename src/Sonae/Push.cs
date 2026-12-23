@@ -533,6 +533,7 @@ public sealed class Pusher
 
     /// <summary>起動してから断られた購読と、配信サービスごとの最後に届いた時刻</summary>
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> refused = new();
+    internal int RefusedCount => refused.Count;
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> reached = new();
 
     /// <summary>配信サービスが受けた。断られた記録があれば戻す</summary>
@@ -550,11 +551,12 @@ public sealed class Pusher
     void Refuse(Subscription sub)
     {
         var at = now();
-        refused[sub.Endpoint] = 0;
         var alive = reached.TryGetValue(WebUrl.Origin(sub.Endpoint) ?? "", out var last) && at - last < 24 * 60 * 60_000;
         var gone = db.Use(c =>
         {
-            Sql.Run(c, "UPDATE push_subscriptions SET refused_at = coalesce(refused_at, ?), refused = refused + 1 WHERE endpoint = ?", at, sub.Endpoint);
+            // 預かっていない宛先 (登録の前の試しの通知) は数えない
+            if (Sql.Run(c, "UPDATE push_subscriptions SET refused_at = coalesce(refused_at, ?), refused = refused + 1 WHERE endpoint = ?", at, sub.Endpoint) == 0) return 0;
+            refused[sub.Endpoint] = 0;
             return alive ? Sql.Run(c, "DELETE FROM push_subscriptions WHERE endpoint = ? AND refused >= ? AND refused_at <= ?",
                 sub.Endpoint, RefusedTimes, at - RefusedDays * 24L * 60 * 60_000) : 0;
         });
