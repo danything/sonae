@@ -430,7 +430,7 @@ public sealed partial class StoreTests
         Assert.IsEmpty(m.Store.Ingest(WolfxTsunami(("report", TsunamiReport("later", "2011-03-11T06:00:00.000Z")))));
     }
 
-    /// <summary>公開モードは P2P を受けない (docs/design.md の 2.15)</summary>
+    /// <summary>P2P につながらない間も、Wolfx と気象庁の XML で動き続ける (docs/design.md の 2.1)</summary>
     [TestMethod]
     public void P2Pが無くても地震の一覧と津波と地域ごとの震度は欠けない()
     {
