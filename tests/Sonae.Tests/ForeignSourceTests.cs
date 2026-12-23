@@ -78,8 +78,8 @@ public sealed class ForeignSourceTests
 
     [TestMethod]
     [DataRow("usgs", new double[] { 60_000, 120_000, 120_000, 120_000, 120_000, 900_000 })]
-    [DataRow("cwa", new double[] { 120_000, 240_000, 480_000, 900_000, 900_000, 900_000 })]
-    public async Task 答えが返らない失敗は2分まで429と中央氣象署は15分まで空ける(string id, double[] expected)
+    [DataRow("cwa", new double[] { 120_000, 120_000, 120_000, 120_000, 120_000, 900_000 })]
+    public async Task 答えが返らない失敗は2分まで429は15分まで空ける(string id, double[] expected)
     {
         var handler = new Handler((_, n) => n switch
         {
