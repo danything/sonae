@@ -24,8 +24,8 @@ export function sameKey(
 interface RenewDeps {
   pm: Pick<PushManager, "subscribe">;
   fetch: typeof fetch;
-  /** サーバーに登録するときの名前 (ブラウザの UA) */
-  label: string;
+  /** サーバーに登録する中身 */
+  body(sub: PushSubscription, prefs: PushPrefs): object;
 }
 
 type RenewResult =
@@ -105,11 +105,7 @@ export async function renewIfKeyChanged(
     const put = await deps.fetch("/api/push", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        subscription: sub.toJSON(),
-        prefs,
-        label: deps.label,
-      }),
+      body: JSON.stringify(deps.body(sub, prefs)),
     });
     if (!put.ok) {
       await sub.unsubscribe().catch(() => false);
