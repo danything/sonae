@@ -77,6 +77,26 @@ public sealed class ForeignSourceTests
     }
 
     [TestMethod]
+    [DataRow("usgs", new double[] { 60_000, 120_000, 120_000, 120_000, 120_000, 900_000 })]
+    [DataRow("cwa", new double[] { 120_000, 240_000, 480_000, 900_000, 900_000, 900_000 })]
+    public async Task 答えが返らない失敗は2分まで429と中央氣象署は15分まで空ける(string id, double[] expected)
+    {
+        var handler = new Handler((_, n) => n switch
+        {
+            6 => Status(429),
+            _ when n % 2 == 0 => throw new TaskCanceledException("時間切れ"),
+            _ => throw new HttpRequestException("つながらない"),
+        });
+        var waits = new List<double>();
+        using var stop = new CancellationTokenSource();
+        PollOptions With(PollOptions o) => o with { BackfillUrl = null, Log = _ => { }, Sleep = SleepThenStop(waits, stop, 6) };
+        var http = new HttpClient(handler);
+        var source = id == "cwa" ? Cwa.Source(new Context(), http, "k", With)! : Usgs.Source(new Context(), http, With);
+        await source.RunAsync(stop.Token);
+        Assert.AreSequenceEqual(expected, waits.ToArray());
+    }
+
+    [TestMethod]
     public void EMSCはM4_5以上の地震だけを読む()
     {
         var m = EmscSource.Parse(EmscLines[0]);
