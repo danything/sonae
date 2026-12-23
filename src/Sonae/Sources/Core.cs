@@ -78,7 +78,7 @@ public static partial class Time
 }
 
 /// <summary>張り直しの間隔。指数のバックオフに揺らぎを足す (既定は 1 秒から倍々、上限 30 秒、full jitter)</summary>
-public sealed class Backoff(double min = 1_000, double max = 30_000, Func<double>? random = null)
+public sealed class Backoff(double min = 1_000, double max = 30_000, Func<double>? random = null, double spread = 1)
 {
     int attempt;
     readonly Func<double> random = random ?? Random.Shared.NextDouble;
@@ -87,7 +87,7 @@ public sealed class Backoff(double min = 1_000, double max = 30_000, Func<double
     {
         var cap = Math.Min(max, min * Math.Pow(2, attempt));
         attempt = Math.Min(attempt + 1, 30);
-        return Math.Round(random() * cap, MidpointRounding.AwayFromZero);
+        return Math.Round(cap * (1 - spread + random() * spread), MidpointRounding.AwayFromZero);
     }
 
     public void Reset() => attempt = 0;
