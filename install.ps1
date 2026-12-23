@@ -5,18 +5,18 @@
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1))) -Uninstall
 #       引数を渡すときはこの書き方。-NoOpen (ブラウザを開かない) / -Uninstall (止めて外す。DB と設定は残す)
 #
-# **sonae 本体も VOICEVOX のエンジンも Windows の上でそのまま動かす** (コンテナは使わない)。本体は配布物の実行ファイル 1 つと
-# 画面のファイル (`sonae-<バージョン>-windows-x64.zip`。.NET の実行環境は要らない)、VOICEVOX は公式のエンジンの Windows の CPU 用
-# (VOICEVOX/voicevox_engine の GitHub のリリース)。どちらもタスク スケジューラの「起動したら起こす」タスクに **LOCAL SERVICE で**
-# 載せるので、誰もログインしていなくても動き、地震を受けられる (LAN に開いたものを SYSTEM や管理者で動かさない)。
+# **Windows の上でそのまま動かす** (コンテナは使わない)。本体は配布物の実行ファイル 1 つと画面のファイル
+# (`sonae-<バージョン>-windows-x64.zip`。.NET の実行環境は要らない)。タスク スケジューラの「起動したら起こす」タスクに
+# **LOCAL SERVICE で** 載せるので、誰もログインしていなくても動き、地震を受けられる (LAN に開いたものを SYSTEM や管理者で動かさない)。
+# 読み上げの声に要る Visual C++ のランタイムが無ければ、Microsoft から取って入れる。
 # タスクを載せるのに、管理者で流す。
 #
-# もう一度流せば最新に上げ直す (VOICEVOX は 2 GB ほどあるので、バージョンが変わったときだけ取り直す)。
+# もう一度流せば最新に上げ直す。
 # **Web Push の VAPID の鍵は、無ければ作る** (docs/push.md と同じ作り方)。一度作ったら替えない。
 # **誰を通すか:** この PC のブラウザ (ループバック) と家の LAN からはログインなしで開けるように、sonae.env に TRUSTED_NETWORKS を
 # 書く (sonae.env が無いときだけ)。**その中の誰でも設定を変えられる。** 外からも開くなら OIDC を sonae.env に書く (docs/install.md の「ログイン」)。
 #
-# 置き場は docs/install-windows.md の表。本体・VOICEVOX・起こす .cmd は %ProgramFiles%\sonae\ (管理者しか書けない)、
+# 置き場は docs/install-windows.md の表。本体・起こす .cmd は %ProgramFiles%\sonae\ (管理者しか書けない)、
 # DB・sonae.env・ログは %ProgramData%\sonae\ (SYSTEM と管理者と LOCAL SERVICE だけ)
 #
 # インストーラの環境変数 (SONAE_VERSION・SONAE_VAPID_SUBJECT と、CI と開発用の SONAE_SERVER_ZIP) は docs/install.md
@@ -29,18 +29,17 @@ param([switch]$NoOpen, [switch]$Uninstall)
 $Repo = 'danything/sonae'
 $WebPort = 3030
 $Url = "http://localhost:$WebPort"
-# VOICEVOX のエンジンが待ち受ける (ループバックだけ)。VOICEVOX のアプリ (50021) と重ならないように別にする
-$VoicevoxPort = 50121
 $Prefix = Join-Path $env:ProgramFiles 'sonae'
 $Data = Join-Path $env:ProgramData 'sonae'
 $Logs = Join-Path $Data 'logs'
 $ServerTask = 'sonae'
+# 前のバージョンが読み上げの声に使っていた VOICEVOX のエンジン。残っていれば外す (いまは本体の配布物に入っている)
 $VoicevoxTask = 'sonae-voicevox'
 $FirewallRule = 'sonae'
 $VapidSubjectDefault = "https://github.com/$Repo"
 $System = 'S-1-5-18'
 $Administrators = 'S-1-5-32-544'
-# 本体と VOICEVOX を動かすアカウント (LOCAL SERVICE)。LAN に開いたものを SYSTEM で動かさない
+# 本体を動かすアカウント (LOCAL SERVICE)。LAN に開いたものを SYSTEM で動かさない
 $LocalService = 'S-1-5-19'
 # 動く Windows の下限のビルド (Windows 10 1809 / Windows Server 2019)。curl.exe がそれより前を受けない
 $MinBuild = 17763
@@ -177,7 +176,7 @@ function Register-Loop([string]$Name, [string]$Cmd, [string]$Description, [int]$
         -Description $Description -Force | Out-Null
 }
 
-# 止める。タスクを止めても .cmd の下で起きたもの (sonae.exe・VOICEVOX の run.exe) までは止まらないので、
+# 止める。タスクを止めても .cmd の下で起きたもの (sonae.exe など) までは止まらないので、
 # コマンドラインに置き場が入っているもので見つけて落とす。$Names は落とす実行ファイルの名前
 function Stop-Part([string]$Task, [string[]]$Names, [string]$Under) {
     if (Get-ScheduledTask -TaskName $Task -ErrorAction SilentlyContinue) {
@@ -203,10 +202,27 @@ function Stop-Server {
     Stop-Part $ServerTask @() "$Prefix\sonae.cmd"
     Stop-Part $ServerTask @() "$Data\sonae.cmd"
 }
-function Stop-Voicevox {
+function Remove-Voicevox {
     Stop-Part $VoicevoxTask @('run.exe') "$Prefix\voicevox\"
     Stop-Part $VoicevoxTask @() "$Prefix\voicevox.cmd"
     Stop-Part $VoicevoxTask @() "$Data\voicevox.cmd"
+    Unregister-ScheduledTask -TaskName $VoicevoxTask -Confirm:$false -ErrorAction SilentlyContinue
+    foreach ($path in "$Prefix\voicevox", "$Prefix\voicevox.cmd", "$Data\voicevox.cmd", "$Logs\voicevox.log") {
+        if (Test-Path -LiteralPath $path) { Remove-Item -Recurse -Force -LiteralPath $path }
+    }
+}
+
+# 読み上げの声 (VOICEVOX CORE) に要る Visual C++ のランタイム。無ければ Microsoft から取り、署名を確かめて入れる
+function Install-VcRuntime([string]$Work) {
+    if ((Test-Path "$env:WINDIR\System32\msvcp140_1.dll") -and (Test-Path "$env:WINDIR\System32\vcruntime140_1.dll")) { return }
+    Say 'Visual C++ のランタイム (Microsoft) を入れます'
+    $exe = Join-Path $Work 'vc_redist.x64.exe'
+    Get-Url 'https://aka.ms/vs/17/release/vc_redist.x64.exe' $exe
+    $signature = Get-AuthenticodeSignature -LiteralPath $exe
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation,') { throw "$exe の署名が Microsoft のものではありません" }
+    $setup = Start-Process -FilePath $exe -ArgumentList '/install', '/quiet', '/norestart' -Wait -PassThru
+    # 3010 は、入ったが再起動が要る
+    if ($setup.ExitCode -notin 0, 3010) { throw "Visual C++ のランタイムを入れられません (終了コード $($setup.ExitCode))" }
 }
 
 # zip をまるごと $To (まだ無いフォルダ) に展開する。Expand-Archive は 5.1 だとファイルの多い zip で何分も掛かる
@@ -229,55 +245,11 @@ function Get-Server([string]$Ref, [string]$Work) {
         Assert-Attestation $zip
     }
     Expand-Zip $zip "$Work\new\server"
-    foreach ($file in 'bin\sonae.exe', 'share\sonae\assets.json', 'voicevox.txt') {
+    foreach ($file in 'bin\sonae.exe', 'share\sonae\assets.json', 'lib\voicevox\version.txt') {
         if (-not (Test-Path -LiteralPath "$Work\new\server\$file")) { throw "sonae の zip に $file が入っていません" }
     }
     # ブラウザで落とした zip を手で渡されたときの「インターネットから来た」印を外す (SmartScreen に止められないように)
     Get-ChildItem -Recurse -File "$Work\new" | Unblock-File
-}
-
-# VOICEVOX のエンジンを $Work\new\voicevox にそろえる。**入っているものと同じバージョンなら取らず $false を返す** (2 GB ほどある)。
-# 取り方は配布物の voicevox.txt (install.sh の mac_voicevox と同じ。part を順につなぐと vvpp (zip) になる)
-function Get-Voicevox([string]$Work) {
-    $manifest = Get-Content -LiteralPath "$Work\new\server\voicevox.txt"
-    $version = ($manifest | Where-Object { $_ -match '^version ' } | Select-Object -First 1) -replace '^version ', ''
-    if (-not $version) { throw 'voicevox.txt に version がありません' }
-    $marker = "$Prefix\voicevox\VERSION"
-    if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq $version) -and
-        (Test-Path -LiteralPath "$Prefix\voicevox\run.exe")) {
-        Say "VOICEVOX $version は入っています"
-        return $false
-    }
-    # 一時フォルダ (取ってきて展開する) と Program Files (置く。別のドライブならそちらにも写す) の両方に空きが要る
-    foreach ($path in $Work, $env:ProgramFiles) {
-        $drive = Get-PSDrive -Name ([IO.Path]::GetPathRoot($path).Substring(0, 1))
-        if ($drive.Free -lt 6GB) { throw "VOICEVOX を置くのに $($drive.Name): に 6 GB ほど要ります ($([math]::Round($drive.Free / 1GB, 1)) GB しか空いていません)" }
-    }
-    Say "VOICEVOX のエンジン $version を取ってきます (2 GB ほど。数分かかります)"
-    $engine = Join-Path $Work 'engine.zip'
-    $out = [IO.File]::Create($engine)
-    try {
-        $parts = @($manifest | Where-Object { $_ -match '^part ' })
-        if ($parts.Count -eq 0) { throw 'voicevox.txt に part がありません' }
-        foreach ($line in $parts) {
-            $fields = $line -split ' '
-            $part = Join-Path $Work 'part'
-            Get-Url "https://github.com/VOICEVOX/voicevox_engine/releases/download/$version/$($fields[2])" $part
-            Assert-Hash $part $fields[1]
-            $in = [IO.File]::OpenRead($part)
-            try { $in.CopyTo($out) } finally { $in.Dispose() }
-            Remove-Item -Force -LiteralPath $part
-        }
-    } finally {
-        $out.Dispose()
-    }
-    Say 'VOICEVOX を開きます'
-    Expand-Zip $engine "$Work\new\voicevox"
-    Remove-Item -Force -LiteralPath $engine
-    if (-not (Test-Path -LiteralPath "$Work\new\voicevox\run.exe")) { throw 'VOICEVOX の zip に run.exe が入っていません' }
-    Write-Text "$Work\new\voicevox\VERSION" "$version`n"
-    Get-ChildItem -Recurse -File "$Work\new\voicevox" | Unblock-File
-    return $true
 }
 
 # sonae.env の雛形 (無いときだけ。手で書き足す場所) と、VAPID の鍵 (無ければ作る。一度作ったら替えない)
@@ -290,7 +262,7 @@ function Initialize-Env([string]$Server, [string]$Work) {
                     '# 値は引用符で囲まずに書く (書いた文字がそのまま渡る)',
                     '#',
                     '# 誰を通すか (docs/install.md の「ログイン」)。このネットワークの中からは、ログインなしで開ける。',
-                    '# **その中の誰でも、設定 (読み上げの声・通知の条件・Web Push の購読・Webhook) を変えられる。** 家の LAN だけにし、0.0.0.0/0 にはしない。',
+                    '# **その中の誰でも、設定 (通知の条件・Web Push の購読・Webhook) を変えられる。** 家の LAN だけにし、0.0.0.0/0 にはしない。',
                     '# 外から開くなら OIDC (下) を使う。http の LAN の IP (http://192.168.x.x:3030) で開くと、Web Push は使えない (localhost か https で開く)',
                     'TRUSTED_NETWORKS=127.0.0.0/8,::1/128,192.168.0.0/16,10.0.0.0/8',
                     '# このほかの名前 (自分のドメイン・Tailscale の名前) で、ログインなしで開くなら書く (IP・localhost・PC の名前などは要らない)',
@@ -335,16 +307,7 @@ function Initialize-Env([string]$Server, [string]$Work) {
     return $envFile
 }
 
-function Register-Voicevox {
-    $vars = [ordered]@{}
-    $cmd = "$Prefix\voicevox.cmd"
-    Write-Loop $cmd $vars '' "$Prefix\voicevox" "`"$Prefix\voicevox\run.exe`" --host 127.0.0.1 --port $VoicevoxPort" "$Logs\voicevox.log"
-    # 優先度は普通より少し低く (7 は「低い」。読み上げは地震のときに要るので、そこまでは下げない)
-    Register-Loop $VoicevoxTask $cmd 'sonae の読み上げの声を作る VOICEVOX のエンジン (install.ps1 が入れた)' 6
-    Start-ScheduledTask -TaskName $VoicevoxTask
-}
-
-# sonae 本体を起こす .cmd とタスク。**置き場・ポート・VOICEVOX の宛先はここで決め、sonae.env より勝たせる**
+# sonae 本体を起こす .cmd とタスク。**置き場・ポートはここで決め、sonae.env より勝たせる**
 function Register-Server([string]$EnvFile) {
     $server = "$Prefix\server"
     $vars = [ordered]@{
@@ -353,7 +316,6 @@ function Register-Server([string]$EnvFile) {
         SONAE_DATA = $Data
         PORT = $WebPort
         HOST = '0.0.0.0'
-        VOICEVOX_URL = "http://127.0.0.1:$VoicevoxPort"
         SHUTDOWN_TIMEOUT = '5'
     }
     # 若い世代の GC の目安 (Dockerfile と同じ)
@@ -387,53 +349,36 @@ function Install-Sonae([string]$Ref) {
     try {
         # --- そろえてから止める (取ってこられなかったら、動いているものに触らない) ---
         Get-Server $Ref $work
-        $voicevoxNew = Get-Voicevox $work
+        Install-VcRuntime $work
         # 置き場と sonae.env (VAPID の鍵は取ってきた本体で作る) も、止める前に済ませる (失敗しても、動いているものに触らない)
         # $Data は LOCAL SERVICE (動かすアカウント) が書ける。前のバージョン (SYSTEM で動かしていた) が置いたものにも及ぶ
         Set-Owned $Data @($System, $Administrators) $Administrators -ModifySids @($LocalService)
         New-Item -ItemType Directory -Force -Path $Logs | Out-Null
         $envFile = Initialize-Env "$work\new\server" $work
-        # VOICEVOX は、入れ替えるときと、タスクが無いか LOCAL SERVICE で載っていない (前のバージョンは SYSTEM) ときに起こし直す
-        $account = (New-Object Security.Principal.SecurityIdentifier $LocalService).Translate([Security.Principal.NTAccount]).Value
-        $task = Get-ScheduledTask -TaskName $VoicevoxTask -ErrorAction SilentlyContinue
-        $voicevoxRestart = $voicevoxNew -or -not $task -or ($task.Principal.UserId -notin @($account, ($account -split '\\')[-1]))
         Stop-Server
-        if ($voicevoxRestart) { Stop-Voicevox }
+        Remove-Voicevox
         # $Prefix は管理者だけが書け、LOCAL SERVICE は読んで動かすだけ
         Set-Owned $Prefix @($System, $Administrators) $Administrators -ReadSids @($LocalService)
-        foreach ($file in 'sonae.cmd', 'voicevox.cmd') {
-            if (Test-Path -LiteralPath "$Data\$file") { Remove-Item -Force -LiteralPath "$Data\$file" }
-        }
-        $parts = @('server')
-        if ($voicevoxNew) { $parts += 'voicevox' }
+        if (Test-Path -LiteralPath "$Data\sonae.cmd") { Remove-Item -Force -LiteralPath "$Data\sonae.cmd" }
         # 前のものは .old に退けてから入れ替え、入ってから消す (途中で落ちても、前のものが残る)
-        foreach ($part in $parts) {
-            $old = "$Prefix\$part.old"
-            if (Test-Path -LiteralPath $old) { Remove-Item -Recurse -Force -LiteralPath $old }
-            if (Test-Path -LiteralPath "$Prefix\$part") { Move-Item -LiteralPath "$Prefix\$part" -Destination $old }
-            try {
-                Move-Item -LiteralPath "$work\new\$part" -Destination "$Prefix\$part"
-            } catch {
-                if (Test-Path -LiteralPath $old) { Move-Item -LiteralPath $old -Destination "$Prefix\$part" }
-                throw "$Prefix\$part に置けません ($($_.Exception.Message))"
-            }
-            if (Test-Path -LiteralPath $old) { Remove-Item -Recurse -Force -LiteralPath $old }
+        $server = "$Prefix\server"
+        $old = "$server.old"
+        if (Test-Path -LiteralPath $old) { Remove-Item -Recurse -Force -LiteralPath $old }
+        if (Test-Path -LiteralPath $server) { Move-Item -LiteralPath $server -Destination $old }
+        try {
+            Move-Item -LiteralPath "$work\new\server" -Destination $server
+        } catch {
+            if (Test-Path -LiteralPath $old) { Move-Item -LiteralPath $old -Destination $server }
+            throw "$server に置けません ($($_.Exception.Message))"
         }
-        # 同じドライブの中で動かしたものは、一時フォルダの権限 (管理者だけ) のまま来る (前のバージョンが置いたものも)。
-        # $Prefix のものを継がせ直し、LOCAL SERVICE が読めるようにする。VOICEVOX はファイルが多いので、
-        # 起こし直すとき (入れ替えたときと、前のバージョンから上げたとき) だけ
-        $reset = @('server')
-        if ($voicevoxRestart) { $reset += 'voicevox' }
-        foreach ($part in $reset) {
-            if (-not (Test-Path -LiteralPath "$Prefix\$part")) { continue }
-            & icacls.exe "$Prefix\$part" /reset /t /c /q | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "$Prefix\$part の権限を整えられません (icacls /reset)" }
-        }
+        if (Test-Path -LiteralPath $old) { Remove-Item -Recurse -Force -LiteralPath $old }
+        # 同じドライブの中で動かしたものは、一時フォルダの権限 (管理者だけ) のまま来る。
+        # $Prefix のものを継がせ直し、LOCAL SERVICE が読めるようにする
+        & icacls.exe $server /reset /t /c /q | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "$server の権限を整えられません (icacls /reset)" }
     } finally {
         Remove-Item -Recurse -Force -LiteralPath $work -ErrorAction SilentlyContinue
     }
-    # VOICEVOX は上で決めたときだけ起こし直す (モデルを読むのに時間が掛かる)
-    if ($voicevoxRestart) { Register-Voicevox }
     Register-Server $envFile
     $trusted = Select-String -LiteralPath $envFile -Pattern '^TRUSTED_NETWORKS=(.*)$' | Select-Object -Last 1
     if ($trusted) {
@@ -443,7 +388,7 @@ function Install-Sonae([string]$Ref) {
         Say "外からも開くなら、$envFile に OIDC_ISSUER・OIDC_CLIENT_ID・OIDC_CLIENT_SECRET を書いて、もう一度流してください (docs/install.md の「ログイン」)"
     }
     Say '読み上げの声は VOICEVOX で作ります。使うときは VOICEVOX の利用規約 (https://voicevox.hiroshiba.jp/term/) と'
-    Say '  声のキャラクターの規約に従ってください (既定の声は「VOICEVOX:剣崎雌雄」。docs/install.md の「VOICEVOX」)'
+    Say '  声のキャラクターの規約に従ってください (声は「VOICEVOX:剣崎雌雄」。docs/install.md の「VOICEVOX」)'
 }
 
 function Invoke-Main([switch]$NoOpen, [switch]$Uninstall) {
@@ -451,20 +396,16 @@ function Invoke-Main([switch]$NoOpen, [switch]$Uninstall) {
     $ProgressPreference = 'SilentlyContinue'
 
     if (-not (Test-Admin)) {
-        throw '管理者の PowerShell で流してください (スタートボタンを右クリックして「ターミナル (管理者)」。Windows 10 は「Windows PowerShell (管理者)」)。sonae と VOICEVOX を、ログインしなくても動くタスクに載せるためです'
+        throw '管理者の PowerShell で流してください (スタートボタンを右クリックして「ターミナル (管理者)」。Windows 10 は「Windows PowerShell (管理者)」)。ログインしなくても動くタスクに載せるためです'
     }
 
     if ($Uninstall) {
         Stop-Server
-        Stop-Voicevox
-        foreach ($task in $ServerTask, $VoicevoxTask) {
-            Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
-        }
+        Remove-Voicevox
+        Unregister-ScheduledTask -TaskName $ServerTask -Confirm:$false -ErrorAction SilentlyContinue
         Remove-NetFirewallRule -Name $FirewallRule -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $Prefix) { Remove-Item -Recurse -Force -LiteralPath $Prefix }
-        foreach ($file in 'sonae.cmd', 'voicevox.cmd') {
-            if (Test-Path -LiteralPath "$Data\$file") { Remove-Item -Force -LiteralPath "$Data\$file" }
-        }
+        if (Test-Path -LiteralPath "$Data\sonae.cmd") { Remove-Item -Force -LiteralPath "$Data\sonae.cmd" }
         Say '外しました。残してあるもの (要らなければ手で消してください):'
         Say "  DB と sonae.env とログ $Data"
         return
@@ -474,7 +415,7 @@ function Invoke-Main([switch]$NoOpen, [switch]$Uninstall) {
     if ($build -lt $MinBuild) {
         throw "この Windows (ビルド $build) では動きません。Windows 10 1809 / Windows Server 2019 (ビルド $MinBuild) 以降が必要です"
     }
-    if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw '対応しているのは x64 の Windows だけです (VOICEVOX のエンジンの Windows の CPU 用が x64 だけのため)' }
+    if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw '対応しているのは x64 の Windows だけです (読み上げの声に使う VOICEVOX CORE が x64 だけのため)' }
 
     $ref = if ($env:SONAE_SERVER_ZIP) { '' } else { Get-Version }
     Install-Sonae $ref

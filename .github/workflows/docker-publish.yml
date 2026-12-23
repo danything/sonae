@@ -95,8 +95,7 @@ jobs:
           branch="bump-sonae-image"
           # どの終わり方でも (差し替え済み・止めた・取り消された) 作業用のブランチを残さない
           trap 'git push origin --delete "$branch" >/dev/null 2>&1 || true' EXIT
-          # 書き換えるのは「tag: <40 桁の sha>」の行だけ。VOICEVOX のタグは chart の values.yaml にあるバージョン (0.26.2 など) で、
-          # 40 桁の sha ではないので当たらない。values はインラインなのでインデントは深い。行頭の空白は幾つでも許す。
+          # 書き換えるのは「tag: <40 桁の sha>」の行だけ。values はインラインなのでインデントは深い。行頭の空白は幾つでも許す。
           # 1 行でなければ、どこを書くか分からないので止める
           pattern='^ +tag: [0-9a-f]{40}$'
           # 途中で main が進むと fast-forward にならず push が断られるので、取り直して 3 回まで試す

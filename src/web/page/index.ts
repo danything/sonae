@@ -80,6 +80,10 @@ function mapProps(p: Page, corner: HTMLElement | undefined): MapProps {
   };
 }
 
+/** 読み上げの声の出典 (VOICEVOX の規約で要る)。声は剣崎雌雄だけ */
+const VOICE_CREDIT =
+  "読み上げの声: VOICEVOX:剣崎雌雄 (VOICEVOX CORE・VOICEVOX ONNX Runtime・Open JTalk)";
+
 /**
  * ブラウザだけで決まる値 (サーバーの view に足す)。SSE がつながっているか (受信の注意の印・受信の状態の 1 行目)、
  * スマホの形のタブと dock の形、住んでいる地域の避難情報、読み上げの声の出典
@@ -89,7 +93,6 @@ function browserValues(p: Page, v: PageView): Values {
   const full = p.live.full;
   const tab = p.tab.value;
   const portal = p.evacPortal.value;
-  const credits = p.alerter.credits;
   const sel = v.dockSelected as
     { text: string; class: string; eew?: true } | undefined;
   const quake = v.dockQuake as
@@ -132,8 +135,7 @@ function browserValues(p: Page, v: PageView): Values {
     troubleLabel: troubleLabel(connected, false, full),
     sseText: connected ? "受信中" : full ? FULL_TEXT : "再接続しています",
     sseClass: `side-sub${connected ? "" : " bad"}`,
-    voiceCredit:
-      credits.length > 0 ? `読み上げの声: ${credits.join("・")}` : undefined,
+    voiceCredit: p.alerter.voicevox ? VOICE_CREDIT : undefined,
     outlooks: nameOutlooks(v.outlooks),
     evac: portal !== null,
     evacHref: portal?.href,

@@ -152,13 +152,7 @@ test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET
   }) as typeof fetch;
   try {
     const a = new Alerter();
-    a.speech = {
-      available: true,
-      defaultSpeaker: 21,
-      voice: 21,
-      voices: [],
-      rev: "a1",
-    };
+    a.speech = { available: true, rev: "a1" };
     a.listen([noticeOf(quake(), NOW)!], "/");
     await new Promise((r) => setTimeout(r, 20));
   } finally {
@@ -167,6 +161,6 @@ test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET
   expect(asked.length).toBeGreaterThan(0);
   for (const [method, url] of asked) {
     expect(method).toBe("GET");
-    expect(url).toStartWith("/api/speech?voice=21&rev=a1&text=");
+    expect(url).toStartWith("/api/speech?rev=a1&text=");
   }
 });

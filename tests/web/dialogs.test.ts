@@ -271,9 +271,7 @@ describe("通知の窓", () => {
       alerting: false,
       canSpeak: true,
       voicevox: false,
-      voiceId: undefined,
       lastAskMs: undefined,
-      credits: [],
       refreshPermission() {},
       setPrefs(this: { prefs: unknown }, p: unknown) {
         this.prefs = p;
@@ -343,7 +341,6 @@ describe("窓の組 (dialogs)", () => {
         settings: { notify: false, sound: false, speech: false },
         prefs: { ...DEFAULT_PREFS },
         permission: "default",
-        credits: [],
         refreshPermission() {},
         setPrefs() {},
       },

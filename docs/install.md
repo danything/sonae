@@ -15,13 +15,13 @@ curl -fsSL https://raw.githubusercontent.com/danything/sonae/main/install.sh | s
 irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex   # Windows (管理者の PowerShell)
 ```
 
-| OS                              | 動かし方                                                                                                                                        | 開く URL                                                |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **Linux** (x86_64)              | Docker Compose で sonae と VOICEVOX のエンジン (公式のイメージ) を動かす。compose.prod.yml を `~/sonae/compose.yml` として置く                  | <http://sonae.localhost> (genkan) か `http://<IP>:3030` |
-| **Mac** (Apple Silicon・Intel)  | コンテナを使わず、そのまま。sonae 本体 (配布物の実行ファイル) と VOICEVOX のエンジンを LaunchDaemon に載せる (専用のユーザー `_sonae` で動かす) | <http://localhost:3030>                                 |
-| **Windows** (x64。10 1809 以降) | コンテナを使わず、そのまま。同じ 2 つを、タスク スケジューラのスタートアップ時に動くタスク (LOCAL SERVICE で動かす) に載せる                    | <http://localhost:3030>                                 |
+| OS                              | 動かし方                                                                                                                    | 開く URL                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Linux** (x86_64)              | Docker Compose で動かす。compose.prod.yml を `~/sonae/compose.yml` として置く                                               | <http://sonae.localhost> (genkan) か `http://<IP>:3030` |
+| **Mac** (Apple Silicon・Intel)  | コンテナを使わず、そのまま。sonae 本体 (配布物の実行ファイル) を LaunchDaemon に載せる (専用のユーザー `_sonae` で動かす)   | <http://localhost:3030>                                 |
+| **Windows** (x64。10 1809 以降) | コンテナを使わず、そのまま。同じものを、タスク スケジューラのスタートアップ時に動くタスク (LOCAL SERVICE で動かす) に載せる | <http://localhost:3030>                                 |
 
-- **もう一度流せば、最新のリリースに上げ直します。** DB と設定 (VAPID の鍵も入る `sonae.env`) はそのまま。VOICEVOX のエンジン (2 GB ほど) は、バージョンが変わったときだけ取り直します
+- **もう一度流せば、最新のリリースに上げ直します。** DB と設定 (VAPID の鍵も入る `sonae.env`) はそのまま
 - **外すときは `--uninstall`** (Windows は `-Uninstall`)。止めて、入れたプログラムを外します (Linux はコンテナを止めて消すだけで、compose のファイルとイメージ・genkan は残します)。**DB と設定 (sonae.env) は残します**
 
   ```sh
@@ -38,7 +38,6 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex   #
   動いていればそれを使い、無ければ 80 と 443 が空いていて git があるときだけ `~/genkan` に入れて <http://sonae.localhost> で開きます。
   `*.localhost` はブラウザが安全な文脈として扱うので、そのマシンのブラウザなら Web Push も使えます。LAN のほかの機器からは `http://<IP>:3030`
 - ポートは **3030** (denpa などがよく使う 3000 と重ねない) で、どの OS でも LAN に開きます。Linux は Docker が公開するので ufw などのファイアウォールを通らず、Windows はプライベートとドメインのネットワークにだけ開けます。誰が開けるかは下の「ログイン」
-- VOICEVOX のエンジンは外に出しません。Linux は compose のネットワークの中だけ、Mac と Windows はループバックの 50121 (VOICEVOX のアプリの 50021 と重ねない) で待ち受けます
 - イメージの `ghcr.io/danything/sonae` は amd64 だけなので、Linux は x86_64 だけです
 
 ### Linux の置き場
@@ -69,7 +68,7 @@ Mac と Windows の配布物には、このリポジトリのリリースの wor
 gh attestation verify sonae-<バージョン>-windows-x64.zip -R danything/sonae
 ```
 
-VOICEVOX のエンジンは、sonae のリリースを作ったときに記録した sha256 (配布物の `voicevox.txt`) と照らすので、後から差し替えられても気づけます。
+配布物に入れる VOICEVOX のもの (下の「VOICEVOX」) は、sonae のリポジトリに書いてある sha256 と照らしてから入れています。
 Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) の `init.sh` を流して入れます (同じ持ち主のもの)。`init.sh` はコミットで固定し、sha256 を照らしてから流します (`init.sh` が clone する genkan そのものは main)。
 
 ## ログイン
@@ -82,7 +81,7 @@ Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) �
 | Mac・Windows | `127.0.0.0/8,::1/128,192.168.0.0/16,10.0.0.0/8`                         | <http://localhost:3030> か、Mac は `http://<名前>.local:3030`、Windows は `http://<PC の名前>:3030`                                                         |
 
 > [!WARNING]
-> **このネットワークの中の誰でも、設定 (読み上げの声・通知の条件・Web Push の購読・Webhook) を変えられます。** ログインしていない人は全員、「家のネットワーク」という 1 人の利用者になるためです。
+> **このネットワークの中の誰でも、設定 (通知の条件・Web Push の購読・Webhook) を変えられます。** ログインしていない人は全員、「家のネットワーク」という 1 人の利用者になるためです。
 > 家の LAN に知らない人がいるなら、`TRUSTED_NETWORKS` を消して OIDC だけにします。`0.0.0.0/0` (全部) にはしないでください。インターネットに向けて開くのと同じです。
 
 - **http の LAN の IP (`http://192.168.x.x:3030`) で開くと、Web Push は使えません。** ブラウザが安全な文脈 (https か localhost) でしか通知の登録を許さないためです。
@@ -110,7 +109,7 @@ Linux の genkan は、[danything/genkan](https://github.com/danything/genkan) �
 1 行に `KEY=値` で、値は引用符で囲まずに書きます。**BOM の無い UTF-8** で保存します (Windows のメモ帳は「UTF-8」を選ぶ。「UTF-8 (BOM 付き)」だと 1 行目が読めない)。
 Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると崩れることがあります (OIDC のクライアントシークレットに入っていたら、作り直すのが確か)。
 
-置き場・ポート・VOICEVOX の宛先など (`HOST`・`TZ`・`NODE_ENV` なども) はインストーラが決めるので、書いても効きません (Linux は `compose.override.yml` で変えられる)。
+置き場・ポートなど (`HOST`・`TZ`・`NODE_ENV` なども) はインストーラが決めるので、書いても効きません (Linux は `compose.override.yml` で変えられる)。
 
 | 名前                                                       | 中身                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -134,7 +133,7 @@ Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると�
 | `SONAE_PUBLIC=on`                                          | ログイン無しで誰でも見られ、見るだけの公開モード (下の「公開モード」)。家族用とは別に立てる                                                                                                                                                                                                                                          |
 | `SONAE_RECEIVE=off`                                        | 情報源につながない (画面だけ触りたいとき)                                                                                                                                                                                                                                                                                            |
 
-読み上げの声と通知の条件・Webhook は環境変数では決めず、画面の「通知」で選びます (下の「VOICEVOX」)。
+通知の条件と Webhook は環境変数では決めず、画面の「通知」で選びます。
 
 ### AXIS のトークン
 
@@ -195,7 +194,6 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 `SONAE_PUBLIC=on` で、誰でもログイン無しで見られる sonae になります。何を出さないかは [design.md の 2.15](design.md#215-公開モード) です。家族用の sonae とは、データの置き場も分けて別に立てます。
 
 - `OIDC_*`・`TRUSTED_NETWORKS`・`ALLOWED_HOSTS`・`VAPID_*`・`AXIS_TOKEN` は書きません (書いても使いません)
-- 読み上げの声は既定の 1 つで、画面では選べません。VOICEVOX が無ければ、端末の読み上げで読みます
 - **`TRUSTED_PROXIES` には、sonae の前にいる前段をすべて書きます。** 足りないと、前段の IP を見る人の IP として数え、大勢をまとめて断ってしまいます。Cloudflare の後ろなら、クラスタの中のアドレスの範囲と [Cloudflare の IP の範囲](https://www.cloudflare.com/ja-jp/ips/)の両方です。
 - 前段を通らずに直接つなげると、`X-Forwarded-For` を偽って IP ごとの上限を逃げられます。`SONAE_FRONT_SECRET` に長い乱数を書くと、ヘッダー `x-sonae-front` に同じ値の無い要求を断ります (`/health` は除く)。
   Cloudflare なら、その名前への要求に Transform Rules (Modify Request Header の Set static) でこのヘッダーを付けます。先に Cloudflare で付けてから、sonae に書きます
@@ -203,37 +201,32 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 
 ## VOICEVOX
 
-読み上げの声は、sonae と一緒に動かす [VOICEVOX](https://voicevox.hiroshiba.jp/) のエンジンで作ります ([design.md の 2.4 の「読み上げ」](design.md#読み上げ-voicevox))。
-既定の声は「VOICEVOX:剣崎雌雄」で、画面の「通知」で替えられます。エンジンが止まっているときは、ブラウザの読み上げで同じ文を読みます。
+読み上げの声は [VOICEVOX](https://voicevox.hiroshiba.jp/) の CORE で作ります ([design.md の 2.4 の「読み上げ」](design.md#読み上げ-voicevox))。声は「VOICEVOX:剣崎雌雄」だけです。
+使うものはイメージと配布物に入っていて (`lib/voicevox/`、190 MB ほど)、入れるものも設定もありません。CPU で合成し (GPU は使わない)、sonae が合成だけの子プロセス (`sonae --speech`) を自分で起こします。
 
-| OS      | 入れるもの                                                                                      | 取り方                                                                                                   |
-| ------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Linux   | 公式のイメージ `voicevox/voicevox_engine:<バージョン>` (バージョンだけのタグは CPU 用)          | `docker compose pull`                                                                                    |
-| Mac     | 公式のエンジンの Mac 用 (`voicevox_engine-macos-arm64-<バージョン>.vvpp`、Intel は `macos-x64`) | [VOICEVOX/voicevox_engine のリリース](https://github.com/VOICEVOX/voicevox_engine/releases) から直に取る |
-| Windows | 公式のエンジンの Windows の CPU 用 (`voicevox_engine-windows-cpu-<バージョン>.vvpp`)            | 同じ                                                                                                     |
-
-- **Mac と Windows で入れるバージョンは、[compose.prod.yml](../compose.prod.yml) の `voicevox/voicevox_engine` のタグに合わせます。** Renovate が compose.yml と chart の values.yaml と一緒に上げます。
-  配布物を組むときに、そのバージョンの vvpp の名前と sha256 (GitHub がリリースの添付に付けている digest) を配布物の `voicevox.txt` に書き、インストーラはそれを見て取ってきて照らします
-- vvpp は VOICEVOX のプラグインの形式で、中身はエンジン (`run`・`run.exe`) をそのまま zip にしたものです。大きいものは分けて置いてあり (`.001.vvppp` など)、インストーラがつないで 1 つにします。2 GB ほどあり、開くのに 6 GB ほど空きが要ります
-- **sonae は VOICEVOX を再配布しません。** 配布物にエンジンは入れず、利用者の機械が公式のリリースから直に取ります
-- エンジンは CPU で合成します (GPU 用は使わない)。ユーザー辞書 (地名の読み) は sonae がつながるたびに足します
+- 使えないとき (古い CPU・メモリ不足・`lib/voicevox/` が無いなど) は、ブラウザの読み上げで同じ文を読みます
+- メモリは、合成していないときで 150 MB ほど、長い文が続くときで 1 GB ほど使います (手が空くと子プロセスを起こし直して返す)
+- Mac は macOS 14 以降で使えます (VOICEVOX ONNX Runtime の条件)
+- Windows は Visual C++ のランタイムが要ります。無ければインストーラが Microsoft から取って入れます (`-Uninstall` では外しません)
+- 前のバージョンが別に動かしていた VOICEVOX のエンジンは、上げ直すとインストーラが外します
 
 ### ライセンスと規約
 
-| もの                    | ライセンス・規約                                                                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VOICEVOX ENGINE         | LGPL v3 と、ソースを公開しなくてよい別のライセンスとのデュアルライセンス ([LICENSE](https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE))。sonae は別のプロセスとして HTTP で使うだけ |
-| VOICEVOX CORE           | MIT ([voicevox_core](https://github.com/VOICEVOX/voicevox_core))。エンジンの中に入っている                                                                                                        |
-| VOICEVOX (ソフトウェア) | [利用規約](https://voicevox.hiroshiba.jp/term/)。商用・非商用を問わず使え、「VOICEVOX を利用したことがわかるクレジット表記が必要」。無断の再配布はできない                                        |
-| 声 (音声ライブラリ)     | キャラクターごとの規約。既定の剣崎雌雄は [『VOICE VOX剣崎雌雄』利用規約](https://frontier.creatia.cc/fanclubs/413/posts/4507)。クレジットは「VOICEVOX:剣崎雌雄」                                  |
+全文は `lib/voicevox/licenses/` にあります。
 
-sonae の画面は、出典と注意の窓に、読んでいる声のクレジット (「VOICEVOX:剣崎雌雄」など) を出します。
-声を替えたときは、その声のキャラクターの規約に従ってください (VOICEVOX の [キャラクター一覧](https://voicevox.hiroshiba.jp/) から辿れます)。
-エンジンに入っている各声の規約の要約は、エンジンの `/speakers` と `engine_manifest.json`・`licenses.json` (Mac と Windows は置き場の `voicevox/` の下) にもあります。
+| もの                  | ライセンス・規約                                                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VOICEVOX CORE         | MIT ([voicevox_core](https://github.com/VOICEVOX/voicevox_core))                                                                                                                  |
+| VOICEVOX ONNX Runtime | [利用規約](https://github.com/VOICEVOX/voicevox_resource/blob/main/onnxruntime/README.md)。アプリケーションに組み込んで再配布できる。逆コンパイル・リバースエンジニアリングは禁止 |
+| 声のモデル (VVM)      | [利用規約](https://github.com/VOICEVOX/voicevox_vvm/blob/main/TERMS.txt)。同じく組み込んで再配布できる。作った音声を使うには、キャラクターごとの規約に従う                        |
+| Open JTalk の辞書     | BSD (`open_jtalk_dic-COPYING`)                                                                                                                                                    |
+| 声 (剣崎雌雄)         | [『VOICE VOX剣崎雌雄』利用規約](https://frontier.creatia.cc/fanclubs/413/posts/4507)。クレジットは「VOICEVOX:剣崎雌雄」                                                           |
+
+sonae の画面は、出典と注意の窓にクレジットを出します。
 
 ## うまくいかないとき
 
-- Linux: `cd ~/sonae && docker compose logs sonae voicevox`
-- Mac: `/Library/Logs/sonae/sonae.log`・`voicevox.log`。起こし直すのは `sudo launchctl kickstart -k system/io.github.danything.sonae`
-- Windows: `%ProgramData%\sonae\logs\sonae.log`・`voicevox.log`。タスク スケジューラの `sonae`・`sonae-voicevox`
-- 読み上げが端末の声になる: VOICEVOX のエンジンがまだモデルを読んでいる (起きてから 1 分ほど)。sonae は 60 秒ごとにつなぎ直す
+- Linux: `cd ~/sonae && docker compose logs sonae`
+- Mac: `/Library/Logs/sonae/sonae.log`。起こし直すのは `sudo launchctl kickstart -k system/io.github.danything.sonae`
+- Windows: `%ProgramData%\sonae\logs\sonae.log`。タスク スケジューラの `sonae`
+- 読み上げが端末の声になる: ログの `[voicevox]` の行に理由が出ます。sonae は 60 秒ごとに起こし直します

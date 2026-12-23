@@ -13,7 +13,7 @@ public interface IAxisTokenStore
     void MarkRefresh(double at);
 }
 
-/// <summary>DB の settings に置く (HomeSettings と同じ形: 値は JSON、updated_by は axis)</summary>
+/// <summary>DB の settings に置く (値は JSON、updated_by は axis)</summary>
 public sealed class DbAxisTokenStore(Database db) : IAxisTokenStore
 {
     JsonElement? Read(string key)

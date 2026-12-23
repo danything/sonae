@@ -9,16 +9,15 @@
 #
 # Windows は install.ps1 (同じ作りを PowerShell で。docs/install-windows.md)
 #
-# **Linux** は Docker Compose で、sonae と VOICEVOX のエンジンを動かす (compose.prod.yml をそのまま置く)。
+# **Linux** は Docker Compose で sonae を動かす (compose.prod.yml をそのまま置く)。
 # **Mac** (Apple Silicon・Intel) は、コンテナを使わず Mac の上でそのまま動かす。sonae 本体は配布物の実行ファイル 1 つと画面のファイル
-# (`sonae-<バージョン>-darwin-<arm64|x64>.tar.gz`。.NET の実行環境は要らない)、VOICEVOX は公式のエンジンの Mac 用 (CPU で動くもの。VOICEVOX/voicevox_engine の
-# GitHub のリリース)。どちらも **LaunchDaemon** に載せるので、誰もログインしていなくても動き、地震を受けられる。
+# (`sonae-<バージョン>-darwin-<arm64|x64>.tar.gz`。.NET の実行環境は要らない)。**LaunchDaemon** に載せるので、
+# 誰もログインしていなくても動き、地震を受けられる。
 # 動かすのは専用の隠しユーザー `_sonae` で、root では動かさない。
 # 載せるのとユーザーを作るのに、sudo で流す。
 #
 # **Docker は勝手に入れない** (Linux)。無い・起きていない・触る権限が無いときは、入れ方を案内して止まる。
-# もう一度流せば、そのまま最新に上げ直す (Linux は pull して up -d、Mac は配布物を取り直して入れ替える。
-# VOICEVOX は 2 GB ほどあるので、バージョンが変わったときだけ取り直す)。
+# もう一度流せば、そのまま最新に上げ直す (Linux は pull して up -d、Mac は配布物を取り直して入れ替える)。
 # compose ファイルもイメージも**最新のリリースのバージョン**にそろえる (取ってきた compose.yml のタグを書き換える)。
 #
 # **Web Push の VAPID の鍵は、無ければ作る** (docs/push.md と同じ作り方。P-256 の ECDSA の秘密鍵を JWK に)。
@@ -107,7 +106,7 @@ env_template() {
       '# (VAPID の鍵と連絡先の行が無ければ足すだけ)。直したら install.sh を流し直す。秘密が入るので人に見せない' \
       '#' \
       '# 誰を通すか (docs/install.md の「ログイン」)。このネットワークの中からは、ログインなしで開ける。' \
-      '# **その中の誰でも、設定 (読み上げの声・通知の条件・Web Push の購読・Webhook) を変えられる。** 家の LAN だけにし、0.0.0.0/0 にはしない。' \
+      '# **その中の誰でも、設定 (通知の条件・Web Push の購読・Webhook) を変えられる。** 家の LAN だけにし、0.0.0.0/0 にはしない。' \
       '# 外から開くなら OIDC (下) を使う。http の LAN の IP (http://192.168.x.x:3030) で開くと、Web Push は使えない (localhost か https で開く)' \
       "TRUSTED_NETWORKS=$2" \
       '# このほかの名前 (自分のドメイン・Tailscale の名前) で、ログインなしで開くなら書く (IP・localhost・.local などは要らない)' \
@@ -171,7 +170,7 @@ say_login() {
 
 say_voicevox_terms() {
   say "読み上げの声は VOICEVOX で作ります。使うときは VOICEVOX の利用規約 (https://voicevox.hiroshiba.jp/term/) と"
-  say "  声のキャラクターの規約に従ってください (既定の声は「VOICEVOX:剣崎雌雄」。docs/install.md の「VOICEVOX」)"
+  say "  声のキャラクターの規約に従ってください (声は「VOICEVOX:剣崎雌雄」。docs/install.md の「VOICEVOX」)"
 }
 
 # ---------------------------------------------------------------------------
@@ -426,22 +425,21 @@ linux_main() {
 }
 
 # ---------------------------------------------------------------------------
-# Mac: sonae 本体と VOICEVOX を LaunchDaemon で (動かすのは専用のユーザー _sonae)
+# Mac: sonae 本体を LaunchDaemon で (動かすのは専用のユーザー _sonae)
 # ---------------------------------------------------------------------------
 SERVER_LABEL=io.github.danything.sonae
+# 前のバージョンが読み上げの声に使っていた VOICEVOX のエンジン。残っていれば外す (いまは本体の配布物に入っている)
 VOICEVOX_LABEL=io.github.danything.sonae-voicevox
 PREFIX="/Library/Application Support/sonae"
 # DB・sonae.env。動かすユーザーだけが読み書きできる
 DATA="$PREFIX/data"
-# 本体と VOICEVOX を動かすユーザー (ログインできない隠しユーザー)。LAN に開いたものを root で動かさない。
-# 書けるのは $DATA・$SVC_HOME (VOICEVOX のユーザーデータ)・ログだけで、本体と VOICEVOX と起こす sonae.sh は root のもの
+# 本体を動かすユーザー (ログインできない隠しユーザー)。LAN に開いたものを root で動かさない。
+# 書けるのは $DATA・$SVC_HOME・ログだけで、本体と起こす sonae.sh は root のもの
 SVC_USER=_sonae
 SVC_HOME="$PREFIX/home"
 SERVER_PLIST="/Library/LaunchDaemons/$SERVER_LABEL.plist"
 VOICEVOX_PLIST="/Library/LaunchDaemons/$VOICEVOX_LABEL.plist"
 LOGS=/Library/Logs/sonae
-# VOICEVOX のエンジンが待ち受ける (ループバックだけ)。VOICEVOX のアプリ (50021) と重ならないように別にする
-VOICEVOX_PORT=50121
 
 # 止めて、消えるまで待つ (bootout は止まるのに時間の掛かるサービスだと待たずに返る)
 mac_stop() {
@@ -518,7 +516,7 @@ mac_bootstrap() {
   launchctl bootstrap system "$1" || die "LaunchDaemon に載せられません。ログを見てください: $2 (載せ直すなら sudo launchctl bootstrap system \"$1\")"
 }
 
-# 本体の配布物を取って new/server に展開する。VOICEVOX の取り方 (voicevox.txt) も中に入っている
+# 本体の配布物を取って new/server に展開する
 mac_payload() {
   tarball="${SONAE_SERVER_TARBALL:-}"
   if [ -z "$tarball" ]; then
@@ -531,74 +529,18 @@ mac_payload() {
     verify_attestation "$tarball"
   fi
   mkdir -p new/server && tar -xzf "$tarball" -C new/server
-  for f in bin/sonae share/sonae/assets.json voicevox.txt; do
+  for f in bin/sonae share/sonae/assets.json lib/voicevox/version.txt; do
     [ -f "new/server/$f" ] || die "sonae の tar.gz に $f が入っていません"
   done
 }
 
-# VOICEVOX のエンジンを new/voicevox にそろえる。**入っているものと同じバージョンなら取らない** (2 GB ほどある)。
-# 取り方は配布物の voicevox.txt (1 行目が `version <バージョン>`、続く `part <sha256> <名前>` を順につなぐと vvpp (zip) になる)。
-# 取ってくるのは VOICEVOX/voicevox_engine の GitHub のリリースからで、ハッシュは sonae のリリースを作ったときに
-# GitHub が示していたもの。取ってきたかを $vv_new (yes/no) に入れる
-mac_voicevox() {
-  manifest=new/server/voicevox.txt
-  vv_version=$(awk '$1 == "version" { print $2 }' "$manifest")
-  [ -n "$vv_version" ] || die "voicevox.txt に version がありません"
-  vv_new=no
-  if [ -f "$PREFIX/voicevox/VERSION" ] && [ "$(cat "$PREFIX/voicevox/VERSION")" = "$vv_version" ] && [ -x "$PREFIX/voicevox/run" ]; then
-    say "VOICEVOX $vv_version は入っています"
-    return 0
-  fi
-  free=$(df -Pk "$PWD" | awk 'NR == 2 { print $4 }')
-  [ "${free:-0}" -gt 6000000 ] || die "VOICEVOX を展開するのに 6 GB ほど要ります ($(df -Ph "$PWD" | awk 'NR == 2 { print $4 }') しか空いていません)"
-  say "VOICEVOX のエンジン $vv_version を取ってきます (2 GB ほど。数分かかります)"
-  : > engine.zip
-  parts=0
-  while read -r sum name; do
-    fetch "https://github.com/VOICEVOX/voicevox_engine/releases/download/$vv_version/$name" part
-    check part "$sum"
-    cat part >> engine.zip
-    rm -f part
-    parts=$((parts + 1))
-  done < <(awk '$1 == "part" { print $2, $3 }' "$manifest")
-  [ "$parts" -gt 0 ] || die "voicevox.txt に part がありません"
-  say "VOICEVOX を開きます"
-  mkdir -p new/voicevox
-  unzip -q engine.zip -d new/voicevox || die "VOICEVOX の zip を開けません"
-  rm -f engine.zip
-  [ -f new/voicevox/run ] || die "VOICEVOX の zip に run が入っていません"
-  chmod 755 new/voicevox/run
-  echo "$vv_version" > new/voicevox/VERSION
-  vv_new=yes
+mac_remove_voicevox() {
+  mac_stop "system/$VOICEVOX_LABEL"
+  rm -f "$VOICEVOX_PLIST" "$LOGS/voicevox.log"
+  rm -rf "${PREFIX:?}/voicevox"
 }
 
-mac_register_voicevox() {
-  cat > "$VOICEVOX_PLIST" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>$VOICEVOX_LABEL</string>
-  <key>UserName</key><string>$SVC_USER</string>
-  <key>GroupName</key><string>$SVC_USER</string>
-  <key>EnvironmentVariables</key><dict><key>HOME</key><string>$SVC_HOME</string></dict>
-  <key>ProgramArguments</key><array>
-    <string>$PREFIX/voicevox/run</string>
-    <string>--host</string><string>127.0.0.1</string>
-    <string>--port</string><string>$VOICEVOX_PORT</string>
-  </array>
-  <key>WorkingDirectory</key><string>$PREFIX/voicevox</string>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>$LOGS/voicevox.log</string>
-  <key>StandardErrorPath</key><string>$LOGS/voicevox.log</string>
-</dict>
-</plist>
-EOF
-  mac_bootstrap "$VOICEVOX_PLIST" "$LOGS/voicevox.log"
-}
-
-# sonae 本体を起こす sonae.sh と plist。**置き場・ポート・VOICEVOX の宛先はここで決め、sonae.env より勝たせる**
+# sonae 本体を起こす sonae.sh と plist。**置き場・ポートはここで決め、sonae.env より勝たせる**
 # (sonae.env は手で直すところ)。sonae.env は起こすたびに読み直す
 mac_register_server() {
   server="$PREFIX/server"
@@ -626,7 +568,6 @@ mac_register_server() {
       "SONAE_DATA=$DATA" \
       "PORT=$PORT" \
       "HOST=0.0.0.0" \
-      "VOICEVOX_URL=http://127.0.0.1:$VOICEVOX_PORT" \
       "SHUTDOWN_TIMEOUT=5"; do
       echo "export ${kv%%=*}=$(quote "${kv#*=}")"
     done
@@ -671,13 +612,13 @@ EOF
 }
 
 mac_main() {
-  [ "$(id -u)" = 0 ] || die "Mac は管理者で流してください: curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh | sudo bash (sonae と VOICEVOX を、ログインしなくても動く LaunchDaemon に載せるためです)"
+  [ "$(id -u)" = 0 ] || die "Mac は管理者で流してください: curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh | sudo bash (ログインしなくても動く LaunchDaemon に載せるためです)"
 
   if [ "$uninstall" = yes ]; then
     mac_stop "system/$SERVER_LABEL"
-    mac_stop "system/$VOICEVOX_LABEL"
-    rm -f "$SERVER_PLIST" "$VOICEVOX_PLIST" "$PREFIX/sonae.sh" "$DATA/sonae.sh"
-    rm -rf "${PREFIX:?}/server" "${PREFIX:?}/voicevox"
+    mac_remove_voicevox
+    rm -f "$SERVER_PLIST" "$PREFIX/sonae.sh" "$DATA/sonae.sh"
+    rm -rf "${PREFIX:?}/server"
     say "外しました。残してあるもの (要らなければ手で消してください):"
     say "  DB と sonae.env $DATA / ログ $LOGS / 動かすユーザー $SVC_USER (DB の持ち主。消すなら sudo dscl . -delete /Users/$SVC_USER と /Groups/$SVC_USER)"
     return 0
@@ -697,7 +638,6 @@ mac_main() {
   [ -n "${SONAE_SERVER_TARBALL:-}" ] || ref=$(version)
   # --- そろえてから止める (取ってこられなかったら、動いているものに触らない) ---
   mac_payload "$ref"
-  mac_voicevox
   # 置き場と sonae.env (VAPID の鍵は取ってきた本体で作る) も、止める前に済ませる
   mkdir -p "$PREFIX"
   chown root:wheel "$PREFIX"
@@ -709,25 +649,16 @@ mac_main() {
   env_template "$envfile" "127.0.0.0/8,::1/128,192.168.0.0/16,10.0.0.0/8"
   ensure_vapid "$envfile" "$work/new/server/bin/sonae" --vapid-key
   chmod 600 "$envfile"
-  # VOICEVOX は、入れ替えるときと、前のバージョンが root で載せたまま (plist に UserName が無い) のときに起こし直す
-  vv_restart=$vv_new
-  if [ -f "$VOICEVOX_PLIST" ] && ! grep -q '<key>UserName</key>' "$VOICEVOX_PLIST"; then vv_restart=yes; fi
   mac_stop "system/$SERVER_LABEL"
-  [ "$vv_restart" = no ] || mac_stop "system/$VOICEVOX_LABEL"
+  mac_remove_voicevox
   mac_data_owner
-  parts=server
-  [ "$vv_new" = no ] || parts="$parts voicevox"
   # 前のものは .old に退けてから入れ替え、入ってから消す (途中で落ちても、前のものが残る)
-  for part in $parts; do
-    rm -rf "${PREFIX:?}/$part.old"
-    if [ -e "$PREFIX/$part" ]; then mv "$PREFIX/$part" "$PREFIX/$part.old"; fi
-    mv "new/$part" "$PREFIX/$part" || { mv "$PREFIX/$part.old" "$PREFIX/$part"; die "$PREFIX/$part に置けません"; }
-    chown -R root:wheel "$PREFIX/$part"
-    rm -rf "${PREFIX:?}/$part.old"
-  done
+  rm -rf "${PREFIX:?}/server.old"
+  if [ -e "$PREFIX/server" ]; then mv "$PREFIX/server" "$PREFIX/server.old"; fi
+  mv new/server "$PREFIX/server" || { mv "$PREFIX/server.old" "$PREFIX/server"; die "$PREFIX/server に置けません"; }
+  chown -R root:wheel "$PREFIX/server"
+  rm -rf "${PREFIX:?}/server.old"
 
-  # VOICEVOX は入れ替えたときと、載っていないときだけ起こし直す (モデルを読むのに時間が掛かる)
-  if ! launchctl print "system/$VOICEVOX_LABEL" >/dev/null 2>&1; then mac_register_voicevox; fi
   mac_register_server
   say_login "$envfile"
   say_voicevox_terms

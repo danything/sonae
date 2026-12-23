@@ -15,19 +15,9 @@ services:
       - NODE_ENV=development
       # ログインを飛ばす。OIDC を試すときは外す (docs/entra.md)
       - AUTH_DISABLED=1
-      - VOICEVOX_URL=http://voicevox:50021
-    depends_on:
-      - voicevox
     labels:
       caddy: sonae.localhost
       caddy.reverse_proxy: "{{upstreams 3000}}"
-
-  voicevox:
-    image: voicevox/voicevox_engine:0.26.2
-    environment:
-      - VV_CPU_NUM_THREADS=2
-    cpus: 2
-    mem_limit: 3g
 
 volumes:
   sonae-data:

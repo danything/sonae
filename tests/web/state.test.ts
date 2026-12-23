@@ -208,7 +208,7 @@ describe("読み上げを聞く", () => {
     }) as unknown as typeof fetch;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const a = new Alerter();
-    a.speech = { available: true, defaultSpeaker: 21, voice: 21, voices: [] };
+    a.speech = { available: true };
     const n = noticeOf(quake(), NOW);
     if (!n) throw new Error("通知になりません");
     a.listen([n], n.url);

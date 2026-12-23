@@ -2,7 +2,7 @@ name: Chart
 
 # Helm chart (charts/sonae) を lint して、値の組ごとに描けるかを確かめる。
 # 描く組は、chart の既定値・外向きの宛先を足した値・この家の本番の値 (deploy/application.yaml の helm.valuesObject)・
-# Ingress あり・VOICEVOX 無し
+# Ingress あり
 on:
   pull_request:
     paths:
@@ -61,8 +61,8 @@ jobs:
           helm template sonae charts/sonae -n sonae -f "$RUNNER_TEMP/home.yaml" > "$RUNNER_TEMP/home-rendered.yaml"
           # 素のマニフェストのころと同じ名前のリソースが出ること (Argo CD が同じ名前のものを引き取るため。
           # 名前が変わると PVC を作り直してデータが消える)
-          for want in Deployment/sonae Deployment/voicevox Service/sonae Service/voicevox \
-            PersistentVolumeClaim/sonae-data PersistentVolumeClaim/sonae-speech HTTPRoute/sonae NetworkPolicy/sonae-egress NetworkPolicy/voicevox \
+          for want in Deployment/sonae Service/sonae \
+            PersistentVolumeClaim/sonae-data PersistentVolumeClaim/sonae-speech HTTPRoute/sonae NetworkPolicy/sonae-egress \
             Job/sonae-prepull; do
             got=$(yq -N "select(.kind + \"/\" + .metadata.name == \"$want\") | .kind" "$RUNNER_TEMP/home-rendered.yaml")
             if [ -z "$got" ]; then
@@ -76,16 +76,16 @@ jobs:
         run: |
           set -eu
           helm template sonae charts/sonae -n sonae-public \
-            --set sonae.public=true --set voicevox.enabled=false --set secrets.name=sonae-secrets \
+            --set sonae.public=true --set secrets.name=sonae-secrets \
             > "$RUNNER_TEMP/public.yaml"
           names=$(yq -N 'select(.kind == "Deployment") | .spec.template.spec.containers[].env[].name' "$RUNNER_TEMP/public.yaml")
           grep -qx SONAE_PUBLIC <<< "$names"
           ! grep -qx OIDC_CLIENT_SECRET <<< "$names"
 
-      - name: Render with Ingress and without VOICEVOX
+      - name: Render with Ingress
         run: |
           helm template sonae charts/sonae -n sonae \
             --set ingress.enabled=true --set 'ingress.hosts[0]=sonae.example.com' \
-            --set voicevox.enabled=false --set networkPolicy.egress.enabled=true \
+            --set networkPolicy.egress.enabled=true \
             --set sonae.oidc.issuer=https://idp.example.com --set sonae.oidc.clientId=sonae \
             --set secrets.name=sonae-secrets > /dev/null

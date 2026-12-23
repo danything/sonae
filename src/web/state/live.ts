@@ -324,14 +324,12 @@ export class Live {
    * 一覧を取り直す (`/api/page` を読み直し、seed で入れ替える)。
    * `onEvent`: 新しく受けたイベントごとに呼ぶ (開いているときの音と読み上げ。`alerter.ts`)。
    * `onHealth`: つながっているか (5 秒ごとと、変わったとき。切れたままなら知らせる `alerter.connection`)。
-   * `onVoice`: この家の読み上げの声 (つないだときと、替わったとき)。
    * `onSettings`: 端末どうしでそろえる設定 (ログインした人だけ。つないだときと、替わったとき。`sync.ts`)。
    */
   connect(
     onResync: () => void = () => {},
     onEvent: (e: SonaeEvent) => void = () => {},
     onHealth: (connected: boolean) => void = () => {},
-    onVoice: (voice: number) => void = () => {},
     onSettings: (message: unknown) => void = () => {},
   ): () => void {
     const backoff = new Backoff();
@@ -409,13 +407,6 @@ export class Live {
         const before = shapeOf(this.relay);
         this.relay = JSON.parse((m as MessageEvent).data) as RelayStatus[];
         if (!isPublic() || shapeOf(this.relay) !== before) this.changes++;
-      });
-      // この家の読み上げの声 (つないだときと、どこかの端末で替えたとき。docs/design.md の 2.4)
-      es.addEventListener("voice", (m) => {
-        seen();
-        const v = (JSON.parse((m as MessageEvent).data) as { voice?: unknown })
-          .voice;
-        if (typeof v === "number" && Number.isInteger(v)) onVoice(v);
       });
       es.addEventListener("settings", (m) => {
         seen();

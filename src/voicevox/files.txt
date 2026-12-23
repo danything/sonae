@@ -1,0 +1,17 @@
+# 読み上げの声に使うもの (docs/design.md の 2.4)。fetch.sh が GitHub のリリースから取る。
+# sha256 リポジトリ タグ ファイル ({} はタグの中のバージョン)。タグと sha256 は Renovate が上げる (renovate.json)。
+# VOICEVOX ONNX Runtime は CORE が決めたバージョンにする (tools/readings/check.ts が比べる)
+844b49ce48040ecd85c8b2baaf75f77855277a0f92f6e87ea7ec45c820943323 VOICEVOX/voicevox_core 0.17.1 voicevox_core-linux-x64-{}.zip
+3a5e9876df26fdece0ddb8de9be09f438b4c884dfd0b58d248b27c91e0e6c807 VOICEVOX/voicevox_core 0.17.1 voicevox_core-linux-arm64-{}.zip
+b3959b18d64f0039e402b4f70f14291a182910bd739eeb6130d1a0324742644d VOICEVOX/voicevox_core 0.17.1 voicevox_core-osx-arm64-{}.zip
+8bbf3c7ff790a787b8cf6db1f654ec39155b1401831ff46051448a8a670e89ce VOICEVOX/voicevox_core 0.17.1 voicevox_core-osx-x64-{}.zip
+7e6a4f6d39c0a083e694a9191289df3b09725abfa676027228a72c01a2ae565b VOICEVOX/voicevox_core 0.17.1 voicevox_core-windows-x64-{}.zip
+0860cfbd5a80201b1bf95cae13ca2db8dc01f32f5674cc8193146047a9212fdb VOICEVOX/onnxruntime-builder voicevox_onnxruntime-1.23.2 voicevox_onnxruntime-linux-x64-{}.tgz
+02cf370ce89c80b3ca7e0d7ab01f2bda89f9325975957e744e0cb684dd364901 VOICEVOX/onnxruntime-builder voicevox_onnxruntime-1.23.2 voicevox_onnxruntime-linux-arm64-{}.tgz
+010bdb42fefb4ca73429c0d8d3df2cb20a3b6ca0affebac3c05dc450b9fe338d VOICEVOX/onnxruntime-builder voicevox_onnxruntime-1.23.2 voicevox_onnxruntime-osx-arm64-{}.tgz
+48d86ebd4a588e179c3e7e91741c76b5cf7606b30fd250eee2cf62857e8fca0e VOICEVOX/onnxruntime-builder voicevox_onnxruntime-1.23.2 voicevox_onnxruntime-osx-x86_64-{}.tgz
+1bf9635d1c0ffd4e7345e0f628cecbabde65782c73c5051d52a52e7edf7ce11c VOICEVOX/onnxruntime-builder voicevox_onnxruntime-1.23.2 voicevox_onnxruntime-win-x64-{}.tgz
+716d2900f6b93ba22119af0e236c32fdbf6fea81c519b5d4830afcb2db349522 VOICEVOX/voicevox_vvm 0.17.1 4.vvm
+9c0caf98b31ef82e3686e8fca39d53c85965059d2206be3c83efc3751d32c83a VOICEVOX/voicevox_vvm 0.17.1 TERMS.txt
+5f22fc4a915a3fa07eff3422bfc36ee4ecdd7cdc8aa34b4970c4b9cf8c109354 VOICEVOX/voicevox_vvm 0.17.1 README.txt
+fe6ba0e43542cef98339abdffd903e062008ea170b04e7e2a35da805902f382a r9y9/open_jtalk v1.11.1 open_jtalk_dic_utf_8-1.11.tar.gz

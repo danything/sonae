@@ -3,7 +3,7 @@ namespace Sonae;
 
 public static partial class Readings
 {
-    /// <summary>エンジンが読みか核を間違える市町村等 (気象庁のコード表のふりがな。核は市・区・町・村の直前)</summary>
+    /// <summary>CORE が読みか核を間違える市町村等 (気象庁のコード表のふりがな。核は市・区・町・村の直前)</summary>
     static Reading[] Municipalities =>
     [
         new("室蘭市", "ムロランシ", 3),

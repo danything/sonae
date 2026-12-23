@@ -53,7 +53,7 @@ sonae:
   #   - name: SONAE_TREM
   #     value: "off"
   extraEnv: []
-  # 空なら付けない (家の本番の値は deploy/application.yaml)
+  # 空なら付けない (家の本番の値は deploy/application.yaml)。読み上げの合成 (VOICEVOX CORE の子プロセス) の分も入れる
   resources: {}
   nodeSelector: {}
   tolerations: []
@@ -87,40 +87,8 @@ secrets:
     # 公開モードで、前段 (CDN) が付ける合言葉。任意。無ければ、前段を通らない接続も受ける (docs/install.md の「公開モード」)
     frontSecret: front-secret
 
-# 読み上げの声を作る VOICEVOX のエンジン (docs/design.md の 2.4)。公式のイメージを別の Pod で動かす。
-# 止まっていても sonae は動き、画面は端末の読み上げで読む。false にすると出さない (VOICEVOX_URL も渡さない)
-voicevox:
-  enabled: true
-  image:
-    # バージョンだけのタグは CPU 用 (cpu-<バージョン> と同じダイジェスト)
-    repository: voicevox/voicevox_engine
-    tag: 0.26.2
-    pullPolicy: IfNotPresent
-  # 合成に使うスレッドの数 (VV_CPU_NUM_THREADS)。**0 なら limits.cpu の数、limits.cpu が無ければノードの全部を使う**
-  # (読み上げは急ぐので)。0 のときは Downward API で resources.limits.cpu を渡す。limits.cpu が無ければ
-  # Kubernetes はノードで割り当てられる CPU の数 (allocatable) を渡すので、ノードの論理 CPU の全部になる。
-  # エンジン自身の既定 (0 か未指定) は論理 CPU の半分 (VOICEVOX ENGINE 0.26 の cpu_execution.py) で、
-  # 全部にはならないので、chart はエンジンに 0 を渡さない。
-  # 論理 CPU の全部でも物理コアの数より遅くはならない (Ryzen 5 5600X の 12 と 6 で、長い文が 5.9 秒と 6.5 秒)
-  cpuThreads: 0
-  # メモリはモデルを読んだ声の数で増える (3 人を読んで 1.9 GiB)。sonae が合成するのは、画面で選んである声
-  # 1 つだけ (まだ選んでいなければ剣崎雌雄)。
-  # **CPU の limits は付けない** (絞ると合成が遅くなる)。requests.cpu は、ほかの Pod と取り合ったときの取り分
-  resources:
-    requests:
-      cpu: "2"
-      memory: 1Gi
-    limits:
-      memory: 3Gi
-  nodeSelector: {}
-  tolerations: []
-  affinity: {}
-
 networkPolicy:
-  # **VOICEVOX に届くのを sonae の Pod だけにし、VOICEVOX から外へは何も出さない** (DNS も使わない)。
-  # CNI が NetworkPolicy に対応していないと、出しても効かない
-  voicevox: true
-  # sonae の外向きを、DNS と公開のインターネット (プライベートでないアドレス) と VOICEVOX だけにする。
+  # sonae の外向きを、DNS と公開のインターネット (プライベートでないアドレス) だけにする。
   # 家の LAN とクラスタの中を閉じるためのもので、家の LAN にある Webhook の送り先 (Home Assistant など) は
   # `extraTo` に足したものだけに届く。DNS の Pod のラベルはクラスタで違うので、既定は false
   egress:
@@ -146,7 +114,7 @@ persistence:
   # **PVC を Argo CD に消させない** (Prune=false,Delete=false)。消えると DB (Web Push の購読・セッション・履歴) が消える
   # ので既定は true。false にすると、マニフェストから外れた時点でボリュームごと消えるので、先にバックアップを用意する
   protectFromPruning: true
-  # 読み上げの部品 (声 1 つで 130 MB ほど) を別の PVC (sonae-speech) に置く。無くなっても 1〜2 時間で作り直すので、
+  # 読み上げの部品 (130 MB ほど) を別の PVC (sonae-speech) に置く。無くなっても 1〜2 時間で作り直すので、
   # sonae-data だけをバックアップすればよくなる。false なら sonae-data の中 (/data/speech) に置く
   speech:
     enabled: false
