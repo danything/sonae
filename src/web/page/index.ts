@@ -8,7 +8,7 @@
  * - 押したときの動き (`data-action`) は外枠で 1 か所に受ける
  * - 地図・検索の欄・カレンダー・巻いた位置・自動で開く・キー
  */
-import { FULL_TEXT, troubleLabel } from "#lib/connection.ts";
+import { troubleLabel } from "#lib/connection.ts";
 import { TYPHOON_PROBABILITY_REFRESH_MS } from "#lib/typhoon-prob.ts";
 import type { Kind } from "#lib/view.ts";
 
@@ -90,7 +90,6 @@ const VOICE_CREDIT =
  */
 function browserValues(p: Page, v: PageView): Values {
   const connected = p.live.connected;
-  const full = p.live.full;
   const tab = p.tab.value;
   const portal = p.evacPortal.value;
   const sel = v.dockSelected as
@@ -130,10 +129,10 @@ function browserValues(p: Page, v: PageView): Values {
                 : "hint";
   return {
     trouble: v.trouble === true || !connected,
-    troubleText: ` ${troubleLabel(connected, false, full)}`,
-    troubleShort: troubleLabel(connected, true, full),
-    troubleLabel: troubleLabel(connected, false, full),
-    sseText: connected ? "受信中" : full ? FULL_TEXT : "再接続しています",
+    troubleText: ` ${troubleLabel(connected)}`,
+    troubleShort: troubleLabel(connected, true),
+    troubleLabel: troubleLabel(connected),
+    sseText: connected ? "受信中" : "再接続しています",
     sseClass: `side-sub${connected ? "" : " bad"}`,
     voiceCredit: p.alerter.voicevox ? VOICE_CREDIT : undefined,
     outlooks: nameOutlooks(v.outlooks),

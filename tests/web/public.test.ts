@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import { fullWait } from "#lib/connection.ts";
 import { noticeOf } from "#lib/notify.ts";
 
 import { type PageData, publicReader } from "../../src/web/boot.ts";
@@ -48,22 +47,10 @@ function start() {
 }
 
 describe("公開モードの SSE", () => {
-  test("満員なら混んでいると分かる形で閉じ、画面に戻ってもすぐ張り直さない", () => {
-    document.documentElement.setAttribute("data-public", "");
-    const { live, stop, es } = start();
-    es.send("open");
-    expect(live.connected).toBe(false);
-    es.send("full");
-    expect(es.closed).toBe(true);
-    expect(live.full).toBe(true);
-    window.dispatchEvent(new Event("online"));
-    expect(FakeSource.all).toHaveLength(1);
-    stop();
-  });
-
   test("状況の時刻が進んだだけでは読み直さない", () => {
     document.documentElement.setAttribute("data-public", "");
     const { live, stop, es } = start();
+    es.send("open");
     es.send("status", status("ok", "1"));
     expect(live.connected).toBe(true);
     const seen = live.changes;
@@ -83,11 +70,6 @@ describe("公開モードの SSE", () => {
     es.send("status", status("ok", "2"));
     expect(live.changes).toBe(seen + 2);
     stop();
-  });
-
-  test("つなぎ直すまで 30〜90 秒空ける", () => {
-    expect(fullWait(() => 0)).toBe(30_000);
-    expect(fullWait(() => 1)).toBe(90_000);
   });
 });
 

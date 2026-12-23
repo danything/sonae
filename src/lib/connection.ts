@@ -87,26 +87,14 @@ export function connectionNotification(
   };
 }
 
-/** つなぐ数の上限を超えていて (公開モード)、間を空けてつなぎ直すときの一言。その間は一覧だけを読み直す */
-export const FULL_TEXT = "混み合っています・1 分ほどごとに読み直します";
-/** 満員のときに、つなぎ直すまで空ける長さ (30〜90 秒でばらす) */
-export const fullWait = (random: () => number = Math.random): number =>
-  30_000 + Math.round(random() * 60_000);
-
 /**
  * 受信に問題があるときの、ヘッダー (スマホの形は dock) の注意の印の一言 (docs/ui.md)。
  * 画面への配信が切れたときも、読み上げと OS の通知の「受信が切れました」にそろえて「受信」と呼ぶ。
  * `short` は dock の印の aria-label (「再接続しています」を付けない)
  */
-export const troubleLabel = (
-  connected: boolean,
-  short = false,
-  full = false,
-): string =>
+export const troubleLabel = (connected: boolean, short = false): string =>
   connected
     ? "受信に問題があります"
-    : full
-      ? FULL_TEXT
-      : short
-        ? "受信が切れています"
-        : "受信が切れています・再接続しています";
+    : short
+      ? "受信が切れています"
+      : "受信が切れています・再接続しています";

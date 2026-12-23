@@ -194,8 +194,7 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 `SONAE_PUBLIC=on` で、誰でもログイン無しで見られる sonae になります。何を出さないかは [design.md の 2.15](design.md#215-公開モード) です。家族用の sonae とは、データの置き場も分けて別に立てます。
 
 - `OIDC_*`・`TRUSTED_NETWORKS`・`ALLOWED_HOSTS`・`VAPID_*`・`AXIS_TOKEN` は書きません (書いても使いません)
-- **`TRUSTED_PROXIES` には、sonae の前にいる前段をすべて書きます。** 足りないと、前段の IP を見る人の IP として数え、大勢をまとめて断ってしまいます。Cloudflare の後ろなら、クラスタの中のアドレスの範囲と [Cloudflare の IP の範囲](https://www.cloudflare.com/ja-jp/ips/)の両方です。
-- 前段を通らずに直接つなげると、`X-Forwarded-For` を偽って IP ごとの上限を逃げられます。`SONAE_FRONT_SECRET` に長い乱数を書くと、ヘッダー `x-sonae-front` に同じ値の無い要求を断ります (`/health` は除く)。
+- `SONAE_FRONT_SECRET` に長い乱数を書くと、前段を通らない (ヘッダー `x-sonae-front` に同じ値の無い) 要求を断ります (`/health` は除く)。
   Cloudflare なら、その名前への要求に Transform Rules (Modify Request Header の Set static) でこのヘッダーを付けます。先に Cloudflare で付けてから、sonae に書きます
 - Cloudflare の既定では、HTML と `/api` を覚えません。Cache Rules で `/`・`/api/*`・`/relay/*` (`/api/stream` は除く) を「Eligible for cache」、Edge TTL を「Use cache-control header if present, bypass cache if not」にします
 
