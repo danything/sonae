@@ -3,7 +3,7 @@
  * `only`・`find`・`home`・`place` で渡す (サーバーの Views.cs の ClientPrefs。絞った一覧・数・チップ・空のときの文・住んでいる地域の
  * 警報級の可能性・早期注意情報の並び・台風の確率をサーバーが作る)。端末の時計も `now` で渡す (「いま出ている」と有効期限は端末の時計で決める)。
  * 公開モードは、サーバーが覚えた 1 つの答えを大勢で使い回すので、端末ごとに違う `now` を送らない。代わりに最後に受けた
- * 番号を `seq` で渡し、新しいものが来た後に、来る前の答えを受けないようにする。
+ * 番号を `seq`、管理画面の切り替えの番号を `site` で渡し、新しいものが来た後に、来る前の答えを受けないようにする。
  * 地域はコードだけを渡す。付けた名前 (「実家」など) は端末の外に出さず、`nameOutlooks` が画面で当てる
  */
 import { readPref } from "#lib/prefs.ts";
@@ -24,8 +24,10 @@ export const query = signal("");
 /** `url` の query に、端末に覚えるものと端末の時計を足した `/api/page` の query (先頭の ? 無し) */
 function clientSearch(url: URL, now = Date.now()): string {
   const q = new URLSearchParams(url.search);
-  if (isPublic()) q.set("seq", String(live.seq));
-  else q.set("now", String(now));
+  if (isPublic()) {
+    q.set("seq", String(live.seq));
+    if (live.site?.rev) q.set("site", String(live.site.rev));
+  } else q.set("now", String(now));
   const o = only.value;
   if (o) q.set("only", o);
   const f = query.value.trim();

@@ -37,6 +37,7 @@ public static class App
         builder.Services.AddSingleton<Database>();
         builder.Services.AddSingleton<Sessions>();
         builder.Services.AddSingleton<UserSettings>();
+        AdminRoutes.AddAdmin(builder.Services);
         // 配信元へ出る HTTP。gzip は gzip のまま受け (中継は中身を変えない)、転送は追わず、Cookie は送らない。
         // 起動時に作って持ち続けるので、接続は 5 分で作り直して DNS の変化を拾う
         builder.Services.AddHttpClient("upstream").ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
@@ -186,6 +187,7 @@ public static class App
         UserSettings.Map(app);
         AuthRoutes.Map(app);
         PageRoutes.Map(app);
+        if (settings.Admin) AdminRoutes.Map(app);
         foreach (var pattern in new[] { "/health", "/privacy", "/relay/{source}/{**path}", "/api/stream" })
             app.MapMethods(pattern, ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"], (HttpContext http) =>
                 Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "GET, HEAD")));
@@ -225,7 +227,7 @@ public static class App
         foreach (var w in settings.Warnings) log.LogWarning("{Warning}", w);
         foreach (var w in Trust.Warnings(settings.Trust)) log.LogWarning("[auth] {Warning}", w);
         if (settings.Public)
-            log.LogWarning("SONAE_PUBLIC=on なので、誰でもログインなしで見られます (見るだけ。docs/install.md の「公開モード」)");
+            log.LogWarning("SONAE_PUBLIC=on なので、誰でもログインなしで見られます (見るだけ。docs/install.md の「公開モード」)。管理画面 (/admin) は{Admin}", settings.Admin ? "、OIDC でログインした人だけに開きます" : "ありません (OIDC の設定が無い)");
         else if (settings.Trust.Enabled)
             log.LogWarning("[auth] 信頼するネットワーク ({Networks}) からは、ログインなしで開けます。その中の誰でも設定を変えられます (docs/install.md の「ログイン」)", string.Join(", ", settings.Trust.Networks));
         if (!settings.Public && !settings.OidcEnabled && !settings.Trust.Enabled)
@@ -421,9 +423,10 @@ public static class App
     /// 生の配信に移る。30 秒ごとに : ping と情報源の状況 (event: status) と中継の源の様子 (event: relay、2.14) を送る。
     /// 中継の源の様子は、変わったときにも送る。読み上げの声 (event: voice、{ voice }) は、つないだときと替わったときに送る (2.4)。
     /// 端末どうしでそろえる設定 (event: settings) も同じで、その人の画面にだけ送る。
+    /// 公開モードの切り替え (event: site、2.16) も、つないだときと替わったときに送る。
     /// どれも番号を付けず、埋め直しもしない (いまの値だけ)
     /// </summary>
-    static Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, Speech speech, UserSettings shared, Settings settings, ILoggerFactory logs)
+    static async Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, Speech speech, UserSettings shared, Settings settings, SiteControls controls, UsageStats stats, ILoggerFactory logs)
     {
         if (HttpMethods.IsHead(http.Request.Method))
         {
@@ -431,21 +434,31 @@ public static class App
             http.Response.Headers.CacheControl = "no-cache, no-transform";
             http.Response.Headers["x-accel-buffering"] = "no";
             http.Response.Headers.Connection = "keep-alive";
-            return Task.CompletedTask;
+            return;
         }
         var raw = HeaderOf(http.Request)("last-event-id") ?? WebUrl.ParseQuery(RawTarget(http).Query).FirstOrDefault(p => p.Key == "after").Value;
         var after = raw is { Length: > 0 } && raw.All(char.IsAsciiDigit) && JsNumber.TryParse(raw, out var n) ? (long)n : store.LastSeq();
+        string StatusFrame() => Sse.Frame(Sonae.Model.Json.Write(receiver.Statuses()), "status");
         string RelayFrame() => Sse.Frame(Sonae.Model.Json.Write(relay.Statuses()), "relay");
-        return Sse.Stream(http, new SseOptions
+        using var counted = stats.Enter();
+        await Sse.Stream(http, new SseOptions
         {
-            Backlog = limit => settings.Public ? [.. store.EventsAfter(after, limit).Select(PublicMode.Slim)] : store.EventsAfter(after, limit),
+            Backlog = limit => settings.Public ? [.. store.EventsAfter(after, limit).Where(controls.Shows).Select(PublicMode.Slim)] : store.EventsAfter(after, limit),
             LatestSeq = store.LastSeq,
             Subscribe = broker.Subscribe,
-            Status = () => Sse.Frame(Sonae.Model.Json.Write(receiver.Statuses()), "status") + RelayFrame(),
+            Status = () => StatusFrame() + RelayFrame(),
             // 中継の源の様子は、変わったらすぐ送る (30 秒ごとの状況にも入れる)
             Notices = send =>
             {
                 var stops = new List<Action> { relay.OnChange(() => send(RelayFrame())) };
+                // 公開モードの切り替え (お知らせ・緊急地震速報・通知・止めた情報源) も、つないだときと替わったときに送る (2.16)
+                if (settings.Public)
+                {
+                    void Site() => send(Sse.Frame(controls.ViewJson, "site") + StatusFrame());
+                    send(Sse.Frame(controls.ViewJson, "site"));
+                    controls.Changed += Site;
+                    stops.Add(() => controls.Changed -= Site);
+                }
                 // 読み上げの声は、つないだときと替わったときに送る (2.4)
                 if (speech.Voice is { } voice)
                 {

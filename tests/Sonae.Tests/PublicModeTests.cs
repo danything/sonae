@@ -301,7 +301,7 @@ public sealed class PublicModeTests
     }
 
     /// <summary>同じ道の、いろいろな書き方。大文字・末尾や途中の /・% の符号化・.. ・絶対の URL</summary>
-    static IEnumerable<string> Ways(string p)
+    internal static IEnumerable<string> Ways(string p)
     {
         var (head, tail) = (p[..p.LastIndexOf('/')], p[(p.LastIndexOf('/') + 1)..]);
         var coded = $"%{(int)tail[0]:x2}{tail[1..]}";

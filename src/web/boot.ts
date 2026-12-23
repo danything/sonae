@@ -22,6 +22,17 @@ export interface User {
   name: string;
 }
 
+/** 公開モードの切り替え (管理画面で替える。src/Sonae/Admin/SiteControls.cs の SiteView)。rev は替わるたびに増える */
+export interface Site {
+  rev: number;
+  /** お知らせの帯の文 */
+  notice: string | null;
+  /** 緊急地震速報を出すか */
+  eew: boolean;
+  /** 通知を送るか (no-eew は緊急地震速報だけ送らない) */
+  push: "on" | "no-eew" | "off";
+}
+
 /** 画面のデータ (ログインした人・いまの姿と、URL で選んだもの) */
 export interface PageData {
   user: User | null;
@@ -37,6 +48,8 @@ export interface PageData {
   weatherInfo: WeatherInfo | null;
   foreign: ForeignQuake | null;
   eew: Eew | null;
+  /** 公開モードの切り替え (家族用には無い) */
+  site?: Site;
   /** 画面の値 (`view=1` で読んだときだけ)。字は整形済みで、bind.ts で Razor が描いた入れ物を埋める */
   view?: PageView;
   /** 詳しい内容の HTML (`view=1` で読んだときだけ。Razor の Slices/Detail が描く) */
@@ -117,13 +130,21 @@ async function read<T>(path: string, fetcher: typeof fetch): Promise<T> {
 export function publicReader(
   first: Snapshot,
   fetcher: typeof fetch = fetch,
+  site = 0,
 ): (url: URL) => Promise<PageData> {
   let common = first;
+  let rev = site;
   return async (url) => {
     const page = await fetchPage(url, fetcher, true);
     const { lastSeq, statuses, relay } = page.snapshot;
-    if (lastSeq > common.lastSeq)
-      common = await read<Snapshot>(`/api/snapshot?seq=${lastSeq}`, fetcher);
+    // 切り替えが替わったら (緊急地震速報を止めた・再開した)、番号が同じでも読み直す
+    const next = page.site?.rev ?? rev;
+    if (lastSeq > common.lastSeq || next !== rev)
+      common = await read<Snapshot>(
+        `/api/snapshot?seq=${lastSeq}${next ? `&site=${next}` : ""}`,
+        fetcher,
+      );
+    rev = next;
     return { ...page, snapshot: { ...common, statuses, relay } };
   };
 }

@@ -22,6 +22,7 @@ sonae:
   # 情報源 (気象庁・P2P地震情報・Wolfx など) につなぐ。false で SONAE_RECEIVE=off (画面だけ触りたいとき)
   receive: true
   # OIDC でのログイン (docs/entra.md)。issuer・clientId と、Secret の clientSecret の 3 つが揃わないと画面は開かない。
+  # 公開モードでは管理画面 (/admin) のログインに使い、空なら管理画面を出さない (docs/install.md の「公開モード」)。
   # clientSecret は下の `secrets` の Secret から読む
   oidc:
     # 例 https://login.microsoftonline.com/<テナントの ID>/v2.0
@@ -68,7 +69,7 @@ secrets:
   name: ""
   # Secret の中のキーの名前
   keys:
-    # OIDC のクライアントシークレット。公開モードのほかは**要る** (無いと Pod が起動しない。ログインの設定の漏れに起動してすぐ気づけるよう、
+    # OIDC のクライアントシークレット。公開モードで管理画面を使わないときのほかは**要る** (無いと Pod が起動しない。ログインの設定の漏れに起動してすぐ気づけるよう、
     # optional を付けていない。docs/design.md の 8 章)
     oidcClientSecret: oidc-client-secret
     # Web Push の VAPID の秘密鍵 (JWK の JSON)。任意。無ければ Web Push を切って動く (docs/push.md)

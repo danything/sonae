@@ -300,6 +300,29 @@ public static class Db
         ALTER TABLE push_subscriptions ADD COLUMN refused_at INTEGER;
         ALTER TABLE push_subscriptions ADD COLUMN refused INTEGER NOT NULL DEFAULT 0;
         """,
+        // 公開モードの管理画面 (docs/design.md の 2.16)。1 分ごとの接続の最大 (minute は 1970 年からの分)、発表ごとの Web Push の結果
+        // (at は発表の時刻、ms は渡し終えるまで)、替えた記録 (消せない・直せない)
+        """
+        CREATE TABLE connection_stats (minute INTEGER PRIMARY KEY, peak INTEGER NOT NULL);
+        CREATE TABLE push_stats (
+          type TEXT NOT NULL,
+          at INTEGER NOT NULL,
+          ok INTEGER NOT NULL,
+          gone INTEGER NOT NULL,
+          error INTEGER NOT NULL,
+          dropped INTEGER NOT NULL,
+          ms INTEGER,
+          PRIMARY KEY (type, at)
+        ) WITHOUT ROWID;
+        CREATE TABLE admin_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          at INTEGER NOT NULL,
+          who TEXT NOT NULL,
+          what TEXT NOT NULL
+        );
+        CREATE TRIGGER admin_log_no_delete BEFORE DELETE ON admin_log BEGIN SELECT RAISE(ABORT, 'admin_log は消せません'); END;
+        CREATE TRIGGER admin_log_no_update BEFORE UPDATE ON admin_log BEGIN SELECT RAISE(ABORT, 'admin_log は直せません'); END;
+        """,
     ];
 
     /// <summary>開いて、WAL・busy_timeout・外部キーを効かせ、スキーマを上げる</summary>

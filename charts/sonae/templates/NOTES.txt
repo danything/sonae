@@ -1,4 +1,4 @@
-{{- if not (and .Values.sonae.oidc.issuer .Values.sonae.oidc.clientId .Values.secrets.name) }}
+{{- if not (or .Values.sonae.public (and .Values.sonae.oidc.issuer .Values.sonae.oidc.clientId .Values.secrets.name)) }}
 OIDC が揃っていません。sonae.oidc.issuer・sonae.oidc.clientId・secrets.name (OIDC のクライアントシークレットの入った Secret) を書くまで、
 画面は開かず /health だけ答えます (docs/entra.md)。sonae.extraEnv で TRUSTED_NETWORKS を渡したときは、
 そのネットワークの中からだけログインなしで開けます (docs/install.md の「ログイン」)。

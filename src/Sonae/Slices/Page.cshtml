@@ -131,6 +131,11 @@
             </div>
           </nav>
         </header>
+        @if (Model.Site is { } site)
+        {
+        <!-- 運営者からの知らせ (管理画面で替える)。SSE の event: site で替わる。閉じられない -->
+        <aside class="site-note" role="status" data-testid="site-note" hidden="@(site.Eew && site.Notice is null)"><p data-note="eew" hidden="@site.Eew">@PublicMode.EewStopped</p><p data-note="notice" hidden="@(site.Notice is null)">@site.Notice</p></aside>
+        }
         @if (Model.Public)
         {
         <!-- 公開モードの断り書き。閉じたら端末に覚え、同じ文を「出典と注意」に残す -->
