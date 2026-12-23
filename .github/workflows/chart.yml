@@ -8,12 +8,14 @@ on:
     paths:
       - "charts/**"
       - "deploy/application.yaml"
+      - "deploy/public.yaml"
       - ".github/workflows/chart.yml"
   push:
     branches: [main]
     paths:
       - "charts/**"
       - "deploy/application.yaml"
+      - "deploy/public.yaml"
       - ".github/workflows/chart.yml"
 
 concurrency:
@@ -75,9 +77,8 @@ jobs:
       - name: Render the public mode
         run: |
           set -eu
-          helm template sonae charts/sonae -n sonae-public \
-            --set sonae.public=true --set secrets.name=sonae-secrets \
-            > "$RUNNER_TEMP/public.yaml"
+          yq '.spec.source.helm.valuesObject' deploy/public.yaml > "$RUNNER_TEMP/public-values.yaml"
+          helm template sonae charts/sonae -n sonae-public -f "$RUNNER_TEMP/public-values.yaml" > "$RUNNER_TEMP/public.yaml"
           names=$(yq -N 'select(.kind == "Deployment") | .spec.template.spec.containers[].env[].name' "$RUNNER_TEMP/public.yaml")
           grep -qx SONAE_PUBLIC <<< "$names"
           ! grep -qx OIDC_CLIENT_SECRET <<< "$names"

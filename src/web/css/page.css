@@ -517,6 +517,27 @@
   font-size: var(--so-text-sm);
   line-height: 1.6;
 }
+/* 運営者からの知らせ (管理画面で替える)。断り書きと同じ形で、読み飛ばされないよう太字 */
+.c-shell .site-note:not([hidden]) {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--so-space-1);
+  padding: var(--so-space-2) var(--so-space-4) var(--so-space-3);
+  font-size: var(--so-text-sm);
+  line-height: 1.6;
+}
+.c-shell .site-note p {
+  margin: 0;
+  font-weight: var(--so-weight-bold);
+  overflow-wrap: anywhere;
+}
+.c-shell .site-note [data-note="eew"] {
+  color: var(--so-warn-text);
+}
+:where(html[data-phone]) .c-shell .site-note {
+  padding-top: calc(env(safe-area-inset-top) + var(--so-space-3));
+}
 .c-shell .public-note p {
   flex: 1 1 0%;
   margin: 0;
@@ -529,6 +550,9 @@
 :where(html[data-phone]) .c-shell .public-note {
   align-items: flex-end;
   padding-top: calc(env(safe-area-inset-top) + var(--so-space-3));
+}
+:where(html[data-phone]) .c-shell .site-note:not([hidden]) ~ .public-note {
+  padding-top: 0;
 }
 html[data-note-read] .c-shell .public-note {
   display: none;

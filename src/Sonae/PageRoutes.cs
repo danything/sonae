@@ -26,6 +26,7 @@ public static class PageRoutes
             var slice = Page(new PageModel(assets, http.Items[typeof(User)] as User, Data(http, page, store, receiver, relay))
             {
                 Public = settings.Public,
+                Site = page.Shared?.Site,
                 View = Views.Of(page.View),
                 // いま出ている緊急地震速報の箱は、最初の HTML では描かない (JS 無しでも同じ形)
                 Detail = Views.Detail(page.View, DetailSources(store, page.View, _ => false)),
@@ -57,7 +58,8 @@ public static class PageRoutes
             {
                 var now = shared.Get();
                 // まだ無い番号の答えを覚えさせない (その番号になったときに、古いものが返る)
-                var early = !long.TryParse(http.Request.Query["seq"], NumberStyles.None, CultureInfo.InvariantCulture, out var seq) || seq > now.LastSeq;
+                bool Known(string name, long have) => long.TryParse(http.Request.Query[name], NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n <= have;
+                var early = !Known("seq", now.LastSeq) || (http.Request.Query.ContainsKey("site") && !Known("site", now.Site.Rev));
                 if (early && http.Features.Get<IOutputCacheFeature>() is { } cache) cache.Context.AllowCacheStorage = false;
                 http.Response.Headers.CacheControl = early ? "no-store" : "public, max-age=60, no-transform";
                 return Results.Bytes(Encoding.UTF8.GetBytes($"{{{now.Snapshot}}}"), "application/json");
@@ -135,7 +137,10 @@ public static class PageRoutes
     {
         // view=1 は /api/page の読み方の印で、画面の query ではない (行や「出典と注意」のリンクに入れない)
         // only・find・home・now は TS が足す端末に覚えるものと端末の時計 (ClientPrefs)。これも画面の query ではない
-        var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view" && !(settings.Public && p.Key == "seq"))]);
+        var controls = http.RequestServices.GetRequiredService<SiteControls>();
+        var (query, client) = ClientPrefs.Split([.. WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key != "view" && !(settings.Public && p.Key is "seq" or "site")
+            // 緊急地震速報を止めている間は、リンクで開いても選んでいないのと同じにする
+            && (controls.Now.Eew || p.Key != "eew"))]);
         var shared = settings.Public ? http.RequestServices.GetRequiredService<SharedPage>().Get() : null;
         var view = (shared?.View ?? Stored(store, settings)) with
         {
@@ -296,7 +301,10 @@ public static class PageRoutes
         sb.Append(",\"snapshot\":{").Append(!common && page.Shared is { } s ? $"\"lastSeq\":{s.LastSeq}" : page.Shared?.Snapshot ?? Snapshot(v, store.LastSeq()));
         sb.Append(",\"statuses\":").Append(Json.Write(receiver.Statuses()));
         sb.Append(",\"relay\":").Append(Json.Write(relay.Statuses()));
-        sb.Append("},\"training\":").Append(v.Training ? "true" : "false");
+        sb.Append('}');
+        // 公開モードの切り替え (管理画面で替える)
+        if (page.Shared is { } now) sb.Append(",\"site\":").Append(SiteControls.Write(now.Site));
+        sb.Append(",\"training\":").Append(v.Training ? "true" : "false");
         sb.Append(",\"eewHistory\":").Append(EewsOf(v, v.EewHistory));
         sb.Append(",\"quake\":").Append(OrNull(quake));
         sb.Append(",\"longPeriod\":").Append(OrNull(lp));
@@ -340,14 +348,14 @@ public static class PageRoutes
 /// <summary>画面のために Store から読んだもの (選んだものと、画面の値の材料)。Shared は公開モードだけ</summary>
 public sealed record PageRead((string Kind, string Id)? Selected, ViewInput View, SharedRead? Shared = null);
 
-/// <summary>公開モードで使い回すもの。最後の番号・材料と、snapshot の JSON (外の {} は付けない)</summary>
-public sealed record SharedRead(long LastSeq, ViewInput View, string Snapshot);
+/// <summary>公開モードで使い回すもの。最後の番号・材料と、snapshot の JSON (外の {} は付けない) と、切り替え</summary>
+public sealed record SharedRead(long LastSeq, ViewInput View, string Snapshot, SiteView Site);
 
 /// <summary>
 /// 公開モードで、Store から読んだ材料を使い回す。人ごとに違うのは住んでいる地域や検索の字だけなので、DB を読んで JSON にするのは、
 /// 新しいものを受けたときと 5 秒たったときの 1 回にする
 /// </summary>
-public sealed class SharedPage(Store store, Settings settings, TimeProvider time)
+public sealed class SharedPage(Store store, Settings settings, SiteControls controls, TimeProvider time)
 {
     // 1 つ組むのに数 MB 使うので、大勢が一度に来てもメモリが足りるようにする
     readonly SemaphoreSlim turns = new(8);
@@ -371,11 +379,13 @@ public sealed class SharedPage(Store store, Settings settings, TimeProvider time
         var now = Sources.Time.NowMs(time);
         // 材料より先に番号を読む (読む間に受けたものは、画面が SSE からもう 1 度受けるだけ)
         var seq = store.LastSeq();
+        var site = controls.View;
         lock (gate)
         {
-            if (last is { } l && l.Read.LastSeq >= seq && now - l.At < 5000) return l.Read;
+            if (last is { } l && l.Read.LastSeq >= seq && l.Read.Site.Rev >= site.Rev && now - l.At < 5000) return l.Read;
             var view = PageRoutes.Stored(store, settings) with { Now = now };
-            var read = new SharedRead(seq, view, PageRoutes.Snapshot(view, seq));
+            if (!site.Eew) view = view with { Eews = [], EewHistory = [] };
+            var read = new SharedRead(seq, view, PageRoutes.Snapshot(view, seq), site);
             last = (now, read);
             return read;
         }
@@ -389,6 +399,9 @@ public sealed record PageModel(WebAssets Assets, User? User, string? Data)
 
     /// <summary>公開モード (<see cref="PublicMode"/>)</summary>
     public bool Public { get; init; }
+
+    /// <summary>公開モードの切り替え (お知らせの帯など)</summary>
+    public SiteView? Site { get; init; }
 
     /// <summary>選んだものの詳しい内容 (Slices/Detail.cshtml)。選んでいなければ null</summary>
     public DetailView? Detail { get; init; }

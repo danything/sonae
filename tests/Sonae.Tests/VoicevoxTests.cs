@@ -160,6 +160,8 @@ public sealed class VoicevoxTests
         await e.Reached.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.CancellationToken);
         e.Heavy = true;
         var next = v.Audio("二。");
+        // 管理画面の「音声の合成待ち」。合成している文は数えない
+        Assert.AreEqual(1, v.Waiting);
         Assert.AreEqual(0, e.Restarts);
         e.Release.SetResult();
         await next;

@@ -60,9 +60,6 @@ public static class PublicMode
     public static bool Shares(PathString path) =>
         path.Value is { } p && p is not ("/health" or "/privacy" or "/terms" or "/api/stream" or "/api/speech") && Paths.Contains(p);
 
-    /// <summary>緊急地震速報を Web Push で送るか。配信元の条件が変わったら false にして、これだけを止める</summary>
-    static bool PushEew => true;
-
     /// <summary>緊急地震速報 (警報) を Web Push で送る期限 (発表からの秒数)</summary>
     public const int PushEewSeconds = 60;
 
@@ -73,7 +70,6 @@ public static class PublicMode
     public static Notice? ForPush(Notice n)
     {
         if (n.Event.Data is not Eew e) return n;
-        if (!PushEew) return null;
         if (n.Closing) return n;
         if (e.Kind != "warning") return null;
         var place = e.Hypocenter?.Name is { Length: > 0 } name ? $"{name}で地震。" : "";
@@ -93,6 +89,7 @@ public static class PublicMode
 
     // 画面の文
 
+    public const string EewStopped = "緊急地震速報の表示と通知を止めています。ほかの方法で受け取ってください。";
     public const string About =
         "個人が自宅のサーバーで動かしている無料のサービスです。止まる・遅れる・欠けることがあり、稼働は保証しません。緊急地震速報も通知も、届かないことや遅れることがあります。";
     public const string Advice =
@@ -127,13 +124,15 @@ public static class PublicGate
     {
         var path = http.Request.Path.Value ?? "/";
         var known = http.GetEndpoint() is { } e && e.DisplayName != App.NotFound;
-        if (known && !PublicMode.Opens(http.Request.Method, path))
+        var admin = AdminRoutes.Opens(http, path);
+        if (known && !admin && !PublicMode.Opens(http.Request.Method, path))
         {
             await App.Plain(http, 404, "ありません");
             return;
         }
         if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = PublicMode.BodyMax;
-        if (path == "/health")
+        if (admin) http.Response.Headers.CacheControl = "no-store";
+        if (admin || path == "/health")
         {
             await next(http);
             return;

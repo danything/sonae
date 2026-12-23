@@ -60,6 +60,8 @@ public sealed class Voicevox
     readonly Dictionary<string, Task<byte[]>> pending = [];
     readonly List<Job> urgent = [];
     readonly List<Job> background = [];
+    /// <summary>合成を待っている数</summary>
+    public int Waiting { get { lock (gate) return urgent.Count + background.Count; } }
     /// <summary>部品作り。ほかに合成するものが無いときだけ、1 つずつ</summary>
     Job? part;
     readonly SpeechParts? parts;

@@ -43,7 +43,9 @@ RUN case "$TARGETARCH" in \
     esac > /rid \
  && dotnet restore src/Sonae/Sonae.csproj -r "$(cat /rid)"
 COPY src/Sonae/ src/Sonae/
-RUN dotnet publish src/Sonae/Sonae.csproj -c Release --no-restore -r "$(cat /rid)" -p:CopyOutputSymbolsToPublishDirectory=false -o /out/app
+# 管理画面に出すバージョン (docker-publish.yml がコミットの sha を渡す)。VERSION という名前だと MSBuild の Version になってしまう
+ARG SONAE_VERSION=dev
+RUN dotnet publish src/Sonae/Sonae.csproj -c Release --no-restore -r "$(cat /rid)" -p:InformationalVersion="$SONAE_VERSION" -p:CopyOutputSymbolsToPublishDirectory=false -o /out/app
 # 実行の段にはシェルが無いので、PVC を被せる /data はここで作って持ち主ごと写す
 RUN mkdir -p /out/data
 

@@ -48,6 +48,9 @@ public sealed class Settings
 
     public bool OidcEnabled => OidcIssuer.Length > 0 && OidcClientId.Length > 0 && OidcClientSecret.Length > 0;
 
+    /// <summary>公開モードの管理画面 (/admin) を出すか。OIDC を設定したときだけ</summary>
+    public bool Admin => Public && OidcEnabled;
+
     /// <summary>手元の開発でだけ、ログインを飛ばせる (本番の NODE_ENV=production では効かない)</summary>
     public bool AuthSkipped => AuthDisabledRequested && !Production;
 

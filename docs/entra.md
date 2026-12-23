@@ -18,6 +18,8 @@
 | `OIDC_SCOPE`         | 既定 `openid profile`                                                                                   | いいえ |
 | `PUBLIC_URL`         | `https://s.doany.io`。リダイレクト URI はここから組む。空なら要求の Host から組むので、本番では必ず書く | いいえ |
 
+公開版の管理画面 (`/admin`) に使うときも同じ表で、`PUBLIC_URL` とリダイレクト URI を公開版の名前にする。
+
 クラスタに載せるときは、共用のシークレットを `deploy/secrets.sops.yaml` に入れる (ほかのアプリと同じ値。ローテーションしたら全部を直す)。
 
 ## 家族と共有するとき

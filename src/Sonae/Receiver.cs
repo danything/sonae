@@ -7,7 +7,7 @@ namespace Sonae;
 /// 受信 (docs/design.md の 2 章)。1 つのプロセスで受信も配信もする (Wolfx の「不要な重複接続を避ける」と
 /// P2P の「IP ごとに 2 接続まで」を守るため、レプリカは 1 つ)
 /// </summary>
-public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http, Notifiers notifiers, Speech speech, UserSettings shared) : ISourceContext, IHostedService
+public sealed class Receiver(Database db, Store store, Broker broker, Settings settings, IHttpClientFactory http, Notifiers notifiers, Speech speech, UserSettings shared, SiteControls controls) : ISourceContext, IHostedService
 {
     /// <summary>台湾の観測点のいまの揺れ (TREM-RTS)。メモリだけに持ち、開いている画面に配る (DB にも Broker にも入れない。docs/design.md の 2.9)</summary>
     public RtsBoard Rts { get; } = new();
@@ -39,6 +39,14 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     readonly List<ISource> sources = [];
     readonly List<SourceStatus> off = [];
     CancellationTokenSource? running;
+    /// <summary>情報源ごとの受信。Stop は動かしている間だけある (管理画面で止めたら切り、再開したら前のループが終わってから起こす)</summary>
+    sealed class Feed(ISource source)
+    {
+        public ISource Source { get; } = source;
+        public CancellationTokenSource? Stop { get; set; }
+        public Task Loop { get; set; } = Task.CompletedTask;
+    }
+    readonly List<Feed> feeds = [];
     /// <summary>受信のループ (情報源・潮位の遅れの測り・古いものを捨てる時計)。止めるときに終わりを待つ</summary>
     readonly List<Task> loops = [];
     /// <summary>Web Push・Webhook で知らせるのを止め、送っている途中のもの (控えを DB に書く) の終わりを待つ</summary>
@@ -47,7 +55,8 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     public void Emit(Incoming m)
     {
         if (settings.Public) m = m with { Items = [.. m.Items.Where(PublicMode.Accepts)] };
-        foreach (var e in store.Ingest(m)) broker.Publish(settings.Public ? PublicMode.Slim(e) : e);
+        foreach (var e in store.Ingest(m))
+            if (controls.Shows(e)) broker.Publish(settings.Public ? PublicMode.Slim(e) : e);
     }
 
     public bool Seen(string source, string key) => store.Seen(source, key);
@@ -60,8 +69,48 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
 
     public List<SourceStatus> Statuses()
     {
-        lock (sources) return [.. sources.Select(s => s.Status()), .. off];
+        lock (feeds) return [.. feeds.Select(f => f.Source).Select(s => controls.Receives(s.Id) ? s.Status() : s.Status() with { State = "off", Reason = "運営者が止めています", LastError = null }), .. off];
     }
+
+    /// <summary>情報源の受信を始め、管理画面で切り替えたら合わせる</summary>
+    internal void Watch(IEnumerable<ISource> list, CancellationToken stop)
+    {
+        lock (feeds) feeds.AddRange(list.Select(s => new Feed(s)));
+        Apply(stop);
+        controls.Changed += () => Apply(stop);
+    }
+
+    /// <summary>情報源の受信を、管理画面の切り替えに合わせる (止めたものは切り、再開したものはつなぐ)</summary>
+    void Apply(CancellationToken stop)
+    {
+        lock (feeds)
+            foreach (var f in feeds)
+            {
+                var on = controls.Receives(f.Source.Id);
+                if (on == f.Stop is not null || stop.IsCancellationRequested) continue;
+                if (f.Stop is { } was)
+                {
+                    f.Stop = null;
+                    was.Cancel();
+                    continue;
+                }
+                f.Stop = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                f.Loop = Run(f.Loop, f.Source, f.Stop);
+            }
+    }
+
+    static Task Run(Task before, ISource s, CancellationTokenSource life) => Task.Run(async () =>
+    {
+        await before;
+        try
+        {
+            await s.RunAsync(life.Token);
+        }
+        catch (Exception err)
+        {
+            if (!life.IsCancellationRequested) Console.Error.WriteLine($"[{s.Id}] 受信が止まりました: {err.Message}");
+        }
+    }, CancellationToken.None);
 
     bool IsOff(string name) => settings.Env(name)?.Trim().ToLowerInvariant() == "off";
 
@@ -164,20 +213,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                     Console.Error.WriteLine($"[tide-probe] 測るのが止まりました: {err.Message}");
                 }
             }, CancellationToken.None));
-        foreach (var s in sources)
-        {
-            loops.Add(Task.Run(async () =>
-            {
-                try
-                {
-                    await s.RunAsync(stop);
-                }
-                catch (Exception err) when (!stop.IsCancellationRequested)
-                {
-                    Console.Error.WriteLine($"[{s.Id}] 受信が止まりました: {err.Message}");
-                }
-            }, CancellationToken.None));
-        }
+        Watch(sources, stop);
         StartNotify();
         // 古い原文と、Web Push・Webhook の送った控えと、使わなくなった人の設定を捨てる (起動したときと 1 時間ごと)
         loops.Add(Task.Run(async () =>
@@ -239,7 +275,9 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
         running = null;
         await r.CancelAsync();
         // ループは止める合図で投げて終わることがあるので、投げたものは見ない
-        await Task.WhenAll(loops).WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        Task[] ending;
+        lock (feeds) ending = [.. loops, .. feeds.Select(f => f.Loop)];
+        await Task.WhenAll(ending).WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         loops.Clear();
         if (unnotify is { } unsubscribe)
         {

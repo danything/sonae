@@ -25,6 +25,8 @@ public sealed class WebAssets
     public string? Entry { get; init; }
     public IReadOnlyList<string> Styles { get; init; } = [];
     public IReadOnlyList<string> Preload { get; init; } = [];
+    /// <summary>管理画面だけが読む JS と CSS</summary>
+    public IReadOnlyList<string> Admin { get; init; } = [];
     public FrozenDictionary<string, StaticFile> Files { get; init; } = FrozenDictionary<string, StaticFile>.Empty;
     /// <summary>組んだ時刻 (HTTP の日付の形)</summary>
     public string BuiltAt { get; init; } = "";
@@ -74,6 +76,7 @@ public sealed class WebAssets
             Entry = root.TryGetProperty("entry", out var e) ? e.GetString() : null,
             Styles = Strings(root, "styles"),
             Preload = Strings(root, "preload"),
+            Admin = Strings(root, "admin"),
             BuiltAt = root.TryGetProperty("builtAt", out var b) ? b.GetString() ?? "" : "",
             Files = files.ToFrozenDictionary(StringComparer.Ordinal),
         };

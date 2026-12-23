@@ -99,12 +99,16 @@ spec:
             - name: SONAE_PUBLIC
               value: "on"
             {{- end }}
-            {{- if and .Values.secrets.name (not .Values.sonae.public) }}
+            {{- if and .Values.secrets.name (or .Values.sonae.oidc.issuer (not .Values.sonae.public)) }}
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secrets.name }}
                   key: {{ .Values.secrets.keys.oidcClientSecret }}
+                  {{- if .Values.sonae.public }}
+                  # 無くても見る人の画面は止めず、管理画面だけを出さない
+                  optional: true
+                  {{- end }}
             {{- end }}
             {{- with .Values.sonae.oidc.role }}
             # 通すのはこのロールを割り当てられた人だけ (docs/entra.md)
