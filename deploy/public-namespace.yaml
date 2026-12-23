@@ -1,0 +1,5 @@
+# 公開モードの sonae の namespace。Application (public.yaml) より先に秘密を置けるように、ここで作る
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sonae-public
