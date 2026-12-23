@@ -431,6 +431,19 @@ public sealed class AdminTests
         Assert.AreEqual(HttpStatusCode.OK, await Register(To));
     }
 
+    [TestMethod]
+    public void 切り替えの知らせ先の1つが投げても残りに届く()
+    {
+        using var kit = new NotifyKit.TempDb();
+        var controls = new SiteControls(kit.Db, new Settings { Public = true }, TimeProvider.System);
+        var told = 0;
+        controls.Changed += () => throw new InvalidOperationException("x");
+        controls.Changed += () => told++;
+        Assert.IsTrue(controls.Set("a", "eew", false));
+        Assert.AreEqual(1, told);
+        Assert.IsFalse(controls.Now.Eew);
+    }
+
     sealed class FakeSource(string id) : ISource
     {
         public int Runs, Open;
@@ -571,6 +584,26 @@ public sealed class AdminTests
         Assert.AreEqual(2, day.Max());
         Assert.Contains(v => v is null, day);
         await Task.CompletedTask;
+    }
+
+    [TestMethod]
+    public void 統計を書けなかった分は次に書く()
+    {
+        using var kit = new NotifyKit.TempDb();
+        var settings = new Settings { Public = true, OidcIssuer = "x", OidcClientId = "x", OidcClientSecret = "x" };
+        using var stats = new UsageStats(kit.Db, settings, TimeProvider.System);
+        var minute = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;
+        void Run(string sql) => kit.Db.Use(c => Sql.Run(c, sql));
+        var notice = new Notice { Event = new("quake", ""), Tag = "", Level = 1, Title = "", Body = "", Url = "/", Urgency = "high", Ttl = 60, Sticky = false, Closing = false, At = 0 };
+        stats.Enter().Dispose();
+        stats.Delivered(notice, "ok");
+        Run("ALTER TABLE push_stats RENAME TO away");
+        stats.Write(minute - 1);
+        stats.Delivered(notice, "ok");
+        Run("ALTER TABLE away RENAME TO push_stats");
+        stats.Write(minute);
+        Assert.AreEqual(2, stats.PushTotal(1).Ok);
+        Assert.AreEqual(1, stats.Most(10).Count);
     }
 
     [TestMethod]

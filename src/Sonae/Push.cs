@@ -475,15 +475,23 @@ public sealed class Pusher
     {
         while (Next() is { } s)
         {
+            var result = "error";
             try
             {
-                var result = await DeliverAsync(s.Job);
-                Delivered?.Invoke(s.Job.Notice, result);
+                result = await DeliverAsync(s.Job);
                 s.Done.SetResult(result);
             }
             catch (Exception err)
             {
                 s.Done.SetException(err);
+            }
+            try
+            {
+                Delivered?.Invoke(s.Job.Notice, result);
+            }
+            catch (Exception err)
+            {
+                Console.Error.WriteLine($"[push] 結果を数えられませんでした: {err.Message}");
             }
         }
     }

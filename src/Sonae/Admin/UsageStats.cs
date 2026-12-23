@@ -118,6 +118,8 @@ public sealed class UsageStats(Database db, Settings settings, TimeProvider time
         }
         catch (Exception err)
         {
+            // 次の分に書く
+            lock (gate) peak = Math.Max(peak, count);
             Console.Error.WriteLine($"[admin] 統計を書けませんでした: {err.Message}");
         }
     }
@@ -131,6 +133,26 @@ public sealed class UsageStats(Database db, Settings settings, TimeProvider time
             rows = [.. sent.Values];
             sent.Clear();
         }
+        try
+        {
+            Save(rows);
+        }
+        catch
+        {
+            // 書けなかった分は戻し、次に書く
+            lock (gate)
+                foreach (var r in rows)
+                {
+                    var key = (r.Type, r.At);
+                    sent[key] = sent.GetValueOrDefault(key) is { } n
+                        ? r with { Ok = r.Ok + n.Ok, Gone = r.Gone + n.Gone, Error = r.Error + n.Error, Dropped = r.Dropped + n.Dropped, Ms = n.Ms ?? r.Ms }
+                        : r;
+                }
+            throw;
+        }
+    }
+
+    void Save(List<PushRow> rows) =>
         db.Use(c =>
         {
             using var tx = c.BeginTransaction();
@@ -142,7 +164,6 @@ public sealed class UsageStats(Database db, Settings settings, TimeProvider time
                     """, r.Type, r.At, r.Ok, r.Gone, r.Error, r.Dropped, r.Ms);
             tx.Commit();
         });
-    }
 
     /// <summary>から分までの、width 分ごとの最大 (動いていなかった所は null)。最後の枠はいまを含む</summary>
     public int?[] Series(int width, int count)

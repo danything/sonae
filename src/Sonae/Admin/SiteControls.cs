@@ -81,10 +81,11 @@ public sealed class SiteControls
     /// <summary>日本語を \u にしない</summary>
     static readonly SiteJson SiteContext = new(new System.Text.Json.JsonSerializerOptions(SiteJson.Default.Options) { Encoder = Json.Options.Encoder });
 
-    void Change(string who, string what, Action<SiteState> set)
+    void Change(string who, Func<SiteState, bool> same, string what, Action<SiteState> set)
     {
         lock (gate)
         {
+            if (same(now)) return;
             var next = now.Copy();
             set(next);
             next.Rev++;
@@ -98,7 +99,16 @@ public sealed class SiteControls
             });
             now = next;
         }
-        Changed?.Invoke();
+        // 1 つが投げても、残りには知らせる
+        foreach (var tell in Delegate.EnumerateInvocationList(Changed))
+            try
+            {
+                tell();
+            }
+            catch (Exception err)
+            {
+                Console.Error.WriteLine($"[admin] 切り替えを知らせられませんでした: {err.Message}");
+            }
     }
 
     /// <summary>お知らせの帯。文は 1 行の平文にする。長すぎるか、空の文を出そうとしたら理由を返す</summary>
@@ -107,8 +117,7 @@ public sealed class SiteControls
         text = string.Join(' ', new string([.. text.Select(c => char.IsControl(c) || c is '\u2028' or '\u2029' ? ' ' : c)]).Split(' ', StringSplitOptions.RemoveEmptyEntries));
         if (text.Length > NoticeMax) return $"お知らせは {NoticeMax} 字までです";
         if (on && text.Length == 0) return "お知らせの文がありません";
-        if (now is var s && s.NoticeOn == on && (!on || s.Notice == text)) return null;
-        Change(who, on ? $"お知らせを出した: {text}" : "お知らせをしまった", x =>
+        Change(who, s => s.NoticeOn == on && (!on || s.Notice == text), on ? $"お知らせを出した: {text}" : "お知らせをしまった", x =>
         {
             if (text.Length > 0) x.Notice = text;
             x.NoticeOn = on;
@@ -131,8 +140,7 @@ public sealed class SiteControls
     {
         if (NameOf(name) is not { } label) return false;
         var id = name.StartsWith("source:", StringComparison.Ordinal) ? name["source:".Length..] : "";
-        if ((name switch { "eew" => now.Eew, "push" => now.Push, "push-eew" => now.PushEew, _ => Receives(id) }) == on) return true;
-        Change(who, $"{label}を{(on ? "再開した" : "止めた")}", s =>
+        Change(who, s => (name switch { "eew" => s.Eew, "push" => s.Push, "push-eew" => s.PushEew, _ => !s.Off.Contains(id) }) == on, $"{label}を{(on ? "再開した" : "止めた")}", s =>
         {
             switch (name)
             {
