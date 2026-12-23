@@ -161,6 +161,26 @@ public sealed class P2pWolfxSourceTests
     }
 
     [TestMethod]
+    public async Task P2P_断られ続けたら短い間隔で繰り返さず間を延ばす()
+    {
+        var waits = new List<double>();
+        using var stop = new CancellationTokenSource();
+        var src = new P2pSource(new Context(), new P2pOptions
+        {
+            Log = _ => { },
+            Connect = _ => throw new InvalidOperationException("429"),
+            Backoff = new Backoff(max: 300_000, random: () => 0, spread: 0.5),
+            Sleep = (ms, _) =>
+            {
+                waits.Add(ms);
+                return waits.Count == 11 ? stop.CancelAsync() : Task.CompletedTask;
+            },
+        });
+        await src.RunAsync(stop.Token);
+        Assert.AreSequenceEqual(new double[] { 500, 1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000, 128_000, 150_000, 150_000 }, waits);
+    }
+
+    [TestMethod]
     public async Task Wolfx_heartbeatにはpingを返し原文は渡さない()
     {
         var ctx = new Context();

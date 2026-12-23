@@ -122,7 +122,6 @@ test("出典の全文は、サーバーが描く「出典と注意」の窓と�
         /@if \(full\) \{<text>(.*?)<\/text>\}( else \{.*?<\/text>\})?/g,
         "$1",
       )
-      .replaceAll(/@\(full \? "(.*?)" : ""\)/g, "$1")
       .replaceAll(/@\*[\s\S]*?\*@|<[^>]*>/g, "")
       .replaceAll("&amp;", "&"),
   );

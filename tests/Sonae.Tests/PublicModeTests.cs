@@ -107,15 +107,14 @@ public sealed class PublicModeTests
         Assert.Contains("data-testid=\"public-note\"", page);
         Assert.Contains("緊急地震速報も、届かないことや遅れることがあります", page);
         Assert.Contains("data-dialog-open=\"kmoni\"", page);
-        Assert.Contains("地域ごとの震度は気象庁の情報が届いてから出ます", page);
-        foreach (var gone in new[] { "P2P", "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.DoesNotContain(gone, page, gone);
+        foreach (var gone in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.DoesNotContain(gone, page, gone);
         Assert.AreEqual("public, max-age=0, s-maxage=5, no-transform", CacheOf(await Send(s, "/")));
 
         await using var home = await Start(open: false);
         var family = await (await Send(home, "/")).Content.ReadAsStringAsync(TestContext.CancellationToken);
         Assert.Contains("<html lang=\"ja\">", family);
         Assert.DoesNotContain("public-note\"", family);
-        foreach (var kept in new[] { "P2P", "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.Contains(kept, family, kept);
+        foreach (var kept in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.Contains(kept, family, kept);
         Assert.DoesNotContain("s-maxage", CacheOf(await Send(home, "/")) ?? "");
     }
 
@@ -286,8 +285,6 @@ public sealed class PublicModeTests
     [TestMethod]
     public void 出さない源と渡さない項目()
     {
-        Assert.IsTrue(PublicMode.Skips("p2p"));
-        Assert.IsFalse(PublicMode.Skips("wolfx"));
         Assert.IsFalse(PublicMode.Relays.ContainsKey("jshis"));
         Assert.HasCount(RelaySources.All.Count - 1, PublicMode.Relays);
         Assert.IsTrue(PublicMode.Relays["gsi-search"].Store);
@@ -296,7 +293,7 @@ public sealed class PublicModeTests
     }
 
     [TestMethod]
-    public void 緊急地震速報は画面に要る形だけを渡す()
+    public void 緊急地震速報は画面に要る形だけを渡しP2Pの分は受けない()
     {
         var hypocenter = new Hypocenter { Name = "能登半島沖", Lat = 37.5, Lon = 137.2 };
         var eew = new Eew
@@ -324,6 +321,21 @@ public sealed class PublicModeTests
         Assert.IsNull(slim.AreaInts);
         Assert.AreEqual(eew.MaxInt, slim.MaxInt);
         Assert.AreEqual(hypocenter, slim.Hypocenter);
+        static EewItem From(string source) => new(new()
+        {
+            EventId = "1",
+            Serial = 1,
+            IssuedAt = "2026-12-22T00:00:00Z",
+            Kind = "warning",
+            Final = false,
+            Cancelled = false,
+            Status = "normal",
+            Assumed = false,
+            WarnAreas = [],
+            Source = source,
+        });
+        Assert.IsTrue(PublicMode.Accepts(From("wolfx")));
+        Assert.IsFalse(PublicMode.Accepts(From("p2p")));
     }
 
     [TestMethod]
