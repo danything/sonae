@@ -153,14 +153,18 @@ public static class PublicGate
         await next(http);
     }
 
+    /// <summary>地図に描く形と位置の表 (名前に hash が付かず、合わせて 1 MB を超える)</summary>
+    static readonly string[] MapData = ["/areas/", "/plates/", "/cameras/", "/traveltime/", "/map/"];
+
     /// <summary>
     /// 誰にも同じ答えなので、CDN にも覚えさせる。no-transform は、CDN に解析のスクリプトを差し込ませないため (圧縮は sonae がする)。
     /// 打った字の入る地名検索は CDN に覚えさせない
     /// </summary>
-    static void Share(HttpResponse res, string path)
+    internal static void Share(HttpResponse res, string path)
     {
         if (res.StatusCode != 200) return;
         if (path is "/" or "/api/page") res.Headers.CacheControl = "public, max-age=0, s-maxage=5, no-transform";
+        else if (MapData.Any(d => path.StartsWith(d, StringComparison.Ordinal))) res.Headers.CacheControl = "public, max-age=3600";
         else if (!path.StartsWith("/relay/gsi-search/", StringComparison.Ordinal) &&
             res.Headers.CacheControl.ToString() is var cc && cc.StartsWith("private, max-age=", StringComparison.Ordinal))
             res.Headers.CacheControl = $"public{cc["private".Length..]}";

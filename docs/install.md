@@ -199,7 +199,7 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 - 通知を受けるなら、DB (`/data`) をバックアップします。失くすと、画面を開き直した人にしか届かなくなります
 - 誰でも開ける所に置くなら、`SONAE_FRONT_SECRET` を必ず書きます。長い乱数を書くと、前段を通らない (ヘッダー `x-sonae-front` に同じ値の無い) 要求を断ります (`/health` は除く)。
   Cloudflare なら、その名前への要求に Transform Rules (Modify Request Header の Set static) でこのヘッダーを付けます。先に Cloudflare で付けてから、sonae に書きます
-- Cloudflare の既定では、HTML と `/api` を覚えません。Cache Rules で `/`・`/api/*`・`/relay/*` (`/api/stream` は除く) を「Eligible for cache」、Edge TTL を「Use cache-control header if present, bypass cache if not」にします
+- Cloudflare の既定では、HTML・JSON と `/api` を覚えません。Cache Rules で `/`・`/api/*`・`/relay/*` (`/api/stream` と `/relay/gsi-vector/*` は除く) と、地図の形の `/areas/*`・`/plates/*`・`/cameras/*`・`/traveltime/*`・`/map/*` を「Eligible for cache」、Edge TTL を「Use cache-control header if present, bypass cache if not」にします
 
 ## VOICEVOX
 
