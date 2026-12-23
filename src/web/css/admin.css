@@ -39,6 +39,10 @@
   width: auto;
   margin: 0;
 }
+/* 窓の中のボタンと同じ線で囲み、文と見分ける */
+.c-admin main button.secondary {
+  --pico-border-color: var(--pico-form-element-border-color);
+}
 .c-admin .now {
   font-size: 3rem;
   font-weight: var(--so-weight-bold);
