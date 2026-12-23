@@ -116,7 +116,7 @@ test("緊急地震速報を止めたら、覚えられた古い答えが来て�
   live.setSite(site(1, true));
   let stopped = 0;
   const none = () => {};
-  const end = live.connect(none, none, none, none, none, () => stopped++);
+  const end = live.connect(none, none, none, none, () => stopped++);
   const es = FakeSource.all[0]!;
   const eews = [{ eventId: "1" }];
   const snapshot = { lastSeq: 5, eews } as unknown as Snapshot;
