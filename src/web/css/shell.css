@@ -28,7 +28,6 @@
   padding: var(--so-space-2) var(--so-space-4);
   border-radius: var(--so-radius-full);
   background: var(--so-float);
-  box-shadow: var(--so-shadow-pop);
   color: var(--so-fg);
   font-weight: var(--so-weight-bold);
   text-decoration: none;
@@ -36,6 +35,7 @@
 }
 .c-shell .skip:focus {
   translate: none;
+  box-shadow: var(--so-shadow-pop);
 }
 
 /* ---- ヘッダー (広い形)。窓が巻けないので、いつも平ら (denpa の観る画面と同じ) ---- */
