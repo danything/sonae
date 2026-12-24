@@ -8,7 +8,19 @@ namespace Sonae;
 // 判定そのものは Notify.cs。ここでは中身の値 (SHA-256) と Topic と、送り先ごとの控えを扱う
 
 /// <summary>送ると決めた 1 件。Members は控えを付けたもの (気象は、まとめた地域ごと)</summary>
-public sealed record Job<T>(T Target, Notice Notice, bool Renotify, List<Member> Members);
+public sealed record Job<T>(T Target, Notice Notice, bool Renotify, List<Member> Members)
+{
+    /// <summary>届いていない前の報 <paramref name="was"/> の代わりに送る形。前の報が鳴らすはずだったなら鳴らし、送れなかったときは前の報の前まで戻す</summary>
+    public Job<T> InsteadOf(Job<T> was) => this with
+    {
+        Renotify = Renotify || (was.Renotify && !Notice.Closing),
+        Members =
+        [
+            .. Members.Select(m => was.Members.Find(w => w.Notice.Tag == m.Notice.Tag) is { } w ? m with { Prev = w.Prev, Quota = w.Quota ?? m.Quota } : m),
+            .. was.Members.Where(w => !Members.Exists(m => m.Notice.Tag == w.Notice.Tag)),
+        ],
+    };
+}
 
 /// <summary>控えを付けた通知 1 つと、前の控え</summary>
 public sealed record Member(Notice Notice, Sent? Prev)

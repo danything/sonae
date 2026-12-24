@@ -266,8 +266,10 @@ public sealed class Pusher
     const int PlanAtOnce = 200;
 
     /// <summary>送る順番を待つ 1 件</summary>
-    sealed class Slot(Job<StoredSubscription> job)
+    sealed class Slot(Job<StoredSubscription> job, int lane)
     {
+        public (string Endpoint, string Tag) Key { get; } = (job.Target.Endpoint, job.Notice.Tag);
+        public int Lane { get; } = lane;
         public Job<StoredSubscription> Job { get; set; } = job;
         public TaskCompletionSource<string> Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
@@ -278,6 +280,8 @@ public sealed class Pusher
     readonly Queue<Slot>[] waiting = [new(), new()];
     /// <summary>まだ送っていないもの (続報が来たら中身を差し替える)</summary>
     readonly Dictionary<(string Endpoint, string Tag), Slot> pending = [];
+    /// <summary>いま送っているもの。同じ端末への同じ事象は 1 つずつ送る (同時に送ると、前の報が後から届いて新しい報を置き換えることがある)</summary>
+    readonly HashSet<(string Endpoint, string Tag)> sending = [];
     int working;
     /// <summary>VAPID の署名。配信サービスごとに 1 時間使い回す</summary>
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Until, string Value)> signed = new();
@@ -443,31 +447,29 @@ public sealed class Pusher
         }
     }
 
-    /// <summary>送る順番に並べる。同じ事象の前の報がまだ並んでいたら、並べずに中身を差し替える</summary>
+    /// <summary>
+    /// 送る順番に並べる。同じ事象の前の報がまだ並んでいたら、並べずに中身を差し替える。
+    /// 前の報を送っている途中なら、終わるまで並べない (<see cref="Finish"/> が並べる。送る枠は使わない)
+    /// </summary>
     Task<string> Enqueue(Job<StoredSubscription> j, int lane)
     {
-        var key = (j.Target.Endpoint, j.Notice.Tag);
+        var made = new Slot(j, lane);
         lock (gate)
         {
-            if (pending.TryGetValue(key, out var s) && s.Job.Members is [var was] && j.Members is [var next])
+            if (pending.TryGetValue(made.Key, out var s))
             {
-                s.Job = j with
-                {
-                    Renotify = j.Renotify || (s.Job.Renotify && !j.Notice.Closing),
-                    // 送れなかったときは、前の報の前まで戻す
-                    Members = [next with { Prev = was.Prev, Quota = was.Quota ?? next.Quota }],
-                };
+                s.Job = j.InsteadOf(s.Job);
                 return s.Done.Task;
             }
-            s = new Slot(j);
-            pending[key] = s;
-            waiting[lane].Enqueue(s);
+            pending[made.Key] = made;
+            if (sending.Contains(made.Key)) return made.Done.Task;
+            waiting[lane].Enqueue(made);
             if (working < AtOnce)
             {
                 working++;
                 _ = Task.Run(WorkAsync);
             }
-            return s.Done.Task;
+            return made.Done.Task;
         }
     }
 
@@ -478,7 +480,17 @@ public sealed class Pusher
             var result = "error";
             try
             {
-                result = await DeliverAsync(s.Job);
+                var followed = false;
+                try
+                {
+                    result = await DeliverAsync(s.Job);
+                }
+                finally
+                {
+                    followed = Finish(s, result);
+                }
+                // 送れなかったら控えを送る前に戻す (404・410 は購読ごと消えている)。続報が待っていたら、控えはその続報のもの
+                if (!followed && result is not ("ok" or "gone")) log.UndoJob(db, s.Job.Target.Endpoint, s.Job);
                 s.Done.SetResult(result);
             }
             catch (Exception err)
@@ -505,9 +517,23 @@ public sealed class Pusher
                 working--;
                 return null;
             }
-            var key = (s.Job.Target.Endpoint, s.Job.Notice.Tag);
-            if (pending.GetValueOrDefault(key) == s) pending.Remove(key);
+            pending.Remove(s.Key);
+            sending.Add(s.Key);
             return s;
+        }
+    }
+
+    /// <summary>1 つ送り終えた。待っていた続報があれば並べて true を返す</summary>
+    bool Finish(Slot s, string result)
+    {
+        lock (gate)
+        {
+            sending.Remove(s.Key);
+            if (!pending.TryGetValue(s.Key, out var next)) return false;
+            // 届かなかった分は続報に引き継ぐ。ただし時間切れなどは届いていることもあるので、取消と解除は届いたものとして送る
+            if (result == "dropped" || (result == "error" && !next.Job.Notice.Closing)) next.Job = next.Job.InsteadOf(s.Job);
+            waiting[next.Lane].Enqueue(next);
+            return true;
         }
     }
 
@@ -517,14 +543,8 @@ public sealed class Pusher
         var left = n.Expires is { } until ? (int)Math.Ceiling((until - now()) / 1000) : n.Ttl;
         // 期限が過ぎたもの・知らせる前に取り消されたもの・並んでいる間に送るのを止めたものは送らない
         if (left <= 0 || shape(n) is null || (n.Closing && j.Members.All(m => m.Prev is null)))
-        {
-            log.UndoJob(db, sub.Endpoint, j);
             return "dropped";
-        }
-        var r = await SendAsync(sub, Notify.PayloadOf(n, j.Renotify), Math.Min(left, n.Ttl), n.Urgency, SentLog.TopicOf(n.Tag));
-        // 送れなかったら控えを送る前に戻す (404・410 は購読ごと消えている)
-        if (r == "error") log.UndoJob(db, sub.Endpoint, j);
-        return r;
+        return await SendAsync(sub, Notify.PayloadOf(n, j.Renotify), Math.Min(left, n.Ttl), n.Urgency, SentLog.TopicOf(n.Tag));
     }
 
     string Authorization(string endpoint)

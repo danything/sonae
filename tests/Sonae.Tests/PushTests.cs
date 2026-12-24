@@ -215,6 +215,85 @@ public sealed class PushTests
     }
 
     [TestMethod]
+    public async Task 送っている間に来た続報は終わるまで待って最新だけを送りほかの端末と事象は待たせない()
+    {
+        const string slow = "https://fcm.googleapis.com/fcm/send/slow", fast = "https://fcm.googleapis.com/fcm/send/fast";
+        using var kit = new TempDb();
+        var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var http = new FakeHttp(async r =>
+        {
+            // 遅い端末への 1 つ目だけ返事を遅らせる
+            if (r.RequestUri!.ToString() == slow && Interlocked.Increment(ref calls) == 1)
+            {
+                called.SetResult();
+                await go.Task;
+            }
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        });
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(http), () => Now) { Delivered = (n, _) => sent.Enqueue(n.Body) };
+        pusher.Save("me", Subscription(slow), Prefs(), "");
+        var first = pusher.HandleAsync(Quake());
+        await called.Task;
+        pusher.Save("me", Subscription(fast), Prefs(), "");
+        var updates = new[] { 5.3, 5.4 }.Select(m => pusher.HandleAsync(Quake(q => q with { Magnitude = m }))).ToList();
+        // ほかの事象は、遅い端末にもすぐ届く
+        Assert.AreSequenceEqual(new[] { "ok", "ok" }, await pusher.HandleAsync(Quake(q => q with { Id = "other", EventId = "other", Magnitude = 6 })));
+        await Task.Delay(100, TestContext.CancellationToken);
+        Assert.AreEqual(2, Volatile.Read(ref calls));
+        Assert.IsNotEmpty(http.Calls.Where(c => c.Url == fast).Skip(1));
+
+        sent.Clear();
+        go.SetResult();
+        await Task.WhenAll([first, .. updates]);
+        Assert.AreEqual(3, calls);
+        Assert.AreSequenceEqual(new[] { "M5.1", "M5.4" }, sent.Select(b => b[b.IndexOf('M')..]).ToArray());
+    }
+
+    /// <summary>この報を送ると決めて控えるまで待つ</summary>
+    static async Task Planned(TempDb kit, SonaeEvent e, CancellationToken ct)
+    {
+        for (var i = 0; i < 400 && !Log(kit).Contains(SentOf(NoticeOf(e))); i++) await Task.Delay(5, ct);
+        // 控えてから並べ終えるまで
+        await Task.Delay(20, ct);
+    }
+
+    [TestMethod]
+    public async Task 送っている間に取り消されたら前の報が時間切れなどでも取消を送る()
+    {
+        var ct = TestContext.CancellationToken;
+        var (kit, pusher, held) = SetupHeld();
+        using var _k = kit;
+        var first = pusher.HandleAsync(Eew(e => e with { Kind = "warning", WarnAreas = ["茨城県南部"] }));
+        await held.Called(1, ct);
+        var cancel = Eew(e => e with { Serial = 2, Cancelled = true });
+        var next = pusher.HandleAsync(cancel);
+        await Task.Delay(50, ct);
+        held.Reply(0, HttpStatusCode.GatewayTimeout);
+        Assert.AreSequenceEqual(new[] { "error" }, await first);
+        await held.Called(2, ct);
+        held.Reply(1, HttpStatusCode.Created);
+        Assert.AreSequenceEqual(new[] { "ok" }, await next);
+    }
+
+    [TestMethod]
+    public void 届いていない報を差し替えたら鳴らし方と控えを引き継ぐ()
+    {
+        var (a, b, c) = (NoticeOf(Quake()) with { Tag = "a" }, NoticeOf(Quake()) with { Tag = "b" }, NoticeOf(Quake()) with { Tag = "c" });
+        var (old, mid) = (new Sent(1, "old"), new Sent(2, "mid"));
+        var was = new Job<int>(1, a, true, [new(a, null) { Quota = ("q", old, "今日") }, new(b, old)]);
+        var next = new Job<int>(1, a with { Title = "続報" }, false, [new(a, mid), new(c, mid)]).InsteadOf(was);
+        Assert.AreEqual("続報", next.Notice.Title);
+        Assert.IsTrue(next.Renotify);
+        Assert.AreSequenceEqual(new[] { ("a", null), ("c", mid), ("b", (Sent?)old) }, next.Members.Select(m => (m.Notice.Tag, m.Prev)).ToArray());
+        Assert.AreEqual(("q", old, "今日"), next.Members[0].Quota);
+        // 取消と解除は、鳴らすはずだった報の代わりでも鳴らさない
+        Assert.IsFalse(new Job<int>(1, a with { Closing = true }, false, []).InsteadOf(was).Renotify);
+    }
+
+    [TestMethod]
     public async Task 初めての通知が失敗しても送っている間に来た続報の控えを消さない()
     {
         var ct = TestContext.CancellationToken;
@@ -224,8 +303,9 @@ public sealed class PushTests
         await held.Called(1, ct);
         // 重さが上がった続報は、初めての通知が届く前でも鳴らし直す
         var next = pusher.HandleAsync(Quake(q => q with { MaxInt = "5-" }));
-        await held.Called(2, ct);
+        await Planned(kit, Quake(q => q with { MaxInt = "5-" }), ct);
         held.Reply(0, HttpStatusCode.InternalServerError);
+        await held.Called(2, ct);
         held.Reply(1, HttpStatusCode.Created);
         Assert.AreSequenceEqual(new[] { "error" }, await first);
         Assert.AreSequenceEqual(new[] { "ok" }, await next);
@@ -246,8 +326,9 @@ public sealed class PushTests
         var update1 = pusher.HandleAsync(Quake(q => q with { Magnitude = 5.3 }));
         await held.Called(2, ct);
         var update2 = pusher.HandleAsync(Quake(q => q with { Magnitude = 5.4 }));
-        await held.Called(3, ct);
+        await Planned(kit, Quake(q => q with { Magnitude = 5.4 }), ct);
         held.Reply(1, HttpStatusCode.InternalServerError);
+        await held.Called(3, ct);
         held.Reply(2, HttpStatusCode.Created);
         Assert.AreSequenceEqual(new[] { "error" }, await update1);
         Assert.AreSequenceEqual(new[] { "ok" }, await update2);
@@ -263,11 +344,12 @@ public sealed class PushTests
         var first = pusher.HandleAsync(Quake());
         await held.Called(1, ct);
         var next = pusher.HandleAsync(Quake(q => q with { Magnitude = 5.3 }));
+        await Planned(kit, Quake(q => q with { Magnitude = 5.3 }), ct);
+        held.Reply(0, HttpStatusCode.InternalServerError);
+        Assert.AreSequenceEqual(new[] { "error" }, await first);
         await held.Called(2, ct);
         held.Reply(1, HttpStatusCode.InternalServerError);
         Assert.AreSequenceEqual(new[] { "error" }, await next);
-        held.Reply(0, HttpStatusCode.InternalServerError);
-        Assert.AreSequenceEqual(new[] { "error" }, await first);
         Assert.IsEmpty(Log(kit));
         var again = pusher.HandleAsync(Quake(q => q with { Magnitude = 5.4 }));
         await held.Called(3, ct);
