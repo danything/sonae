@@ -476,7 +476,7 @@ type Eew = {
     upper: Intensity;
     lower?: Intensity;
     over?: boolean;
-  }[]; // 地域ごとの予測震度 (画面に出すだけ)
+  }[]; // 地域ごとの予測震度 (公開モードの予報の通知は、これで判定する。2.15)
   warnAreas: string[]; // 警報の対象の地域名 (警報のときだけ)
   areas?: string[]; // 電文に並ぶ地域名 (Wolfx の WarnArea・AXIS の Forecast の全部)。通知の判定に使う (2.4)
   sources: ("wolfx" | "p2p" | "axis")[];
