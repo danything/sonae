@@ -140,7 +140,25 @@ public sealed class SeisSource : ISource
 
     public async Task RunAsync(CancellationToken stop)
     {
-        using var timer = TimeProvider.System.CreateTimer(_ =>
+        try
+        {
+            await Listen(stop);
+        }
+        finally
+        {
+            // 管理画面で止めたら、地図の点も外す
+            lock (gate)
+            {
+                stations.Clear();
+                latest.Clear();
+            }
+            Publish();
+        }
+    }
+
+    async Task Listen(CancellationToken stop)
+    {
+        await using var timer = TimeProvider.System.CreateTimer(_ =>
         {
             try
             {

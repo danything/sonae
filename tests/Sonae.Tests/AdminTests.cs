@@ -596,12 +596,13 @@ public sealed class AdminTests
         await Switch(s, cookie, "source:p2p", false);
         await Switch(s, cookie, "source:p2p", false);
         await Switch(s, cookie, "eew", false);
+        await Switch(s, cookie, "source:seisjs", false);
         var log = s.Get<SiteControls>().Log(10);
-        Assert.AreSequenceEqual(["緊急地震速報を止めた", "P2P地震情報を止めた"], log.Select(l => l.What));
+        Assert.AreSequenceEqual(["Wolfx SeisJS (有志の観測点の揺れ・非公式)を止めた", "緊急地震速報を止めた", "P2P地震情報を止めた"], log.Select(l => l.What));
         Assert.AreEqual("テスト 太郎", log[0].Who);
         foreach (var sql in new[] { "DELETE FROM admin_log", "UPDATE admin_log SET who = 'x'" })
             Assert.ThrowsExactly<SqliteException>(() => s.Get<Database>().Use(c => Sql.Run(c, sql)));
-        Assert.HasCount(2, s.Get<SiteControls>().Log(10));
+        Assert.HasCount(3, s.Get<SiteControls>().Log(10));
     }
 
     [TestMethod]
