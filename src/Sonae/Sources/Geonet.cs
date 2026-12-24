@@ -56,7 +56,7 @@ public static partial class Geonet
                 Source = "geonet",
                 Key = $"{id}@{report.OriginTime}:{R1(mag)}:{ToFixed(lat.Value, 2)}:{ToFixed(lon.Value, 2)}:{R1(depth)}",
                 Code = "geojson",
-                Body = Stringify(f),
+                Body = JsJson.Stringify(f),
                 Items = [new ForeignItem(report)],
             });
         }

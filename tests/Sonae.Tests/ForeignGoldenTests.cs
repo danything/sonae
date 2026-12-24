@@ -20,7 +20,7 @@ public sealed class ForeignGoldenTests
         var n = JsonNode.Parse(json)!;
         edit(n);
         // golden と同じく JSON.stringify の形で書く
-        return ForeignJs.Stringify(ForeignJs.ParseJson(n.ToJsonString()));
+        return JsJson.Stringify(ForeignJs.ParseJson(n.ToJsonString()));
     }
 
     static string PtwcEntry(string link, string title) =>

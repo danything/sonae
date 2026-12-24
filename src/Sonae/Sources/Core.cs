@@ -67,9 +67,6 @@ public static partial class Time
         return double.NaN;
     }
 
-    /// <summary>ISO 8601 の時刻をミリ秒に。無い・読めなければ NaN</summary>
-    public static double Ms(string? iso) => iso is null ? double.NaN : Parse(iso);
-
     [GeneratedRegex(@"^[0-9]{4}-[0-9]{2}-[0-9]{2}\z")]
     private static partial Regex DateOnlyPattern();
 
@@ -163,7 +160,7 @@ public static class Fetching
 {
     /// <summary>情報源に名乗る名前。個人の連絡先は入れない</summary>
     public const string UserAgent = "sonae (+https://github.com/danything/sonae)";
-    /// <summary>sonae から外へ送る HttpClient (通知・ログイン・読み上げ) にも同じ User-Agent を付ける</summary>
+    /// <summary>sonae から外へ送る HttpClient (通知・ログイン) にも同じ User-Agent を付ける</summary>
     public static void Named(HttpClient c) => c.DefaultRequestHeaders.TryAddWithoutValidation("user-agent", UserAgent);
 
     /// <summary>情報源の本体を読む上限 (開いた後の大きさ)</summary>
@@ -197,7 +194,7 @@ public static class Fetching
             if (ms.Length + n > max) throw new BodyTooLargeException(url, max);
             ms.Write(buf, 0, n);
         }
-        return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
+        return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length).TrimStart('\ufeff');
     }
 
     /// <summary>
@@ -205,7 +202,7 @@ public static class Fetching
     /// </summary>
     public static string Describe(Exception e) => e switch
     {
-        TaskCanceledException or OperationCanceledException => "TimeoutError: The operation timed out.",
+        OperationCanceledException => "TimeoutError: The operation timed out.",
         _ => $"Error: {e.Message}",
     };
 }
@@ -243,6 +240,8 @@ public sealed class ClientSocket(string url, IReadOnlyDictionary<string, string>
 {
     readonly ClientWebSocket ws = new();
     readonly SemaphoreSlim sending = new(1, 1);
+    /// <summary>こちらから閉じたのに、相手が閉じないときの打ち切り</summary>
+    readonly CancellationTokenSource closing = new();
 
     public async Task ConnectAsync(CancellationToken stop)
     {
@@ -266,11 +265,12 @@ public sealed class ClientSocket(string url, IReadOnlyDictionary<string, string>
 
     public async Task<string?> ReceiveAsync(CancellationToken stop)
     {
+        using var life = CancellationTokenSource.CreateLinkedTokenSource(stop, closing.Token);
         using var ms = new MemoryStream();
         var buf = new byte[16384];
         while (true)
         {
-            var r = await ws.ReceiveAsync(buf, stop);
+            var r = await ws.ReceiveAsync(buf, life.Token);
             if (r.MessageType == WebSocketMessageType.Close) return null;
             ms.Write(buf, 0, r.Count);
             if (ms.Length > Fetching.MaxBodyBytes) throw new BodyTooLargeException(url);
@@ -282,6 +282,7 @@ public sealed class ClientSocket(string url, IReadOnlyDictionary<string, string>
     {
         try
         {
+            closing.CancelAfter(TimeSpan.FromSeconds(5));
             if (ws.State is WebSocketState.Open or WebSocketState.CloseReceived)
             {
                 using var t = new CancellationTokenSource(TimeSpan.FromSeconds(2));
@@ -299,6 +300,7 @@ public sealed class ClientSocket(string url, IReadOnlyDictionary<string, string>
         await CloseAsync();
         ws.Dispose();
         sending.Dispose();
+        closing.Dispose();
     }
 }
 
@@ -363,10 +365,9 @@ public static class SocketLoop
             o.Status.Set("retrying", Fetching.Describe(e));
             return null;
         }
-        using var life = CancellationTokenSource.CreateLinkedTokenSource(stop);
         // 無通信の見張り。受けるたびに延ばす
         using var idle = new CancellationTokenSource();
-        using var both = CancellationTokenSource.CreateLinkedTokenSource(life.Token, idle.Token);
+        using var both = CancellationTokenSource.CreateLinkedTokenSource(stop, idle.Token);
         void Arm()
         {
             var limit = openedAt is null ? ConnectTimeout : o.IdleMs;
@@ -391,7 +392,11 @@ public static class SocketLoop
                 TimedOut();
                 return null;
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                return null;
+            }
+            catch (Exception e)
             {
                 o.Status.Set("retrying", e.Message);
                 return null;

@@ -22,3 +22,19 @@ static class TempDir
         }
     }
 }
+
+/// <summary>試験ごとの DB (一時のフォルダー。終わったら消す)</summary>
+sealed class TempDb : IDisposable
+{
+    readonly string dir = Path.Combine(Path.GetTempPath(), $"sonae-test-{Guid.NewGuid():N}");
+    public Database Db { get; }
+
+    public TempDb() => Db = new Database(new Settings { DataDir = dir });
+
+    public void Dispose()
+    {
+        Db.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+    }
+}

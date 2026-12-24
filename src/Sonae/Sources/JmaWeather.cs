@@ -45,7 +45,7 @@ public static partial class JmaWeather
     private static partial Regex ProbabilityCode();
 
     static List<string> Lines(string? s) =>
-        [.. (s ?? "").Split('\n').Select(Jmx.TrimEnd).Where(l => Jmx.Trim(l).Length > 0)];
+        [.. (s ?? "").Split('\n').Select(Jmx.TrimEnd).Where(l => ForeignJs.Trim(l).Length > 0)];
 
     static IEnumerable<(string Name, List<Jx> Items)> Parts(Jx? prop) => Jmx.Entries(prop).Where(e => e.Name.EndsWith("Part", StringComparison.Ordinal));
 
@@ -77,7 +77,7 @@ public static partial class JmaWeather
                                 continue;
                             }
                             if (Jmx.Attr(el, "condition") == "値なし") continue;
-                            var d = Jmx.Attr(el, "description") ?? (Jmx.Text(el) is { } t ? Jmx.Trim(t) : null);
+                            var d = Jmx.Attr(el, "description") ?? (Jmx.Text(el) is { } t ? ForeignJs.Trim(t) : null);
                             if (!string.IsNullOrEmpty(d)) o.Add(d);
                         }
                     }
@@ -136,7 +136,7 @@ public static partial class JmaWeather
                             // 天候情報の地点ごとの値 (平均気温・降水量と平年差・平年比)
                             var values = Jmx.Children(prop, "ClimateValuesPart").SelectMany(p => Jmx.Descendants(p).SelectMany(x =>
                             {
-                                var v = Jmx.Text(x.Value) is { } tx ? Jmx.Trim(tx) : null;
+                                var v = Jmx.Text(x.Value) is { } tx ? ForeignJs.Trim(tx) : null;
                                 var ty = Jmx.Attr(x.Value, "type");
                                 return !string.IsNullOrEmpty(v) && !string.IsNullOrEmpty(ty) ? [$"{ty} {v}{Jmx.Attr(x.Value, "unit") ?? ""}"] : Array.Empty<string>();
                             })).ToList();
@@ -289,7 +289,7 @@ public static partial class JmaWeather
                         var best = new List<(string Date, string Rank)>();
                         foreach (var r in Jmx.Children(Jmx.Child(prop, "PossibilityRankOfWarningPart"), "jmx_eb:PossibilityRankOfWarning"))
                         {
-                            var rank = Jmx.Text(r) is { } t ? Jmx.Trim(t) : null;
+                            var rank = Jmx.Text(r) is { } t ? ForeignJs.Trim(t) : null;
                             var date = dates.GetValueOrDefault(Jmx.Attr(r, "refID") ?? "");
                             if ((rank != "高" && rank != "中") || string.IsNullOrEmpty(date)) continue;
                             var i = best.FindIndex(b => b.Date == date);
@@ -393,7 +393,7 @@ public static partial class JmaWeather
     /// </summary>
     public static List<Normalized> ParseWeatherXml(string xml, string code, string? url = null)
     {
-        var (_, control, head, body, status, reportedAt) = JmaXml.Open(xml);
+        var (control, head, body, status, reportedAt) = JmaXml.Open(xml);
         var headline = Jmx.TextAt(head, "Headline/Text") ?? "";
         var title = Jmx.TextAt(head, "Title") ?? Jmx.TextAt(control, "Title") ?? code;
         var suffix = status == "normal" ? "" : $"-{status}";
@@ -503,7 +503,7 @@ public static partial class JmaWeather
             Title = title,
             Headline = headline,
             Text = kind == "heat"
-                ? Jmx.Text(Jmx.Children(Jmx.Child(body, "Comment"), "Text").Find(t => Jmx.Attr(t, "type") == "本文")) is { } tx ? Jmx.Trim(tx) : null
+                ? Jmx.Text(Jmx.Children(Jmx.Child(body, "Comment"), "Text").Find(t => Jmx.Attr(t, "type") == "本文")) is { } tx ? ForeignJs.Trim(tx) : null
                 : null,
             Level = kind == "flood" ? Warnings.FloodLevel(Jmx.TextAt(firstKind, "Code")) : null,
             KindName = kindName,

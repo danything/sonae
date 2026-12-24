@@ -77,13 +77,6 @@ public sealed partial class Oidc(Settings settings, HttpClient http, Func<long>?
     /// <summary>3 つ揃っていなければ、ログインできない</summary>
     public bool Enabled => settings.OidcEnabled;
 
-    /// <summary>テスト用。覚えているものを捨てる</summary>
-    public void Forget()
-    {
-        discovered = null;
-        keys.Clear();
-    }
-
     static async Task<JsonElement> ReadJson(HttpResponseMessage res, CancellationToken ct)
     {
         using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);

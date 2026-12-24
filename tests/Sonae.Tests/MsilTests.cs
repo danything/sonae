@@ -4,28 +4,6 @@ using Sonae.Sources;
 
 namespace Sonae.Tests;
 
-/// <summary>試験ごとの DB (一時のフォルダー。終わったら消す)</summary>
-sealed class TempDb : IDisposable
-{
-    readonly string dir = Path.Combine(Path.GetTempPath(), $"sonae-test-{Guid.NewGuid():N}");
-    public readonly Database Db;
-
-    public TempDb() => Db = new Database(new Settings { DataDir = dir });
-
-    public void Dispose()
-    {
-        Db.Dispose();
-        try
-        {
-            Directory.Delete(dir, true);
-        }
-        catch (IOException)
-        {
-            // 消せなくても試験は続ける
-        }
-    }
-}
-
 /// <summary>海しるの層と潮汐推算 (サーバーの所)</summary>
 [TestClass]
 public sealed class MsilTests

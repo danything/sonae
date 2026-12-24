@@ -267,7 +267,7 @@ public sealed class SpeechParts(string root, string version, Func<IEnumerable<st
         return o;
     }
 
-    readonly ref struct Wav(ReadOnlySpan<byte> format, ReadOnlySpan<byte> data)
+    internal readonly ref struct Wav(ReadOnlySpan<byte> format, ReadOnlySpan<byte> data)
     {
         /// <summary>fmt の 16 バイト (PCM)</summary>
         public ReadOnlySpan<byte> Format { get; } = format;
@@ -275,7 +275,7 @@ public sealed class SpeechParts(string root, string version, Func<IEnumerable<st
     }
 
     /// <summary>WAV の形と音。読めなければ空</summary>
-    static Wav Sound(ReadOnlySpan<byte> wav)
+    internal static Wav Sound(ReadOnlySpan<byte> wav)
     {
         if (wav.Length < 12 || !wav[..4].SequenceEqual("RIFF"u8) || !wav[8..12].SequenceEqual("WAVE"u8)) return default;
         ReadOnlySpan<byte> format = default;

@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Data.Sqlite;
 
 namespace Sonae;
 
@@ -30,9 +29,9 @@ public sealed class Sessions(Database db, TimeProvider time)
         var expiresAt = now + ttl * 1000;
         db.Use(c =>
         {
-            Run(c, "INSERT INTO sessions (id_hash, subject, name, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)", HashOf(id), subject, name, now, expiresAt);
+            Sql.Run(c, "INSERT INTO sessions (id_hash, subject, name, created_at, expires_at) VALUES (?, ?, ?, ?, ?)", HashOf(id), subject, name, now, expiresAt);
             // ついでに切れたものを片付ける
-            Run(c, "DELETE FROM sessions WHERE expires_at <= $1", now);
+            Sql.Run(c, "DELETE FROM sessions WHERE expires_at <= ?", now);
         });
         return new(id, subject, name, expiresAt);
     }
@@ -45,31 +44,17 @@ public sealed class Sessions(Database db, TimeProvider time)
         var hash = HashOf(id);
         return db.Use(c =>
         {
-            using var cmd = c.CreateCommand();
-            cmd.CommandText = "SELECT subject, name, expires_at FROM sessions WHERE id_hash = $1";
-            cmd.Parameters.AddWithValue("$1", hash);
-            using var r = cmd.ExecuteReader();
-            if (!r.Read()) return null;
-            var (subject, name, expires) = (r.GetString(0), r.GetString(1), r.GetInt64(2));
-            if (expires <= now) return null;
+            if (Sql.Rows(c, "SELECT subject, name, expires_at FROM sessions WHERE id_hash = ? AND expires_at > ?",
+                r => (r.GetString(0), r.GetString(1), r.GetInt64(2)), hash, now) is not [var (subject, name, expires)]) return null;
             if (!extend || now + Ttl * 1000 - expires < ExtendAfterMs) return new Session(id, subject, name, expires);
             var next = now + Ttl * 1000;
-            r.Close();
-            Run(c, "UPDATE sessions SET expires_at = $1 WHERE id_hash = $2", next, hash);
+            Sql.Run(c, "UPDATE sessions SET expires_at = ? WHERE id_hash = ?", next, hash);
             return new Session(id, subject, name, next, Extended: true);
         });
     }
 
     public void Destroy(string? id)
     {
-        if (!string.IsNullOrEmpty(id)) db.Use(c => Run(c, "DELETE FROM sessions WHERE id_hash = $1", HashOf(id)));
-    }
-
-    internal static void Run(SqliteConnection c, string sql, params object[] args)
-    {
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = sql;
-        for (var i = 0; i < args.Length; i++) cmd.Parameters.AddWithValue($"${i + 1}", args[i]);
-        cmd.ExecuteNonQuery();
+        if (!string.IsNullOrEmpty(id)) db.Use(c => { Sql.Run(c, "DELETE FROM sessions WHERE id_hash = ?", HashOf(id)); });
     }
 }

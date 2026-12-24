@@ -253,11 +253,8 @@ public static partial class Readout
         [2] = Openings.WeatherAdvisory,
     };
 
-    /// <summary>format.ts の kindText (「レベル３大雨警報」の全角の数字を半角に)</summary>
-    static string KindText(string name) => string.Concat(name.Select(c => c is >= '０' and <= '９' ? (char)(c - 0xfee0) : c));
-
     /// <summary>種類の名前の読む形</summary>
-    internal static string KindWords(string name) => Clean(KindText(name));
+    internal static string KindWords(string name) => Clean(Format.KindText(name));
 
     /// <summary>出ている種類の名前 (段の高い順。「レベル4土砂災害危険警報」)</summary>
     static IEnumerable<string> KindNames(WarningArea a, long min = 1) =>

@@ -112,7 +112,7 @@ public sealed class PushGoldenTests
         Assert.IsNotNull(vapid);
         // 同じ鍵からは同じ公開鍵 (applicationServerKey) を作る
         Assert.AreEqual((string)s["publicKey"]!, vapid.PublicKey);
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var capture = new Capture(HttpStatusCode.Created);
         using var http = new HttpClient(capture);
         var now = (long)s["now"]!;

@@ -165,7 +165,7 @@ public sealed class UsageStats(Database db, Settings settings, TimeProvider time
             tx.Commit();
         });
 
-    /// <summary>から分までの、width 分ごとの最大 (動いていなかった所は null)。最後の枠はいまを含む</summary>
+    /// <summary>width 分ごとの最大を count 個 (動いていなかった所は null)。最後の枠はいまを含む</summary>
     public int?[] Series(int width, int count)
     {
         var last = NowMs / 60_000 / width;

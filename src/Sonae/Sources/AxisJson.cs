@@ -32,7 +32,7 @@ public static partial class AxisJson
 
     /// <summary>空白を除いて空でない文字</summary>
     static string? Str(JsonElement v) =>
-        v.ValueKind == JsonValueKind.String && JsJson.Trim(JsJson.StringOf(v)) is { Length: > 0 } t ? t : null;
+        v.ValueKind == JsonValueKind.String && ForeignJs.Trim(JsJson.StringOf(v)) is { Length: > 0 } t ? t : null;
 
     [GeneratedRegex(@"^-?[0-9]+(\.[0-9]+)?\z")]
     private static partial Regex NumberPattern();
@@ -157,7 +157,7 @@ public static partial class AxisJson
     /// <summary>WebSocket の 1 通を読む。hello の前かどうかは呼ぶ側が見る</summary>
     public static AxisMessage Parse(string text)
     {
-        var t = JsJson.Trim(text);
+        var t = ForeignJs.Trim(text);
         if (t == Hello) return new("hello");
         if (t == Heartbeat) return new("heartbeat");
         if (ErrorPattern().IsMatch(t)) return new("error", Text: t.Length > 200 ? t[..200] : t);
@@ -172,7 +172,7 @@ public static partial class AxisJson
             return new("unknown", Why: "JSON ではないものを受けました");
         }
         var channel = Str(JsJson.Get(o, "channel"));
-        if (channel is null || o.ValueKind != JsonValueKind.Object || !o.TryGetProperty("message", out var message))
+        if (channel is null || !o.TryGetProperty("message", out var message))
             return new("unknown", Why: "channel と message の無いメッセージを受けました");
         if (AxisJmx.Channels.Contains(channel)) return new("jmx", Channel: channel, Message: AxisJmx.Parse(message));
         if (channel != "eew") return new("other", Channel: channel);

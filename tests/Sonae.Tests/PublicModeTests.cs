@@ -376,7 +376,7 @@ public sealed class PublicModeTests
         var now = PushKit.Now;
         var bad = HttpStatusCode.Forbidden;
         var good = HttpStatusCode.Created;
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var http = new HttpClient(new PushKit.FakeHttp(url => url.EndsWith("/good", StringComparison.Ordinal) ? good : bad));
         Pusher New(Func<Notice, Notice?>? shape) => new(kit.Db, PushKit.Vapid(), http, () => now, shape);
         var pusher = New(PublicMode.ForPush);

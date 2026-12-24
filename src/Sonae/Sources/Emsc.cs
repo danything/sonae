@@ -86,16 +86,14 @@ public sealed partial class EmscSource(ISourceContext ctx, EmscOptions? opts = n
         };
     }
 
-    public Task RunAsync(CancellationToken stop)
-    {
-        var log = o.Log ?? Console.WriteLine;
-        return SocketLoop.Run(new SocketLoopOptions
+    public Task RunAsync(CancellationToken stop) =>
+        SocketLoop.Run(new SocketLoopOptions
         {
             Url = o.Url ?? Ws,
             Status = status,
             Connect = o.Connect,
             // 揺らぎは半分まで (いつも 2.5 秒以上は空ける)
-            Backoff = o.Backoff ?? new Backoff(5_000, 120_000, () => 0.5 + Random.Shared.NextDouble() / 2),
+            Backoff = o.Backoff ?? new Backoff(5_000, 120_000, spread: 0.5),
             IdleMs = 10 * 60_000,
             Sleep = o.Sleep,
             Log = o.Log,
@@ -103,20 +101,9 @@ public sealed partial class EmscSource(ISourceContext ctx, EmscOptions? opts = n
             OnMessage = (text, _) =>
             {
                 status.Seen(false);
-                Incoming? m;
-                try
-                {
-                    m = Parse(text);
-                }
-                catch (Exception e)
-                {
-                    log($"[emsc] 読めない 1 通を捨てました: {Fetching.Describe(e)}");
-                    return;
-                }
-                if (m is null || ctx.Seen("emsc", m.Key)) return;
+                if (Parse(text) is not { } m || ctx.Seen("emsc", m.Key)) return;
                 status.Seen(true);
                 ctx.Emit(m);
             },
         }, stop);
-    }
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
+using Sonae.Sources;
 
 namespace Sonae;
 
@@ -56,8 +57,6 @@ public sealed record RelayResponse(int Status, IReadOnlyList<KeyValuePair<string
 /// </summary>
 public sealed partial class Relay
 {
-    /// <summary>情報源に名乗る名前。個人の連絡先は入れない</summary>
-    public const string UserAgent = "sonae (+https://github.com/danything/sonae)";
     public const string RelayHeader = "x-relay";
     public const string RelayFetchedHeader = "x-relay-fetched-at";
 
@@ -148,9 +147,6 @@ public sealed partial class Relay
 
     public ValueTask<(long Bytes, int Entries)> StatsAsync() => store.StatsAsync();
 
-    static string Iso(long ms) =>
-        DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
-
     /// <summary>源ごとの、配信元との様子</summary>
     public List<RelayStatus> Statuses()
     {
@@ -166,10 +162,10 @@ public sealed partial class Relay
                 // 同じホストのほかの源が断られて控えているときは、控えの始まりを使う
                 var since = h?.Since ?? (state == "blocked" && blockedSince.TryGetValue(HostOf(id), out var bs) ? bs : null);
                 return new RelayStatus(id, state,
-                    trouble && since is { } s ? Iso(s) : null,
-                    h?.LastOkAt is { } ok ? Iso(ok) : null,
-                    state == "blocked" ? Iso(blocked) : null,
-                    trouble && h?.StaleAt is { } st ? Iso(st) : null);
+                    trouble && since is { } s ? Time.Iso(s) : null,
+                    h?.LastOkAt is { } ok ? Time.Iso(ok) : null,
+                    state == "blocked" ? Time.Iso(blocked) : null,
+                    trouble && h?.StaleAt is { } st ? Time.Iso(st) : null);
             })];
         }
     }
@@ -515,18 +511,11 @@ public sealed partial class Relay
         }
     }
 
-    static string? Get(HttpResponseMessage res, string name)
-    {
-        if (res.Headers.NonValidated.TryGetValues(name, out var v) || res.Content.Headers.NonValidated.TryGetValues(name, out v))
-            return string.Join(", ", v);
-        return null;
-    }
-
     async Task<RelayEntry> FetchUpstream(string sourceId, RelaySource source, string url, string? range, RelayEntry? cached)
     {
         if (perMinute.TryGetValue(sourceId, out var limit) && limit.Take(sourceId) is > 0 and var wait) throw new BlockedException((int)wait);
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
-        req.Headers.TryAddWithoutValidation("user-agent", UserAgent);
+        req.Headers.TryAddWithoutValidation("user-agent", Fetching.UserAgent);
         req.Headers.TryAddWithoutValidation("accept-encoding", "gzip");
         if (range is not null) req.Headers.TryAddWithoutValidation("range", range);
         if (cached?.Etag is { } et) req.Headers.TryAddWithoutValidation("if-none-match", et);
@@ -554,7 +543,7 @@ public sealed partial class Relay
         var status = (int)res.StatusCode;
         if (status is 429 or 503)
         {
-            var s = RetryAfterSeconds(Get(res, "retry-after"), t);
+            var s = RetryAfterSeconds(PollSource.Header(res, "retry-after"), t);
             MarkBlocked(sourceId, t + s * 1000L);
             log.LogWarning("[relay] {Id}: 配信元が {Status} を返したので、{Seconds} 秒は取得しません", sourceId, status, s);
             throw new BlockedException(s);
@@ -590,7 +579,7 @@ public sealed partial class Relay
             log.LogWarning("[relay] {Id}: 配信元の応答が大きすぎます", sourceId);
             throw new InvalidOperationException("too large");
         }
-        var type = Get(res, "content-type") ?? "";
+        var type = PollSource.Header(res, "content-type") ?? "";
         if (source.Types is not null && status == 200 && !source.Types.IsMatch(type))
         {
             log.LogWarning("[relay] {Id}: 配信元が思わない型 ({Type}) を返しました", sourceId, type);
@@ -600,7 +589,7 @@ public sealed partial class Relay
         MarkOk(sourceId);
         var outHeaders = new Dictionary<string, string>();
         foreach (var name in PassHeaders)
-            if (Get(res, name) is { } v) outHeaders[name] = v;
+            if (PollSource.Header(res, name) is { } v) outHeaders[name] = v;
         var ok = status is 200 or 206;
         var missing = status is 404 or 410;
         // 404・410 は短く覚え、ほかの 4xx は覚えない (期限 0)
@@ -616,7 +605,7 @@ public sealed partial class Relay
     /// <summary>本体を max バイトまで読む。Content-Length がそれより大きいか、読んでいる途中で超えたら null</summary>
     internal static async Task<byte[]?> ReadCapped(HttpResponseMessage res, int max, CancellationToken ct)
     {
-        if (Get(res, "content-length") is { } cl && JsNumber.TryParse(cl, out var n) && n > max) return null;
+        if (PollSource.Header(res, "content-length") is { } cl && JsNumber.TryParse(cl, out var n) && n > max) return null;
         await using var stream = await res.Content.ReadAsStreamAsync(ct);
         using var ms = new MemoryStream();
         var buf = new byte[81920];
@@ -631,9 +620,9 @@ public sealed partial class Relay
 
     double TtlOf(RelaySource source, HttpResponseMessage res)
     {
-        var ma = MaxAgeOf(Get(res, "cache-control"));
+        var ma = MaxAgeOf(PollSource.Header(res, "cache-control"));
         // CDN が覚えていた分 (Age) は引く
-        var age = Get(res, "age") is { } a && JsNumber.TryParse(a, out var av) && double.IsFinite(av) && av > 0 ? av : 0;
+        var age = PollSource.Header(res, "age") is { } a && JsNumber.TryParse(a, out var av) && double.IsFinite(av) && av > 0 ? av : 0;
         var left = ma is { } m ? m - age : source.Ttl;
         var tt = Math.Max(left, source.MinTtl);
         return Math.Min(tt, source.MaxTtl ?? maxTtl);
@@ -698,7 +687,7 @@ public sealed partial class Relay
             headers.Add(new(k, v));
         }
         Set(RelayHeader, how);
-        Set(RelayFetchedHeader, Iso(e.FetchedAt));
+        Set(RelayFetchedHeader, Time.Iso(e.FetchedAt));
         // 配信元の中身を同じオリジンで返すので、HTML が開かれても script を動かさず、型を推し量らせない
         Set("x-content-type-options", "nosniff");
         Set("content-security-policy", RelayCsp);

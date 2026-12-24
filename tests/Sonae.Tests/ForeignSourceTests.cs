@@ -341,6 +341,6 @@ public sealed class ForeignSourceTests
         Assert.AreEqual(3, ForeignJs.Round(2.5));
         Assert.AreEqual(16, ForeignJs.ToNumber(" 0x10 "));
         Assert.IsTrue(double.IsNaN(ForeignJs.ToNumber("1_000")));
-        Assert.AreEqual("""{"1":2,"b":"\u0001あ","a":[1.5,null]}""", ForeignJs.Stringify(ForeignJs.ParseJson("""{"b":"\u0001あ","1":1,"a":[1.50,null],"1":2}""")));
+        Assert.AreEqual("""{"1":2,"b":"\u0001あ","a":[1.5,null]}""", JsJson.Stringify(ForeignJs.ParseJson("""{"b":"\u0001あ","1":1,"a":[1.50,null],"1":2}""")));
     }
 }

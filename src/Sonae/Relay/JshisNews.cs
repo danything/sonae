@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Sonae.Sources;
 
 namespace Sonae;
 
@@ -81,7 +82,7 @@ public sealed partial class JshisNews(HttpClient http, ILogger log, Func<IReadOn
     public async Task CheckAsync()
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, Feed);
-        req.Headers.TryAddWithoutValidation("user-agent", Relay.UserAgent);
+        req.Headers.TryAddWithoutValidation("user-agent", Fetching.UserAgent);
         if (etag is not null) req.Headers.TryAddWithoutValidation("if-none-match", etag);
         if (lastModified is not null) req.Headers.TryAddWithoutValidation("if-modified-since", lastModified);
         using var timeout = new CancellationTokenSource(Timeout);
@@ -103,15 +104,10 @@ public sealed partial class JshisNews(HttpClient http, ILogger log, Func<IReadOn
         // 捨てられなかったら、見たことにしない (次に見たときに同じお知らせで捨て直す)
         if (fresh.Count > 0) await onNews(fresh);
         newest = Math.Max(top, before ?? top);
-        etag = Header(res, "etag");
-        lastModified = Header(res, "last-modified");
+        etag = PollSource.Header(res, "etag");
+        lastModified = PollSource.Header(res, "last-modified");
         lock (sync) nextAt = clock() + CheckEveryMs;
     }
-
-    static string? Header(HttpResponseMessage res, string name) =>
-        res.Headers.NonValidated.TryGetValues(name, out var v) || res.Content.Headers.NonValidated.TryGetValues(name, out v)
-            ? string.Join(", ", v)
-            : null;
 
     [GeneratedRegex(@"^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*\z")]
     private static partial Regex CdataPattern();
