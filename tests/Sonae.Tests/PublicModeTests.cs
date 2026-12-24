@@ -466,17 +466,89 @@ public sealed class PublicModeTests
         Assert.AreSequenceEqual(["back", "good", "idle"], Left());
     }
 
+    /// <summary>公開モードの Web Push の形にした緊急地震速報。知らせないものは null</summary>
+    static Notice? EewPush(Func<Eew, Eew> f) => Notify.NoticeOf(PushKit.Eew(f), PushKit.Now) is { } n ? PublicMode.ForPush(n) : null;
+
     [TestMethod]
-    public void 緊急地震速報の通知は警報と取消だけで予測震度を書かず1分で捨てる()
+    public void 緊急地震速報の通知は最大予測震度を気象庁の値のまま書き1分で捨てる()
     {
-        static Notice? Of(Func<Eew, Eew> f) => PublicMode.ForPush(Notify.NoticeOf(PushKit.Eew(f), PushKit.Now)!);
-        Assert.IsNull(Of(e => e));
-        var n = Of(e => e with { Kind = "warning", MaxInt = "6-", WarnAreas = ["茨城県南部", "千葉県北西部"] })!;
+        const string unofficial = "公式の配信ではなく、遅れたり届かなかったりします。", note = " (気象庁の予測。±1 程度の誤差があります)。";
+        var n = EewPush(e => e with { Kind = "warning", MaxInt = "6-", WarnAreas = ["茨城県南部", "千葉県北西部"] })!;
         Assert.AreEqual("緊急地震速報 (警報) 強い揺れに警戒", n.Title);
-        Assert.AreEqual("茨城県南部で地震。強い揺れに警戒してください。公式の配信ではなく、遅れたり届かなかったりします。\n対象: 茨城県南部・千葉県北西部", n.Body);
+        Assert.AreEqual($"茨城県南部で地震。強い揺れに警戒してください。最大予測震度 6弱程度{note}{unofficial}\n対象: 茨城県南部・千葉県北西部", n.Body);
         Assert.AreEqual(n.At + 60_000, n.Expires);
-        Assert.IsTrue(Of(e => e with { Cancelled = true })!.Closing);
-        foreach (var status in new[] { "training", "test" }) Assert.IsNull(Notify.NoticeOf(PushKit.Eew(e => e with { Status = status, Kind = "warning" }), PushKit.Now));
+        // 値が無ければ書かない
+        Assert.AreEqual($"茨城県南部で地震。強い揺れに警戒してください。{unofficial}", EewPush(e => e with { Kind = "warning" })!.Body);
+        var forecast = EewPush(e => e with { MaxInt = "4" })!;
+        Assert.AreEqual("緊急地震速報 (予報)", forecast.Title);
+        Assert.AreEqual($"茨城県南部で地震。最大予測震度 4程度{note}{unofficial}", forecast.Body);
+        Assert.AreEqual(n.At + 60_000, forecast.Expires);
+        Assert.IsTrue(EewPush(e => e with { Cancelled = true })!.Closing);
+        foreach (var kind in new[] { "warning", "forecast" })
+            foreach (var status in new[] { "training", "test" }) Assert.IsNull(EewPush(e => e with { Status = status, Kind = kind }));
+    }
+
+    [TestMethod]
+    public void 予報は登録した地域に震度4以上の予測が出た人と小さい予報も選んだ人にだけ送る()
+    {
+        static Home At(string name) => PushKit.Tokyo with { Quake = new CodeName { Code = "0", Name = name } };
+        var here = PushPrefs.Default with { Home = At("茨城県南部") };
+        var who = new Dictionary<string, PushPrefs>
+        {
+            ["地域あり"] = here,
+            ["地域だけ"] = here with { Eew = "nearby" },
+            ["ほかの地域"] = PushPrefs.Default with { Home = At("宮城県北部"), Places = [At("茨城県南部") with { Code = "0820100" }] },
+            ["地域なし"] = PushPrefs.Default,
+            ["遠く"] = PushPrefs.Default with { Home = At("宮城県北部") },
+            ["小さい予報も"] = PushPrefs.Default with { EewMinor = true },
+            ["小さい予報も・地域だけ"] = here with { Eew = "nearby", EewMinor = true },
+            ["知らせない"] = here with { Eew = "off", EewMinor = true },
+        };
+        using var kit = new TempDb();
+        foreach (var k in who.Keys)
+            kit.Db.Use(d => Sql.Run(d, "INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at) VALUES (?, ?, '', '', '{}', '', 0, 0)", k, k));
+        var log = new SentLog("push_log");
+        // 届く人。鳴らすものに ! を付ける
+        string Plan(Func<Eew, Eew> f) => string.Join(' ', log.PlanSends(kit.Db, EewPush(f)!, who.Keys, k => who[k], k => k, PushKit.Now)
+            .Select(j => j.Target + (j.Renotify ? "!" : "")).Order(StringComparer.Ordinal));
+        static string Names(params string[] names) => string.Join(' ', names.Order(StringComparer.Ordinal));
+        static Eew Near(Eew e, string upper, string? lower = null) => e with
+        {
+            MaxInt = upper,
+            Areas = ["茨城県南部"],
+            AreaInts = [new PredictedArea { Name = "茨城県南部", Upper = upper, Lower = lower }],
+        };
+
+        // 地域の付かない小さい予報と、地域に付いた震度 3 の予報
+        Assert.AreEqual(Names("小さい予報も!", "小さい予報も・地域だけ!"), Plan(e => e with { MaxInt = "3" }));
+        Assert.AreEqual("", Plan(e => Near(e, "3")));
+        // 登録した地域に震度 4 (幅の上のほう)。前に送った人には送り直さない
+        Assert.AreEqual(Names("地域あり!", "地域だけ!", "ほかの地域!"), Plan(e => Near(e, "4", "3")));
+        // 予測震度が変わっただけの続報
+        Assert.AreEqual("", Plan(e => Near(e, "5-", "4")));
+        // 警報に上がったら鳴らし直す。予測震度が変わっただけでは送り直さない
+        static Eew Warn(Eew e, string max) => Near(e, max) with { Kind = "warning", WarnAreas = ["茨城県南部"] };
+        Assert.AreEqual(Names("地域あり!", "地域だけ!", "ほかの地域!", "地域なし!", "遠く!", "小さい予報も!", "小さい予報も・地域だけ!"), Plan(e => Warn(e, "5-")));
+        Assert.AreEqual("", Plan(e => Warn(e, "6-")));
+
+        // 予報だけで取り消されたら、予報を送った人にだけ、鳴らさずに送る
+        static Eew Other(Eew e) => e with { EventId = "20261114000999" };
+        Assert.AreEqual(Names("地域あり!", "地域だけ!", "ほかの地域!", "小さい予報も!", "小さい予報も・地域だけ!"), Plan(e => Other(Near(e, "4"))));
+        Assert.AreEqual(Names("地域あり", "地域だけ", "ほかの地域", "小さい予報も", "小さい予報も・地域だけ"), Plan(e => Other(Near(e, "4")) with { Cancelled = true }));
+
+        // 家族用は、選んだ範囲の予報を今までどおり全部知らせる
+        var raw = Notify.NoticeOf(PushKit.Eew(e => e with { MaxInt = "3" }), PushKit.Now)!;
+        Assert.AreEqual("茨城県南部 M4.8・最大予測震度 3程度", raw.Body);
+        foreach (var (k, p) in who) Assert.AreEqual(p.Eew != "off", Notify.Matches(raw, p), k);
+    }
+
+    [TestMethod]
+    public void 小さい予報も送る選択はほかの条件と一緒に預かる()
+    {
+        var p = PushPrefsJson.Normalize("""{"eewMinor":true}""");
+        Assert.IsTrue(PushPrefsJson.Normalize(PushPrefsJson.ToJson(PublicMode.Keep(p))).EewMinor);
+        Assert.IsFalse(PushPrefsJson.Normalize("""{"eewMinor":"x"}""").EewMinor);
+        Assert.DoesNotContain("eewMinor", PushPrefsJson.ToJson(PushPrefs.Default));
     }
 
     [TestMethod]
@@ -645,14 +717,13 @@ public sealed class PublicModeTests
     }
 
     [TestMethod]
-    public void P2Pの警報の通知にも予測震度を書かず1分で捨てる()
+    public void P2Pの警報の通知も同じ形で1分で捨てる()
     {
         var at = DateTimeOffset.FromUnixTimeMilliseconds(PushKit.Now);
         var report = ((EewItem)P2pIncoming("a", P2pEew("a", "1", at)).Items.Single()).Report;
         var eew = Merge.Eew(null, report, Time.Iso(PushKit.Now))!;
-        Assert.AreEqual("5-", eew.MaxInt);
-        var n = PublicMode.ForPush(Notify.NoticeOf(new SonaeEvent(1, "eew", Json.Write(eew)), PushKit.Now)!)!;
-        Assert.AreEqual("宗谷地方北部で地震。強い揺れに警戒してください。公式の配信ではなく、遅れたり届かなかったりします。\n対象: 上川地方北部", n.Body);
+        var n = PublicMode.ForPush(Notify.NoticeOf(new SonaeEvent(1, "eew", Json.Write(eew)), PushKit.Now)!);
+        Assert.AreEqual("宗谷地方北部で地震。強い揺れに警戒してください。最大予測震度 5弱程度 (気象庁の予測。±1 程度の誤差があります)。公式の配信ではなく、遅れたり届かなかったりします。\n対象: 上川地方北部", n.Body);
         Assert.AreEqual(PushKit.Now + 60_000, n.Expires);
     }
 

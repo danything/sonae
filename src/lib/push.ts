@@ -126,6 +126,8 @@ export interface PushPrefs {
   /** 住んでいる地域のほかに登録した地域 (職場・実家など。無ければ持たない)。住んでいる地域と同じに知らせる */
   places?: Home[];
   eew: Scope;
+  /** 小さい予報の緊急地震速報も Web Push で送る (公開モードだけで選べる。判定はサーバーの Notify.cs) */
+  eewMinor?: true;
   quake: Scope;
   /**
    * 地震を知らせる震度 (範囲の下に 1 つだけ選ぶ。2026-11-16 に戻した)。「全国」ならどこかの最大震度、
@@ -295,6 +297,7 @@ export function normalizePrefs(input: unknown): PushPrefs {
       { ...off, warning: "everywhere", all: "everywhere" },
       DEFAULT_PREFS.eew,
     ),
+    ...(o.eewMinor === true ? { eewMinor: true as const } : {}),
     quake,
     ...(quakeMin ? { quakeMin } : {}),
     // 前は 注意報以上 / 警報以上 / 大津波警報だけ / 送らない。どれも全国のものだった
