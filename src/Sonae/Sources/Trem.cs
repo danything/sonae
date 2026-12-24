@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using Sonae.Model;
@@ -18,10 +17,13 @@ public sealed class SseParser
     public List<SseMessage> Push(string chunk)
     {
         buf += chunk;
+        if (buf.Length > Fetching.MaxBodyBytes) throw new FormatException("SSE の 1 行が長すぎます");
         var out_ = new List<SseMessage>();
         int nl;
         while ((nl = buf.AsSpan().IndexOfAny('\r', '\n')) >= 0)
         {
+            // CRLF の間で切れているかもしれないので、次を待つ
+            if (buf[nl] == '\r' && nl == buf.Length - 1) break;
             var line = buf[..nl];
             var sep = buf.AsSpan(nl).StartsWith("\r\n") ? 2 : 1;
             buf = buf[(nl + sep)..];
@@ -133,11 +135,8 @@ public sealed class TremSource : ISource
     /// <summary>RTS の 1 つのスナップショット (base64 の gzip の JSON) を読む。観測点 id → 計測震度 (<c>i</c>)</summary>
     public static List<KeyValuePair<string, double>> DecodeRts(string data)
     {
-        var bytes = Convert.FromBase64String(data.Trim());
-        using var gz = new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress);
-        using var ms = new MemoryStream();
-        gz.CopyTo(ms);
-        var doc = ForeignJs.ParseJson(Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length));
+        var plain = Relay.Gunzip(Convert.FromBase64String(data.Trim()), Fetching.MaxBodyBytes) ?? throw new FormatException("gzip を開けないか、大きすぎます");
+        var doc = ForeignJs.ParseJson(Encoding.UTF8.GetString(plain));
         var stations = ForeignJs.Get(doc, "stations");
         if (stations is not { ValueKind: JsonValueKind.Object or JsonValueKind.Array } s) throw new FormatException("stations がありません");
         var i = new List<KeyValuePair<string, double>>();
@@ -169,7 +168,7 @@ public sealed class TremSource : ISource
                 using var req = new HttpRequestMessage(HttpMethod.Get, u);
                 req.Headers.TryAddWithoutValidation("user-agent", Fetching.UserAgent);
                 if (etags.TryGetValue(u, out var tag)) req.Headers.TryAddWithoutValidation("if-none-match", tag);
-                using var res = await http.SendAsync(req, timeout.Token);
+                using var res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
                 if ((int)res.StatusCode == 304) return true;
                 if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"{u} が {(int)res.StatusCode} を返しました");
                 // 中身は CSV (Content-Type は application/json だが、文書のとおり字として読む)

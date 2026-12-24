@@ -109,16 +109,11 @@ public static partial class Notify
     /// <summary>押したときに開く所 (その件を選んだ 1 つの画面の URL。view.ts の selectHref に空の条件を渡したもの)</summary>
     static string SelectHref(string kind, string id) => Format.SelectHref([], kind, id);
 
-    [GeneratedRegex(ForeignJs.Space + "+")]
-    private static partial Regex Spaces();
-
     [GeneratedRegex("\n" + ForeignJs.Space + "*\n")]
     private static partial Regex Paragraph();
 
     [GeneratedRegex("[＜＞]")]
     private static partial Regex AngleBrackets();
-
-    static string OneLine(string s) => ForeignJs.Trim(Spaces().Replace(s, " "));
 
     // --- 範囲 ---
 

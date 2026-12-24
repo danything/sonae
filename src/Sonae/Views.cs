@@ -234,9 +234,7 @@ public static partial class Views
         // 一覧の材料 (検索の言葉で絞る。JS 無しと最初の HTML では言葉は空)
         var c = d.Client;
         bool Find(params IEnumerable<string?> texts) => Matches(c.Find, texts);
-        var allEews = d.Training
-            ? d.EewHistory.ToList()
-            : [.. d.Eews.Where(e => !d.EewHistory.Any(h => h.EventId == e.EventId)), .. d.EewHistory.Select(h => d.Eews.FirstOrDefault(e => e.EventId == h.EventId) ?? h)];
+        var allEews = AllEews(d);
         var eews = allEews.Where(e => Find([e.Hypocenter?.Name, .. e.WarnAreas])).ToList();
         var quakes = d.Quakes.Where(q => Find([q.Hypocenter?.Name, .. q.Areas.Select(a => a.Name)])).ToList();
         var tsunamis = d.Tsunamis.Where(t => Find([t.Headline, .. t.Areas.Select(a => a.Name)])).ToList();
@@ -401,11 +399,6 @@ public static partial class Views
         r with { Level = label, LevelStyle = Style(level is { } l && VolcanoColors.TryGetValue(l, out var c) ? c : new Paint("rgb(200 200 203)", "#000")) };
 
     static string Angle(string s) => s.Replace('＜', ' ').Replace('＞', ' ');
-
-    static string OneLine(string s) => Sources.ForeignJs.Trim(Spaces().Replace(s, " "));
-
-    [System.Text.RegularExpressions.GeneratedRegex(Sources.ForeignJs.Space + "+")]
-    private static partial System.Text.RegularExpressions.Regex Spaces();
 
     /// <summary>噴火警報・予報と噴火速報でない火山の行の補足 (見出しの 1 行目か、噴煙)</summary>
     static string VolcanoMeta(Volcano x)

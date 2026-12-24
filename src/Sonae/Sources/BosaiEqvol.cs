@@ -82,7 +82,7 @@ public static partial class BosaiEqvol
     /// </summary>
     public static string TsunamiHeightText(string v)
     {
-        var t = JsJson.Trim(v);
+        var t = ForeignJs.Trim(v);
         var m = HeightPattern().Match(t);
         if (!m.Success) return HeightWords.Contains(t) ? t : "";
         var n = $"{Full(m.Groups[2].Value)}ｍ";

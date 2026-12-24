@@ -14,12 +14,9 @@ public static partial class JmaTyphoon
     /// <summary>「+29.2+127.1/」の緯度・経度</summary>
     static (double Lat, double Lon)? LatLon(Jx? v)
     {
-        var m = LatLonPattern().Match(Jmx.Text(v) ?? "");
+        var m = JmaXml.LatLonPattern().Match(Jmx.Text(v) ?? "");
         return m.Success ? (Jmx.Parse(m.Groups[1].Value), Jmx.Parse(m.Groups[2].Value)) : null;
     }
-
-    [GeneratedRegex(@"^([+-][0-9]+(?:\.[0-9]+)?)([+-][0-9]+(?:\.[0-9]+)?)")]
-    private static partial Regex LatLonPattern();
 
     /// <summary>度で書いた中心 (`type="中心位置（度）"`)。度分のものは読まない</summary>
     static (double Lat, double Lon)? Degrees(List<Jx> vs) => LatLon(vs.Find(c => Jmx.Attr(c, "type") == "中心位置（度）"));
@@ -35,7 +32,7 @@ public static partial class JmaTyphoon
         {
             if (Jmx.Num(Jmx.Text(Jmx.Children(a, "jmx_eb:Radius").Find(r => Jmx.Attr(r, "unit") == "km"))) is not { } km) continue;
             var dir = Jmx.Child(a, "jmx_eb:Direction");
-            var direction = Jmx.Attr(dir, "condition") == "全域" ? null : Jmx.Text(dir) is { } t ? Jmx.Trim(t) : null;
+            var direction = Jmx.Attr(dir, "condition") == "全域" ? null : Jmx.Text(dir) is { } t ? ForeignJs.Trim(t) : null;
             axes.Add(string.IsNullOrEmpty(direction) ? new CircleAxis { Km = km } : new CircleAxis { Direction = direction, Km = km });
         }
         return axes.Count > 0 ? axes : null;
@@ -116,7 +113,7 @@ public static partial class JmaTyphoon
         return m.Success ? (int)Jmx.Parse(m.Groups[1].Value) : null;
     }
 
-    [GeneratedRegex("^予報" + Jmx.Ws + "*([0-9]+)時間後")]
+    [GeneratedRegex("^予報" + ForeignJs.Space + "*([0-9]+)時間後")]
     private static partial Regex ForecastPattern();
 
     /// <summary>
@@ -130,7 +127,7 @@ public static partial class JmaTyphoon
         {
             var dt = Jmx.Child(info, "DateTime");
             var hours = ForecastHours(Jmx.Attr(dt, "type") ?? "");
-            var time = Jmx.Text(dt) is { } t ? Jmx.Trim(t) : null;
+            var time = Jmx.Text(dt) is { } t ? ForeignJs.Trim(t) : null;
             if (hours is null || string.IsNullOrEmpty(time)) continue;
             var props = Properties(info);
             var center = PartOf(props, "CenterPart");
@@ -160,7 +157,7 @@ public static partial class JmaTyphoon
     /// <summary>「PT24H」の 24</summary>
     static int? DurationHours(string? v)
     {
-        var m = DurationPattern().Match(Jmx.Trim(v ?? ""));
+        var m = DurationPattern().Match(ForeignJs.Trim(v ?? ""));
         return m.Success ? (int)Jmx.Parse(m.Groups[1].Value) : null;
     }
 

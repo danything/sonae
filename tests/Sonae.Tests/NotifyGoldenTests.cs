@@ -98,7 +98,7 @@ public sealed class NotifyGoldenTests
         var targets = seq["targets"]!.AsArray().Select(t => (Key: (string)t!["key"]!, Prefs: NotifyKit.Prefs(t["prefs"]!))).ToList();
         JsonObject Run(IEnumerable<JsonObject> events)
         {
-            using var kit = new NotifyKit.TempDb();
+            using var kit = new TempDb();
             foreach (var (key, i) in targets.Select((t, i) => (t.Key, i)))
             {
                 kit.Db.Use(c => Sql.Run(c, "INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at) VALUES (?, 's', '', '', '{}', '', 0, 0)", key));
@@ -219,21 +219,5 @@ static class NotifyKit
         if (e.Cancelled is { } c) o["cancelled"] = c;
         o["matched"] = e.Matched;
         return o;
-    }
-
-    /// <summary>一時の置き場の DB (捨てるときに消す)</summary>
-    public sealed class TempDb : IDisposable
-    {
-        readonly string dir = Path.Combine(Path.GetTempPath(), $"sonae-notify-{Guid.NewGuid():N}");
-        public Database Db { get; }
-
-        public TempDb() => Db = new Database(new Settings { DataDir = dir });
-
-        public void Dispose()
-        {
-            Db.Dispose();
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
-        }
     }
 }

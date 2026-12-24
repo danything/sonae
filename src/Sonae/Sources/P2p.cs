@@ -72,7 +72,7 @@ public sealed class P2pSource : ISource
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.TryAddWithoutValidation("user-agent", Fetching.UserAgent);
-        using var res = await (o.Http ?? SharedHttp).SendAsync(req, timeout.Token);
+        using var res = await (o.Http ?? SharedHttp).SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"history が {(int)res.StatusCode} を返しました");
         var text = await Fetching.ReadTextCapped(res, url, timeout.Token);
         using var doc = JsonDocument.Parse(text);

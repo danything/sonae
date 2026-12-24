@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -7,7 +6,7 @@ namespace Sonae.Sources;
 
 /// <summary>
 /// JSON の情報源の読み手で、JS と同じ読み方・書き方をする道具 (海外の地震・津波。前の版 (Bun 版) と同じ鍵と字を作る)。
-/// 数の文字 (String(number)・toFixed)・Math.round・Number(string)・trim・JSON.stringify
+/// 数の文字 (String(number)・toFixed)・Math.round・Number(string)・trim
 /// </summary>
 internal static partial class ForeignJs
 {
@@ -67,29 +66,7 @@ internal static partial class ForeignJs
     public static string? StrTrim(JsonElement? v) => Str(v) is { } s && Trim(s) is { Length: > 0 } t ? t : null;
 
     /// <summary>JS の <c>Number(string)</c>。読めなければ NaN</summary>
-    public static double ToNumber(string s)
-    {
-        var t = Trim(s);
-        if (t == "") return 0;
-        if (t.Length > 2 && t[0] == '0' && t[1] is 'x' or 'X' or 'o' or 'O' or 'b' or 'B')
-        {
-            var radix = t[1] is 'x' or 'X' ? 16 : t[1] is 'o' or 'O' ? 8 : 2;
-            double r = 0;
-            foreach (var c in t.AsSpan(2))
-            {
-                var d = c is >= '0' and <= '9' ? c - '0' : c is >= 'a' and <= 'z' ? c - 'a' + 10 : c is >= 'A' and <= 'Z' ? c - 'A' + 10 : 99;
-                if (d >= radix) return double.NaN;
-                r = r * radix + d;
-            }
-            return r;
-        }
-        if (!DecimalPattern().IsMatch(t)) return double.NaN;
-        if (t.TrimStart('+', '-') == "Infinity") return t[0] == '-' ? double.NegativeInfinity : double.PositiveInfinity;
-        return double.Parse(t, NumberStyles.Float, CultureInfo.InvariantCulture);
-    }
-
-    [GeneratedRegex(@"^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)\z")]
-    private static partial Regex DecimalPattern();
+    public static double ToNumber(string s) => JsNumber.TryParse(Trim(s), out var n) ? n : double.NaN;
 
     /// <summary>JS の <c>Number.prototype.toFixed</c></summary>
     public static string ToFixed(double x, int digits)
@@ -123,114 +100,4 @@ internal static partial class ForeignJs
 
     /// <summary>JS の <c>new Date(ms).toISOString()</c> (ミリ秒の端は切り捨て)</summary>
     public static string Iso(double ms) => Time.Iso((long)Math.Truncate(ms));
-
-    /// <summary>JS の <c>JSON.stringify</c> (読んだ JSON を詰めて書き直す。原文として残す)</summary>
-    public static string Stringify(JsonElement v)
-    {
-        var sb = new StringBuilder();
-        Write(sb, v);
-        return sb.ToString();
-    }
-
-    static void Write(StringBuilder sb, JsonElement v)
-    {
-        switch (v.ValueKind)
-        {
-            case JsonValueKind.Object:
-                {
-                    // 同じ名前は後の値を先の位置に。配列の添字の形の名前は先に小さい順 (JS のオブジェクトの並び)
-                    var props = new List<(string Key, JsonElement Value)>();
-                    var index = new Dictionary<string, int>(StringComparer.Ordinal);
-                    foreach (var p in v.EnumerateObject())
-                    {
-                        if (index.TryGetValue(p.Name, out var i)) props[i] = (p.Name, p.Value);
-                        else
-                        {
-                            index[p.Name] = props.Count;
-                            props.Add((p.Name, p.Value));
-                        }
-                    }
-                    var ordered = props.Where(p => ArrayIndex(p.Key) is not null).OrderBy(p => ArrayIndex(p.Key))
-                        .Concat(props.Where(p => ArrayIndex(p.Key) is null));
-                    sb.Append('{');
-                    var first = true;
-                    foreach (var (k, val) in ordered)
-                    {
-                        if (!first) sb.Append(',');
-                        first = false;
-                        WriteString(sb, k);
-                        sb.Append(':');
-                        Write(sb, val);
-                    }
-                    sb.Append('}');
-                    break;
-                }
-            case JsonValueKind.Array:
-                {
-                    sb.Append('[');
-                    var first = true;
-                    foreach (var item in v.EnumerateArray())
-                    {
-                        if (!first) sb.Append(',');
-                        first = false;
-                        Write(sb, item);
-                    }
-                    sb.Append(']');
-                    break;
-                }
-            case JsonValueKind.String:
-                WriteString(sb, v.GetString() ?? "");
-                break;
-            case JsonValueKind.Number:
-                sb.Append(v.TryGetDouble(out var d) && double.IsFinite(d) ? JsNumber.Text(d) : "null");
-                break;
-            case JsonValueKind.True:
-                sb.Append("true");
-                break;
-            case JsonValueKind.False:
-                sb.Append("false");
-                break;
-            default:
-                sb.Append("null");
-                break;
-        }
-    }
-
-    static uint? ArrayIndex(string k)
-    {
-        if (k.Length is 0 or > 10 || (k.Length > 1 && k[0] == '0')) return null;
-        foreach (var c in k)
-            if (c is < '0' or > '9') return null;
-        var n = ulong.Parse(k, CultureInfo.InvariantCulture);
-        return n < uint.MaxValue ? (uint)n : null;
-    }
-
-    static void WriteString(StringBuilder sb, string s)
-    {
-        sb.Append('"');
-        for (var i = 0; i < s.Length; i++)
-        {
-            var c = s[i];
-            switch (c)
-            {
-                case '"': sb.Append("\\\""); break;
-                case '\\': sb.Append("\\\\"); break;
-                case '\b': sb.Append("\\b"); break;
-                case '\f': sb.Append("\\f"); break;
-                case '\n': sb.Append("\\n"); break;
-                case '\r': sb.Append("\\r"); break;
-                case '\t': sb.Append("\\t"); break;
-                default:
-                    if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]))
-                    {
-                        sb.Append(c).Append(s[i + 1]);
-                        i++;
-                    }
-                    else if (c < 0x20 || char.IsSurrogate(c)) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
-                    else sb.Append(c);
-                    break;
-            }
-        }
-        sb.Append('"');
-    }
 }

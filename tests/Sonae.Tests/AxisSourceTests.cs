@@ -341,6 +341,55 @@ public sealed class AxisSourceTests
     }
 
     [TestMethod]
+    public async Task 続かない接続の間隔は_接続先の一覧を取り直しても延び続ける()
+    {
+        var most = 0.0;
+        using var cts = new CancellationTokenSource();
+        var h = new Handler(_ => Json(OneServer));
+        var src = Axis.Source(new Context(), Jwt(NowSec + 20 * 86_400), null, new AxisOptions
+        {
+            Http = new HttpClient(h),
+            Log = _ => { },
+            // トークンを替えるかを確かめる 6 時間のほかは、すぐ進める
+            Sleep = (ms, stop) =>
+            {
+                if (ms > 10 * 60_000) return UntilStop(ms, stop);
+                if (ms > most) most = ms;
+                if (ms > 80_000) cts.Cancel();
+                return Task.Delay(1, CancellationToken.None);
+            },
+            Connect = (_, _) =>
+            {
+                var s = new FakeSocket();
+                _ = s.CloseAsync();
+                return s;
+            },
+        });
+        _ = src!.RunAsync(cts.Token);
+        // 5 回ごとに 5 秒へ戻ると、80 秒を超えない
+        await Until(() => Volatile.Read(ref most) > 80_000, "間隔が延びる");
+    }
+
+    [TestMethod]
+    public async Task こちらから閉じたら_相手が閉じなくても受けるのをやめる()
+    {
+        await using var app = WebApplication.CreateSlimBuilder().Build();
+        app.Urls.Add("http://127.0.0.1:0");
+        app.UseWebSockets();
+        app.Run(async http =>
+        {
+            using var ws = await http.WebSockets.AcceptWebSocketAsync();
+            await Task.Delay(Timeout.Infinite, http.RequestAborted).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        });
+        await app.StartAsync(TestContext.CancellationToken);
+        await using var s = new ClientSocket(app.Urls.First().Replace("http", "ws", StringComparison.Ordinal));
+        await s.ConnectAsync(TestContext.CancellationToken);
+        var receive = s.ReceiveAsync(TestContext.CancellationToken);
+        await s.CloseAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => receive.WaitAsync(TimeSpan.FromSeconds(20), TestContext.CancellationToken));
+    }
+
+    [TestMethod]
     public async Task トークンを替える所でDBに書けなくても受信は止めない()
     {
         var store = new MemoryTokens { OnMark = _ => throw new InvalidOperationException("database is locked") };

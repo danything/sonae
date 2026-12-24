@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Sonae.Model;
@@ -75,7 +74,7 @@ public static partial class Cwa
                 Source = "cwa",
                 Key = $"{JsNumber.Text(no.Value)}@{time}:{(m is { } x ? JsNumber.Text(x) : "")}:{JsNumber.Text(lat.Value)}:{JsNumber.Text(lon.Value)}",
                 Code = "E-A0015-001",
-                Body = Stringify(e),
+                Body = JsJson.Stringify(e),
                 Items = [new ForeignItem(report)],
             });
         }

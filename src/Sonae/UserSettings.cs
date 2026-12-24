@@ -242,11 +242,8 @@ public sealed class UserSettings(Database db, TimeProvider time)
     {
         app.MapMethods("/api/settings", ["PUT"], (HttpContext http, UserSettings s) => PushRoutes.Handle(http, () => PutRoute(http, s)));
         app.MapMethods("/api/settings", ["DELETE"], (HttpContext http, UserSettings s) => PushRoutes.Handle(http, () => DeleteRoute(http, s)));
-        app.MapMethods("/api/settings", ["GET", "HEAD", "POST", "PATCH", "OPTIONS"], (HttpContext http) =>
-            App.Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "PUT, DELETE")));
         app.MapMethods("/api/settings/push", ["PUT"], (HttpContext http, UserSettings s) => PushRoutes.Handle(http, () => AdoptRoute(http, s)));
-        app.MapMethods("/api/settings/push", ["GET", "HEAD", "POST", "PATCH", "DELETE", "OPTIONS"], (HttpContext http) =>
-            App.Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", "PUT")));
+        App.Refuse(app, Routes);
     }
 
     /// <summary>

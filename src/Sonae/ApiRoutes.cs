@@ -55,7 +55,7 @@ public static partial class ApiRoutes
         });
         app.MapMethods("/api/volcano-ash", ["GET", "HEAD"], (HttpContext http, Store store) => PushRoutes.Handle(http, () =>
         {
-            var id = Query(http, "id") ?? "";
+            var id = App.Query(http, "id") ?? "";
             if (!AshId().IsMatch(id)) throw new HttpError(400, "id が正しくありません");
             return Raw(http, $"{{\"ash\":{(store.VolcanoAsh(id) is { } ash ? Json.Write(ash) : "null")}}}", "private, max-age=60");
         }));
@@ -68,37 +68,14 @@ public static partial class ApiRoutes
         app.MapMethods("/api/typhoon-track", ["GET", "HEAD"], (HttpContext http, Store store) => PushRoutes.Handle(http, () =>
             Raw(http, TrackJson(store.TyphoonTrack(Series(http))), "private, no-cache")));
         app.MapMethods("/api/tide", ["GET", "HEAD"], (HttpContext http, Tides tides) => Tide(http, tides));
-        string[] all = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
-        foreach (var (path, methods) in Routes)
-        {
-            var others = all.Where(m => !methods.Contains(m)).ToArray();
-            app.MapMethods(path, others, (HttpContext http) =>
-                App.Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", string.Join(", ", methods))));
-        }
+        App.Refuse(app, Routes);
     }
 
     // --- 答えの形 ---
 
     /// <summary>JSON の文字をそのまま答えにする</summary>
-    static Task Raw(HttpContext http, string json, string cacheControl, int status = 200) =>
-        PushRoutes.Json(http, w => w.WriteRawValue(json, skipInputValidation: true), status, ("cache-control", cacheControl));
-
-    /// <summary>文字の答え (型は text/plain;charset=utf-8)</summary>
-    static Task TextReply(HttpContext http, int status, string text)
-    {
-        var res = http.Response;
-        res.StatusCode = status;
-        // HEAD では型も長さも付けない
-        if (HttpMethods.IsHead(http.Request.Method)) return Task.CompletedTask;
-        res.ContentType = "text/plain;charset=utf-8";
-        var bytes = Encoding.UTF8.GetBytes(text);
-        res.ContentLength = bytes.Length;
-        return res.Body.WriteAsync(bytes).AsTask();
-    }
-
-    /// <summary>url.searchParams.get(name)</summary>
-    static string? Query(HttpContext http, string name) =>
-        WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key == name).Select(p => p.Value).FirstOrDefault();
+    static Task Raw(HttpContext http, string json, string cacheControl) =>
+        PushRoutes.Json(http, w => w.WriteRawValue(json, skipInputValidation: true), 200, ("cache-control", cacheControl));
 
     [GeneratedRegex(@"^VFVO5[345]-[^\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff/?#]+\z")]
     private static partial Regex AshId();
@@ -109,7 +86,7 @@ public static partial class ApiRoutes
     /// <summary>?series=typhoon-TC2001 (台風解析・予報情報の series)。違えば 400</summary>
     static string Series(HttpContext http)
     {
-        var series = Query(http, "series") ?? "";
+        var series = App.Query(http, "series") ?? "";
         return TyphoonSeries().IsMatch(series) ? series : throw new HttpError(400, "series が正しくありません");
     }
 
@@ -160,12 +137,12 @@ public static partial class ApiRoutes
     {
         if (v is null || !v.IsAllowed(text))
         {
-            await TextReply(http, 404, "この文は読み上げられません");
+            await App.Plain(http, 404, "この文は読み上げられません");
             return;
         }
         if (!v.Available)
         {
-            await TextReply(http, 503, "VOICEVOX が動いていません");
+            await App.Plain(http, 503, "VOICEVOX が動いていません");
             return;
         }
         byte[] wav;
@@ -176,12 +153,12 @@ public static partial class ApiRoutes
         }
         catch (TimeoutException)
         {
-            await TextReply(http, 503, "合成が混み合っています");
+            await App.Plain(http, 503, "合成が混み合っています");
             return;
         }
         catch (Exception err)
         {
-            await TextReply(http, 502, $"合成できませんでした: {Fetching.Describe(err)}");
+            await App.Plain(http, 502, $"合成できませんでした: {Fetching.Describe(err)}");
             return;
         }
         var res = http.Response;
@@ -229,7 +206,7 @@ public static partial class ApiRoutes
             await TideFail(http, "海しるの API のキーがありません", 404);
             return;
         }
-        var code = Query(http, "station") ?? "";
+        var code = App.Query(http, "station") ?? "";
         TideDay day;
         try
         {

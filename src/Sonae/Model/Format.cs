@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using Sonae.Sources;
 
@@ -260,7 +259,7 @@ public static partial class Format
         return string.Join("・", gaps.Select(s =>
         {
             var at = s.LastSeenAt ?? s.Since;
-            return $"{SourceLabel.GetValueOrDefault(s.Id, s.Id)}{(at.Length > 0 ? $" ({Jst(at)} から)" : "")}";
+            return $"{SourceName(s.Id)}{(at.Length > 0 ? $" ({Jst(at)} から)" : "")}";
         }));
     }
 
@@ -379,6 +378,12 @@ public static partial class Format
         for (var i = 0; i < s.Length; i++) span[i] = s[i] is >= '０' and <= '９' ? (char)(s[i] - 0xfee0) : s[i];
     });
 
+    [GeneratedRegex(ForeignJs.Space + "+")]
+    private static partial Regex Spaces();
+
+    /// <summary>空白と改行の続きを 1 つの空白にし、前後を落とす</summary>
+    public static string OneLine(string s) => ForeignJs.Trim(Spaces().Replace(s, " "));
+
     /// <summary>水位 (m)。電文と同じ小数 2 桁。無ければ「—」</summary>
     public static string WaterLevelText(double? m) => m is { } v ? $"{ForeignJs.ToFixed(v, 2)} m" : "—";
 
@@ -391,7 +396,7 @@ public static partial class Format
     {
         var t = w.Typhoon;
         if (string.IsNullOrEmpty(t?.Number) && string.IsNullOrEmpty(t?.Name)) return w.Title;
-        var no = !string.IsNullOrEmpty(t.Number) ? $"台風第 {JsNumber.Text(Num(t.Number[2..]))} 号" : "台風";
+        var no = t.Number is { Length: > 2 } n ? $"台風第 {JsNumber.Text(Num(n[2..]))} 号" : "台風";
         return !string.IsNullOrEmpty(t.Name) ? $"{no} {t.Name}" : no;
     }
 
@@ -437,7 +442,7 @@ public static partial class Format
         _ => kind,
     };
 
-    static readonly string[] SelectParams = ["q", "t", "e", "v", "w", "i", "f"];
+    static readonly string[] SelectParams = [.. Kinds.Select(k => k.Key)];
 
     /// <summary>いまの query に patch を当てたリンク (view.ts の viewHref)。null の値は外す。選ぶものは 1 つだけ</summary>
     public static string ViewHref(IReadOnlyList<KeyValuePair<string, string>> query, params (string Key, string? Value)[] patch)
@@ -495,8 +500,7 @@ public static partial class Format
 
     /// <summary>種類をまたいで新しい順に並べる。同じ時刻と読めない時刻のものは元の並び (読めない時刻はいちばん後ろ)</summary>
     public static List<T> NewestFirst<T>(IEnumerable<T> items, Func<T, string?> time) =>
-        [.. items.Select((item, i) => (item, i, t: Time.Parse(time(item) ?? "") is var t && double.IsFinite(t) ? t : double.NegativeInfinity))
-            .OrderByDescending(x => x.t).ThenBy(x => x.i).Select(x => x.item)];
+        [.. items.OrderByDescending(x => Time.Parse(time(x)) is var t && double.IsFinite(t) ? t : double.NegativeInfinity)];
 }
 
 /// <summary>津波 (model.ts)</summary>

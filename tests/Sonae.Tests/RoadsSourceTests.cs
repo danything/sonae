@@ -417,6 +417,16 @@ public sealed class RoadsSourceTests
     }
 
     [TestMethod]
+    public void 出さなくなったURLの線だけを捨てる()
+    {
+        using var t = new TempDb();
+        foreach (var id in new[] { $"road:{Kumamoto}", $"road:{Etc}", "road:discover", "msil:x" })
+            t.Db.Use(c => Sql.Run(c, "INSERT INTO layer_cache (id, fetched_at, data) VALUES (?, ?, '{}')", id, Updated));
+        Roads.Forget(t.Db, [Etc]);
+        Assert.AreSequenceEqual(["msil:x", "road:discover", $"road:{Etc}"], t.Db.Use(c => Sql.Texts(c, "SELECT id FROM layer_cache ORDER BY id")));
+    }
+
+    [TestMethod]
     public void 前の版が書いたJSONを読める()
     {
         // 前の版 (Bun 版) が layer_cache に書いた形 (JSON.stringify) をそのまま読む (前の DB を使い続ける)

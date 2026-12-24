@@ -148,7 +148,7 @@ public static partial class AxisJmx
     {
         if (message.ValueKind != JsonValueKind.Object) return JmxMessage.Skip("気象庁の電文の形ではありません");
         var uuidValue = JsJson.Get(message, "uuid_");
-        var uuid = uuidValue.ValueKind == JsonValueKind.String ? JsJson.Trim(JsJson.StringOf(uuidValue)) : "";
+        var uuid = uuidValue.ValueKind == JsonValueKind.String ? ForeignJs.Trim(JsJson.StringOf(uuidValue)) : "";
         // フィードの電文のファイル名 (<時刻14桁>_<番号>_<種別>_<編集官署>) と同じ形のときだけ鍵が作れる
         var m = UuidPattern().Match(uuid);
         if (!m.Success) return JmxMessage.Skip("電文の名前 (uuid_) が気象庁のフィードのファイル名の形でないので、読みません");

@@ -8,28 +8,13 @@ namespace Sonae.Model;
 /// </summary>
 public static class Merge
 {
-    static List<T> Union<T>(IEnumerable<T> a, IEnumerable<T> b)
-    {
-        var seen = new HashSet<T>();
-        var out_ = new List<T>();
-        foreach (var x in a.Concat(b))
-            if (seen.Add(x)) out_.Add(x);
-        return out_;
-    }
+    static List<T> Union<T>(IEnumerable<T> a, IEnumerable<T> b) => [.. a.Union(b)];
 
-    static double Ms(string? iso) => Time.Ms(iso);
+    static double Ms(string? iso) => Time.Parse(iso);
 
     /// <summary>JS の Array.prototype.sort と同じく安定に並べる (比べた値が NaN なら同じとみなす)</summary>
-    public static List<T> StableSort<T>(IEnumerable<T> items, Func<T, T, double> compare)
-    {
-        var list = items.Select((x, i) => (x, i)).ToList();
-        list.Sort((p, q) =>
-        {
-            var c = compare(p.x, q.x);
-            return c > 0 ? 1 : c < 0 ? -1 : p.i.CompareTo(q.i);
-        });
-        return [.. list.Select(p => p.x)];
-    }
+    public static List<T> StableSort<T>(IEnumerable<T> items, Func<T, T, double> compare) =>
+        [.. items.OrderBy(x => x, Comparer<T>.Create((p, q) => compare(p, q) is var c && c > 0 ? 1 : c < 0 ? -1 : 0))];
 
     static string AreaIntsKey(List<PredictedArea>? a) => a is null ? "" : Json.Write(a);
 
@@ -42,7 +27,7 @@ public static class Merge
         // 最大予測震度の 2 つは同じ報から採る (無い値も上書きする)
         if (hasNew && (!hasPrev || full))
             return (r.MaxInt, r.MaxIntOver, (r.AreaInts?.Count ?? 0) > 0 ? r.AreaInts : prev.AreaInts);
-        return (prev.MaxInt, prev.MaxIntOver, (prev.AreaInts?.Count ?? 0) > 0 ? prev.AreaInts : prev.AreaInts);
+        return (prev.MaxInt, prev.MaxIntOver, prev.AreaInts);
     }
 
     static Eew FromReport(EewReport r, List<string> sources, string now) => new()
@@ -297,7 +282,7 @@ public static class Merge
         return a with { Cancelled = false, UpdatedAt = now };
     }
 
-    static LongPeriod FromReport(LongPeriodReport r, string id, bool cancelled, string now) => new()
+    static LongPeriod FromReport(LongPeriodReport r, string id, string now) => new()
     {
         Id = id,
         EventId = r.EventId,
@@ -305,7 +290,7 @@ public static class Merge
         ReportedAt = r.ReportedAt,
         Serial = r.Serial,
         InfoType = r.InfoType,
-        Cancelled = cancelled,
+        Cancelled = false,
         Headline = r.Headline,
         OriginTime = r.OriginTime,
         Hypocenter = r.Hypocenter,
@@ -327,9 +312,9 @@ public static class Merge
         if (prev is not null && r.ReportedAt == prev.ReportedAt && r.InfoType == prev.InfoType) return null;
         if (r.InfoType == "取消")
         {
-            var b = prev ?? FromReport(r, id, false, now);
+            var b = prev ?? FromReport(r, id, now);
             return b with { Id = id, InfoType = "取消", ReportedAt = r.ReportedAt, Cancelled = true, UpdatedAt = now };
         }
-        return FromReport(r, id, false, now);
+        return FromReport(r, id, now);
     }
 }

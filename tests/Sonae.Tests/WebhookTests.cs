@@ -22,9 +22,9 @@ public sealed class WebhookTests
 
     static JsonObject Body(string url, PushPayload p, string? origin = Origin) => JsonNode.Parse(Webhooks.BodyOf(url, p, origin, Now))!.AsObject();
 
-    static (NotifyKit.TempDb Kit, Webhooks Hooks, FakeHttp Http) Setup(Func<HttpRequestMessage, Task<HttpResponseMessage>>? respond = null, long? now = null)
+    static (TempDb Kit, Webhooks Hooks, FakeHttp Http) Setup(Func<HttpRequestMessage, Task<HttpResponseMessage>>? respond = null, long? now = null)
     {
-        var kit = new NotifyKit.TempDb();
+        var kit = new TempDb();
         var fake = new FakeHttp(respond ?? (_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent))));
         var at = now ?? Now;
         return (kit, new Webhooks(kit.Db, new HttpClient(fake), Origin, () => at), fake);
@@ -297,7 +297,7 @@ public sealed class WebhookTests
     public async Task 止める関数は送っている途中のWebhookが控えを書き終えるまで待つ()
     {
         var gate = new TaskCompletionSource();
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var fake = new FakeHttp(async _ =>
         {
             await gate.Task;
@@ -321,7 +321,7 @@ public sealed class WebhookTests
     [TestMethod]
     public void 閉じたDBは開き直さない()
     {
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         kit.Db.Use(c => Sql.Run(c, "SELECT 1"));
         kit.Db.Dispose();
         Assert.ThrowsExactly<ObjectDisposedException>(() => kit.Db.Use(c => Sql.Run(c, "SELECT 1")));

@@ -150,7 +150,7 @@ public static partial class WolfxJson
     public static string? WolfxShindo(string? v)
     {
         if (string.IsNullOrEmpty(v)) return null;
-        var s = Trim(ShindoMinus().Replace(Nfkc(v), "-").Replace("強", "+", StringComparison.Ordinal));
+        var s = ForeignJs.Trim(ShindoMinus().Replace(Nfkc(v), "-").Replace("強", "+", StringComparison.Ordinal));
         return Intensity.Is(s) ? s : null;
     }
 
@@ -178,8 +178,8 @@ public static partial class WolfxJson
         return m.Success ? double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
     }
 
-    // 空白は JS の \s と同じ字。大文字と小文字は並べて書く (k・m だけ)
-    [GeneratedRegex("^([0-9]+)[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*[kK][mM]\\z")]
+    // 大文字と小文字は並べて書く (k・m だけ)
+    [GeneratedRegex("^([0-9]+)" + ForeignJs.Space + "*[kK][mM]\\z")]
     private static partial Regex DepthPattern();
 
     /// <summary>

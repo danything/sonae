@@ -36,7 +36,7 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
         ["youtube"] = "YouTube Data API (ライブカメラの配信の確かめ)",
     };
 
-    readonly List<ISource> sources = [];
+    /// <summary>切ってある情報源 (feeds の鍵で守る)</summary>
     readonly List<SourceStatus> off = [];
     CancellationTokenSource? running;
     /// <summary>情報源ごとの受信。Stop は動かしている間だけある (管理画面で止めたら切り、再開したら前のループが終わってから起こす)</summary>
@@ -76,8 +76,8 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     internal void Watch(IEnumerable<ISource> list, CancellationToken stop)
     {
         lock (feeds) feeds.AddRange(list.Select(s => new Feed(s)));
-        Apply(stop);
         controls.Changed += () => Apply(stop);
+        Apply(stop);
     }
 
     /// <summary>情報源の受信を、管理画面の切り替えに合わせる (止めたものは切り、再開したものはつなぐ)</summary>
@@ -99,23 +99,32 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
             }
     }
 
-    static Task Run(Task before, ISource s, CancellationTokenSource life) => Task.Run(async () =>
+    /// <summary>情報源の受信が例外 (DB に書けないなど) で止まったとき、起こし直すまでの長さ</summary>
+    internal double RestartMs { get; set; } = 60_000;
+
+    Task Run(Task before, ISource s, CancellationTokenSource life) => Task.Run(async () =>
     {
         await before;
-        try
+        while (true)
         {
-            await s.RunAsync(life.Token);
-        }
-        catch (Exception err)
-        {
-            if (!life.IsCancellationRequested) Console.Error.WriteLine($"[{s.Id}] 受信が止まりました: {err.Message}");
+            try
+            {
+                await s.RunAsync(life.Token);
+                return;
+            }
+            catch (Exception err)
+            {
+                if (life.IsCancellationRequested) return;
+                Console.Error.WriteLine($"[{s.Id}] 受信が止まったので、少し待って起こし直します: {err.Message}");
+            }
+            await Fetching.Sleep(RestartMs, life.Token);
         }
     }, CancellationToken.None);
 
     bool IsOff(string name) => settings.Env(name)?.Trim().ToLowerInvariant() == "off";
 
     /// <summary>情報源を起こすか、切ってあれば状態 off を並べてログに出す</summary>
-    void Add(ISource? s, string id, string reason, string log)
+    void Add(List<ISource> sources, ISource? s, string id, string reason, string log)
     {
         if (settings.Public && PublicMode.Skips(id)) return;
         if (s is not null)
@@ -136,9 +145,10 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
         var manual = http.CreateClient("feed");
         var jma = Jma.JmaSource(this, new JmaOptions { Http = client });
         var weather = Jma.JmaWeatherSource(this, new JmaOptions { Http = client });
-        lock (sources)
+        List<ISource> sources;
+        lock (feeds)
         {
-            sources.AddRange([
+            sources = [
                 jma,
                 // 地震火山の XML が取れない間だけ、気象庁ホームページの津波と火山の JSON を取る予備 (docs/design.md の 2.1)
                 BosaiEqvol.Source(this, new BosaiOptions { Primary = jma.Status, Http = client }),
@@ -153,25 +163,25 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
                 new EmscSource(this),
                 BosaiTsunami.Source(this, client),
                 Geonet.Source(this, client),
-            ]);
-            // 台湾の観測点の揺れ。受けたものは Rts に入れるだけ (通知には届かない)。非商用の条件のデータなので、
-            // 同意の無いまま商用や公開のインスタンスで立てるときに SONAE_TREM=off で切れるようにしておく (docs/design.md の 2.9)
-            Add(IsOff("SONAE_TREM") ? null : new TremSource(Rts, new TremOptions { Http = client, OnStatus = OnStatus }),
+            ];
+            // 台湾の観測点の揺れ。受けたものは Rts に入れるだけ (通知には届かない)。公開モードでは受けない (PublicMode)。
+            // 非商用の条件のデータなので、同意の無いまま商用で立てるときは SONAE_TREM=off で切る (docs/design.md の 2.9)
+            Add(sources, IsOff("SONAE_TREM") ? null : new TremSource(Rts, new TremOptions { Http = client, OnStatus = OnStatus }),
                 "trem", "SONAE_TREM=off で切ってあります", "SONAE_TREM=off なので、TREM の受信は切ってあります");
             // 有志の観測点の揺れ (Wolfx SeisJS)。帯域を多く使う (観測点 1 か所あたり 1 日 110 MB ほど) ので切れるようにしておく
-            Add(IsOff("SONAE_SEISJS") ? null : new SeisSource(Seis, new SeisOptions { OnStatus = OnStatus }),
+            Add(sources, IsOff("SONAE_SEISJS") ? null : new SeisSource(Seis, new SeisOptions { OnStatus = OnStatus }),
                 "seisjs", "SONAE_SEISJS=off で切ってあります", "SONAE_SEISJS=off なので、SeisJS の受信は切ってあります");
             // 台湾の中央氣象署は授権碼が要る。無ければ作らない (docs/cwa.md)
-            Add(Cwa.Source(this, client, settings.Env("CWA_API_KEY")), "cwa", "授権碼がありません",
+            Add(sources, Cwa.Source(this, client, settings.Env("CWA_API_KEY")), "cwa", "授権碼がありません",
                 "授権碼 (CWA_API_KEY) が無いので、中央氣象署の受信は切ってあります");
             // AXIS は家庭ごとに登録したトークンが要る。月末に替わるトークンは DB の設定に覚える (docs/design.md の 2.1)
-            Add(Axis.Source(this, Axis.TokenFrom(settings.Env("AXIS_TOKEN")), new DbAxisTokenStore(db), new AxisOptions { Http = client }),
+            Add(sources, Axis.Source(this, Axis.TokenFrom(settings.Env("AXIS_TOKEN")), new DbAxisTokenStore(db), new AxisOptions { Http = client }),
                 "axis", "トークンがありません", "AXIS のトークン (AXIS_TOKEN) が無いので、AXIS の受信は切ってあります");
             // 海しるの点の層。キーが無ければ層を出さないだけ。取ったものは layer_cache に置くだけ (docs/design.md の 2.11)
-            Add(Msil.Source(db, Msil.Key(settings.Env), new MsilOptions { Http = manual, OnStatus = OnStatus }),
+            Add(sources, Msil.Source(db, Msil.Key(settings.Env), new MsilOptions { Http = manual, OnStatus = OnStatus }),
                 "msil", "API のキーがありません", "海しるの API のキー (MSIL_API_KEY) が無いので、海しるの層は出しません");
             // YouTube のライブカメラのいまの配信を確かめる。キーが無ければ地図の中で再生しないだけ (docs/design.md の 2.13)
-            Add(YoutubeSource.Create(settings.Env("YOUTUBE_API_KEY")?.Trim() is { Length: > 0 } yk ? yk : null, new YoutubeOptions { Http = client, OnStatus = OnStatus }),
+            Add(sources, YoutubeSource.Create(settings.Env("YOUTUBE_API_KEY")?.Trim() is { Length: > 0 } yk ? yk : null, new YoutubeOptions { Http = client, OnStatus = OnStatus }),
                 "youtube", "API のキーがありません",
                 "YouTube Data API のキー (YOUTUBE_API_KEY) が無いので、ライブカメラは地図の中で再生せず、リンクだけを出します");
             // 災害時の通行止め。URL は道路局のページから自動で見つけ、SONAE_ROAD_GEOJSON に登録したものと合わせる (docs/design.md の 2.12)

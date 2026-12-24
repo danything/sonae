@@ -265,6 +265,10 @@ public static class App
         return q < 0 ? (raw, "") : (raw[..q], raw[q..]);
     }
 
+    /// <summary>url.searchParams.get(name)</summary>
+    internal static string? Query(HttpContext http, string name) =>
+        WebUrl.ParseQuery(RawTarget(http).Query).FirstOrDefault(p => p.Key == name).Value;
+
     /// <summary>
     /// 要求の origin (ORIGIN があればそれ、無ければ PROTOCOL_HEADER (既定 https) と HOST_HEADER か Host)
     /// </summary>
@@ -285,6 +289,15 @@ public static class App
         if (!HttpMethods.IsHead(http.Request.Method)) http.Response.ContentType = "application/octet-stream";
         foreach (var (k, v) in headers) http.Response.Headers[k] = v;
         return Write(http, text);
+    }
+
+    /// <summary>道ごとに、使えないメソッドを 405 で断る (allow は methods の並び)</summary>
+    internal static void Refuse(WebApplication app, (string Path, string[] Methods)[] routes)
+    {
+        string[] all = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+        foreach (var (path, methods) in routes)
+            app.MapMethods(path, all.Except(methods), (HttpContext http) =>
+                Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", string.Join(", ", methods))));
     }
 
     /// <summary>文字だけの応答。日本語の理由が文字化けしないよう charset を付ける</summary>
@@ -435,14 +448,19 @@ public static class App
             http.Response.Headers.Connection = "keep-alive";
             return;
         }
-        var raw = HeaderOf(http.Request)("last-event-id") ?? WebUrl.ParseQuery(RawTarget(http).Query).FirstOrDefault(p => p.Key == "after").Value;
+        var raw = HeaderOf(http.Request)("last-event-id") ?? Query(http, "after");
         var after = raw is { Length: > 0 } && raw.All(char.IsAsciiDigit) && JsNumber.TryParse(raw, out var n) ? (long)n : store.LastSeq();
         string StatusFrame() => Sse.Frame(Sonae.Model.Json.Write(receiver.Statuses()), "status");
         string RelayFrame() => Sse.Frame(Sonae.Model.Json.Write(relay.Statuses()), "relay");
         using var counted = stats.Enter();
         await Sse.Stream(http, new SseOptions
         {
-            Backlog = limit => settings.Public ? [.. store.EventsAfter(after, limit).Where(controls.Shows).Select(PublicMode.Slim)] : store.EventsAfter(after, limit),
+            Backlog = limit =>
+            {
+                var list = store.EventsAfter(after, limit);
+                // 上限を超えた分は間引かない (数を減らすと、続きがあることに Sse が気づけない。超えた埋め直しは送られない)
+                return settings.Public && list.Count < limit ? [.. list.Where(controls.Shows).Select(PublicMode.Slim)] : list;
+            },
             LatestSeq = store.LastSeq,
             Subscribe = broker.Subscribe,
             Status = () => StatusFrame() + RelayFrame(),
@@ -453,10 +471,15 @@ public static class App
                 // 公開モードの切り替え (お知らせ・緊急地震速報・通知・止めた情報源) も、つないだときと替わったときに送る (2.16)
                 if (settings.Public)
                 {
-                    void Site() => send(Sse.Frame(controls.ViewJson, "site") + StatusFrame());
-                    send(Sse.Frame(controls.ViewJson, "site"));
+                    // 送る間に替わっても取りこぼさず、古いほうを後に送らない
+                    var turn = new Lock();
+                    void Site()
+                    {
+                        lock (turn) send(Sse.Frame(controls.ViewJson, "site") + StatusFrame());
+                    }
                     controls.Changed += Site;
                     stops.Add(() => controls.Changed -= Site);
+                    Site();
                 }
                 // その人の端末どうしでそろえる設定も、つないだときと替わったときに送る (2.4)
                 if (http.Items[typeof(User)] is User { Account: true } user)

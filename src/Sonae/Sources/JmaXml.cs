@@ -112,40 +112,21 @@ public sealed class Jx
 /// <summary>Jx をたどる道具と、JS の文字・数の扱い</summary>
 public static partial class Jmx
 {
-    /// <summary>JS の空白 (trim・\s)。.NET の char.IsWhiteSpace と違い U+0085 を入れず U+FEFF を入れる</summary>
-    public static bool IsJsSpace(char c) => c switch
-    {
-        '\t' or '\n' or '\v' or '\f' or '\r' or ' ' or '\u00a0' or '\u1680' or '\u2028' or '\u2029' or '\u202f' or '\u205f' or '\u3000' or '\ufeff' => true,
-        >= '\u2000' and <= '\u200a' => true,
-        _ => false,
-    };
-
-    /// <summary>正規表現の JS の \s</summary>
-    public const string Ws = "[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]";
-
-    public static string Trim(string s)
-    {
-        int a = 0, b = s.Length;
-        while (a < b && IsJsSpace(s[a])) a++;
-        while (b > a && IsJsSpace(s[b - 1])) b--;
-        return s[a..b];
-    }
-
     public static string TrimEnd(string s)
     {
         var b = s.Length;
-        while (b > 0 && IsJsSpace(s[b - 1])) b--;
+        while (b > 0 && ForeignJs.IsSpace(s[b - 1])) b--;
         return s[..b];
     }
 
     /// <summary>JS の Number(v)。undefined は NaN</summary>
     public static double Number(string? v) =>
-        v is not null && JsNumber.TryParse(Trim(v), out var n) ? n : double.NaN;
+        v is not null && JsNumber.TryParse(ForeignJs.Trim(v), out var n) ? n : double.NaN;
 
     /// <summary>数の文字列を数に。空や読めないものは null (空白だけを 0 にしない)</summary>
     public static double? Num(string? v)
     {
-        if (v is null || Trim(v).Length == 0) return null;
+        if (v is null || ForeignJs.Trim(v).Length == 0) return null;
         var n = Number(v);
         return double.IsFinite(n) ? n : null;
     }
@@ -193,16 +174,15 @@ public static partial class Jmx
     {
         var t = Text(At(v, path));
         if (t is null) return null;
-        t = Trim(t);
+        t = ForeignJs.Trim(t);
         return t.Length == 0 ? null : t;
     }
 
     public static string? Attr(Jx? v, string name)
     {
         if (v is null || v.IsString) return null;
-        var key = name;
         foreach (var (n, value) in v.Attrs)
-            if (n == key) return value;
+            if (n == name) return value;
         return null;
     }
 
@@ -251,7 +231,7 @@ public static partial class JmaXml
     public static string? ReadIntensity(string? value)
     {
         if (value is null) return null;
-        var v = Jmx.Trim(value);
+        var v = ForeignJs.Trim(value);
         if (Intensity.Is(v)) return v;
         if (v.Contains("未入電", StringComparison.Ordinal)) return Intensity.Unreceived;
         var m = IntensityPattern().Match(v);
@@ -272,7 +252,7 @@ public static partial class JmaXml
     /// </summary>
     public static (double Lat, double Lon, double? DepthKm)? ReadCoordinate(string? value)
     {
-        var m = CoordinatePattern().Match(Jmx.Trim(value ?? ""));
+        var m = CoordinatePattern().Match(ForeignJs.Trim(value ?? ""));
         if (!m.Success) return null;
         double? depth = m.Groups[3].Success ? -Jmx.Parse(m.Groups[3].Value) / 1000 : null;
         return (Jmx.Parse(m.Groups[1].Value), Jmx.Parse(m.Groups[2].Value), depth is { } d ? Math.Max(0, d) : null);
@@ -386,7 +366,7 @@ public static partial class JmaXml
             foreach (var el in Jmx.Children(c, name))
             {
                 var t = Jmx.TextAt(el, "Text");
-                if (t is not null) o.AddRange(t.Split('\n').Where(s => Jmx.Trim(s).Length > 0));
+                if (t is not null) o.AddRange(t.Split('\n').Where(s => ForeignJs.Trim(s).Length > 0));
             }
         var free = Jmx.TextAt(c, "FreeFormComment");
         if (free is not null) o.Add(free);
@@ -540,7 +520,7 @@ public static partial class JmaXml
         var pts = new List<double[]>();
         foreach (var s in (value ?? "").Split('/'))
         {
-            var m = AshPointPattern().Match(Jmx.Trim(s));
+            var m = LatLonPattern().Match(ForeignJs.Trim(s));
             if (!m.Success) continue;
             var lat = Jmx.Parse(m.Groups[1].Value);
             var lon = Jmx.Parse(m.Groups[2].Value);
@@ -553,9 +533,9 @@ public static partial class JmaXml
     }
 
     [GeneratedRegex(@"^([+-][0-9]+(?:\.[0-9]+)?)([+-][0-9]+(?:\.[0-9]+)?)")]
-    private static partial Regex AshPointPattern();
+    internal static partial Regex LatLonPattern();
 
-    [GeneratedRegex(Jmx.Ws + "+")]
+    [GeneratedRegex(ForeignJs.Space + "+")]
     private static partial Regex Spaces();
 
     /// <summary>降灰予報の範囲 (`Body/AshInfos/AshInfo`)。範囲が無ければ空</summary>
@@ -574,17 +554,17 @@ public static partial class JmaXml
                 if (name is null || polygons.Count == 0) continue;
                 var size = Jmx.Child(prop, "Size");
                 var dist = Jmx.Child(prop, "Distance");
-                var sizeText = Jmx.Text(size) is { } st ? Jmx.Trim(st) : null;
-                var distText = Jmx.Text(dist) is { } dt ? Jmx.Trim(dt) : null;
+                var sizeText = Jmx.Text(size) is { } st ? ForeignJs.Trim(st) : null;
+                var distText = Jmx.Text(dist) is { } dt ? ForeignJs.Trim(dt) : null;
                 var dir = Jmx.Child(prop, "jmx_eb:PlumeDirection");
                 areas.Add(new AshArea
                 {
                     Name = name,
                     Code = Jmx.TextAt(kind, "Code"),
-                    Size = string.IsNullOrEmpty(sizeText) ? null : Jmx.Trim($"{sizeText} {Jmx.Attr(size, "unit") ?? ""}"),
+                    Size = string.IsNullOrEmpty(sizeText) ? null : ForeignJs.Trim($"{sizeText} {Jmx.Attr(size, "unit") ?? ""}"),
                     Polygons = polygons,
                     Direction = Jmx.Attr(dir, "description") ?? Jmx.TextAt(dir, "#text"),
-                    Distance = string.IsNullOrEmpty(distText) ? null : Jmx.Trim($"{distText} {Jmx.Attr(dist, "unit") ?? ""}"),
+                    Distance = string.IsNullOrEmpty(distText) ? null : ForeignJs.Trim($"{distText} {Jmx.Attr(dist, "unit") ?? ""}"),
                 });
             }
             if (areas.Count == 0) continue;
@@ -592,7 +572,7 @@ public static partial class JmaXml
             if (label.StartsWith("予報", StringComparison.Ordinal)) label = label[2..];
             o.Add(new AshWindow
             {
-                Label = Jmx.Trim(Spaces().Replace(label, "")),
+                Label = ForeignJs.Trim(Spaces().Replace(label, "")),
                 Start = Jmx.TextAt(info, "StartTime"),
                 End = Jmx.TextAt(info, "EndTime"),
                 Areas = areas,
@@ -607,7 +587,7 @@ public static partial class JmaXml
     /// </summary>
     public static (double Lat, double Lon)? ReadVolcanoCoordinate(string? value)
     {
-        var m = VolcanoCoordinatePattern().Match(Jmx.Trim(value ?? ""));
+        var m = VolcanoCoordinatePattern().Match(ForeignJs.Trim(value ?? ""));
         if (!m.Success) return null;
         static double Deg(string sign, string v, int degDigits)
         {
@@ -710,8 +690,8 @@ public static partial class JmaXml
     public static readonly IReadOnlySet<string> WantedCodes = new HashSet<string>(
         [.. QuakeCodes, "VTSE41", "VTSE51", "VTSE52", .. AdvisoryCodes, "VXSE62", .. Volcanoes.Codes]);
 
-    /// <summary>電文の根 (Report)・Control・Head・Body と、どの種別にも共通の値</summary>
-    internal sealed record Envelope(Jx Report, Jx? Control, Jx? Head, Jx? Body, string Status, string ReportedAt);
+    /// <summary>電文の Control・Head・Body と、どの種別にも共通の値</summary>
+    internal sealed record Envelope(Jx? Control, Jx? Head, Jx? Body, string Status, string ReportedAt);
 
     internal static Envelope Open(string xml)
     {
@@ -723,7 +703,7 @@ public static partial class JmaXml
         var body = Jmx.Child(report, "Body");
         var status = StatusOf.GetValueOrDefault(Jmx.TextAt(control, "Status") ?? "", "test");
         var reportedAt = Jmx.TextAt(head, "ReportDateTime") ?? throw new JmaFormatException("ReportDateTime がありません");
-        return new(report, control, head, body, status, reportedAt);
+        return new(control, head, body, status, reportedAt);
     }
 
     /// <summary>
@@ -732,7 +712,7 @@ public static partial class JmaXml
     /// </summary>
     public static List<Normalized> ParseJmaXml(string xml, string code)
     {
-        var (_, control, head, body, status, reportedAt) = Open(xml);
+        var (control, head, body, status, reportedAt) = Open(xml);
         var infoType = InfoTypeOf(Jmx.TextAt(head, "InfoType"));
         var headline = Jmx.TextAt(head, "Headline/Text");
         // 原因の地震が複数のとき、地震識別番号は空白で区切った並びで来る (xs:list)
@@ -861,7 +841,7 @@ public static partial class JmaXml
                 ReportedAt = reportedAt,
                 EventTime = v.EventTime,
                 // 「火山名 浅間山 噴火警報（火口周辺）」の前置きと空白 (全角の空白も \s に入る) を詰める
-                Title = Jmx.Trim(Spaces().Replace(VolcanoNamePrefix().Replace(title, "", 1), " ")),
+                Title = ForeignJs.Trim(Spaces().Replace(VolcanoNamePrefix().Replace(title, "", 1), " ")),
                 Headline = headline ?? v.ContentHeadline ?? "",
                 Volcanoes = v.Volcanoes,
                 Warning = v.Warning,
@@ -884,7 +864,7 @@ public static partial class JmaXml
         return [new OtherItem(code)];
     }
 
-    [GeneratedRegex("^火山名" + Jmx.Ws + "+")]
+    [GeneratedRegex("^火山名" + ForeignJs.Space + "+")]
     private static partial Regex VolcanoNamePrefix();
 
     /// <summary>高頻度・長期フィード (Atom) を読む。新しい順に並んでいる</summary>
