@@ -133,6 +133,7 @@ public sealed class SpeechChild : ISpeechEngine
         End();
         var start = command();
         start.RedirectStandardInput = start.RedirectStandardOutput = start.CreateNoWindow = true;
+        // nosemgrep: csharp_injection_rule-CommandInjection -- 動かすのは自分の実行ファイルだけ。シェルを通さず、引数は決まった文字とスレッドの数
         child = Process.Start(start)!;
         try
         {
