@@ -431,7 +431,7 @@ public static partial class PushRoutes
     /// <summary>お出かけ先。{ endpoint, place, until } (place が null なら消す)。受けるのは市町村と、そこから引いた地域だけ</summary>
     static async Task PushAway(HttpContext http, Notifiers n)
     {
-        var subject = SubjectOf(http);
+        if (!IsPublic(http)) SubjectOf(http);
         var p = PusherOr404(n);
         var b = await JsonBody(http);
         if (Prop(b, "endpoint") is not { ValueKind: JsonValueKind.String } ep) throw new HttpError(400, "endpoint が要ります");
@@ -440,7 +440,7 @@ public static partial class PushRoutes
         if (home is null && place is not { ValueKind: JsonValueKind.Null }) throw new HttpError(400, "お出かけ先を読めません");
         var until = Prop(b, "until") is { ValueKind: JsonValueKind.Number } u && u.TryGetInt64(out var t) ? t : 0;
         if (home is not null && until <= Time.NowMs()) throw new HttpError(400, "期限を読めません");
-        if (!p.SetAway(subject, ep.GetString()!, home, until)) throw new HttpError(404, "このブラウザは登録されていません");
+        if (!p.SetAway(OwnerOf(http, ep.GetString()!), ep.GetString()!, home, until)) throw new HttpError(404, "このブラウザは登録されていません");
         await Result(http, "ok", w => w.WriteBooleanValue(true));
     }
 

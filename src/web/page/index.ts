@@ -265,7 +265,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
       app.refresh();
     });
     if (isPublic()) keepRegistered();
-    else watchAway();
+    watchAway();
     // SSE で新しいものが来た (イベント・情報源の状況・中継の様子)
     let seen = untrack(() => p.live.changes);
     effect(() => {

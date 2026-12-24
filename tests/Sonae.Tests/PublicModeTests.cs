@@ -75,7 +75,7 @@ public sealed class PublicModeTests
         foreach (var (method, path) in new[]
         {
             ("POST", "/api/push"), ("PATCH", "/api/push"), ("POST", "/api/push/test"), ("GET", "/api/webhooks"), ("POST", "/api/webhooks"),
-            ("PUT", "/api/push/away"), ("PUT", "/api/settings"), ("DELETE", "/api/settings"),
+            ("DELETE", "/api/push/away"), ("PUT", "/api/settings"), ("DELETE", "/api/settings"),
             ("PUT", "/api/speech"), ("POST", "/api/speech"), ("GET", "/auth/login"), ("POST", "/auth/logout"), ("GET", "/relay-status"),
         })
             Assert.IsTrue((await Send(s, path, method)).StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed, $"{method} {path}");
@@ -105,7 +105,6 @@ public sealed class PublicModeTests
     {
         await using var s = await Start();
         var page = await (await Send(s, "/")).Content.ReadAsStringAsync(TestContext.CancellationToken);
-        Assert.DoesNotContain("お出かけ先", page);
         Assert.Contains("<html lang=\"ja\" data-public=\"\">", page);
         Assert.Contains("data-testid=\"public-note\"", page);
         Assert.Contains("緊急地震速報も通知も、届かないことや遅れることがあります", page);
@@ -117,7 +116,6 @@ public sealed class PublicModeTests
 
         await using var home = await Start(open: false);
         var family = await (await Send(home, "/")).Content.ReadAsStringAsync(TestContext.CancellationToken);
-        Assert.Contains("お出かけ先", family);
         Assert.Contains("<html lang=\"ja\">", family);
         Assert.DoesNotContain("public-note\"", family);
         foreach (var kept in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.Contains(kept, family, kept);
@@ -300,7 +298,7 @@ public sealed class PublicModeTests
     public async Task 閉じた道はどう書いても開かない()
     {
         await using var s = await Start();
-        foreach (var path in new[] { "/api/push/away", "/api/push/test", "/api/webhooks", "/api/webhooks/test", "/api/settings", "/api/settings/push", "/auth/login", "/auth/logout" })
+        foreach (var path in new[] { "/api/push/test", "/api/webhooks", "/api/webhooks/test", "/api/settings", "/api/settings/push", "/auth/login", "/auth/logout" })
             foreach (var method in new[] { "GET", "POST", "PUT", "DELETE", "put" })
                 foreach (var way in Ways(path))
                     // 308 は末尾の / を外した先へ送るだけ
@@ -310,9 +308,9 @@ public sealed class PublicModeTests
     static string Registration(Subscription s, string endpoint, string prefs = "{}") =>
         $$"""{"subscription":{"endpoint":"{{endpoint}}","keys":{"p256dh":"{{s.P256dh}}","auth":"{{s.Auth}}"} },"prefs":{{prefs}},"label":"Chrome"}""";
 
-    async Task<(HttpStatusCode Status, string Body)> Push(Server s, string method, string json)
+    async Task<(HttpStatusCode Status, string Body)> Push(Server s, string method, string json, string path = "/api/push")
     {
-        using var r = new HttpRequestMessage(new HttpMethod(method), "/api/push") { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        using var r = new HttpRequestMessage(new HttpMethod(method), path) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
         r.Headers.TryAddWithoutValidation("accept", "application/json");
         using var res = await s.Http.SendAsync(r, TestContext.CancellationToken);
         return (res.StatusCode, await res.Content.ReadAsStringAsync(TestContext.CancellationToken));
@@ -356,6 +354,57 @@ public sealed class PublicModeTests
         Assert.AreEqual(HttpStatusCode.RequestEntityTooLarge, (await Push(s, "PUT", new string(' ', PublicMode.BodyMax) + "{}")).Status);
         foreach (var way in Ways("/api/push").Skip(1).Where(w => !w.EndsWith("?a=1", StringComparison.Ordinal)))
             Assert.Contains(await Raw(s, "POST", way), new[] { 400, 404, 308 }, way);
+    }
+
+    [TestMethod]
+    public async Task お出かけ先は押した端末だけに効き市町村と期限だけを預かる()
+    {
+        const string mine = "https://fcm.googleapis.com/fcm/send/mine", other = "https://fcm.googleapis.com/fcm/send/other";
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        await using var s = await Start(push: new PushKit.FakeHttp(url =>
+        {
+            sent.Enqueue(url);
+            return HttpStatusCode.Created;
+        }));
+        var pusher = s.App.Services.GetRequiredService<Notifiers>().Pusher!;
+        var db = s.App.Services.GetRequiredService<Database>();
+        const string prefs = """{"home":{"code":"1310100","name":"東京都千代田区"},"eew":"nearby"}""";
+        foreach (var ep in new[] { mine, other })
+            Assert.AreEqual(HttpStatusCode.OK, (await Push(s, "PUT", Registration(PushKit.Subscription(ep), ep, prefs))).Status);
+        sent.Clear();
+        var until = Pusher.AwayUntil(Time.NowMs());
+        Task<(HttpStatusCode Status, string Body)> Away(string ep, string place) =>
+            Push(s, "PUT", $$"""{"endpoint":"{{ep}}","place":{{place}},"until":{{until}},"lat":43.8123,"lon":142.4567}""", "/api/push/away");
+        const string here = """{"code":"0120400","name":"北海道旭川市","quake":{"code":"012","name":"上川地方北部"},"label":"実家","lat":43.8123,"lon":142.4567}""";
+
+        // 登録していない宛先には付けない
+        Assert.AreEqual(HttpStatusCode.NotFound, (await Away(mine + "x", here)).Status);
+        Assert.AreEqual(HttpStatusCode.OK, (await Away(mine, here)).Status);
+        // 緯度・経度と名前は、行のどこにも無い
+        var row = db.Use(c => Sql.Text(c, "SELECT away || prefs || label || away_until FROM push_subscriptions WHERE endpoint = ?", mine))!;
+        Assert.Contains("0120400", row);
+        Assert.Contains(until.ToString(System.Globalization.CultureInfo.InvariantCulture), row);
+        foreach (var no in new[] { "43.8", "142.4", "実家" }) Assert.DoesNotContain(no, row);
+        Assert.IsNull(pusher.List().Single(x => x.Endpoint == other).Away);
+
+        // 足した端末だけに届く
+        async Task Warn(string id)
+        {
+            var e = PushKit.Eew(x => x with { EventId = id, Kind = "warning", WarnAreas = ["上川地方北部"], IssuedAt = DateTimeOffset.UtcNow.ToString("O") });
+            await pusher.HandleAsync(e);
+        }
+        await Warn("20261225000001");
+        Assert.AreSequenceEqual([mine], sent.ToArray());
+        // 期限が過ぎたら、消す前でも届かない。消せば何も残らない
+        db.Use(c => Sql.Run(c, "UPDATE push_subscriptions SET away_until = ? WHERE endpoint = ?", Time.NowMs() - 1, mine));
+        await Warn("20261225000002");
+        Assert.HasCount(1, sent);
+        Assert.AreEqual(1, pusher.PruneAway());
+        Assert.IsNull(db.Use(c => Sql.Text(c, "SELECT away FROM push_subscriptions WHERE endpoint = ?", mine)));
+        // 自分で消す
+        await Away(mine, here);
+        Assert.AreEqual(HttpStatusCode.OK, (await Away(mine, "null")).Status);
+        Assert.IsNull(pusher.List().Single(x => x.Endpoint == mine).Away);
     }
 
     [TestMethod]

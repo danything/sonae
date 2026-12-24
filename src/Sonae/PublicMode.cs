@@ -36,14 +36,15 @@ public static class PublicMode
         "/api/volcano-ash", "/api/typhoon-probability", "/api/typhoon-track", "/api/tide", PushPath,
     }.ToFrozenSet();
 
-    /// <summary>書き込める道はここだけ (自分の端末の Web Push の登録と解除)</summary>
-    const string PushPath = "/api/push";
+    /// <summary>書き込める道はここだけ (自分の端末の Web Push の登録と解除・お出かけ先)</summary>
+    const string PushPath = "/api/push", AwayPath = "/api/push/away";
 
     /// <summary>開ける道。ほかは 404</summary>
     public static bool Opens(string method, string path) => method switch
     {
         "GET" or "HEAD" => Paths.Contains(path) || path.StartsWith("/relay/", StringComparison.Ordinal),
-        "PUT" or "DELETE" => path == PushPath,
+        "PUT" => path is PushPath or AwayPath,
+        "DELETE" => path == PushPath,
         _ => false,
     };
 
