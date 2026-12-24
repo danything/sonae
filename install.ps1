@@ -253,7 +253,7 @@ function Get-Server([string]$Ref, [string]$Work) {
 }
 
 # sonae.env の雛形 (無いときだけ。手で書き足す場所) と、VAPID の鍵 (無ければ作る。一度作ったら替えない)
-function Initialize-Env([string]$Server, [string]$Work) {
+function Initialize-Env([string]$Server) {
     $envFile = Join-Path $Data 'sonae.env'
     if (-not (Test-Path -LiteralPath $envFile)) {
         Write-Text $envFile ((@(
@@ -317,13 +317,12 @@ function Register-Server([string]$EnvFile) {
         PORT = $WebPort
         HOST = '0.0.0.0'
         SHUTDOWN_TIMEOUT = '5'
+        # 若い世代の GC の目安 (Dockerfile と同じ)
+        DOTNET_GCgen0size = '0x400000'
     }
-    # 若い世代の GC の目安 (Dockerfile と同じ)
-    $vars.DOTNET_GCgen0size = '0x400000'
-    $dir, $run = $server, "`"$server\bin\sonae.exe`""
     # 秘密は書かない (sonae.env を読むだけ)。LOCAL SERVICE が書き換えられないよう、管理者しか書けない $Prefix に置く
     $cmd = "$Prefix\sonae.cmd"
-    Write-Loop $cmd $vars $EnvFile $dir $run "$Logs\sonae.log"
+    Write-Loop $cmd $vars $EnvFile $server "`"$server\bin\sonae.exe`"" "$Logs\sonae.log"
     Register-Loop $ServerTask $cmd 'sonae 本体 (install.ps1 が入れた)' 4
 
     Remove-NetFirewallRule -Name $FirewallRule -ErrorAction SilentlyContinue
@@ -354,7 +353,7 @@ function Install-Sonae([string]$Ref) {
         # $Data は LOCAL SERVICE (動かすアカウント) が書ける。前のバージョン (SYSTEM で動かしていた) が置いたものにも及ぶ
         Set-Owned $Data @($System, $Administrators) $Administrators -ModifySids @($LocalService)
         New-Item -ItemType Directory -Force -Path $Logs | Out-Null
-        $envFile = Initialize-Env "$work\new\server" $work
+        $envFile = Initialize-Env "$work\new\server"
         Stop-Server
         Remove-Voicevox
         # $Prefix は管理者だけが書け、LOCAL SERVICE は読んで動かすだけ

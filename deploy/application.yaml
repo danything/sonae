@@ -9,6 +9,7 @@
 #   - secrets.sops.yaml … SopsSecret (Secret sonae-secrets と VolSync の Secret)。値は SOPS で暗号化してある
 #   - volsync.yaml      … VolSync の ReplicationSource・ReplicationDestination (R2 への日次のバックアップと、PVC を作り直すときの戻し)
 #   - argocd.yaml       … bootstrap の ApplicationSet が読む、この置き場の設定
+#   - public*.yaml      … 公開モードの sonae (sn.doany.io)。public.yaml が同じ chart を別の名前空間に展開する
 #
 # **この家の値は下の `helm.valuesObject` にインラインで持つ。** 別ファイルにしないのは、
 # ApplicationSet が `deploy/*.yaml` を全部マニフェストとして読むため (値ファイルは

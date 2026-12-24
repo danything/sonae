@@ -8,5 +8,5 @@ OIDC が揃っていません。sonae.oidc.issuer・sonae.oidc.clientId・secret
 ログインの戻り先を要求の Host から組むことになります。
 {{- end }}
 {{- with include "sonae.publicUrl" . }}
-sonae は {{ . }} で開きます。OIDC の IdP にはリダイレクト URI {{ . }}/auth/callback を登録してください。
+sonae は {{ . }} で開きます。{{ if or (not $.Values.sonae.public) $.Values.sonae.oidc.issuer }}OIDC の IdP にはリダイレクト URI {{ . }}/auth/callback を登録してください。{{ end }}
 {{- end }}
