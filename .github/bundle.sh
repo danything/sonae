@@ -73,6 +73,9 @@ for f in "bin/$name" share/sonae/assets.json lib/voicevox/4.vvm licenses/sonae-L
   test -f "$d/$f" || { echo "$f がありません" >&2; exit 1; }
 done
 
+# fetch.sh は、名前の変わったライブラリを黙って飛ばす。CORE と ONNX Runtime の 2 つがそろったかを見る
+[ "$(find "$d/lib/voicevox" -maxdepth 1 -name '*voicevox_core.*' -o -name '*voicevox_onnxruntime.*' | wc -l)" -eq 2 ] || { echo "lib/voicevox に CORE と ONNX Runtime がそろっていません" >&2; exit 1; }
+
 mkdir -p "$out"
 case "$target" in
   windows-*)

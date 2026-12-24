@@ -110,7 +110,7 @@ jobs:
           # ランナーの 80 / 443 は空いているので genkan が入り、http://sonae.localhost で開ける (入れたばかりの genkan が 80 番を開けるまで待つ)
           curl -fsS --retry 10 --retry-delay 1 --retry-connrefused --retry-all-errors --resolve sonae.localhost:80:127.0.0.1 http://sonae.localhost/health; echo
           # 誰を通すか (TRUSTED_NETWORKS)。genkan 越し (このマシンのブラウザは genkan のゲートウェイから来たように見える) と、
-          # LAN の IP では開ける。知らない名前では通さない (X-Forwarded-For を読む条件は tests/trust.test.ts で見る)
+          # LAN の IP では開ける。知らない名前では通さない (X-Forwarded-For を読む条件は TrustTests.cs で見る)
           code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
           lan=$(ip route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
           echo "genkan $(code --resolve sonae.localhost:80:127.0.0.1 http://sonae.localhost/) lan $(code "http://$lan:3030/") evil $(code -H 'Host: evil.example.com' "http://$lan:3030/")"

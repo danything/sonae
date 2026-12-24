@@ -3,7 +3,7 @@
 # **ここは「誰の環境でも動く」値にしてある。** 自分の環境の値 (ホスト名・OIDC・入口・PVC) は別の values
 # ファイルで上書きする (このリポジトリ自身の本番は `deploy/application.yaml` の `helm.valuesObject`)。
 #
-# **OIDC を設定しないと画面は開かない** (`/health` だけ答える。docs/design.md の 2.6)。ログインなしで通す
+# **OIDC を設定しないと画面は開かない** (`/health` だけ答える。docs/design.md の 2.6。公開モードの `sonae.public` は除く)。ログインなしで通す
 # 信頼するネットワーク (`TRUSTED_NETWORKS`) を使うなら `sonae.extraEnv` で渡す (docs/install.md の「ログイン」)。
 # 最低限、`sonae.publicUrl` (か入口のホスト名) と `sonae.oidc` と `secrets.name` を書く。
 
@@ -54,7 +54,8 @@ sonae:
   #   - name: SONAE_TREM
   #     value: "off"
   extraEnv: []
-  # 空なら付けない (家の本番の値は deploy/application.yaml)。読み上げの合成 (VOICEVOX CORE の子プロセス) の分も入れる
+  # 空なら付けない (家の本番の値は deploy/application.yaml)。メモリの上限を付けるなら、
+  # 読み上げの合成 (VOICEVOX CORE の子プロセス。多くて 1.5 GiB) も入れて 2Gi にする
   resources: {}
   nodeSelector: {}
   tolerations: []
@@ -69,8 +70,8 @@ secrets:
   name: ""
   # Secret の中のキーの名前
   keys:
-    # OIDC のクライアントシークレット。公開モードで管理画面を使わないときのほかは**要る** (無いと Pod が起動しない。ログインの設定の漏れに起動してすぐ気づけるよう、
-    # optional を付けていない。docs/design.md の 8 章)
+    # OIDC のクライアントシークレット。**要る** (無いと Pod が起動しない。ログインの設定の漏れに起動してすぐ気づけるよう、
+    # optional を付けていない。docs/design.md の 8 章)。公開モードでは任意で、無ければ管理画面だけを出さない
     oidcClientSecret: oidc-client-secret
     # Web Push の VAPID の秘密鍵 (JWK の JSON)。任意。無ければ Web Push を切って動く (docs/push.md)
     vapidPrivateJwk: vapid-private-jwk
