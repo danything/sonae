@@ -80,11 +80,11 @@ function line(testid: string | undefined, read: () => Line): Node {
 /** 何時何分か (読み込みの間の 1 行は共通) */
 const loading = (): Line => ({ cls: "small muted", text: "読み込んでいます…" });
 
-/** ‹ › で動かす 1 行 */
 /** 雨と雪の凡例の 1 段 */
 const scaleItem = (l: { color: string; label: string }): HTMLElement =>
   h("li", null, swatch(l.color), h("span", { class: "tiny" }, l.label));
 
+/** ‹ › で動かす 1 行 */
 function stepper(
   prev: { label: string; testid: string },
   next: { label: string; testid: string },
