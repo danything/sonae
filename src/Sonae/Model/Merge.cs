@@ -54,18 +54,20 @@ public static class Merge
 
     /// <summary>
     /// 緊急地震速報。鍵は地震識別番号。報数が今より大きいものだけを採る。同じ報数が別の情報源から来たら sources に足す。
-    /// 取消を受けたら終わり。AXIS の警報の電文は報数で比べず、警報になったことと地域・予測震度の欠けだけを足す
+    /// 取消を受けたら終わり。警報の電文 (P2P・AXIS) は報数で比べず、警報になったことと地域・予測震度の欠けだけを足す。
+    /// 受けているのが P2P だけなら、報数で比べて新しい報に替える
     /// </summary>
     public static Eew? Eew(Eew? prev, EewReport r, string now)
     {
         if (prev is null) return FromReport(r, [r.Source], now);
         if (prev.Cancelled) return null;
-        if (r.WarningTelegram == true)
+        if (r.WarningTelegram == true && (r.Cancelled || r.Source != "p2p" || prev.Sources is not ["p2p"]))
         {
+            var issuedAt = Ms(r.IssuedAt) > Ms(prev.IssuedAt) ? r.IssuedAt : prev.IssuedAt;
             if (r.Cancelled)
                 return prev with
                 {
-                    IssuedAt = Ms(r.IssuedAt) > Ms(prev.IssuedAt) ? r.IssuedAt : prev.IssuedAt,
+                    IssuedAt = issuedAt,
                     Cancelled = true,
                     Sources = Union(prev.Sources, [r.Source]),
                     UpdatedAt = now,
@@ -73,7 +75,10 @@ public static class Merge
             var (maxInt, over, ints) = PredictedFill(prev, r);
             var next = prev with
             {
+                // 予報から上がった警報の古さは、警報の時刻で見る
+                IssuedAt = issuedAt,
                 Kind = "warning",
+                WarnAreas = Union(prev.WarnAreas, r.WarnAreas),
                 Areas = Union(prev.Areas ?? [], r.Areas ?? []),
                 MaxInt = maxInt,
                 MaxIntOver = over,
@@ -81,6 +86,7 @@ public static class Merge
                 Sources = Union(prev.Sources, [r.Source]),
             };
             var changed = prev.Kind != "warning" ||
+                next.WarnAreas.Count != prev.WarnAreas.Count ||
                 (next.Areas?.Count ?? 0) != (prev.Areas?.Count ?? 0) ||
                 next.MaxInt != prev.MaxInt ||
                 AreaIntsKey(next.AreaInts) != AreaIntsKey(prev.AreaInts) ||

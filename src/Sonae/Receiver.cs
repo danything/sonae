@@ -57,7 +57,6 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
 
     public void Emit(Incoming m)
     {
-        if (settings.Public) m = m with { Items = [.. m.Items.Where(PublicMode.Accepts)] };
         // 番号の順に配る (SSE は番号で重複を除くので、後の番号が先に届くと、前のものが落ちて埋め直しでも戻らない)
         lock (emitting)
             foreach (var e in store.Ingest(m))

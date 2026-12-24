@@ -79,7 +79,7 @@
   {
   <p class="small muted" data-testid="eew-int-note">@Format.EewIntNote (<a href="@Format.EewJmaUrl" target="_blank" rel="noopener noreferrer">気象庁の説明</a>)</p>
   }
-  <p class="small muted">@(e.Public ? PublicMode.EewNotice : Format.EewNotice)</p>
+  <p class="small muted">@Format.EewNotice</p>
   @if (e.Axis)
   {
   <p class="small muted" data-testid="eew-axis-notice">@Format.AxisEewNotice</p>

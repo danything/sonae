@@ -12,14 +12,8 @@ namespace Sonae;
 /// </summary>
 public static class PublicMode
 {
-    /// <summary>P2P の緊急地震速報 (警報) を出すか。仕様書が無保証・警報としての利活用は非推奨とするので出さない</summary>
-    static bool P2pEew => false;
-
     /// <summary>受けない源 (受信の状態にも並べない)</summary>
     public static bool Skips(string source) => source is "axis" or "trem";
-
-    /// <summary>出してよいものか (受けたものを DB に入れる前に見る)</summary>
-    public static bool Accepts(Normalized item) => P2pEew || item is not EewItem { Report.Source: "p2p" };
 
     /// <summary>
     /// ブラウザに渡す緊急地震速報。画面の TS が使わない項目を外す (速報のデータをそのまま配る口にしない。字は Razor が描く)。
@@ -96,8 +90,6 @@ public static class PublicMode
         "災害のときは、いくつもの情報を見て自分で判断してください。避難は自治体の情報に従ってください。";
     public const string Purpose =
         "防災の情報は、誰でも無料で受け取れるものであってほしいと思って作っています。広告は付けません。";
-    public const string EewNotice =
-        "緊急地震速報は、Wolfx Project が中継したものを表示しています。気象庁の公式の配信ではなく、無保証です。遅れたり届かなかったりすることがあります。到達予測時刻は表示しません。";
 }
 
 /// <summary>公開モードの入口。開けると決めた道だけを通す</summary>

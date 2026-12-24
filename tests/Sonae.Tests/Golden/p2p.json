@@ -163,6 +163,7 @@
         "type": "eew",
         "report": {
           "source": "p2p",
+          "warningTelegram": true,
           "eventId": "20220811005302",
           "serial": 1,
           "issuedAt": "2022-08-11T00:53:24+09:00",
@@ -350,6 +351,7 @@
         "type": "eew",
         "report": {
           "source": "p2p",
+          "warningTelegram": true,
           "eventId": "20220811005302",
           "serial": 1,
           "issuedAt": "2022-08-11T00:53:24+09:00",
@@ -413,6 +415,7 @@
         "type": "eew",
         "report": {
           "source": "p2p",
+          "warningTelegram": true,
           "eventId": "20220811005302",
           "serial": 1,
           "issuedAt": "2022-08-11T00:53:24+09:00",
@@ -472,6 +475,7 @@
         "type": "eew",
         "report": {
           "source": "p2p",
+          "warningTelegram": true,
           "eventId": "20220811005302",
           "serial": 1,
           "issuedAt": "2022-08-11T00:53:24+09:00",
@@ -528,6 +532,7 @@
         "type": "eew",
         "report": {
           "source": "p2p",
+          "warningTelegram": true,
           "eventId": "20220811005302",
           "serial": 1,
           "issuedAt": "2022-08-11T00:53:24+09:00",
@@ -589,6 +594,7 @@
         "type": "eew",
         "report": {
           "source": "p2p",
+          "warningTelegram": true,
           "eventId": "20220811005302",
           "serial": 3,
           "issuedAt": "2022-08-11T00:53:24+09:00",

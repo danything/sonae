@@ -23,7 +23,7 @@ public sealed record EewReport
     public List<string>? Areas { get; init; }
     /// <summary>wolfx / p2p / axis</summary>
     public required string Source { get; init; }
-    /// <summary>警報の電文 (AXIS)。報数で新旧を決めない</summary>
+    /// <summary>警報の電文 (P2P・AXIS)。報数は警報だけの数え方なので、予報の報数と比べない</summary>
     public bool? WarningTelegram { get; init; }
 }
 
