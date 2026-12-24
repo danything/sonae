@@ -387,8 +387,12 @@ public sealed class RtsTests
         Interlocked.Add(ref now, 60_000);
         await Until(() => Stations(board) == "[]", "黙った観測点を外すこと");
 
+        // 受信を止めたら、点も外す
+        ws.Fire(Reading());
+        await Until(() => Stations(board) == "[[120.3,23]]", "また送ってきた観測点を置くこと");
         await cts.CancelAsync();
         await done;
+        Assert.AreEqual("[]", Stations(board));
         Assert.AreEqual("stopped", src.Status().State);
     }
 }

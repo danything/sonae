@@ -109,7 +109,9 @@ public sealed class PublicModeTests
         Assert.Contains("data-testid=\"public-note\"", page);
         Assert.Contains("緊急地震速報も通知も、届かないことや遅れることがあります", page);
         Assert.Contains("data-dialog-open=\"kmoni\"", page);
-        foreach (var gone in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.DoesNotContain(gone, page, gone);
+        foreach (var gone in new[] { "TREM-net", "J-SHIS", "合同会社プリオリス" }) Assert.DoesNotContain(gone, page, gone);
+        Assert.Contains("Wolfx Project (SeisJS)</a>", page);
+        Assert.Contains("有志の観測点の揺れ (非公式)", page);
         Assert.AreEqual("public, max-age=0, s-maxage=5, no-transform", CacheOf(await Send(s, "/")));
 
         await using var home = await Start(open: false);

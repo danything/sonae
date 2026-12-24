@@ -55,7 +55,7 @@
 <dt>気象警報・注意報</dt> <dd>市町村等を段の色で塗ります。特別警報 黒・危険警報 紫・警報 赤・注意報 黄 (気象庁の配色)。塗った所を押すと、市町村の名前と出ている警報・注意報が出ます。一覧で府県予報区の警報・注意報を選ぶと、その府県予報区の市町村等を白い線で縁取ります。地震を選んでいる間は、震度の色と重ならないよう塗りを隠します (特別警報は縁取りで出します)</dd>
 <dt>台風</dt> <dd>気象庁の台風解析・予報情報の図の決まりのまま描きます。予報円は白の破線 (台風の中心が 70% の確率で入る範囲)、予報円の中心を結ぶ線は白の細い破線、暴風警戒域は赤の実線、いまの暴風域は赤の太い実線、強風域は黄の実線です。青い線と点は、これまでの経路 (sonae が受けた報の実況の中心を時刻の順につないだもの) です。sonae が報を受けていなかった間 (6 時間を超えて空いた所) は線を引かずに空けます。赤い丸がいまの中心で、丸と予報円の中心を押すと、中心気圧・最大風速と予報の時刻が出ます。台風が無いときと、12 時間より新しい報が無いときは描きません</dd>
 @if (full) {<text><dt>台湾の観測点の揺れ (非公式)</dt> <dd>ExpTech の観測網 TREM-net の台湾の観測点。ふだんは小さな灰色の点で、地震の間だけ、揺れた観測点をいまの揺れ (計測震度) に当たる震度の色で塗ります。中央氣象署の発表ではない非公式の値で、地図に出すだけです。一覧・音・読み上げ・通知では知らせません。中央氣象署の発表を優先してください</dd></text>}
-@if (full) {<text><dt>有志の観測点の揺れ (非公式)</dt> <dd>Wolfx Project の SeisJS に参加している有志の観測点。数と場所は参加する人しだいで変わり、日本に 1 か所も無いこともあります。値は観測点が計算した計測震度で、0.5 以上なら震度の色で塗り、それ未満は灰色の点です。気象庁や各国の機関の発表ではない非公式の値で、地図に出すだけです。一覧・音・読み上げ・通知では知らせません</dd></text>}
+<dt>有志の観測点の揺れ (非公式)</dt> <dd>Wolfx Project の SeisJS に参加している有志の観測点。数と場所は参加する人しだいで変わり、日本に 1 か所も無いこともあります。値は観測点が計算した計測震度で、0.5 以上なら震度の色で塗り、それ未満は灰色の点です。気象庁や各国の機関の発表ではない非公式の値で、地図に出すだけです。一覧・音・読み上げ・通知では知らせません</dd>
 <dt>海外の地震</dt> <dd>新しい 50 件。白い縁の丸 (色と大きさは震源と同じ)</dd>
 <dt>プレート境界</dt> <dd>淡い橙の破線。Peter Bird の研究の模型 PB2002 (2003 年) の線で、どの機関の公式の線でもありません。震源との位置の見当に使ってください</dd>
 <dt>火山</dt> <dd>噴火警戒レベル 2 以上の火山と、選んだ情報の火山の三角。中の数字はレベルです。レベルが分からない火山は灰色の三角で、右に種類の名前 (噴火速報は「噴火速報」) を出します</dd>
@@ -127,7 +127,7 @@
 <li><span class="bold">ニュージーランドの地震:</span> We acknowledge the New Zealand GeoNet programme and its sponsors NHC, Earth Sciences NZ, LINZ, NEMA and MBIE for providing data (CC BY 3.0 NZ)</li>
 <li><span class="bold">台湾付近の地震:</span> 交通部中央氣象署 (政府資料開放授權條款 第 1 版)</li>
 @if (full) {<text><li><span class="bold">台湾の観測点の揺れ:</span> 資料來源：ExpTech Studio TREM（<a href="https://exptech.dev" target="_blank" rel="noopener">exptech.dev</a>）・非商業使用・非官方資訊，以中央氣象署發布為準。ExpTech の観測網 TREM-net の観測点の、いまの揺れ (計測震度) を地図の点の色で出しています。中央氣象署の発表ではない非公式の値で、遅れたり誤ったりすることがあります。中央氣象署の発表を優先してください。sonae はこの値を地図に出すだけで、一覧・音・読み上げ・通知では知らせません。避難などの判断の唯一の根拠にしないでください</li></text>}
-@if (full) {<text><li><span class="bold">有志の観測点の揺れ:</span> <a href="https://seis.wolfx.jp/" target="_blank" rel="noopener">Wolfx Project (SeisJS)</a>。SeisJS に参加している有志の観測点が計算した、いまの揺れ (計測震度) を地図の点の色で出しています。気象庁や各国の機関の発表ではない非公式の値で、遅れたり誤ったりすることがあります。公式の発表を優先してください。sonae はこの値を地図に出すだけで、一覧・音・読み上げ・通知では知らせません</li></text>}
+<li><span class="bold">有志の観測点の揺れ:</span> <a href="https://seis.wolfx.jp/" target="_blank" rel="noopener">Wolfx Project (SeisJS)</a>。SeisJS に参加している有志の観測点が計算した、いまの揺れ (計測震度) を地図の点の色で出しています。気象庁や各国の機関の発表ではない非公式の値で、遅れたり誤ったりすることがあります。公式の発表を優先してください。sonae はこの値を地図に出すだけで、一覧・音・読み上げ・通知では知らせません</li>
 <li><span class="bold">太平洋の津波の参考情報:</span> NOAA/NWS Pacific Tsunami Warning Center (PTWC)。米国の政府の情報で、気象庁の発表ではありません</li><template data-if="voiceCredit">@{ VoiceCredit(); }</template></ul>
 <ul class="small">
 <li><a href="https://www.data.jma.go.jp/developer/xml/feed/" target="_blank" rel="noopener">気象庁防災情報 XML</a> (<a href="https://www.jma.go.jp/jma/kishou/info/coment.html" target="_blank" rel="noopener">気象庁ホームページの利用規約</a>)</li> 
