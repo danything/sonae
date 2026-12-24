@@ -257,7 +257,7 @@ public sealed class PushTests
     {
         for (var i = 0; i < 400 && !Log(kit).Contains(SentOf(NoticeOf(e))); i++) await Task.Delay(5, ct);
         // 控えてから並べ終えるまで
-        await Task.Delay(20, ct);
+        await Task.Delay(100, ct);
     }
 
     [TestMethod]
@@ -270,7 +270,7 @@ public sealed class PushTests
         await held.Called(1, ct);
         var cancel = Eew(e => e with { Serial = 2, Cancelled = true });
         var next = pusher.HandleAsync(cancel);
-        await Task.Delay(50, ct);
+        await Planned(kit, cancel, ct);
         held.Reply(0, HttpStatusCode.GatewayTimeout);
         Assert.AreSequenceEqual(new[] { "error" }, await first);
         await held.Called(2, ct);
