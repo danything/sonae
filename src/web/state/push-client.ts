@@ -139,10 +139,9 @@ export function keepRegistered(): void {
       if (!sub) return;
       await queuePrefs(async () => {
         const res = await put(sub, alerter.prefs);
-        if (res.ok) {
-          if (alerter.away) await sendAway(sub.endpoint, alerter.away);
+        const away = alerter.away;
+        if (res.ok && (!away || (await sendAway(sub.endpoint, away))))
           writePref(KEPT, jstDate(Date.now()));
-        }
         // もう届かない宛先。登録済みと見せない
         if (res.status === 400) await sub.unsubscribe();
         return "";
