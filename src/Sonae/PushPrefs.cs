@@ -27,6 +27,9 @@ public sealed record PushPrefs(Home? Home, string Eew, string Quake, string? Qua
     /// <summary>住んでいる地域のほかに登録した地域 (職場・実家など)。住んでいる地域と同じに知らせる</summary>
     public IReadOnlyList<Home> Places { get; init; } = [];
 
+    /// <summary>小さい予報の緊急地震速報も知らせる (公開モードだけで選べる)</summary>
+    public bool EewMinor { get; init; }
+
     /// <summary>登録した地域の全部 (住んでいる地域が先頭)。名前は通知に書く形</summary>
     public List<Home> Registered => [.. Home is { } h ? new[] { h } : [], .. Places.Select(p => p with { Name = p.Shown })];
 
@@ -142,6 +145,7 @@ public static class PushPrefsJson
             Scope(Prop(o, "weather"), new() { ["off"] = "off", ["warning"] = "nearby", ["all"] = "nearby" }, d.Weather))
         {
             Places = ReadPlaces(Prop(o, "places"), home),
+            EewMinor = Prop(o, "eewMinor") is { ValueKind: JsonValueKind.True },
         };
     }
 
@@ -205,6 +209,7 @@ public static class PushPrefsJson
             w.WriteEndArray();
         }
         w.WriteString("eew", p.Eew);
+        if (p.EewMinor) w.WriteBoolean("eewMinor", true);
         w.WriteString("quake", p.Quake);
         if (p.QuakeMin is { } m) w.WriteString("quakeMin", m);
         w.WriteString("tsunami", p.Tsunami);

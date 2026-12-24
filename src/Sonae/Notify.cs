@@ -44,6 +44,8 @@ public sealed record Notice
     public bool? Here { get; init; }
     /// <summary>気象の通知で、住んでいる地域のほかに登録した地域のもの (PlaceKey)。控えと注意報の数え方を分ける</summary>
     public string? Place { get; init; }
+    /// <summary>緊急地震速報の予報を、登録した地域に震度 4 以上の予測が出たときだけ知らせる (公開モードの Web Push。小さい予報も選んだ人には範囲どおり)</summary>
+    public bool StrongOnly { get; init; }
     public required NoticeEvent Event { get; init; }
 }
 
@@ -722,6 +724,11 @@ public static partial class Notify
         {
             case Eew e:
                 if (prefs.Eew == "off") return false;
+                if (n.StrongOnly)
+                {
+                    if ((e.AreaInts ?? []).Any(a => Intensity.Rank(a.Upper) >= Intensity.Rank("4") && places.Any(p => p.Quake?.Name == a.Name))) return true;
+                    if (!prefs.EewMinor) return false;
+                }
                 return prefs.Eew == "everywhere" || EewNearby(e, places);
             case Quake q:
                 {

@@ -582,6 +582,33 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       () => audioModeOf(alerter.settings),
     );
 
+    /** 公開モードで、Web Push で送る予報の説明と、小さい予報も送るかの選択 */
+    function eewMinor(): Node {
+      const minor = h("input", {
+        type: "checkbox",
+        "data-testid": "eew-minor",
+        onchange: (e: Event) => {
+          const { eewMinor: _, ...rest } = prefs.peek();
+          const on = (e.currentTarget as HTMLInputElement).checked;
+          setPrefs(on ? { ...rest, eewMinor: true } : rest);
+          savePrefs();
+        },
+      });
+      effect(() => {
+        minor.checked = prefs.value.eewMinor === true;
+      });
+      return h(
+        "div",
+        null,
+        h(
+          "p",
+          { class: "small" },
+          "緊急地震速報は、警報と、登録した地域に震度 4 以上の予測が出た予報を送ります。",
+        ),
+        h("label", null, minor, " それより小さい予報も送る"),
+      );
+    }
+
     const othersList = h("ul", { class: "small" });
     list(
       othersList,
@@ -768,10 +795,14 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
             ),
             ...(isPublic()
               ? [
+                  when(
+                    () => prefs.value.eew !== "off",
+                    () => eewMinor(),
+                  ),
                   h(
                     "p",
                     { class: "small muted", "data-testid": "push-public" },
-                    "緊急地震速報は、警報だけを送ります。どの通知も、遅れたり届かなかったりします。" +
+                    "どの通知も、遅れたり届かなかったりします。" +
                       "登録すると、通知の宛先と、選んだ市町村と条件をサーバーに預けます。解除すると消えます (",
                     h("a", { href: "/privacy" }, "プライバシーポリシー"),
                     ")。",

@@ -167,6 +167,14 @@ test("Web Push の登録に、人が付けた地域の名前とブラウザの�
   expect(JSON.stringify(sent)).not.toContain("実家");
 });
 
+test("小さい予報も送る選択は、選んだときだけ条件に入れる", () => {
+  expect(normalizePrefs({ ...DEFAULT_PREFS, eewMinor: true }).eewMinor).toBe(
+    true,
+  );
+  expect(normalizePrefs({ eewMinor: "x" })).not.toContainKey("eewMinor");
+  expect(DEFAULT_PREFS).not.toContainKey("eewMinor");
+});
+
 test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET で音を取る", async () => {
   document.documentElement.setAttribute("data-public", "");
   const asked: [string, string][] = [];

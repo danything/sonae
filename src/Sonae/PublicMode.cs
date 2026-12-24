@@ -55,23 +55,24 @@ public static class PublicMode
     public static bool Shares(PathString path) =>
         path.Value is { } p && p is not ("/health" or "/privacy" or "/terms" or "/api/stream" or "/api/speech") && Paths.Contains(p);
 
-    /// <summary>緊急地震速報 (警報) を Web Push で送る期限 (発表からの秒数)</summary>
+    /// <summary>緊急地震速報を Web Push で送る期限 (発表からの秒数)</summary>
     public const int PushEewSeconds = 60;
 
     /// <summary>
-    /// Web Push で送る形。緊急地震速報は警報と、その取消だけ。予測震度と猶予の秒数は書かず、公式の配信でないことを添える。
-    /// 送らないものは null
+    /// Web Push で送る形。緊急地震速報には最大予測震度と、公式の配信でないことを書く。猶予の秒数は書かない。
+    /// 予報は、登録した地域に震度 4 以上の予測が出たものと、小さい予報も選んだ人の分だけ (<see cref="Notice.StrongOnly"/>)
     /// </summary>
-    public static Notice? ForPush(Notice n)
+    public static Notice ForPush(Notice n)
     {
-        if (n.Event.Data is not Eew e) return n;
-        if (n.Closing) return n;
-        if (e.Kind != "warning") return null;
+        if (n.Event.Data is not Eew e || n.Closing) return n;
+        var warning = e.Kind == "warning";
         var place = e.Hypocenter?.Name is { Length: > 0 } name ? $"{name}で地震。" : "";
-        var areas = e.WarnAreas.Count > 0 ? $"\n対象: {string.Join('・', e.WarnAreas)}" : "";
+        var max = Format.EewMaxIntLine(e) is { Length: > 0 } line ? $"{line} (気象庁の予測。±1 程度の誤差があります)。" : "";
+        var areas = warning && e.WarnAreas.Count > 0 ? $"\n対象: {string.Join('・', e.WarnAreas)}" : "";
         return n with
         {
-            Body = Notify.Clip($"{place}強い揺れに警戒してください。公式の配信ではなく、遅れたり届かなかったりします。{areas}"),
+            Body = Notify.Clip($"{place}{(warning ? "強い揺れに警戒してください。" : "")}{max}公式の配信ではなく、遅れたり届かなかったりします。{areas}"),
+            StrongOnly = !warning,
             Expires = n.At + PushEewSeconds * 1000,
         };
     }
