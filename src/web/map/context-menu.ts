@@ -171,6 +171,8 @@ export function setupPlaceMenu(ctx: MapCtx, anchor: HTMLElement): PlaceMenu {
       // 測り直しには付かない。控えている間 (詳しい内容・緊急地震速報) に人が動かしたら、元の位置へ戻さない
       if ((e as { originalEvent?: unknown }).originalEvent) ctx.keeper.moved();
     });
+    // 小刻みなホイール (トラックパッドなど) の movestart には付かないので、ホイールはここで見る
+    map.on("wheel", () => ctx.keeper.moved());
   }
 
   function bindBox(el: HTMLElement): void {

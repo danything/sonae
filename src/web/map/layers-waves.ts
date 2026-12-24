@@ -4,7 +4,8 @@
  * - 円を描く緊急地震速報 (`waveSources`) が出たときに、初めて走時表を読む
  * - 円は地図の画像のすぐ上 (震央の × や震度のラベルの下) に重ねた SVG。線は数秒に 1 度だけ描き、あいだは transform の
  *   アニメーション (`Element.animate`) で広げる。動かすのはブラウザの合成なので、地図も JS も毎コマは動かない
- * - 地図を動かしたら、重ねた箱ごと transform で付いていき、描いた範囲を外れるか大きさが替わりすぎたら描き直す
+ * - 地図を動かしたら、重ねた箱ごと transform で付いていき、描いた範囲を外れたら描き直す。拡大縮小の途中は、地図も毎コマ
+ *   描かれているので、円も同じコマで描き直す (線の太さが揺れず、地図とずれない)。止まったら transform の動きに戻す
  * - 画面 (タブ) が見えない間は止める。ソフトウェアで描いている端末 (`data-lite`) と動きを減らす設定では広げず、
  *   報が替わったときと、円が出る・消える時刻 (波が地表に届く・時間切れ) にだけ描く
  *   (強震モニタが出し始めに 1 枚だけ読んで止まるのと同じ。docs/design.md の 6.3)
@@ -12,7 +13,6 @@
  */
 import type { Map as MapLibreMap } from "maplibre-gl";
 
-import { isLite } from "#lib/lite.ts";
 import {
   type Box,
   mercatorOffset,
@@ -31,15 +31,18 @@ import {
 } from "#lib/map/waves.ts";
 
 import { svg } from "../h.ts";
-import { effect, signal } from "../signal.ts";
+import { computed, effect, signal } from "../signal.ts";
+import { motion as device } from "./camera.ts";
 import { type MapCtx, sig } from "./context.ts";
+import { followWave } from "./focus.ts";
 import { eewSig } from "./layers-quake.ts";
 
 /** 画面の外へ余分に描いておく幅 (px)。地図をこれより動かしたら描き直す */
 const MARGIN = 128;
-/** 地図の拡大縮小に transform で付いていく範囲。外れたら描き直す (線の太さも変わるため) */
-const MIN_SCALE = 0.8;
-const MAX_SCALE = 1.25;
+/** 拡大縮小の途中で手が止まったとき (つまんだままなど)、円をまた広げ始めるまで (ms) */
+const ZOOM_IDLE_MS = 200;
+/** 円が見える範囲を出そうかを見る間隔 (ms) */
+const FOLLOW_MS = 1000;
 
 /** 経度 `lng` を、`center` にいちばん近い側の経度にする */
 const nearLng = (lng: number, center: number) =>
@@ -71,6 +74,8 @@ class WaveOverlay {
   private sources: WaveSource[] = [];
   private table: TravelTable | null = null;
   private still = false;
+  /** 拡大縮小の途中か (円は動かさず、毎コマ描く) */
+  private zooming = false;
   /** いま出している円の時刻 (広げないとき。地図を動かして描き直しても、この時刻のまま) */
   private at = 0;
   /** 地図の動きに合わせて描き直したときに呼ぶ (次に描き直す時刻が早まることがあるため) */
@@ -118,40 +123,36 @@ class WaveOverlay {
     for (const src of this.sources)
       for (const phase of ["p", "s"] as const) {
         const ring = this.rings.get(`${src.eventId} ${phase}`);
-        if (ring && ring.redrawAt <= now) this.draw(ring, src, phase, now);
+        if (ring && ring.redrawAt <= now)
+          this.draw(ring, src, phase, now, this.still);
       }
   }
 
-  /** 地図が動いた。描いた範囲で足りる間は箱ごと動かす */
+  /** 地図が動いた。拡大縮小なら描き直し、動かしただけなら描いた範囲で足りる間は箱ごと動かす */
   move(): void {
     if (this.rings.size === 0) return;
     const { map, base } = this;
-    const { width, height } = base;
-    const scale = 2 ** (map.getZoom() - base.zoom);
+    if (map.getZoom() !== base.zoom) {
+      this.zooming = true;
+      this.refit();
+      return;
+    }
     // 日付変更線をまたいで動かしても、近い側の経度で測る
     const center = map.project([
       nearLng(base.lng, map.getCenter().lng),
       base.lat,
     ]);
-    const x = center.x - scale * base.x;
-    const y = center.y - scale * base.y;
-    if (
-      scale < MIN_SCALE ||
-      scale > MAX_SCALE ||
-      x > MARGIN * scale ||
-      y > MARGIN * scale ||
-      width - x > (width + MARGIN) * scale ||
-      height - y > (height + MARGIN) * scale
-    )
-      this.refit();
-    else
-      this.pane.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    const x = center.x - base.x;
+    const y = center.y - base.y;
+    if (Math.abs(x) > MARGIN || Math.abs(y) > MARGIN) this.refit();
+    else this.pane.style.transform = `translate(${x}px, ${y}px)`;
   }
 
-  /** 地図が止まった。大きさが替わっていたら、線の太さを戻す */
+  /** 地図が止まった。拡大縮小の後なら、また広げ始める */
   settle(): void {
-    if (this.rings.size > 0 && this.map.getZoom() !== this.base.zoom)
-      this.refit();
+    if (!this.zooming) return;
+    this.zooming = false;
+    this.refit();
   }
 
   /** 地図の動きや大きさに合わせて描き直す */
@@ -182,7 +183,7 @@ class WaveOverlay {
           this.pane.append(ring.box);
         }
         keep.add(key);
-        this.draw(ring, src, phase, now);
+        this.draw(ring, src, phase, now, this.still || this.zooming);
       }
     for (const [key, ring] of this.rings) {
       if (keep.has(key)) continue;
@@ -192,8 +193,14 @@ class WaveOverlay {
     }
   }
 
-  /** `now` の円を描き、広げ始める */
-  private draw(ring: Ring, src: WaveSource, phase: Phase, now: number): void {
+  /** `now` の円を描き、`still` でなければ広げ始める */
+  private draw(
+    ring: Ring,
+    src: WaveSource,
+    phase: Phase,
+    now: number,
+    still: boolean,
+  ): void {
     const old = ring.animation;
     ring.animation = undefined;
     const table = this.table;
@@ -203,12 +210,14 @@ class WaveOverlay {
     const elapsedS = (now - src.origin) / 1000;
     // MapLibre の世界の幅は、ズーム 0 で 512px
     const unit = (512 * 2 ** base.zoom) / (2 * Math.PI);
-    const motion = this.still
-      ? null
-      : waveMotion(table, phase, src, elapsedS, unit);
+    const motion = still ? null : waveMotion(table, phase, src, elapsedS, unit);
     const km = motion?.drawnKm ?? waveKm(table, phase, depthKm, elapsedS);
     // 出ていない円は、出る時刻 (`nextWaveChange`) に描く
-    ring.redrawAt = motion ? now + motion.redrawS * 1000 : Infinity;
+    ring.redrawAt = motion
+      ? now + motion.redrawS * 1000
+      : km !== null && !this.still
+        ? now + ZOOM_IDLE_MS
+        : Infinity;
     const frames = (motion?.frames ?? []).map((f) => ({
       offset: f.offset,
       to: ringTransform(lat, km ?? 0, f.km, unit),
@@ -255,9 +264,10 @@ class WaveOverlay {
         offset,
         transform: `translateY(${to.ty}px) scale(${to.sx}, ${to.sy})`,
       })),
-      { duration: motion.lengthS * 1000, fill: "forwards" },
+      { duration: motion.lengthS * 1000, fill: "both" },
     );
-    // 描き終えるのが遅れても時刻どおりの大きさになるよう、始まりの時刻を決めておく
+    // 描き終えるのが遅れても時刻どおりの大きさになるよう、始まりの時刻を決めておく。最初のコマの時刻はこれより少し前に
+    // なるので、その前も最初の大きさにする (`both`。`forwards` だと、描き直すたびに 1 コマだけ 1 割大きく出る)
     ring.animation.startTime = performance.now() - (Date.now() - now);
   }
 }
@@ -273,7 +283,7 @@ export function setupWaveLayers(ctx: MapCtx): void {
 
   effect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const seen = () => (still.value = reduce.matches || isLite());
+    const seen = () => (still.value = device.still());
     seen();
     reduce.addEventListener("change", seen);
     const onvisible = () =>
@@ -320,6 +330,18 @@ export function setupWaveLayers(ctx: MapCtx): void {
       o.clear();
       overlay.value = null;
     };
+  });
+
+  // 寄せた緊急地震速報の P 波の円が見える範囲を出そうなら、地図を引く (見えない間と、広げない端末では引かない)
+  const follows = computed(
+    () => visible.value && !still.value && p.eews.value.length > 0,
+  );
+  effect(() => {
+    const map = ctx.map.value;
+    const t = table.value;
+    if (!map || !t || !follows.value) return;
+    const timer = setInterval(() => followWave(ctx, map, t), FOLLOW_MS);
+    return () => clearInterval(timer);
   });
 
   let drawnSig = "";

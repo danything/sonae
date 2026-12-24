@@ -91,6 +91,9 @@ class FakeMap {
   getCenter() {
     return { lng: 137, lat: 37 };
   }
+  isMoving() {
+    return false;
+  }
   getBearing() {
     return 0;
   }
@@ -157,6 +160,8 @@ class FakeMarker {
 }
 
 const realFetch = globalThis.fetch;
+const realInterval = globalThis.setInterval;
+const realClear = globalThis.clearInterval;
 /** 地図が読む表は空、気象庁の時刻の表などは読めない */
 function fakeFetch(): void {
   globalThis.fetch = (async (url: string) => {
@@ -188,6 +193,7 @@ function useFakes(webgl = true): void {
   M.deps.webgl = () => webgl;
   // happy-dom は WebGL が無く data-lite の側になるので、動きを付ける端末にしておく
   Camera.motion.still = () => false;
+  Element.prototype.animate = () => ({ cancel() {} }) as Animation;
   M.deps.maplibre = (async () => ({
     Map: FakeMap,
     Marker: FakeMarker,
@@ -211,6 +217,52 @@ const props = (over: Partial<QuakeMap.MapProps> = {}): QuakeMap.MapProps => ({
   ...over,
 });
 
+/** 円を描ける大きさの地図にして、P 波・S 波の円を出す。`tick` は 1 秒ごとに円を見る所を呼ぶ */
+async function withWaves(el: HTMLElement, ageMs: number) {
+  const ticks = new Set<() => void>();
+  globalThis.setInterval = ((fn: () => void, ms: number) => {
+    if (ms !== 1000) return realInterval(fn, ms);
+    ticks.add(fn);
+    return fn;
+  }) as never;
+  globalThis.clearInterval = ((id: never) => {
+    if (!ticks.delete(id)) realClear(id);
+  }) as never;
+  handle = M.map(el, props());
+  for (let i = 0; i < 20 && !FakeMap.last; i++) await Bun.sleep(1);
+  const m = FakeMap.last!;
+  m.options.container.append(m.canvas);
+  for (const [name, value] of [
+    ["clientWidth", 800],
+    ["clientHeight", 600],
+  ] as const)
+    Object.defineProperty(m.options.container, name, { value });
+  m.project = () => ({ x: 400, y: 300 });
+  let zoom = 5.5;
+  m.getZoom = () => zoom;
+  m.fire("load");
+  const e = eew({
+    originTime: new Date(Date.now() - ageMs).toISOString(),
+    hypocenter: { name: "千葉県北西部", lat: 35.7, lon: 140.1, depthKm: 50 },
+  }).data as Eew;
+  handle.update(props({ eews: [e] }));
+  for (let i = 0; i < 100 && !el.querySelector(".eew-wave"); i++)
+    await Bun.sleep(5);
+  m.fire("moveend", {});
+  m.calls = [];
+  return {
+    m,
+    e,
+    tick: () => ticks.forEach((fn) => fn()),
+    zoomTo: (z: number) => (zoom = z),
+    /** 寄せた・引いた先のズーム */
+    zooms: () =>
+      m.calls
+        .filter((c) => c[0] === "easeTo")
+        .map((c) => (c[1] as { zoom: number }).zoom),
+  };
+}
+
 /** 読み込みを待って `load` を送る */
 async function loaded(): Promise<FakeMap> {
   for (let i = 0; i < 20 && !FakeMap.last; i++) await Bun.sleep(1);
@@ -232,6 +284,8 @@ afterEach(() => {
   stop();
   FakeMap.last = undefined;
   globalThis.fetch = realFetch;
+  globalThis.setInterval = realInterval;
+  globalThis.clearInterval = realClear;
   localStorage.clear();
   document.body.innerHTML = "";
 });
@@ -358,6 +412,96 @@ describe("地図の部品", () => {
     expect(rings()[1]!.style.left).not.toBe(d);
     handle?.update(props({ eews: [{ ...e, serial: 10, cancelled: true }] }));
     expect(rings()).toHaveLength(0);
+  });
+
+  test("拡大縮小の途中は円を毎コマ描き直して動かさず、止まったら広げる", async () => {
+    useFakes();
+    const el = host();
+    const { m, zoomTo } = await withWaves(el, 60_000);
+    let animated = 0;
+    Element.prototype.animate = () => {
+      animated++;
+      return { cancel() {} } as Animation;
+    };
+    const line = () => el.querySelector(".eew-wave.s .line")!.getAttribute("d");
+    for (const z of [5.51, 5.6, 5.8]) {
+      const d = line();
+      zoomTo(z);
+      m.fire("move", {});
+      expect(line()).not.toBe(d);
+      expect(animated).toBe(0);
+    }
+    m.fire("moveend", {});
+    expect(animated).toBe(2);
+    // 動かしただけなら描き直さない
+    m.fire("move", {});
+    m.fire("moveend", {});
+    expect(animated).toBe(2);
+  });
+
+  test("P 波の円が見える範囲を出そうなら震央を中心に引き、限度まで引いたら終わる。終わったら寄せる前へ戻す", async () => {
+    useFakes();
+    const { m, e, tick, zooms, zoomTo } = await withWaves(host(), 20_000);
+    // 20 秒ではまだ収まっている
+    tick();
+    expect(zooms()).toEqual([]);
+    const later = (s: number) => ({
+      ...e,
+      serial: s,
+      originTime: new Date(Date.now() - s * 1000).toISOString(),
+    });
+    handle?.update(props({ eews: [later(45)] }));
+    tick();
+    expect(zooms()).toHaveLength(1);
+    expect(m.calls.at(-1)?.[1]).toMatchObject({ center: [140.1, 35.7] });
+    expect(zooms()[0]).toBeLessThan(5);
+    expect(zooms()[0]).toBeGreaterThan(4);
+    zoomTo(zooms()[0]!);
+    m.fire("moveend", {});
+    tick();
+    expect(zooms()).toHaveLength(1);
+    handle?.update(props({ eews: [later(170)] }));
+    tick();
+    expect(zooms()[1]).toBe(4);
+    zoomTo(4);
+    m.fire("moveend", {});
+    tick();
+    expect(zooms()).toHaveLength(2);
+    handle?.update(props());
+    expect(m.calls.at(-1)?.[1]).toMatchObject({ center: [137, 37], zoom: 5.5 });
+  });
+
+  test("人が動かした後・ほかのものを選んでいる間・最終報・取消では引かない", async () => {
+    useFakes();
+    const { m, e, tick, zooms } = await withWaves(host(), 60_000);
+    const picked = quake().data as Quake;
+    handle?.update(props({ eews: [e], quake: picked, selected: true }));
+    tick();
+    handle?.update(props({ eews: [{ ...e, serial: 2, final: true }] }));
+    tick();
+    expect(zooms()).toEqual([]);
+    handle?.update(props({ eews: [{ ...e, serial: 3 }] }));
+    m.fire("movestart", { originalEvent: new MouseEvent("mousedown") });
+    m.fire("moveend", {});
+    tick();
+    expect(zooms()).toEqual([]);
+    // 小刻みなホイールの movestart には originalEvent が付かない
+    handle?.update(props({ eews: [{ ...e, eventId: "20261114090850" }] }));
+    m.fire("moveend", {});
+    m.fire("wheel", {});
+    m.calls = [];
+    tick();
+    expect(zooms()).toEqual([]);
+    // 次の緊急地震速報では、また寄せて引く
+    handle?.update(props({ eews: [{ ...e, eventId: "20261114090900" }] }));
+    m.fire("moveend", {});
+    m.calls = [];
+    tick();
+    expect(zooms()).toHaveLength(1);
+    handle?.update(props({ eews: [{ ...e, serial: 4, cancelled: true }] }));
+    m.calls = [];
+    tick();
+    expect(zooms()).toEqual([]);
   });
 
   test("寄せる動き (easeTo) は人が動かしたことに数えず、閉じたら戻す。人が動かしたら戻さない", async () => {

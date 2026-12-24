@@ -9,6 +9,7 @@
  *   控えを捨てる。人が自分で見に行った所を、勝手に動かさない
  * - 戻すのは、詳しい内容を閉じていて、出ている緊急地震速報 (取消を除く) も無くなったとき (`due`)。
  *   速報が出ている間に閉じたときは、震央を見せたまま控えを持ち続け、速報が終わったら戻す
+ * - 円に合わせて引くとき (`following`。focus.ts の `followWave`) は控えない
  * - 戻したら控えを忘れる。寄せていない (地図が動かなかった) ときは何も返さない
  */
 
@@ -24,6 +25,8 @@ export class ViewKeeper {
   private saved: MapView | null = null;
   /** 詳しい内容か緊急地震速報のために地図を寄せていて、まだ戻していない */
   private active = false;
+  /** 出た緊急地震速報へ寄せたままか (人が動かすか、ほかへ寄せるまで。円に合わせて引いてよい) */
+  following = false;
 
   /** 寄せる前の位置を控えていて (人が動かして捨てたときも含む)、まだ戻していない */
   get open(): boolean {
@@ -36,6 +39,7 @@ export class ViewKeeper {
    * どちらでもない寄せ方では控えない。もう控えていれば、最初の控えのまま
    */
   focus(current: MapView, selected: boolean, eew = false): void {
+    this.following = eew;
     if (!(selected || eew) || this.active) return;
     this.saved = current;
     this.active = true;
@@ -43,6 +47,7 @@ export class ViewKeeper {
 
   /** 人が地図を動かした。控えている間なら、戻さない */
   moved(): void {
+    this.following = false;
     if (this.active) this.saved = null;
   }
 
@@ -59,6 +64,7 @@ export class ViewKeeper {
     const out = this.active ? this.saved : null;
     this.saved = null;
     this.active = false;
+    this.following = false;
     return out;
   }
 }

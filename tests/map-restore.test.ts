@@ -106,6 +106,24 @@ test("地震を見ている間に緊急地震速報が来たら、戻す先は�
   expect(k.close()).toEqual(japan);
 });
 
+test("円に合わせて引いてよいのは、緊急地震速報へ寄せてから、人が動かすか、ほかへ寄せるか、戻すまで", () => {
+  const k = new ViewKeeper();
+  k.focus(japan, true);
+  expect(k.following).toBe(false);
+  k.focus(tokyo, true, true);
+  expect(k.following).toBe(true);
+  k.moved();
+  expect(k.following).toBe(false);
+  // 別の緊急地震速報へ寄せたら、また引いてよい
+  k.focus(tokyo, true, true);
+  expect(k.following).toBe(true);
+  k.focus(osaka, true);
+  expect(k.following).toBe(false);
+  k.focus(tokyo, true, true);
+  k.close();
+  expect(k.following).toBe(false);
+});
+
 test("控えていないときは戻すときではない", () => {
   expect(new ViewKeeper().due(false, false)).toBe(false);
 });
