@@ -11,13 +11,13 @@ import { CONNECTION } from "./readout.ts";
  * (src/Sonae/Sse.cs の Ping)、2 回半届かなければ張り直す。`: ping` のコメント行は EventSource が
  * 画面に渡さないので、数えられるのは `status` とイベントだけ
  */
-export const STALE_MS = 75_000;
+const STALE_MS = 75_000;
 /** つながってからこれだけ続いたら、張り直しの間隔を戻す (つないですぐ切れるのを繰り返すとき、間を空け続ける) */
 export const STABLE_MS = 60_000;
 /** 切れたままこれだけ続いたら知らせる (再起動などの短い切れ目では鳴らさない) */
-export const OUTAGE_NOTIFY_MS = 30_000;
+const OUTAGE_NOTIFY_MS = 30_000;
 /** 「切れました」を知らせてから、次に「切れました」を知らせるまで空ける (切れたり戻ったりで鳴りすぎない) */
-export const OUTAGE_COOLDOWN_MS = 10 * 60_000;
+const OUTAGE_COOLDOWN_MS = 10 * 60_000;
 
 /** 最後に何か届いてから長すぎるか */
 export const isStale = (lastSeen: number, now: number): boolean =>

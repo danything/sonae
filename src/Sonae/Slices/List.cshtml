@@ -7,17 +7,14 @@
 *@
 @{
     var v = Model.View!;
-    void Eew(PinnedItem? p)
+    // 緊急地震速報と火山 (tpl)
+    void Alert(PinnedItem? p, string tpl)
     {
-        <a class="notice warning notice-link" href="@p?.Href" data-testid="pinned-eew" @Markup.Attr("data-key", p?.Key)@Markup.Attr("data-tpl", p is null ? null : "eew") data-set="href:href">@Icons.Svg("triangle-alert") <div><p class="bold" data-text="title">@p?.Title</p> <p class="small muted" data-text="issued">@p?.Issued</p> <p class="small" data-text="line">@p?.Line</p></div></a>
+        <a class="notice warning notice-link" href="@p?.Href" @Markup.Attr("data-testid", tpl == "eew" ? "pinned-eew" : null)@Markup.Attr("data-key", p?.Key)@Markup.Attr("data-tpl", p is null ? null : tpl) data-set="href:href">@Icons.Svg("triangle-alert") <div><p class="bold" data-text="title">@p?.Title</p> <p class="small muted" data-text="issued">@p?.Issued</p> <p class="small" data-text="line">@p?.Line</p></div></a>
     }
     void Special(PinnedItem? p)
     {
         <a class="notice warning notice-link" href="@p?.Href" data-testid="special-warning" @Markup.Attr("data-key", p?.Key)@Markup.Attr("data-tpl", p is null ? null : "special") data-set="href:href">@Icons.Svg("triangle-alert") <div><p class="bold" data-text="title">@p?.Title</p> <p class="small muted" data-text="issued">@p?.Issued</p> <p class="special-kinds" data-list="kinds"><template><span class="level-label" data-set="style:style" data-text="label"></span></template>@foreach (var k in p?.Kinds ?? []) {<span class="level-label" style="@k.Style" @Markup.Attr("data-key", k.Key) data-set="style:style" data-text="label">@k.Label</span>}</p> <p class="small" data-text="line">@p?.Line</p></div></a>
-    }
-    void Volcano(PinnedItem? p)
-    {
-        <a class="notice warning notice-link" href="@p?.Href" @Markup.Attr("data-key", p?.Key)@Markup.Attr("data-tpl", p is null ? null : "volcano") data-set="href:href">@Icons.Svg("triangle-alert") <div><p class="bold" data-text="title">@p?.Title</p> <p class="small muted" data-text="issued">@p?.Issued</p> <p class="small" data-text="line">@p?.Line</p></div></a>
     }
     void Info(PinnedItem? p)
     {
@@ -25,14 +22,13 @@
     }
     async Task Pinned(PageView? x)
     {
-        <div class="alerts-in-list stack" data-testid="pinned" data-list="pinned"><template data-tpl="eew">@{ Eew(null); }</template><template data-tpl="tsunami">@await RenderPartialAsync(TsunamiSummary.Create(new TsunamiSlot(null)))</template><template data-tpl="special">@{ Special(null); }</template><template data-tpl="volcano">@{ Volcano(null); }</template><template data-tpl="info">@{ Info(null); }</template>@foreach (var p in x?.Pinned ?? [])
+        <div class="alerts-in-list stack" data-testid="pinned" data-list="pinned"><template data-tpl="eew">@{ Alert(null, "eew"); }</template><template data-tpl="tsunami">@await RenderPartialAsync(TsunamiSummary.Create(new TsunamiSlot(null)))</template><template data-tpl="special">@{ Special(null); }</template><template data-tpl="volcano">@{ Alert(null, "volcano"); }</template><template data-tpl="info">@{ Info(null); }</template>@foreach (var p in x?.Pinned ?? [])
         {
             switch (p.Tpl)
             {
-                case "eew": Eew(p); break;
+                case "eew" or "volcano": Alert(p, p.Tpl); break;
                 case "tsunami": await RenderPartialAsync(TsunamiSummary.Create(new TsunamiSlot(p))); break;
                 case "special": Special(p); break;
-                case "volcano": Volcano(p); break;
                 default: Info(p); break;
             }
         }</div>

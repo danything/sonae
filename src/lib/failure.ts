@@ -4,7 +4,7 @@
  *
  * - `fetch` はサーバーにつながらないとき `TypeError` を投げる (文はブラウザごとに違う。Chromium は
  *   「Failed to fetch」、Firefox は「NetworkError when attempting to fetch resource.」、Safari は「Load failed」)。
- *   これは決まった文「つながりません」にする (声の保存の「保存できませんでした (つながりません)」と同じ)
+ *   これは決まった文「つながりません」にする (条件の保存の「保存できませんでした (つながりません)」と同じ)
  * - 応答の JSON を読めない (`SyntaxError`) ときは「応答を読めません」
  * - ほかのブラウザの例外 (`DOMException` など) は名前だけ (`NotAllowedError`)。sonae が自分で投げた `Error` は文のまま
  */

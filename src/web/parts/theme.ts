@@ -11,10 +11,7 @@ const read = (): ThemeMode => {
   return m === "light" || m === "dark" ? m : "system";
 };
 
-export function mount(
-  el: HTMLElement,
-  _props: Record<string, never> = {},
-): () => void {
+export function mount(el: HTMLElement): () => void {
   return root((dispose) => {
     const theme = signal(read());
     const buttons = [...el.querySelectorAll<HTMLElement>("[data-theme-mode]")];

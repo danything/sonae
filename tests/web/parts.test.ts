@@ -14,10 +14,7 @@ useDom();
 describe("boot", () => {
   test("埋め込んだ JSON を読む (逃がした < と U+2028 も)", () => {
     document.body.innerHTML = `<script type="application/json" id="boot">{"a":"\\u003c/script\\u003e\\u2028","n":null}</script>`;
-    expect(readBoot<{ a: string; n: null }>()).toEqual({
-      a: "</script>\u2028",
-      n: null,
-    });
+    expect(readBoot() as unknown).toEqual({ a: "</script>\u2028", n: null });
   });
 
   test("無ければ投げる", () => {

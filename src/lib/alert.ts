@@ -47,7 +47,7 @@ export interface AlertSettings {
   sound: boolean;
   /** 読み上げる (このときは `sound` も立つ) */
   speech: boolean;
-  // 声は端末に持たない (この家で 1 つ。サーバーの DB。前の `voice` は読まない)
+  // 声は 1 つなので持たない (前の `voice` は読まない)
   /** OS の通知を出す。無ければ既定 (通知の許可があれば出す)。許可が無ければ、オンでも出せない */
   notify?: boolean;
   // 画面への配信が切れた・戻ったことはいつも知らせる (2026-11-16 からスイッチは無い。前の `outage` は読まない)

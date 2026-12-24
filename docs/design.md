@@ -603,7 +603,7 @@ type QuakeReport = {
 **SSE にする。** `GET /api/stream`。
 
 - 各イベントに DB の通し番号を `id:` で付ける。`Last-Event-ID` があれば、それより後を DB から送ってからライブの配信に移る。
-  - 埋め直しは 500 件まで。**超えるときは埋め直しを送らず、`event: resync` を送る** (`id:` はいまの最後の番号、`data` は `{"after": 番号}`)。そこからライブの配信に移る。画面は受けたら、いまの URL のデータ (`/api/page`) を取り直す (`src/web/main.ts`)。
+  - 埋め直しは 500 件まで。**超えるときは埋め直しを送らず、`event: resync` を送る** (`id:` はいまの最後の番号、`data` は `{"after": 番号}`)。そこからライブの配信に移る。画面は受けたら、いまの URL のデータ (`/api/page`) を取り直す (`src/web/reload.ts`)。
 - **`s.doany.io` は Cloudflare のプロキシを通したワイルドカードの DNS で配信される** (DNS のレコードは足さない)。Cloudflare のプロキシは、応答の間に 100 秒何も流れないと接続を切り (Proxy Read Timeout)、圧縮やバッファリングで SSE を溜めて届けることがある。そのため、次のようにする。
   - **30 秒ごとにコメント行 (`: ping`) を送る。** Cloudflare の 100 秒と、Gateway の無通信の切断のどちらよりも十分短い (Kestrel は流れている応答を無通信で切らない)。同じ間隔で情報源の状況 (`event: status`) と、中継の源の様子 (`event: relay`。2.14 の「失敗したとき」) も送る。中継の源の様子は、変わったときにもすぐ送る。
   - 応答のヘッダーに `Content-Type: text/event-stream`・`Cache-Control: no-cache, no-transform`・`X-Accel-Buffering: no` を付ける (`no-transform` で圧縮を止め、`X-Accel-Buffering` で途中の溜め込みを止める)。
@@ -645,7 +645,7 @@ type QuakeReport = {
 - **購読:** ブラウザごとに `push_subscriptions` に、ログインした人 (IdP の sub)・endpoint・鍵・条件 (下)・ブラウザの名前を持つ。セッションとは結ばない (ログインが切れても届く)。1 人 20 まで。
   - endpoint はブラウザから来るので、サーバーから任意の宛先へ POST させないよう、主な配信サービス (FCM・Mozilla・Apple・WNS) の https だけ受ける。転送 (3xx) も追わない。
   - 送って **404・410 が返ったら購読を消す**。ほかの失敗は記録に残すだけ。
-- **登録の画面と API:** 画面はヘッダーの「通知」(スマホの形は下のタブの「通知」) から開くダイアログ 1 つ (`Slices/Push.cshtml` と `src/web/settings/push.ts`)。API は `GET`・`PUT`・`DELETE /api/push` と、試しに送る `POST /api/push/test` (1 人 10 分に 5 回まで。超えたら 429 と `Retry-After`。`src/Sonae/Rate.cs`)。どれもログインが要る (2.6)。
+- **登録の画面と API:** 画面はヘッダーの「通知」(スマホの形は下のタブの「通知」) から開くダイアログ 1 つ (`src/web/settings/push.ts`)。API は `GET`・`PUT`・`DELETE /api/push` と、試しに送る `POST /api/push/test` (1 人 10 分に 5 回まで。超えたら 429 と `Retry-After`。`src/Sonae/Rate.cs`)。どれもログインが要る (2.6)。
 - **何を知らせるか (種類ごとに範囲を選ぶ。2026-11-16 に作り替えた):** 緊急地震速報・地震・津波・火山・気象のそれぞれで、「全国のものを知らせる」(`everywhere`) / 「住んでいる地域と現在地のものだけ」(`nearby`) / 「知らせない」(`off`) の 3 つから 1 つを選ぶ (`PushPrefs`)。
   何の段から知らせるか (注意報も・火口周辺警報も) は選ばせず、下の表の既定値で決める (`#lib/notify.ts` の `matches`)。地震の震度だけは、範囲の下の選択 1 つで選ぶ (`quakeMin`。下の「地震の震度」)。
   持ち主の決定 (2026-11-16): 津波と火山の段の選び方をやめて 3 択にし、続けて「全体的にどこの範囲の通知が出るか分かりにくいから、地震も同じルールで統合してもいい。注意報は毎日全国で出るのが多いから要検討」で全部の種類を同じ 3 択にそろえた。

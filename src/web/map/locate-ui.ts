@@ -21,7 +21,7 @@ import { type MapCtx, setData } from "./context.ts";
 
 type Locating = "off" | "waiting" | "on";
 
-export interface Locate {
+interface Locate {
   button: HTMLButtonElement;
   /** 位置を取れないわけ (無ければ空)。操作の 1 行の上に積んで出す */
   note: Signal<string>;
@@ -68,6 +68,7 @@ export function setupLocate(ctx: MapCtx, el: HTMLButtonElement): Locate {
     watchId = navigator.geolocation.watchPosition(
       (pos) => {
         locating.value = "on";
+        note.value = "";
         me.value = {
           lon: pos.coords.longitude,
           lat: pos.coords.latitude,
@@ -164,7 +165,6 @@ export function setupLocate(ctx: MapCtx, el: HTMLButtonElement): Locate {
     );
     if (at && !panned) {
       panned = true;
-      note.value = "";
       // 人が現在地のボタンを押して寄せた所なので、詳しい内容を閉じても元の位置へ戻さない
       ctx.keeper.moved();
       moveCamera(map, {

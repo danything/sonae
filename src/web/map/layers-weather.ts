@@ -5,7 +5,6 @@
  */
 import type { Map as MapLibreMap } from "maplibre-gl";
 
-import { isLite } from "#lib/lite.ts";
 import {
   forecastFrames,
   latestAnalysis,
@@ -113,6 +112,7 @@ import {
   signal,
   untrack,
 } from "../signal.ts";
+import { motion } from "./camera.ts";
 import { type MapCtx, setData, setTiles, sig } from "./context.ts";
 
 /**
@@ -216,7 +216,7 @@ export function setupWeather(ctx: MapCtx): Weather {
   if (typeof matchMedia === "function") {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => {
-      ctx.loopStill.value = reduce.matches || isLite();
+      ctx.loopStill.value = motion.still();
     };
     still();
     reduce.addEventListener("change", still);
@@ -346,7 +346,8 @@ export function setupWeather(ctx: MapCtx): Weather {
       setTiles(m, river ? `riskflood-${n}` : `risk-${n}`, url);
     if (!river) return;
     const aborter = new AbortController();
-    void (async () => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
       try {
         const r = await fetch(designatedRiverUrl(frame), {
           referrerPolicy: "no-referrer",
@@ -361,11 +362,16 @@ export function setupWeather(ctx: MapCtx): Weather {
         if (cur) setData(cur, "river", riverFeatures(segments));
       } catch (err) {
         if (aborter.signal.aborted) return;
-        // 読めなければ前の区間を残す (古い区間は凡例の時刻で分かる)
+        // 読めなければ、読めるまで前の区間を残す (出ている洪水予報を消さない)
         console.warn(`指定河川の洪水予報の区間を読めませんでした: ${err}`);
+        retry = setTimeout(() => void load(), RISK_RETRY_MS);
       }
-    })();
-    return () => aborter.abort();
+    };
+    void load();
+    return () => {
+      clearTimeout(retry);
+      aborter.abort();
+    };
   });
   // 指定河川の地図 (水色の線。変わらない) は、洪水を選んだときに 1 度だけ読む。読めなかったとき (オフラインなど) に
   // 選び直せば読み直せるよう、洪水を外したら読み直す印を戻す (2 度目はブラウザのキャッシュから読む)
@@ -580,11 +586,6 @@ export function setupWeather(ctx: MapCtx): Weather {
           cur[0]?.validtime !== frames[0]?.validtime
         ) {
           snow.value = frames;
-          // 予測が減ったら、選んでいる枚を並びの中へ戻す (‹ を押しても動かないように見えない)
-          snowStep.value = Math.max(
-            0,
-            Math.min(snowStep.peek(), frames.length - 1),
-          );
         }
         return SNOW_POLL_MS;
       },

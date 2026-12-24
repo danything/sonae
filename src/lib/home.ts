@@ -163,7 +163,7 @@ function inFeature(lat: number, lon: number, f: AreaFeature): boolean {
 }
 
 /** 緯度・経度が入る市町村等の面。どこにも入らなければ (海の上など) undefined */
-export const featureAt = (
+const featureAt = (
   lat: number,
   lon: number,
   features: AreaFeature[],

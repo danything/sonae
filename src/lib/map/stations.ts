@@ -58,7 +58,7 @@ export interface StationIndex {
  * 名前を表の書き方にそろえる。気象庁の XML は気象庁以外の観測点の名前に「＊」を付け、P2P地震情報は付けない。
  * 前後の空白も外す
  */
-export const stationKey = (name: string) =>
+const stationKey = (name: string) =>
   name
     .trim()
     .replace(/[＊*]+$/u, "")
@@ -84,7 +84,7 @@ export function stationIndex(table: StationTable): StationIndex {
 }
 
 /** 観測点を引く。コード (気象庁の XML) を先に、無ければ名前 (P2P・コードを持つ前に受けた報) で引く */
-export function stationInfo(
+function stationInfo(
   s: StationIntensity,
   index: StationIndex,
 ): StationInfo | undefined {
@@ -138,7 +138,7 @@ export function stationFeatures(
  * 観測点の吹き出しの中身。名前は「＊」を外す (「＊」は気象庁以外の観測点の印で、設置者を文で出すため)。
  * 設置者は表から引き、表に無ければ「＊」の有無で気象庁かそれ以外かだけを出す (XML のときだけ。P2P は印が無い)
  */
-export function stationPopup(
+function stationPopup(
   s: StationIntensity,
   info: StationInfo,
 ): { name: string; label: string; place: string; owner: string } {

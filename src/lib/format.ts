@@ -55,7 +55,7 @@ export const jstFull = (iso: string | undefined) =>
 /** 「08:43」(一覧の行の時刻) */
 export const jstTime = (iso: string | undefined) => jstClock(iso).slice(0, 5);
 /** 「08:43:12」 */
-export const jstClock = (iso: string | undefined) =>
+const jstClock = (iso: string | undefined) =>
   valid(iso) ? clock.format(new Date(iso)) : "—";
 
 export function depthText(h: Hypocenter | undefined): string {

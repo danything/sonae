@@ -143,7 +143,7 @@ export class Alerter {
   private readonly sent = new Map<string, Sent>();
   /** 受信が切れた・戻ったを知らせるかの判定 (start で作り直す) */
   private outage = new OutageWatch(Date.now());
-  /** 前もって取った、受信が切れた・戻ったときの文の音 (声と文ごと) */
+  /** 前もって取った、受信が切れた・戻ったときの文の音 (文ごと) */
   private readonly kept = new Map<string, Blob>();
   /** 鳴らした回数。無音で動かしている間に本当に鳴らしたら、その音を止めない */
   private rings = 0;
@@ -560,7 +560,7 @@ export class Alerter {
 
   /**
    * 「通知」の窓の「試しに鳴らす」(押した操作の中なので、鳴らせるようにもなる)。いまの選択どおりに、
-   * 通知音だけなら音を、読み上げもなら音の後に選んである声で試しの文を読む (`ring` に事象を渡さないとき)
+   * 通知音だけなら音を、読み上げもなら音の後に試しの文を読む (`ring` に事象を渡さないとき)
    */
   preview(): void {
     // 音は ring がこの操作の中で鳴らすので、無音で動かすのは読み上げだけにする

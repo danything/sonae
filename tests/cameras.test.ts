@@ -158,5 +158,5 @@ test("地図: カメラの層はズーム 7 から、出典つきの source。�
     ids.indexOf("intensity-stations"),
   );
   const credit = CREDITS.find((c) => c.label === "火山の監視カメラ");
-  expect(credit && creditText(credit)).toContain("保存も配布もしません");
+  expect(credit && creditText(credit)).toContain("保存はしません");
 });

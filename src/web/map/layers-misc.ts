@@ -59,8 +59,8 @@ export function shelterIcon(welfare: boolean): ImageData {
 
 /** 指定緊急避難場所・指定避難所 (寄せたときだけ、見ている範囲のタイルを読む) */
 export function shelters(ctx: MapCtx): () => Promise<void> {
-  /** 読んだタイル (層とタイルの組) の中身。同じタイルは読み直さない */
-  const cache = new Map<string, Promise<unknown[]>>();
+  /** 読んだタイル (層とタイルの組) の中身。読めなければ null。同じタイルは読み直さない */
+  const cache = new Map<string, Promise<unknown[] | null>>();
   let shelterSig = "";
   return async () => {
     const m = ctx.map.peek();
@@ -80,18 +80,24 @@ export function shelters(ctx: MapCtx): () => Promise<void> {
           const url = `${GSI}/${layer}/${SHELTER_TILE_ZOOM}/${x}/${y}.geojson`;
           let p = cache.get(url);
           if (!p) {
-            // タイルの無い所 (海など) は 404。そこは空
             p = fetch(url)
-              .then((r) => (r.ok ? r.json() : { features: [] }))
-              .then((j: { features?: unknown[] }) => j.features ?? [])
+              .then(async (r) => {
+                // タイルの無い所 (海など) は 404。そこは空
+                if (r.status === 404) return [];
+                if (!r.ok) throw new Error(String(r.status));
+                return (
+                  ((await r.json()) as { features?: unknown[] }).features ?? []
+                );
+              })
               .catch(() => {
                 cache.delete(url);
-                missed = true;
-                return [];
+                return null;
               });
             cache.set(url, p);
           }
-          return { layer, features: (await p) as never[] };
+          const features = await p;
+          missed ||= features === null;
+          return { layer, features: (features ?? []) as never[] };
         }),
       ),
     );
@@ -133,7 +139,7 @@ export async function loadCameras(ctx: MapCtx, m: MapLibreMap): Promise<void> {
 
 /**
  * 災害時の通行止めと通れた道 (目安)。サーバーが 30 分ごとに取って置いたものを読み、開いている間は 10 分ごとに読み直す。
- * 自動で見つけた災害も、登録した URL も無いサーバーでは空 (層を出さない)
+ * 災害が無い間は空 (層を出さない)。開いた後に起きた災害も出すので、空でも読み直す
  */
 export async function loadRoads(ctx: MapCtx, m: MapLibreMap): Promise<void> {
   try {
@@ -145,7 +151,6 @@ export async function loadRoads(ctx: MapCtx, m: MapLibreMap): Promise<void> {
       ctx.roadSpeedShown.value = body.data.features.some(
         (f) => f.properties.kind === "speed",
       );
-      if (!body.enabled) return;
     }
   } catch {
     // 読めなくても地図はそのまま (次の回にまた読む)

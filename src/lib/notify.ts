@@ -731,10 +731,9 @@ function mergedTag(n: Notice, prefs: PushPrefs): string {
   if (e.type !== "warning" || n.tag.startsWith("warning:special:"))
     return n.tag;
   const w = e.data;
-  const i = registeredPlaces(prefs).findIndex(
+  const p = registeredPlaces(prefs).find(
     (p) => p.office === w.office.code || inWarning(w, p),
   );
-  const p = registeredPlaces(prefs)[i];
   return p ? `warning:${placeKey(p)}:${w.code}` : n.tag;
 }
 
@@ -960,8 +959,7 @@ export function matches(
           area !== null &&
           q.areas.some(
             (a) =>
-              (a.code === area.code || (!a.code && a.name === area.name)) &&
-              intensityRank(a.int) >= intensityRank(local),
+              sameArea(a, area) && intensityRank(a.int) >= intensityRank(local),
           )
         );
       });
@@ -1054,7 +1052,7 @@ export const keptLevel = (prev: Sent | undefined, n: Notice): number =>
  * 注意報だけの通知 (気象警報・注意報の通知で、いちばん高い段が注意報のもの)。1 日 1 回まで知らせる
  * (持ち主の決定、2026-11-16。docs/design.md の 2.4)。警報以上に上がったもの・解除は入らない
  */
-export const isAdvisoryOnly = (n: Notice): boolean =>
+const isAdvisoryOnly = (n: Notice): boolean =>
   n.event.type === "warning" && !n.closing && n.level === 2;
 
 /**

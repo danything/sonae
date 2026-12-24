@@ -185,7 +185,7 @@ function extent(lat: number, km: number) {
 }
 
 /** 震央を原点にした transform。`translateY(ty px) scale(sx, sy)` */
-export interface RingTransform {
+interface RingTransform {
   ty: number;
   sx: number;
   sy: number;
@@ -247,9 +247,8 @@ export function ringPath(
   const split = Math.min(Math.max((level - coarse - 0.25) * 2, 0), 1);
   const sectors = Math.min(count, SECTORS);
   const per = count / sectors;
-  const total = sectors * per;
   // 大きい弧の 1 本は曲げて描く
-  const bends = dashed && total <= SECTORS ? 4 : 1;
+  const bends = dashed && count <= SECTORS ? 4 : 1;
   const at = (turn: number): Point => {
     const [x, y] = ringPoint(lat, km, turn * 2 * Math.PI);
     return [x * unit, y * unit];
@@ -274,10 +273,10 @@ export function ringPath(
     for (let i = 0; i < per; i++) {
       const n = s * per + i;
       const k = dashed && n % 2 ? n - (1 - DASH) * (1 - split) : n;
-      if (dashed || !open) d += `M${text(at(k / total))}`;
+      if (dashed || !open) d += `M${text(at(k / count))}`;
       open = true;
       for (let j = 1; j <= bends; j++)
-        d += `L${text(at((k + ((dashed ? DASH : 1) * j) / bends) / total))}`;
+        d += `L${text(at((k + ((dashed ? DASH : 1) * j) / bends) / count))}`;
     }
   }
   return d;
@@ -293,7 +292,7 @@ const MAX_GROWTH_PX = 256;
 const TAIL_S = 1;
 
 /** 1 度描いた線の動き */
-export interface WaveMotion {
+interface WaveMotion {
   /** 線を描く半径 (km)。描き直す時刻の半径なので、それまでは縮めて出す */
   drawnKm: number;
   /** 描き直すまで (秒) */

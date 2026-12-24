@@ -223,7 +223,10 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
 
     // 窓を開いている間に、このブラウザの購読がログインした人に移ったら、登録の様子を読み直す
     effect(() => {
-      if (sync.note) untrack(() => void load());
+      if (sync.note)
+        untrack(() => {
+          if (p.open()) void load();
+        });
     });
 
     /**
@@ -238,6 +241,7 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       notifyMessage.value = "";
       alerter.refreshPermission();
       showPrefs(alerter.prefs);
+      const shown = prefs.peek();
       if (Object.keys(cities.peek()).length === 0) void loadCities();
       block.value = pushBlock();
       let state: PushState;
@@ -257,7 +261,11 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
       if (!i.enabled || block.peek()) return;
       const mine = i.subscriptions.find((s) => s.endpoint === state.endpoint);
       if (!mine) return;
-      if (sync.state !== "synced") showPrefs(mine.prefs);
+      if (sync.state !== "synced") {
+        // 読んでいる間に替えていたら、購読の条件で戻さずに、替えたほうを送る
+        if (prefs.peek() === shown) showPrefs(mine.prefs);
+        else savePrefs();
+      }
       // そろえた設定と購読の条件が食い違っていたら (前の版の画面で替えたなど)、購読を合わせる
       else if (
         JSON.stringify(normalizePrefs(mine.prefs)) !==
@@ -398,11 +406,12 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ endpoint: target }),
         });
+        await load();
+        // load は文を消すので後に書く。
         // サーバーが消せなかったときは、解除できたと言わない (このブラウザの購読は外れていても、送り先が残る)
         message.value = res.ok
           ? "解除しました"
           : `解除できませんでした (${res.status})`;
-        await load();
       } catch (err) {
         message.value = failureText("解除できませんでした", err);
       } finally {
@@ -584,11 +593,9 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
           null,
           () =>
             `${o.value.label || "名前なし"} (${new Date(o.value.createdAt).toLocaleDateString("ja-JP")}) `,
-          secondary(
-            () => "解除",
-            () => void remove(o.peek().endpoint),
-            { disabled: () => busy.value },
-          ),
+          secondary("解除", () => void remove(o.peek().endpoint), {
+            disabled: () => busy.value,
+          }),
         ),
     );
 
@@ -706,13 +713,9 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
             h(
               "div",
               { class: "cluster" },
-              secondary(
-                () => "試しに鳴らす",
-                () => alerter.preview(),
-                {
-                  "data-testid": "alert-preview",
-                },
-              ),
+              secondary("試しに鳴らす", () => alerter.preview(), {
+                "data-testid": "alert-preview",
+              }),
             ),
         ),
         small(" muted", "30 秒続けてつながらないときも知らせます。"),
@@ -795,19 +798,15 @@ export function mount(el: HTMLElement, p: PushProps): () => void {
                   // 公開モードは、登録したときにサーバーが 1 つ送る
                   if (!isPublic())
                     f.append(
-                      secondary(
-                        () => "試しに送る",
-                        () => void test(),
-                        { disabled: () => busy.value },
-                      ),
+                      secondary("試しに送る", () => void test(), {
+                        disabled: () => busy.value,
+                      }),
                       " ",
                     );
                   f.append(
-                    secondary(
-                      () => "解除",
-                      () => void remove(endpoint.peek()),
-                      { disabled: () => busy.value },
-                    ),
+                    secondary("解除", () => void remove(endpoint.peek()), {
+                      disabled: () => busy.value,
+                    }),
                   );
                   return f;
                 },

@@ -83,7 +83,7 @@ export const ROAD_LINKS: { text: string; href: string }[] = [
 ];
 
 /** ISO 8601 を日本の時刻の「2026/11/20 23:30」に */
-export function jstShort(iso: string): string {
+function jstShort(iso: string): string {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return iso;
   const d = new Date(t + 9 * 60 * 60_000);

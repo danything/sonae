@@ -563,6 +563,30 @@ describe("地図の部品", () => {
     }
   });
 
+  test("現在地が後から取れたら、「位置を取れませんでした」を消す", async () => {
+    useFakes();
+    let ok = (_: unknown) => {};
+    let ng = (_: unknown) => {};
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        watchPosition: (a: typeof ok, b: typeof ng) => {
+          ok = a;
+          ng = b;
+          return 1;
+        },
+        clearWatch() {},
+      },
+      configurable: true,
+    });
+    const el = host();
+    handle = M.map(el, props());
+    await loaded();
+    ng({ code: 3, PERMISSION_DENIED: 1 });
+    expect(el.querySelector(".locate-note")).not.toBeNull();
+    ok({ coords: { longitude: 140.1, latitude: 35.6, accuracy: 20 } });
+    expect(el.querySelector(".locate-note")).toBeNull();
+  });
+
   test("重ねる図を選ぶと覚え、凡例を出す", async () => {
     useFakes();
     const el = host();

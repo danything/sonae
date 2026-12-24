@@ -214,6 +214,8 @@ function build(
         ctx.colorDepth.peek(),
       ) as never,
       bounds: JAPAN_BOUNDS,
+      // canvas の読み上げの名前 (既定は英語の「Map」)
+      locale: { "Map.Title": "地図" },
       // MapLibre の (i) は押すまで出典が見えないので出さず、隅の短い出典をいつも出す (docs/map.md)
       attributionControl: false,
       // 回すと読みにくいだけなので、北を上に固定する
