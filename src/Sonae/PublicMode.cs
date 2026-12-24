@@ -16,7 +16,7 @@ public static class PublicMode
     static bool P2pEew => false;
 
     /// <summary>受けない源 (受信の状態にも並べない)</summary>
-    public static bool Skips(string source) => source is "axis" or "trem" or "seisjs";
+    public static bool Skips(string source) => source is "axis" or "trem";
 
     /// <summary>出してよいものか (受けたものを DB に入れる前に見る)</summary>
     public static bool Accepts(Normalized item) => P2pEew || item is not EewItem { Report.Source: "p2p" };

@@ -573,7 +573,6 @@ public sealed class AdminTests
     [TestMethod]
     [DataRow("source:axis")]
     [DataRow("source:trem")]
-    [DataRow("source:seisjs")]
     [DataRow("source:jshis")]
     [DataRow("source:<b>")]
     [DataRow("source:")]

@@ -25,7 +25,7 @@ public sealed record SeisOptions
 /// <summary>
 /// Wolfx SeisJS (有志の観測点のいまの揺れ)。docs/design.md の 2.10。
 ///
-/// - 2026-11-17 に Wolfx から、家庭のセルフホストで家族の地図に出すのは利用目的の範囲内と答えをもらった。出典は「Wolfx Project (SeisJS)」
+/// - 家族用も公開モードも、個別の許諾は要らない。出典は「Wolfx Project (SeisJS)」
 /// - 接続はサーバーごとに 1 本を使い回し、切れたら P2P・Wolfx と同じ <see cref="SocketLoop"/> で張り直す。90 秒何も来なければ張り直す
 /// - 観測点はそれぞれ約 1 秒ごとに送ってくる。受けた値は 1 秒ごとにまとめて <see cref="RtsBoard"/> に入れる
 /// - 観測点の位置は、観測に付いてくるものを使う。観測点の一覧 (<c>seis_list.json</c>) は 2026-12 に配信元から消えた

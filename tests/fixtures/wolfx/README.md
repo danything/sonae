@@ -1,7 +1,7 @@
 # Wolfx Open API (jma_eew・jma_eqlist) の JSON
 
 **どれも sonae が自分で作ったもの (`made-`) です。** Wolfx から受けた本物の電文は入れていません。
-原文 (`OriginalText`) の中身は気象庁の緊急地震速報の電文で、Wolfx の規約の五条で気象庁の条件に従います。配り直してよいと確かめられないので、入れません (docs/design.md の 5 章)。
+原文 (`OriginalText`) の中身は気象庁の緊急地震速報の電文で、Wolfx の規約の一条で気象庁の条件に従います。配り直してよいと確かめられないので、入れません (docs/design.md の 5 章)。
 
 - 形の出典: Wolfx Open API の文書の「気象庁 緊急地震速報 JSON API」の項目の一覧 (https://wolfx.jp/docs/open-api) と、
   公式の応答の例 (https://wolfx.jp/examples/jma_eew/warning.json など。2026-11-23 に公開) の形。WebSocket の heartbeat は

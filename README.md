@@ -153,6 +153,6 @@ Web Push は VAPID の鍵が無ければ切って動く。鍵の作り方と入�
 使っている情報源の条件は、それぞれの規約に従う ([docs/design.md の「情報源の判断」](docs/design.md#情報源の判断))。
 台湾の観測点の揺れ (ExpTech の TREM-RTS) は、ExpTech の[授權頁](https://exptech.dev/docs/api/start/license/)で「註明來源・不可商用」(出典を書けば非商用で使える) のデータ。
 **商用で立てる (有料のサービス・広告や課金のあるアプリ・サイトで使う) なら、ExpTech の同意が要る。無料でも、誰でも使える公開のサービスで使うなら、先に ExpTech に相談する。** 家庭で家族が使うだけなら要らない。同意が無ければ、環境変数 `SONAE_TREM=off` で受信を切る。
-有志の観測点の揺れ (Wolfx SeisJS) は、家庭のセルフホストで家族の地図に出すのは利用目的の範囲内と Wolfx から答えをもらっている。公開のサービスでの使い方は問い合わせ中 (`SONAE_SEISJS=off` で受信を切れる)。
+Wolfx Project の緊急地震速報などは、家庭で家族が使うだけなら許諾は要らない。**公開のサービスで使うなら、立てる人が Wolfx の許諾を得る** ([利用規約](https://wolfx.jp/legal/terms)の二条)。有志の観測点の揺れ (SeisJS) は、公開のサービスでも許諾は要らない (`SONAE_SEISJS=off` で受信を切れる)。
 AXIS (合同会社プリオリス) の緊急地震速報と地震情報 (気象庁の電文) は、使う家庭がそれぞれ AXIS に登録して、自分のトークンを入れたときだけ受ける。受けたものを使えるのは私的な利用か実験・研究の目的だけなので、同居の家族の外 (公開のサービスなど) には配らない ([docs/install.md の「AXIS のトークン」](docs/install.md#axis-のトークン))。
-公開モード (`SONAE_PUBLIC=on`) では、この 3 つと J-SHIS の図は設定によらず出さない ([docs/design.md の 2.15](docs/design.md#215-公開モード))。
+公開モード (`SONAE_PUBLIC=on`) では、TREM-RTS・AXIS・J-SHIS の図は設定によらず出さない ([docs/design.md の 2.15](docs/design.md#215-公開モード))。
