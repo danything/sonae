@@ -199,6 +199,7 @@ public sealed class AdminTests
     {
         public TimeSpan Ahead;
         public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Ahead;
+        public override long GetTimestamp() => base.GetTimestamp() + (long)(Ahead.TotalSeconds * TimestampFrequency);
     }
 
     [TestMethod]
@@ -396,6 +397,52 @@ public sealed class AdminTests
         receiver.Emit(Eew("20261223090200"));
         await Until(() => Has(got, "event: eew") && s.Sent.Count == 2);
         Assert.Contains("茨城県南部", (await Send(s, $"{detail}&site=2")).Body);
+    }
+
+    [TestMethod]
+    public async Task 状況の文字は使い回し切り替えたらすぐ作り直す()
+    {
+        await using var s = await Start();
+        var clock = new Clock();
+        var controls = s.Get<SiteControls>();
+        var frames = new StatusFrames(s.Get<Receiver>(), s.Get<Relay>(), controls, clock);
+        var first = frames.Now;
+        Assert.StartsWith("event: status\n", first.All);
+        Assert.EndsWith(first.Relay, first.All);
+        Assert.AreSame(first, frames.Now);
+        controls.Set("a", "eew", false);
+        var off = frames.Now;
+        Assert.Contains("\"eew\":false", off.Site);
+        clock.Ahead = TimeSpan.FromSeconds(1);
+        Assert.AreNotSame(off, frames.Now);
+    }
+
+    [TestMethod]
+    public async Task 続けて受けたものは先のものを配り終えるのが遅くても番号の順に届く()
+    {
+        await using var s = await Start();
+        var receiver = s.Get<Receiver>();
+        using var slow = new ManualResetEventSlim();
+        using var overtaken = new ManualResetEventSlim();
+        // 1 番を配る途中で止まっている間に、別の情報源が 2 番を受ける
+        s.Get<Broker>().Subscribe(e =>
+        {
+            if (e.Seq > 1) overtaken.Set();
+            else
+            {
+                slow.Set();
+                overtaken.Wait(500, Stop);
+            }
+        });
+        var (got, stream) = await Listen(s);
+        using var _ = stream;
+        await Until(() => Has(got, "event: site"));
+        var first = Task.Run(() => receiver.Emit(Eew("20261223090000")), Stop);
+        slow.Wait(Stop);
+        var second = Task.Run(() => receiver.Emit(Eew("20261223090100")), Stop);
+        await Task.WhenAll(first, second);
+        await Until(() => Has(got, "id: 2\n"));
+        Assert.IsTrue(Has(got, "id: 1\n"));
     }
 
     [TestMethod]

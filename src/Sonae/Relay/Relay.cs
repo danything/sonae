@@ -117,6 +117,9 @@ public sealed partial class Relay
     readonly Dictionary<string, Health> health = [];
     readonly List<Action> listeners = [];
     string lastShape = "";
+    volatile int rev;
+    /// <summary>源の様子が変わるたびに増える番号 (知らせる前に増やす)</summary>
+    public int Rev => rev;
     readonly Dictionary<string, Gate> gates = [];
     readonly Dictionary<string, string> fileEtags = [];
     readonly Dictionary<string, List<string>> retiredEtags = [];
@@ -263,6 +266,7 @@ public sealed partial class Relay
             var shape = string.Join('|', Statuses().Select(s => $"{s.Id},{s.State},{s.Since},{s.StaleAt is not null}"));
             if (shape == lastShape) return;
             lastShape = shape;
+            rev++;
             fns = [.. listeners];
         }
         foreach (var fn in fns)

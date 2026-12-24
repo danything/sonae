@@ -52,11 +52,16 @@ public sealed class Receiver(Database db, Store store, Broker broker, Settings s
     /// <summary>Web Push・Webhook で知らせるのを止め、送っている途中のもの (控えを DB に書く) の終わりを待つ</summary>
     Func<Task>? unnotify;
 
+    /// <summary>番号を振ってから配り終えるまで持つ。受ける側は送り終えるのを待たないので、遅い接続があってもほかの情報源は待たない</summary>
+    readonly Lock emitting = new();
+
     public void Emit(Incoming m)
     {
         if (settings.Public) m = m with { Items = [.. m.Items.Where(PublicMode.Accepts)] };
-        foreach (var e in store.Ingest(m))
-            if (controls.Shows(e)) broker.Publish(settings.Public ? PublicMode.Slim(e) : e);
+        // 番号の順に配る (SSE は番号で重複を除くので、後の番号が先に届くと、前のものが落ちて埋め直しでも戻らない)
+        lock (emitting)
+            foreach (var e in store.Ingest(m))
+                if (controls.Shows(e)) broker.Publish(settings.Public ? PublicMode.Slim(e) : e);
     }
 
     public bool Seen(string source, string key) => store.Seen(source, key);

@@ -64,6 +64,7 @@ public static class App
         builder.Services.AddSingleton(sp => new Store(sp.GetRequiredService<Database>()));
         builder.Services.AddSingleton<Broker>();
         builder.Services.AddSingleton<Receiver>();
+        builder.Services.AddSingleton<StatusFrames>();
         // 止めるときに受信と通知の終わりを待ってから DB を閉じる (Receiver.StopAsync)
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Receiver>());
         PushRoutes.AddNotify(builder.Services);
@@ -438,7 +439,7 @@ public static class App
     /// 公開モードの切り替え (event: site、2.16) も、つないだときと替わったときに送る。
     /// どれも番号を付けず、埋め直しもしない (いまの値だけ)
     /// </summary>
-    static async Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, UserSettings shared, Settings settings, SiteControls controls, UsageStats stats, ILoggerFactory logs)
+    static async Task StreamEndpoint(HttpContext http, Store store, Broker broker, Receiver receiver, Relay relay, UserSettings shared, Settings settings, SiteControls controls, StatusFrames frames, UsageStats stats, ILoggerFactory logs)
     {
         if (HttpMethods.IsHead(http.Request.Method))
         {
@@ -450,8 +451,6 @@ public static class App
         }
         var raw = HeaderOf(http.Request)("last-event-id") ?? Query(http, "after");
         var after = raw is { Length: > 0 } && raw.All(char.IsAsciiDigit) && JsNumber.TryParse(raw, out var n) ? (long)n : store.LastSeq();
-        string StatusFrame() => Sse.Frame(Sonae.Model.Json.Write(receiver.Statuses()), "status");
-        string RelayFrame() => Sse.Frame(Sonae.Model.Json.Write(relay.Statuses()), "relay");
         using var counted = stats.Enter();
         await Sse.Stream(http, new SseOptions
         {
@@ -463,11 +462,11 @@ public static class App
             },
             LatestSeq = store.LastSeq,
             Subscribe = broker.Subscribe,
-            Status = () => StatusFrame() + RelayFrame(),
+            Status = () => frames.Now.All,
             // 中継の源の様子は、変わったらすぐ送る (30 秒ごとの状況にも入れる)
             Notices = send =>
             {
-                var stops = new List<Action> { relay.OnChange(() => send(RelayFrame())) };
+                var stops = new List<Action> { relay.OnChange(() => send(frames.Now.Relay)) };
                 // 公開モードの切り替え (お知らせ・緊急地震速報・通知・止めた情報源) も、つないだときと替わったときに送る (2.16)
                 if (settings.Public)
                 {
@@ -475,7 +474,7 @@ public static class App
                     var turn = new Lock();
                     void Site()
                     {
-                        lock (turn) send(Sse.Frame(controls.ViewJson, "site") + StatusFrame());
+                        lock (turn) send(frames.Now.Site);
                     }
                     controls.Changed += Site;
                     stops.Add(() => controls.Changed -= Site);

@@ -678,6 +678,7 @@ public sealed class RelayTests
         c.Add(61_000);
         await r.Handle("t", "a/1.png", None, H());
         Assert.AreEqual(1, n);
+        Assert.AreEqual(1, r.Rev);
         f.Down = true;
         c.Add(61_000);
         await r.Handle("t", "a/1.png", None, H());
