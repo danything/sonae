@@ -80,6 +80,9 @@ public sealed class RtsTests
         Assert.AreSequenceEqual(new[] { new SseMessage("info", """{"location":"lb-tpe1"}""") },
             p.Push("retry: 3000\n\nevent: info\ndata: {\"location\":\"lb-tpe1\"}\n\n: ping 1\n\nda"));
         Assert.AreSequenceEqual(new[] { new SseMessage("message", "AAA") }, p.Push("ta: AAA\r\n\r\n"));
+        // CRLF の間で切れても、空行とは読まない
+        Assert.IsEmpty(p.Push("event: x\r"));
+        Assert.AreSequenceEqual(new[] { new SseMessage("x", "B") }, p.Push("\ndata: B\n\n"));
     }
 
     [TestMethod]

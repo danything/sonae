@@ -213,7 +213,7 @@ public sealed class WolfxSource : ISource
         var m = WolfxJson.Parse(value);
         if (m.Type == "heartbeat")
         {
-            _ = SendQuietly(ws, "ping", "受けたものを扱えませんでした");
+            _ = SendQuietly(ws, "ping", "ping を送れませんでした");
             return;
         }
         if (m is { Type: "eew", Report: { } report, Key: { } key })

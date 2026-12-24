@@ -78,7 +78,7 @@ public sealed partial class PollSource : ISource
         using var req = Request(url);
         using var res = await o.Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!res.IsSuccessStatusCode) throw new HttpRequestException($"{Redact(url)} が {(int)res.StatusCode} を返しました");
-        return await res.Content.ReadAsStringAsync(timeout.Token);
+        return await Fetching.ReadTextCapped(res, url, timeout.Token);
     }
 
     sealed class Tools(PollSource s, CancellationToken stop) : IPollTools
@@ -102,7 +102,7 @@ public sealed partial class PollSource : ISource
         using var res = await o.Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if ((int)res.StatusCode == 304) return;
         if (!res.IsSuccessStatusCode) throw new HttpRequestException($"{(int)res.StatusCode} が返りました", null, res.StatusCode);
-        var text = await res.Content.ReadAsStringAsync(timeout.Token);
+        var text = await Fetching.ReadTextCapped(res, url, timeout.Token);
         var tools = new Tools(this, stop);
         var items = await o.Parse(text, url, tools);
         var fresh = false;

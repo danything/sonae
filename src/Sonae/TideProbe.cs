@@ -133,10 +133,6 @@ public sealed partial class TideProbe
         return await FetchOnce(triggers, stop);
     }
 
-    static string? Header(HttpResponseMessage res, string name) =>
-        res.Headers.NonValidated.TryGetValues(name, out var a) ? string.Join(", ", a)
-        : res.Content.Headers.NonValidated.TryGetValues(name, out var b) ? string.Join(", ", b) : null;
-
     async Task<TideRow?> FetchOnce(List<string> triggers, CancellationToken stop)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -156,8 +152,8 @@ public sealed partial class TideProbe
         if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"{(int)res.StatusCode} が返りました");
         var data = ParseTime(await Fetching.ReadTextCapped(res, TimeUrl, timeout.Token));
         lastOkAt = fetchedAt;
-        etag = Header(res, "etag");
-        var modifiedHeader = Header(res, "last-modified");
+        etag = PollSource.Header(res, "etag");
+        var modifiedHeader = PollSource.Header(res, "last-modified");
         modified = modifiedHeader;
         var dataTime = ForeignJs.Iso(data);
         if (dataTime == lastData) return null;

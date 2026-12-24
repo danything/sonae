@@ -17,7 +17,7 @@ public sealed class PlacesTests
 
     static Home Place(JsonNode n) => PushPrefsJson.ReadPlace(System.Text.Json.JsonDocument.Parse(n.ToJsonString()).RootElement)!;
 
-    static List<string> Tags(NotifyKit.TempDb kit) => kit.Db.Use(c => Sql.Texts(c, "SELECT tag FROM push_log ORDER BY tag"));
+    static List<string> Tags(TempDb kit) => kit.Db.Use(c => Sql.Texts(c, "SELECT tag FROM push_log ORDER BY tag"));
 
     [TestMethod]
     [DynamicData(nameof(Cases))]
@@ -25,7 +25,7 @@ public sealed class PlacesTests
     {
         var c = Golden.Expected(Group, name)!.AsObject();
         var prefs = PushPrefsJson.Normalize(c["prefs"]!.ToJsonString()).WithAway(c["away"] is { } away ? Place(away) : null);
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         kit.Db.Use(d => Sql.Run(d, "INSERT INTO push_subscriptions (endpoint, subject, p256dh, auth, prefs, label, created_at, updated_at) VALUES ('e', 's', '', '', '{}', '', 0, 0)"));
         var log = new SentLog("push_log");
         foreach (var s in c["steps"]!.AsArray())
@@ -54,7 +54,7 @@ public sealed class PlacesTests
     [TestMethod]
     public void お出かけ先は付けた購読だけに効き期限が来たら控えごと消える()
     {
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var now = DateTimeOffset.Parse("2026-12-22T09:00+09:00", System.Globalization.CultureInfo.InvariantCulture).ToUnixTimeMilliseconds();
         var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(new PushKit.FakeHttp(_ => HttpStatusCode.Created)), () => now);
         pusher.Save("u", PushKit.Subscription(A), PushPrefs.Default, "");

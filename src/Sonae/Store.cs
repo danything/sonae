@@ -178,7 +178,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
     {
         if (Warning(c, w.Id) is { } prev)
         {
-            var d = Time.Ms(w.ReportedAt) - Time.Ms(prev.ReportedAt);
+            var d = Time.Parse(w.ReportedAt) - Time.Parse(prev.ReportedAt);
             if (d < 0) return [];
             if (d == 0)
             {
@@ -261,7 +261,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
         if (Sql.Text(c, "SELECT data FROM typhoon_probs WHERE series = ?", p.Series) is { } row)
         {
             var prev = Parse<TyphoonProbability>(row);
-            var d = Time.Ms(p.ReportedAt) - Time.Ms(prev.ReportedAt);
+            var d = Time.Parse(p.ReportedAt) - Time.Parse(prev.ReportedAt);
             if (d < 0 || (d == 0 && infoType != "訂正")) return;
         }
         Sql.Run(c, """
@@ -305,7 +305,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
     /// <summary>早期注意情報。府県予報区と種別ごとのいまの 1 通を、新しい報で置き換える (前の報より古い報は捨てる)</summary>
     List<SonaeEvent> ApplyOutlook(SqliteConnection c, WarningOutlook o, string at)
     {
-        if (Sql.Text(c, "SELECT reported_at FROM weather_outlooks WHERE id = ?", o.Id) is { } prev && Time.Ms(o.ReportedAt) <= Time.Ms(prev))
+        if (Sql.Text(c, "SELECT reported_at FROM weather_outlooks WHERE id = ?", o.Id) is { } prev && Time.Parse(o.ReportedAt) <= Time.Parse(prev))
             return [];
         var next = o with { UpdatedAt = at };
         Sql.Run(c, """
@@ -329,7 +329,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
     public List<WeatherInfo> WeatherInfos(int limit = 100, int notes = 60)
     {
         var kinds = string.Join(", ", Warnings.NoteKinds.Select(k => $"'{k}'"));
-        var since = Iso(Time.Ms(now()) - 3 * Day);
+        var since = Iso(Time.Parse(now()) - 3 * Day);
         var (main, noteRows) = db.Use(c => (
             Sql.Texts(c, $"""
                 SELECT data FROM weather_infos WHERE status = 'normal' AND kind NOT IN ({kinds})
@@ -341,7 +341,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
                              ORDER BY datetime(reported_at) DESC LIMIT 2000
                 """, since)));
         var note = CollapseNotes(noteRows.Select(Parse<WeatherInfo>)).Take(notes);
-        return Merge.StableSort(main.Select(Parse<WeatherInfo>).Concat(note), (a, b) => Time.Ms(b.ReportedAt) - Time.Ms(a.ReportedAt));
+        return Merge.StableSort(main.Select(Parse<WeatherInfo>).Concat(note), (a, b) => Time.Parse(b.ReportedAt) - Time.Parse(a.ReportedAt));
     }
 
     /// <summary>新しい順の気象の報から、解説の情報と台風情報を一連の情報ごとにいちばん新しい 1 つにする</summary>
@@ -479,7 +479,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
         if (!string.IsNullOrEmpty(item.EventId) &&
             Sql.Text(c, "SELECT data FROM quakes WHERE event_id = ? AND status = ?", item.EventId, item.Status) is { } row)
             return Parse<Quake>(row);
-        var t = Time.Ms(item.Report.OriginTime ?? item.Report.TargetTime);
+        var t = Time.Parse(item.Report.OriginTime ?? item.Report.TargetTime);
         if (!double.IsFinite(t)) return null;
         var candidates = Sql.Texts(c, """
             SELECT data FROM quakes WHERE status = ?
@@ -494,7 +494,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
     /// <summary>地震識別番号が重なる津波、無ければ番号の無いいま続いている津波に結ぶ</summary>
     static Tsunami? FindTsunami(SqliteConnection c, TsunamiReport r)
     {
-        var at = Time.Ms(r.ReportedAt);
+        var at = Time.Parse(r.ReportedAt);
         if (!double.IsFinite(at)) return null;
         var recent = Sql.Texts(c, "SELECT data FROM tsunamis WHERE status = ? AND datetime(issued_at) >= datetime(?) ORDER BY datetime(issued_at) DESC",
             r.Status, Iso(at - 2 * Day)).Select(ReadTsunami).ToList();
@@ -503,7 +503,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
             var byId = recent.FirstOrDefault(t => t.EventIds.Any(r.EventIds.Contains));
             if (byId is not null) return byId;
             // P2P で先に受けた津波 (番号なし) が続いていれば、そこに重ねる
-            return recent.FirstOrDefault(t => t.EventIds.Count == 0 && !t.Ended && Math.Abs(Time.Ms(r.ReportedAt) - Time.Ms(t.IssuedAt)) < 60 * 60_000);
+            return recent.FirstOrDefault(t => t.EventIds.Count == 0 && !t.Ended && Math.Abs(Time.Parse(r.ReportedAt) - Time.Parse(t.IssuedAt)) < 60 * 60_000);
         }
         return recent.FirstOrDefault(t => !t.Ended && !t.Cancelled);
     }
@@ -588,7 +588,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
     /// <summary>新しい順の火山の報。いつも出る種別は数に入れず、この 2 日の分から火山と種別ごとにいちばん新しい報だけを足す</summary>
     public List<Volcano> Volcanoes(int limit = 50)
     {
-        var since = Iso(Time.Ms(now()) - 2 * Day);
+        var since = Iso(Time.Parse(now()) - 2 * Day);
         var (main, routine) = db.Use(c => (
             Sql.Texts(c, """
                 SELECT data FROM volcanoes WHERE status = 'normal'
@@ -604,7 +604,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
                              ORDER BY datetime(reported_at) DESC LIMIT 2000
                 """, since)));
         return Merge.StableSort(main.Select(Parse<Volcano>).Concat(CollapseRoutineVolcanoes(routine.Select(Parse<Volcano>))),
-            (a, b) => Time.Ms(b.ReportedAt) - Time.Ms(a.ReportedAt));
+            (a, b) => Time.Parse(b.ReportedAt) - Time.Parse(a.ReportedAt));
     }
 
     /// <summary>火山ごとの、いまの噴火警報・予報 (取り消されたものは飛ばしてその前の報。地図の火山の印)</summary>
@@ -643,7 +643,7 @@ public sealed partial class Store(Database db, Func<string>? now = null)
     /// <summary>古い原文を捨てる。重複の除去の鍵は残す</summary>
     public int Prune(int days = RawRetentionDays)
     {
-        var before = Iso(Time.Ms(now()) - days * Day);
+        var before = Iso(Time.Parse(now()) - days * Day);
         return db.Use(c =>
         {
             // 気象の警報・注意報などのイベントも同じ期間で捨てる (いまの状態は別の表にある)

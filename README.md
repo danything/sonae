@@ -17,7 +17,7 @@ https://github.com/user-attachments/assets/18562868-c1cd-46c3-adf2-664088f2ea77
   <tr>
     <td align="center"><img src="docs/images/map.webp" alt="地図と一覧" width="380"><br><sub><b>地図と一覧</b> — 津波注意報の海岸と気象の警報・注意報を地図に、全部の種類を新しい順に 1 本の一覧に。地図の左下に小さな強震モニタ</sub></td>
     <td align="center"><img src="docs/images/detail.webp" alt="詳しい内容" width="380"><br><sub><b>詳しい内容</b> — 行を押すと、震源・M・各地域の震度。地図も各地の震度で塗り、観測点ごとの震度を丸で置く</sub></td>
-    <td align="center"><img src="docs/images/notify.webp" alt="通知の窓の先頭。住んでいる地域 (千葉県千葉市) と、緊急地震速報・地震・津波・火山・気象の 3 択と、それぞれ何を知らせるかの 1 文" width="380"><br><sub><b>通知</b> — 種類ごとに全国・住んでいる地域と現在地・知らせないを選ぶ。音と読み上げ・Web Push・Webhook も</sub></td>
+    <td align="center"><img src="docs/images/notify.webp" alt="通知の窓の先頭。住んでいる地域 (千葉県千葉市)・ほかの地域・お出かけ先と、緊急地震速報・地震・津波・火山の 3 択と、それぞれ何を知らせるかの 1 文" width="380"><br><sub><b>通知</b> — 種類ごとに全国・住んでいる地域と現在地・知らせないを選ぶ。音と読み上げ・Web Push・Webhook も</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/phone-map.webp" alt="スマホの地図" width="190"><br><sub><b>スマホ</b> — 地図が画面いっぱいに。下に選んだものの 1 行と 5 つのタブ</sub></td>
@@ -43,12 +43,13 @@ https://github.com/user-attachments/assets/18562868-c1cd-46c3-adf2-664088f2ea77
 - 地図の右下の「重ねる」で、気象庁の雨雲 (いま。いまと 3 時間先までの予測を自動で順に見せる形も)・今後の雨 (降水短時間予報)・雷・竜巻・今後の雪 (積雪の深さ・降雪量)・キキクル (土砂・大雨・浸水・洪水の危険度) か、国土地理院のハザードマップポータルサイトのハザードマップ (洪水・内水・高潮・津波・土砂災害)・活断層・防災科研の J-SHIS (揺れの確率・地盤の揺れやすさ) を 1 つ重ねられる。線状降水帯の雨域と台風の予報円・暴風警戒域は、出ている間いつも描く。海上保安庁の海しるの海底地殻変動観測点・海域火山・海上保安部署と潮汐推算 (API のキーがあるとき) と、国土交通省の「通れるマップ」の災害時の通行止めと通れた道 (目安。寄せると薄くし、大きく寄せると隠す) も地図に出す。通行止めと通れた道は、道路局のページから自動で見つけたときか、URL を登録したときに出す。
 
 知らせる条件は、緊急地震速報・地震・津波・火山・気象のそれぞれで「全国のものを知らせる」「住んでいる地域と現在地のものだけ」「知らせない」から選ぶ。地震は、知らせる震度も選ぶ。
+地域は、職場や実家なども足せる (合わせて 5 つまで)。ログインしていれば、選んだものは自分の端末どうしでそろう。
 ほかの段 (注意報も知らせるかなど) は決めてあり、選んだもので何を知らせるかを画面に 1 文で出す ([docs/design.md の 2.4](docs/design.md#24-web-push) の表)。
 特別警報にあたるもの (気象の特別警報・大津波警報・噴火警報 (レベル 4・5)) と、南海トラフ地震臨時情報・南海トラフ地震関連解説情報 (定例外)・後発地震注意情報は、「知らせない」を選んでもいつも知らせる。
 
 開いている画面では、条件に合う情報を短い音と読み上げで知らせる (「オフ」「通知音だけ」「読み上げも」から選ぶ)。読み上げの声は [VOICEVOX](https://voicevox.hiroshiba.jp/) (CORE) で作る (声は「VOICEVOX:剣崎雌雄」)。
 使うものは sonae のイメージと配布物に入っていて、合成は sonae が起こす子プロセスでする ([docs/design.md の 2.4 の「読み上げ」](docs/design.md#読み上げ-voicevox))。
-エンジンが止まっているときは、ブラウザの読み上げで同じ文を読む。
+使えないときは、ブラウザの読み上げで同じ文を読む。
 
 タブを閉じていても、条件に合う情報を Web Push でブラウザに届ける。Discord や Slack の Incoming Webhook の URL を「通知」に足せば、同じ情報を同じ見出しと本文でチャンネルにも送る (Home Assistant のような、JSON を受ける送り先にも送れる。[docs/push.md の「Webhook」](docs/push.md#webhook))。
 
@@ -72,12 +73,12 @@ irm https://raw.githubusercontent.com/danything/sonae/main/install.ps1 | iex
 - 開くのは、Mac・Windows は <http://localhost:3030>、Linux は <http://sonae.localhost> (genkan。genkan を入れられないときと、LAN のほかの機器からは `http://<IP>:3030`)。もう一度流せば最新に上げ直し、`--uninstall` (Windows は `-Uninstall`) で止めて外す (DB と設定は残す。Linux はコンテナを止めて消すだけ)
 - **家の LAN (とそのマシンのブラウザ) からは、ログインなしで開ける** (`sonae.env` の `TRUSTED_NETWORKS`)。その中の誰でも設定を変えられるので、家の外からも開くならログイン (OIDC) を足す。http の LAN の IP で開いた端末では Web Push は使えない
 - https の前段 (リバースプロキシ) の後ろに置くなら、`sonae.env` に `PUBLIC_URL` と `ORIGIN` を同じ値で書く ([docs/install.md の「https の前段を置く」](docs/install.md#https-の前段を置く))
-- 置き場・環境変数・ログイン・VOICEVOX の規約は [docs/install.md](docs/install.md) ([Mac](docs/install-mac.md)・[Windows](docs/install-windows.md))
+- 置き場・環境変数・ログイン・誰でも見られる公開モード・VOICEVOX の規約は [docs/install.md](docs/install.md) ([Mac](docs/install-mac.md)・[Windows](docs/install-windows.md))
 
 ## Kubernetes に立てる (Helm chart)
 
 Kubernetes には Helm chart で入れる (セルフホストの考え方は [docs/design.md の 1 章](docs/design.md#1-目的と範囲))。
-chart はリリースのたびに `oci://ghcr.io/danything/charts/sonae` に出る。中身は sonae・Service・HTTPRoute か Ingress・PVC・NetworkPolicy で、値の意味は [charts/sonae/values.yaml](charts/sonae/values.yaml) のコメントに書いてある。
+chart はリリースのたびに `oci://ghcr.io/danything/charts/sonae` に出る。中身は sonae・Service・HTTPRoute か Ingress・PVC・NetworkPolicy と、更新の前にイメージを取っておく Job で、値の意味は [charts/sonae/values.yaml](charts/sonae/values.yaml) のコメントに書いてある。
 
 1. OIDC の IdP にクライアントを作り、リダイレクト URI `https://<ホスト名>/auth/callback` を登録する (Entra ID なら [docs/entra.md](docs/entra.md))。ロール `admin` (`sonae.oidc.role` で替えられる) を持つ人だけが開ける。
 2. 秘密を Secret に入れる。chart は Secret を作らない。
@@ -151,6 +152,7 @@ Web Push は VAPID の鍵が無ければ切って動く。鍵の作り方と入�
 
 使っている情報源の条件は、それぞれの規約に従う ([docs/design.md の「情報源の判断」](docs/design.md#情報源の判断))。
 台湾の観測点の揺れ (ExpTech の TREM-RTS) は、ExpTech の[授權頁](https://exptech.dev/docs/api/start/license/)で「註明來源・不可商用」(出典を書けば非商用で使える) のデータ。
-**商用で立てる (有料のサービス・広告や課金のあるアプリ・サイトで使う) なら、ExpTech の同意が要る。無料でも、だれでも使える公開のインスタンスにするなら、先に ExpTech に相談する。** 家庭で家族が使うだけなら要らない。同意が無ければ、環境変数 `SONAE_TREM=off` で受信を切る。
-有志の観測点の揺れ (Wolfx SeisJS) は、家庭のセルフホストで家族の地図に出すのは利用目的の範囲内と Wolfx から答えをもらっている。公開のサービスとしての使い方は聞いていない (`SONAE_SEISJS=off` で受信を切れる)。
+**商用で立てる (有料のサービス・広告や課金のあるアプリ・サイトで使う) なら、ExpTech の同意が要る。無料でも、誰でも使える公開のサービスで使うなら、先に ExpTech に相談する。** 家庭で家族が使うだけなら要らない。同意が無ければ、環境変数 `SONAE_TREM=off` で受信を切る。
+有志の観測点の揺れ (Wolfx SeisJS) は、家庭のセルフホストで家族の地図に出すのは利用目的の範囲内と Wolfx から答えをもらっている。公開のサービスでの使い方は問い合わせ中 (`SONAE_SEISJS=off` で受信を切れる)。
 AXIS (合同会社プリオリス) の緊急地震速報と地震情報 (気象庁の電文) は、使う家庭がそれぞれ AXIS に登録して、自分のトークンを入れたときだけ受ける。受けたものを使えるのは私的な利用か実験・研究の目的だけなので、同居の家族の外 (公開のサービスなど) には配らない ([docs/install.md の「AXIS のトークン」](docs/install.md#axis-のトークン))。
+公開モード (`SONAE_PUBLIC=on`) では、この 3 つと J-SHIS の図は設定によらず出さない ([docs/design.md の 2.15](docs/design.md#215-公開モード))。

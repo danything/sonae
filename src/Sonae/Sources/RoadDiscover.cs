@@ -127,8 +127,6 @@ public static partial class RoadDiscover
     /// <summary>自動の発見を使うか。既定はオン。<c>SONAE_ROAD_DISCOVER=off</c> で切る</summary>
     public static bool On(string? env) => env is null || ForeignJs.Trim(env).ToLowerInvariant() != "off";
 
-    public static bool On() => On(Environment.GetEnvironmentVariable("SONAE_ROAD_DISCOVER"));
-
     public sealed record Problem(string Name, string Error);
 
     /// <summary>

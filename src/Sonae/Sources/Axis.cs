@@ -99,7 +99,7 @@ public static class Axis
     const double HttpTimeoutMs = 20_000;
 
     /// <summary>環境変数のトークン。空なら null (この源は作らない)</summary>
-    public static string? TokenFrom(string? env) => env is null || JsJson.Trim(env) is not { Length: > 0 } t ? null : t;
+    public static string? TokenFrom(string? env) => env is null || ForeignJs.Trim(env) is not { Length: > 0 } t ? null : t;
 
     /// <summary>
     /// JWT の有効期限 (exp、ミリ秒)。読めなければ null。署名は確かめない (AXIS のサーバーが確かめる)。
@@ -198,6 +198,8 @@ public static class Axis
         readonly Action<string> log;
         readonly Func<double, CancellationToken, Task> wait;
         readonly Func<double> now;
+        /// <summary>接続先の一覧を取り直しても続ける (60 秒続いた接続で戻る)</summary>
+        readonly Backoff backoff;
         volatile string token;
 
         public AxisSource(ISourceContext ctx, string envToken, IAxisTokenStore? store, AxisOptions o)
@@ -210,6 +212,7 @@ public static class Axis
             log = o.Log ?? Console.WriteLine;
             wait = o.Sleep ?? Fetching.Sleep;
             now = o.Now ?? (() => Time.NowMs(o.Time));
+            backoff = o.Backoff ?? new Backoff(5_000, 10 * 60_000);
             token = PickToken(envToken, store?.Token());
         }
 
@@ -273,7 +276,7 @@ public static class Axis
                     return;
                 }
                 var body = ForeignJs.ParseJson(text);
-                var next = JsJson.Text(JsJson.Get(body, "token")) is { } s ? JsJson.Trim(s) : "";
+                var next = JsJson.Text(JsJson.Get(body, "token")) is { } s ? ForeignJs.Trim(s) : "";
                 if (next == "" || next == token)
                 {
                     log("[axis] トークンはまだ替わりません");
@@ -352,14 +355,7 @@ public static class Axis
             void End(Conn c)
             {
                 c.Ready = false;
-                try
-                {
-                    c.Life.Cancel();
-                }
-                catch (ObjectDisposedException)
-                {
-                    // もう片付けた
-                }
+                c.Life.Cancel();
             }
             await SocketLoop.Run(new SocketLoopOptions
             {
@@ -377,7 +373,7 @@ public static class Axis
                     conn = new Conn();
                     return (o.Connect ?? ((x, h) => new ClientSocket(x, h)))(u, Auth());
                 },
-                Backoff = o.Backoff ?? new Backoff(5_000, 10 * 60_000),
+                Backoff = backoff,
                 IdleMs = null,
                 StableMs = StableMs,
                 // 止めずに戻るのは接続先の一覧を取り直すとき。そのまま「再接続中」に見せる

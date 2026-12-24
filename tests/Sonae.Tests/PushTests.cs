@@ -18,7 +18,7 @@ public sealed class PushTests
 
     static Notice NoticeOf(SonaeEvent e) => Notify.NoticeOf(e, Now) ?? throw new InvalidOperationException("通知が無い");
 
-    static List<Sent> Log(NotifyKit.TempDb kit) =>
+    static List<Sent> Log(TempDb kit) =>
         kit.Db.Use(c => Sql.Rows(c, "SELECT level, digest FROM push_log", r => new Sent(r.GetInt64(0), r.GetString(1))));
 
     [TestMethod]
@@ -89,9 +89,9 @@ public sealed class PushTests
         Assert.Contains("VAPID_SUBJECT", WebPush.FromEnv(n => n == "VAPID_PRIVATE_JWK" ? jwk : null).Problem!);
     }
 
-    static (NotifyKit.TempDb Kit, Pusher Pusher, FakeHttp Http) Setup(Func<string, HttpStatusCode> status)
+    static (TempDb Kit, Pusher Pusher, FakeHttp Http) Setup(Func<string, HttpStatusCode> status)
     {
-        var kit = new NotifyKit.TempDb();
+        var kit = new TempDb();
         var fake = new FakeHttp(status);
         return (kit, new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(fake), () => Now), fake);
     }
@@ -205,9 +205,9 @@ public sealed class PushTests
         }
     }
 
-    (NotifyKit.TempDb Kit, Pusher Pusher, Held Held) SetupHeld()
+    (TempDb Kit, Pusher Pusher, Held Held) SetupHeld()
     {
-        var kit = new NotifyKit.TempDb();
+        var kit = new TempDb();
         var held = new Held();
         var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(held.Http), () => Now);
         pusher.Save("me", Subscription("https://fcm.googleapis.com/fcm/send/held"), Prefs(), "");
@@ -281,7 +281,7 @@ public sealed class PushTests
     {
         var ct = TestContext.CancellationToken;
         const int many = 300;
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var sent = 0;
         var ttls = new List<string>();
@@ -350,7 +350,7 @@ public sealed class PushTests
     public void 古い控えを30日で捨てる()
     {
         var now = Now;
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(new FakeHttp(_ => HttpStatusCode.Created)), () => now);
         var sub = Subscription("https://fcm.googleapis.com/fcm/send/p");
         pusher.Save("me", sub, Prefs(), "");

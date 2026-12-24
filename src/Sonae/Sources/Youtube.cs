@@ -103,9 +103,6 @@ public sealed class YoutubeSource : ISource
 
     public static LivecamResponse CurrentResponse() => current?.Response() ?? new LivecamResponse(false, []);
 
-    /// <summary>環境変数の API のキー。無ければ null</summary>
-    public static string? Key() => Environment.GetEnvironmentVariable("YOUTUBE_API_KEY")?.Trim() is { Length: > 0 } k ? k : null;
-
     readonly string key;
     readonly YoutubeOptions o;
     readonly IReadOnlyList<Livecam> cams;
@@ -145,29 +142,9 @@ public sealed class YoutubeSource : ISource
 
     double Now() => Time.NowMs(o.Time);
 
-    /// <summary>application/x-www-form-urlencoded の書き方 (英数字と <c>*-._</c> はそのまま、空白は +、ほかは UTF-8 の %XX)</summary>
-    internal static string Form(IEnumerable<(string Key, string Value)> q)
-    {
-        var sb = new StringBuilder();
-        void Add(string s)
-        {
-            foreach (var b in Encoding.UTF8.GetBytes(s))
-            {
-                if (b is (>= (byte)'a' and <= (byte)'z') or (>= (byte)'A' and <= (byte)'Z') or (>= (byte)'0' and <= (byte)'9') or (byte)'*' or (byte)'-' or (byte)'.' or (byte)'_')
-                    sb.Append((char)b);
-                else if (b == ' ') sb.Append('+');
-                else sb.Append('%').Append(b.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
-            }
-        }
-        foreach (var (k, v) in q)
-        {
-            if (sb.Length > 0) sb.Append('&');
-            Add(k);
-            sb.Append('=');
-            Add(v);
-        }
-        return sb.ToString();
-    }
+    /// <summary>application/x-www-form-urlencoded の書き方</summary>
+    internal static string Form(IEnumerable<(string Key, string Value)> q) =>
+        string.Join('&', q.Select(p => $"{WebUrl.FormEncode(p.Key)}={WebUrl.FormEncode(p.Value)}"));
 
     async Task<List<JsonElement>> Get(string path, (string, string)[] q, CancellationToken stop)
     {

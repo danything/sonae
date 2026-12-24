@@ -104,6 +104,7 @@ public sealed class PublicModeTests
     {
         await using var s = await Start();
         var page = await (await Send(s, "/")).Content.ReadAsStringAsync(TestContext.CancellationToken);
+        Assert.DoesNotContain("お出かけ先", page);
         Assert.Contains("<html lang=\"ja\" data-public=\"\">", page);
         Assert.Contains("data-testid=\"public-note\"", page);
         Assert.Contains("緊急地震速報も通知も、届かないことや遅れることがあります", page);
@@ -113,6 +114,7 @@ public sealed class PublicModeTests
 
         await using var home = await Start(open: false);
         var family = await (await Send(home, "/")).Content.ReadAsStringAsync(TestContext.CancellationToken);
+        Assert.Contains("お出かけ先", family);
         Assert.Contains("<html lang=\"ja\">", family);
         Assert.DoesNotContain("public-note\"", family);
         foreach (var kept in new[] { "TREM-net", "SeisJS", "J-SHIS", "合同会社プリオリス" }) Assert.Contains(kept, family, kept);
@@ -376,7 +378,7 @@ public sealed class PublicModeTests
         var now = PushKit.Now;
         var bad = HttpStatusCode.Forbidden;
         var good = HttpStatusCode.Created;
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var http = new HttpClient(new PushKit.FakeHttp(url => url.EndsWith("/good", StringComparison.Ordinal) ? good : bad));
         Pusher New(Func<Notice, Notice?>? shape) => new(kit.Db, PushKit.Vapid(), http, () => now, shape);
         var pusher = New(PublicMode.ForPush);

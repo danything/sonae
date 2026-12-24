@@ -34,13 +34,7 @@ public static class AuthRoutes
         app.MapMethods("/auth/login", ["GET", "HEAD"], Login);
         app.MapMethods("/auth/callback", ["GET", "HEAD"], Callback);
         app.MapMethods("/auth/logout", ["POST"], Logout);
-        string[] all = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
-        foreach (var (path, methods) in Routes)
-        {
-            var others = all.Where(m => !methods.Contains(m)).ToArray();
-            app.MapMethods(path, others, (HttpContext http) =>
-                App.Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", string.Join(", ", methods))));
-        }
+        App.Refuse(app, Routes);
     }
 
     /// <summary>このサイトの origin。PUBLIC_URL があればそれ、無ければ要求の origin。入っているのに読めなければ失敗させる</summary>
@@ -74,11 +68,6 @@ public static class AuthRoutes
         return Task.CompletedTask;
     }
 
-    static string? Query(HttpContext http, string name) =>
-        WebUrl.ParseQuery(App.RawTarget(http).Query).Where(p => p.Key == name).Select(p => p.Value).FirstOrDefault();
-
-    static string Describe(Exception e) => Fetching.Describe(e);
-
     /// <summary>ログインを始める。IdP へ送るだけで、こちらでは何も決めない</summary>
     static async Task Login(HttpContext http, Oidc oidc, Settings settings)
     {
@@ -91,12 +80,12 @@ public static class AuthRoutes
         Pending pending;
         try
         {
-            (url, pending) = await oidc.Start(Oidc.RedirectUri(SiteOrigin(http, settings)), Oidc.SafeReturn(Query(http, "to")));
+            (url, pending) = await oidc.Start(Oidc.RedirectUri(SiteOrigin(http, settings)), Oidc.SafeReturn(App.Query(http, "to")));
         }
         catch (Exception cause)
         {
             // IdP の設定 (discovery) を読めないとき。素の 500 では切り分けられない
-            Console.Error.WriteLine($"[auth] ログインを始められませんでした: {Describe(cause)}");
+            Console.Error.WriteLine($"[auth] ログインを始められませんでした: {Fetching.Describe(cause)}");
             await App.Plain(http, 502, $"ログインを始められませんでした: {cause.Message}");
             return;
         }
@@ -120,9 +109,9 @@ public static class AuthRoutes
         // 人が見る画面。何が起きたか読めないと、設定のどこが悪いのか追えない
         Task Failed(string message) => App.Plain(http, 403, $"ログインできませんでした: {message}");
 
-        if (Query(http, "error") is { } error)
+        if (App.Query(http, "error") is { } error)
         {
-            await Failed(ForeignJs.Trim($"{error} {Query(http, "error_description") ?? ""}"));
+            await Failed(ForeignJs.Trim($"{error} {App.Query(http, "error_description") ?? ""}"));
             return;
         }
         if (pending is null)
@@ -130,12 +119,12 @@ public static class AuthRoutes
             await Failed("ログインの途中の控えがありません。もう一度お試しください");
             return;
         }
-        if (Query(http, "state") != pending.State)
+        if (App.Query(http, "state") != pending.State)
         {
             await Failed("state が合いません");
             return;
         }
-        if (Query(http, "code") is not { Length: > 0 } code)
+        if (App.Query(http, "code") is not { Length: > 0 } code)
         {
             await Failed("code がありません");
             return;
@@ -147,7 +136,7 @@ public static class AuthRoutes
         }
         catch (Exception cause)
         {
-            Console.Error.WriteLine($"[auth] ログインを断りました: {Describe(cause)}");
+            Console.Error.WriteLine($"[auth] ログインを断りました: {Fetching.Describe(cause)}");
             await Failed(cause.Message);
             return;
         }

@@ -60,11 +60,7 @@ public static partial class BosaiTsunami
             items.Add(new ListItem(time, fname, Str(Get(epi, "lat")), Str(Get(epi, "lon")), Num(Get(v, "depth")), Num(Get(v, "mag"))));
         }
         // 新しい順 (並びの同じものは元の順のまま)
-        return [.. items.Select((x, i) => (x, i)).Order(Comparer<(ListItem x, int i)>.Create((p, q) =>
-        {
-            var c = CompareFname(q.x.Fname, p.x.Fname);
-            return c != 0 ? c : p.i - q.i;
-        })).Select(p => p.x)];
+        return [.. items.OrderByDescending(x => x.Fname, Comparer<string>.Create(CompareFname))];
     }
 
     /// <summary>電報のファイル名の時刻 (<c>20261025022014</c> は UTC)</summary>

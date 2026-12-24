@@ -49,21 +49,8 @@ internal static class JsJson
         _ => double.NaN,
     };
 
-    /// <summary>JS の空白 (<c>String.prototype.trim</c> が外すもの)</summary>
-    public static bool IsJsSpace(char c) => c is '\t' or '\n' or '\v' or '\f' or '\r' or ' ' or '\u00a0' or '\u1680'
-        or (>= '\u2000' and <= '\u200a') or '\u2028' or '\u2029' or '\u202f' or '\u205f' or '\u3000' or '\ufeff';
-
-    /// <summary>JS の <c>trim()</c></summary>
-    public static string Trim(string s)
-    {
-        int a = 0, b = s.Length;
-        while (a < b && IsJsSpace(s[a])) a++;
-        while (b > a && IsJsSpace(s[b - 1])) b--;
-        return s[a..b];
-    }
-
     /// <summary>JS の <c>normalize("NFKC").trim()</c></summary>
-    public static string NfkcTrim(string s) => Trim(Nfkc(s));
+    public static string NfkcTrim(string s) => ForeignJs.Trim(Nfkc(s));
 
     /// <summary>
     /// JS の <c>normalize("NFKC")</c>。ICU の無い InvariantGlobalization では Normalize が ASCII の外を変えないので、
@@ -135,24 +122,15 @@ internal static class JsJson
         {
             case JsonValueKind.Object:
                 {
-                    // JS のオブジェクトは配列の添字の形の鍵を先に (小さい順に)、ほかは入った順に並べる。同じ鍵は後の値で、置き場は最初の所
-                    var keys = new List<string>();
-                    var values = new Dictionary<string, JsonElement>();
-                    foreach (var p in v.EnumerateObject())
-                    {
-                        if (!values.ContainsKey(p.Name)) keys.Add(p.Name);
-                        values[p.Name] = p.Value;
-                    }
-                    var ordered = keys.Where(IsIndex).OrderBy(k => uint.Parse(k, CultureInfo.InvariantCulture)).Concat(keys.Where(k => !IsIndex(k)));
                     sb.Append('{');
                     var first = true;
-                    foreach (var k in ordered)
+                    foreach (var (k, x) in Entries(v))
                     {
                         if (!first) sb.Append(',');
                         first = false;
                         WriteString(sb, k);
                         sb.Append(':');
-                        Write(sb, values[k]);
+                        Write(sb, x);
                     }
                     sb.Append('}');
                     break;

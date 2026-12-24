@@ -59,8 +59,6 @@ public static partial class Roads
         return (urls, rejected);
     }
 
-    public static (List<string> Urls, List<Rejected> Rejected) Urls() => Urls(Environment.GetEnvironmentVariable("SONAE_ROAD_GEOJSON"));
-
     [GeneratedRegex("(?:" + ForeignJs.Space + "|,)+")]
     private static partial Regex SplitPattern();
 
@@ -248,8 +246,16 @@ public static partial class Roads
     public static List<string> ActiveUrls(Database db, IEnumerable<string> manual, bool discover) =>
         [.. manual.Concat(discover ? RoadDiscover.DiscoveredUrls(RoadDiscover.Discovered(db)) : []).Distinct()];
 
-    /// <summary>環境変数 (SONAE_ROAD_GEOJSON・SONAE_ROAD_DISCOVER) から</summary>
-    public static List<string> ActiveUrls(Database db) => ActiveUrls(db, Urls().Urls, RoadDiscover.On());
+    /// <summary>もう出さない URL (終わった災害など) の、置いてある線を捨てる</summary>
+    internal static void Forget(Database db, IReadOnlyCollection<string> urls)
+    {
+        var keep = urls.Select(CacheId).ToHashSet();
+        db.Use(c =>
+        {
+            foreach (var id in Sql.Texts(c, "SELECT id FROM layer_cache WHERE id LIKE 'road:https:%'"))
+                if (!keep.Contains(id)) Sql.Run(c, "DELETE FROM layer_cache WHERE id = ?", id);
+        });
+    }
 
     /// <summary>本文の書き方の決まり (<see cref="CachedRoads"/> を書く)</summary>
     internal static void Put(LayerCache cache, string url, CachedRoads data, string fetchedAt) =>
@@ -367,6 +373,7 @@ public sealed class RoadSource : ISource
                 ShowDetail();
             }
             var urls = Roads.ActiveUrls(db, manual, o.Discover);
+            Roads.Forget(db, urls);
             // 1 つずつ順に取る (同じホストへ並行して取得しない)
             foreach (var url in urls)
             {

@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
-using System.Text;
 using System.Text.Json;
 using Sonae.Model;
 using Sonae.Sources;
@@ -456,19 +455,8 @@ public sealed class Voicevox
     /// <summary>WAV の音の秒数 (data の大きさ ÷ fmt の 1 秒あたりのバイト数)。WAV として読めなければ null</summary>
     public static double? WavSeconds(ReadOnlySpan<byte> wav)
     {
-        if (wav.Length < 12) return null;
-        static string Tag(ReadOnlySpan<byte> b, int at) => Encoding.Latin1.GetString(b.Slice(at, 4));
-        if (Tag(wav, 0) != "RIFF" || Tag(wav, 8) != "WAVE") return null;
-        uint byteRate = 0;
-        for (long at = 12; at + 8 <= wav.Length;)
-        {
-            var i = (int)at;
-            var size = BinaryPrimitives.ReadUInt32LittleEndian(wav[(i + 4)..]);
-            if (Tag(wav, i) == "fmt " && i + 20 <= wav.Length) byteRate = BinaryPrimitives.ReadUInt32LittleEndian(wav[(i + 16)..]);
-            if (Tag(wav, i) == "data") return byteRate > 0 ? Math.Min(size, wav.Length - i - 8) / (double)byteRate : null;
-            at += 8 + (long)size + (size % 2);
-        }
-        return null;
+        var s = SpeechParts.Sound(wav);
+        return s.Data.IsEmpty ? null : s.Data.Length / (double)BinaryPrimitives.ReadUInt32LittleEndian(s.Format[8..]);
     }
 
     /// <summary>この機械に CORE が入っていれば作る (手元の開発などで無ければ、画面は端末の読み上げで読む)</summary>

@@ -18,11 +18,11 @@ public sealed class BosaiHttpException(string url, int status, string? message =
 /// <summary>
 /// 気象庁ホームページ (bosai) の JSON を取る道具。予備の源 (jma-bosai-weather・jma-bosai-eqvol) が使う。
 /// - 一覧は条件付きで取る (If-None-Match と If-Modified-Since)。変わっていなければ 304 で本体を運ばない
-/// - 控えを覚えるのは呼ぶ側が決める (Remember)。採れなかった報があっても控えは覚え、読み直すときは手元の本文を使う
+/// - 控えを覚えるのは呼ぶ側が決める (Remember)。警報の一覧 (map.json) は採れなかった報があっても覚えて手元の本文を読み直し、ほかの一覧は覚えない
 /// - 圧縮は HttpClient の自動の展開に任せる (渡す HttpClient の handler で AutomaticDecompression を付ける)
 /// - 本体は開いた後で 8MB までしか読まない
 /// </summary>
-public sealed class BosaiFetcher(HttpClient http, double timeoutMs = 20_000)
+public sealed class BosaiFetcher(HttpClient http)
 {
     readonly Dictionary<string, BosaiValidators> validators = [];
     readonly Lock gate = new();
@@ -38,7 +38,7 @@ public sealed class BosaiFetcher(HttpClient http, double timeoutMs = 20_000)
         if (!string.IsNullOrEmpty(v?.Etag)) req.Headers.TryAddWithoutValidation("if-none-match", v.Etag);
         if (!string.IsNullOrEmpty(v?.Modified)) req.Headers.TryAddWithoutValidation("if-modified-since", v.Modified);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        timeout.CancelAfter(TimeSpan.FromMilliseconds(timeoutMs));
+        timeout.CancelAfter(20_000);
         using var res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         var status = (int)res.StatusCode;
         if (status == 304) return null;
@@ -52,9 +52,7 @@ public sealed class BosaiFetcher(HttpClient http, double timeoutMs = 20_000)
         {
             throw new BosaiHttpException(url, 413, e.Message);
         }
-        static string? Header(HttpResponseMessage r, string name) =>
-            r.Headers.TryGetValues(name, out var a) || r.Content.Headers.TryGetValues(name, out a) ? string.Join(", ", a) : null;
-        return new BosaiBody(text, new BosaiValidators(Header(res, "etag"), Header(res, "last-modified")));
+        return new BosaiBody(text, new BosaiValidators(PollSource.Header(res, "etag"), PollSource.Header(res, "last-modified")));
     }
 
     /// <summary>次からこの控えを付けて取る。控えが無い応答なら前の控えを捨てる (古い控えで 304 をもらい、変わった本文を読み損ねない)</summary>

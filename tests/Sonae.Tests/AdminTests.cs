@@ -399,6 +399,20 @@ public sealed class AdminTests
     }
 
     [TestMethod]
+    public async Task 緊急地震速報を止めていても多すぎる埋め直しには取り直させる()
+    {
+        await using var s = await Start();
+        var receiver = s.Get<Receiver>();
+        for (var i = 0; i <= Sse.BacklogLimit; i++) receiver.Emit(Eew($"20261223{i:d6}"));
+        s.Get<SiteControls>().Set("a", "eew", false);
+        var (got, stream) = await Listen(s);
+        using var _ = stream;
+        await Until(() => Has(got, "event: site"));
+        Assert.IsTrue(Has(got, "event: resync"));
+        Assert.IsFalse(Has(got, "event: eew"));
+    }
+
+    [TestMethod]
     [DataRow("push")]
     [DataRow("push-eew")]
     public async Task 通知だけを止めても画面には出す(string name)
@@ -434,7 +448,7 @@ public sealed class AdminTests
     [TestMethod]
     public void 切り替えの知らせ先の1つが投げても残りに届く()
     {
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var controls = new SiteControls(kit.Db, new Settings { Public = true }, TimeProvider.System);
         var told = 0;
         controls.Changed += () => throw new InvalidOperationException("x");
@@ -444,14 +458,14 @@ public sealed class AdminTests
         Assert.IsFalse(controls.Now.Eew);
     }
 
-    sealed class FakeSource(string id) : ISource
+    sealed class FakeSource(string id, int fails = 0) : ISource
     {
         public int Runs, Open;
         public string Id => id;
         public SourceStatus Status() => new() { Id = id, State = Open > 0 ? "connected" : "stopped", Since = "2026-12-23T00:00:00Z" };
         public async Task RunAsync(CancellationToken stop)
         {
-            Interlocked.Increment(ref Runs);
+            if (Interlocked.Increment(ref Runs) <= fails) throw new InvalidOperationException("database is locked");
             Interlocked.Increment(ref Open);
             try
             {
@@ -493,6 +507,20 @@ public sealed class AdminTests
         await Switch(s, cookie, "source:usgs", true);
         await Task.Delay(100, Stop);
         Assert.AreEqual(1, usgs.Runs);
+    }
+
+    [TestMethod]
+    public async Task 受信が例外で止まったら起こし直す()
+    {
+        await using var s = await Start();
+        var p2p = new FakeSource("p2p", fails: 2);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Stop);
+        s.Get<Receiver>().RestartMs = 1;
+        s.Get<Receiver>().Watch([p2p], stop.Token);
+        await Until(() => p2p.Open == 1);
+        Assert.AreEqual(3, p2p.Runs);
+        await stop.CancelAsync();
+        await Until(() => p2p.Open == 0);
     }
 
     [TestMethod]
@@ -563,7 +591,7 @@ public sealed class AdminTests
     [TestMethod]
     public async Task 統計は1分ごとに書き30日で消す()
     {
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var clock = new Clock();
         var settings = new Settings { Public = true, OidcIssuer = "x", OidcClientId = "x", OidcClientSecret = "x" };
         using var stats = new UsageStats(kit.Db, settings, clock);
@@ -589,7 +617,7 @@ public sealed class AdminTests
     [TestMethod]
     public void 統計を書けなかった分は次に書く()
     {
-        using var kit = new NotifyKit.TempDb();
+        using var kit = new TempDb();
         var settings = new Settings { Public = true, OidcIssuer = "x", OidcClientId = "x", OidcClientSecret = "x" };
         using var stats = new UsageStats(kit.Db, settings, TimeProvider.System);
         var minute = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;

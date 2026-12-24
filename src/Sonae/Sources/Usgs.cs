@@ -63,7 +63,7 @@ public static class Usgs
                 Source = "usgs",
                 Key = $"{r.SourceId}@{r.UpdatedAt ?? r.OriginTime}",
                 Code = "geojson",
-                Body = Stringify(f),
+                Body = JsJson.Stringify(f),
                 Items = [new ForeignItem(r)],
             });
         }

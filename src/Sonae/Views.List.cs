@@ -246,7 +246,8 @@ public static partial class Views
         return at is null ? null : DayKey(at);
     }
 
-    static readonly string[] Weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+    /// <summary>曜日の見出し (src/web/parts/calendar.ts の WEEKDAYS)</summary>
+    public static readonly string[] Weekdays = ["日", "月", "火", "水", "木", "金", "土"];
 
     /// <summary>カレンダーの初めの姿 (src/lib/calendar.ts の monthGrid・monthLabel・stepMonth)</summary>
     public static CalendarView CalendarOf(List<(string Day, int Rows)> days, string today, string? pinned)
@@ -281,9 +282,6 @@ public static partial class Views
         }
         return new CalendarView(month, label, prev is null, next is null, weeks);
     }
-
-    /// <summary>曜日の見出し (src/web/parts/calendar.ts の WEEKDAYS)</summary>
-    public static IReadOnlyList<string> CalendarWeekdays => Weekdays;
 }
 
 public static partial class Views

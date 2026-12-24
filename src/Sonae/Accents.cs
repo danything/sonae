@@ -145,7 +145,7 @@ public static class Accents
         return new(inside, [.. beats]);
     }
 
-    /// <summary>accent_phrases を直す。直したものがあれば true (/mora_data で高さと長さを計算し直す)</summary>
+    /// <summary>accent_phrases を直す。直したものがあれば true (高さと長さは呼ぶ側が計算し直す)</summary>
     public static bool Apply(JsonArray phrases)
     {
         var changed = false;

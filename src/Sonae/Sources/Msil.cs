@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -265,8 +264,8 @@ public static partial class Msil
     }
 
     /// <summary>環境変数の API のキー。無ければ null</summary>
-    public static string? Key(Func<string, string?>? env = null) =>
-        (env ?? Environment.GetEnvironmentVariable)("MSIL_API_KEY") is { } k && ForeignJs.Trim(k) is { Length: > 0 } t ? t : null;
+    public static string? Key(Func<string, string?> env) =>
+        env("MSIL_API_KEY") is { } k && ForeignJs.Trim(k) is { Length: > 0 } t ? t : null;
 
     /// <summary>キーがあれば海しるの情報源を作る。無ければ null (受信の一覧には off で並べる)</summary>
     public static ISource? Source(Database db, string? key, MsilOptions? o = null) =>
@@ -307,17 +306,11 @@ public static partial class Msil
         var values = arr.EnumerateArray().Select(v => v.GetDouble()).ToList();
         var interval = ForeignJs.Num(ForeignJs.Get(doc, "interval")) is { } n && n > 0 ? n : 60;
         var stepSec = values.Count * interval < 12 * 60 * 60 ? interval * 60 : interval;
-        // 時差の付かない時刻 (「2026-11-28T00:00:00」) は日本時間と読む (サーバーの時計の地域に頼らない)
-        var raw = ForeignJs.Str(ForeignJs.Get(doc, "time")) is { } t ? ForeignJs.Trim(t) : "";
-        var time = LocalTimePattern().IsMatch(raw) ? $"{raw}+09:00" : raw;
-        var at = Time.Parse(time);
+        var at = Time.Parse(ForeignJs.StrTrim(ForeignJs.Get(doc, "time")));
         if (!double.IsFinite(at)) at = Time.Parse($"{date}T00:00:00+09:00");
         if (!double.IsFinite(at)) throw new FormatException("Invalid Date");
         return new TideDay(code, date, ForeignJs.Iso(at), stepSec, values);
     }
-
-    [GeneratedRegex(@"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?\z")]
-    private static partial Regex LocalTimePattern();
 
     /// <summary>海しるの情報源の中身</summary>
     sealed class MsilSource : ISource
@@ -354,7 +347,7 @@ public static partial class Msil
                 timeout.CancelAfter(TimeoutMs);
                 var url = l.Url ?? Url(l, offset);
                 using var req = Request(url, key, "application/geo+json, application/json");
-                using var res = await http.SendAsync(req, timeout.Token);
+                using var res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
                 // 答えの本文にキーは入らないが、念のため状態の欄には番号だけを出す
                 if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"{l.Path} が {(int)res.StatusCode} を返しました");
                 var r = Parse(l, await Fetching.ReadTextCapped(res, url, timeout.Token));
@@ -474,7 +467,7 @@ public sealed class TideFetcher(Database db, string key, HttpClient? http = null
             using var timeout = new CancellationTokenSource(TimeoutMs);
             var url = Msil.TideUrl(code, date);
             using var req = Msil.Request(url, key, "application/json");
-            using var res = await http.SendAsync(req, timeout.Token);
+            using var res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"潮汐推算が {(int)res.StatusCode} を返しました");
             var day = Msil.ParseTide(code, date, await Fetching.ReadTextCapped(res, url, timeout.Token));
             lock (gate)

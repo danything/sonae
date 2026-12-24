@@ -57,7 +57,9 @@ test("ハザードマップ: 高潮・内水・浸水継続時間・家屋倒壊
     "河岸侵食",
   ]);
   // ハザードマップポータルサイトの図は、どれも「色が無くても安全とは限りません」と出典を出す
-  const portal = HAZARDS.filter((h) => h.source?.text === "ハザードマップポータルサイト");
+  const portal = HAZARDS.filter(
+    (h) => h.source?.text === "ハザードマップポータルサイト",
+  );
   expect(portal).toHaveLength(7);
   for (const h of portal) {
     expect(h.caveat).toContain("色が無くても安全とは限りません");

@@ -128,13 +128,7 @@ public static partial class PushRoutes
         app.MapMethods("/api/webhooks", ["PUT"], (HttpContext http, Notifiers n) => Handle(http, () => WebhooksPut(http, n)));
         app.MapMethods("/api/webhooks", ["DELETE"], (HttpContext http, Notifiers n) => Handle(http, () => WebhooksDelete(http, n)));
         app.MapMethods("/api/webhooks/test", ["POST"], (HttpContext http, Notifiers n) => Handle(http, () => WebhooksTest(http, n)));
-        string[] all = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
-        foreach (var (path, methods) in Routes)
-        {
-            var others = all.Where(m => !methods.Contains(m)).ToArray();
-            app.MapMethods(path, others, (HttpContext http) =>
-                App.Text(http, 405, $"{http.Request.Method} method not allowed", ("allow", string.Join(", ", methods))));
-        }
+        App.Refuse(app, Routes);
     }
 
     // --- 答えの形 ---
@@ -172,7 +166,6 @@ public static partial class PushRoutes
         res.StatusCode = status;
         if (Negotiate(App.HeaderOf(http.Request)("accept") is { Length: > 0 } a ? a : "text/html") == "application/json")
         {
-            res.ContentType = "application/json;charset=utf-8";
             var sent = Json(http, w =>
             {
                 w.WriteStartObject();

@@ -568,11 +568,10 @@ mac_register_server() {
       "SONAE_DATA=$DATA" \
       "PORT=$PORT" \
       "HOST=0.0.0.0" \
-      "SHUTDOWN_TIMEOUT=5"; do
+      "SHUTDOWN_TIMEOUT=5" \
+      "DOTNET_GCgen0size=0x400000"; do # 若い世代の GC の目安 (Dockerfile と同じ)
       echo "export ${kv%%=*}=$(quote "${kv#*=}")"
     done
-    # 若い世代の GC の目安 (Dockerfile と同じ)
-    echo "export DOTNET_GCgen0size=0x400000"
     echo "cd $(quote "$server") || exit 1"
     echo "exec $(quote "$server/bin/sonae")"
   } > "$PREFIX/sonae.sh"
