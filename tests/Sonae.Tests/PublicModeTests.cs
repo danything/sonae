@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Sonae.Model;
+using Sonae.Sources;
 
 namespace Sonae.Tests;
 
@@ -240,7 +241,7 @@ public sealed class PublicModeTests
     }
 
     [TestMethod]
-    public void 緊急地震速報は画面に要る形だけを渡しP2Pの分は受けない()
+    public void 緊急地震速報は画面に要る形だけを渡す()
     {
         var hypocenter = new Hypocenter { Name = "能登半島沖", Lat = 37.5, Lon = 137.2 };
         var eew = new Eew
@@ -268,21 +269,6 @@ public sealed class PublicModeTests
         Assert.IsNull(slim.AreaInts);
         Assert.AreEqual(eew.MaxInt, slim.MaxInt);
         Assert.AreEqual(hypocenter, slim.Hypocenter);
-        static EewItem From(string source) => new(new()
-        {
-            EventId = "1",
-            Serial = 1,
-            IssuedAt = "2026-12-22T00:00:00Z",
-            Kind = "warning",
-            Final = false,
-            Cancelled = false,
-            Status = "normal",
-            Assumed = false,
-            WarnAreas = [],
-            Source = source,
-        });
-        Assert.IsTrue(PublicMode.Accepts(From("wolfx")));
-        Assert.IsFalse(PublicMode.Accepts(From("p2p")));
     }
 
     /// <summary>同じ道の、いろいろな書き方。大文字・末尾や途中の /・% の符号化・.. ・絶対の URL</summary>
@@ -486,6 +472,139 @@ public sealed class PublicModeTests
         for (var i = 0; i < 100 && sent.IsEmpty; i++) await Task.Delay(50, TestContext.CancellationToken);
         await Task.Delay(200, TestContext.CancellationToken);
         Assert.AreSequenceEqual([to], sent.ToArray());
+    }
+
+    /// <summary>P2P の 556 (仕様書の例) を、指定の報数と発表の時刻にしたもの</summary>
+    static string P2pEew(string id, string serial, DateTimeOffset at, bool cancelled = false, bool test = false)
+    {
+        var o = System.Text.Json.Nodes.JsonNode.Parse(Golden.Fixture("p2p/spec-556.json"))!.AsObject();
+        o["id"] = id;
+        o["cancelled"] = cancelled;
+        o["test"] = test;
+        o["issue"]!["serial"] = serial;
+        o["issue"]!["time"] = at.ToOffset(TimeSpan.FromHours(9)).ToString("yyyy/MM/dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+        return o.ToJsonString();
+    }
+
+    static Incoming P2pIncoming(string id, string json)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        return new() { Source = "p2p", Key = id, Code = "556", Items = P2pJson.Parse(doc.RootElement) };
+    }
+
+    /// <summary>同じ地震の Wolfx の報</summary>
+    static Incoming WolfxIncoming(int serial, string kind) => new()
+    {
+        Source = "wolfx",
+        Key = $"w{serial}",
+        Code = "jma_eew",
+        Items =
+        [
+            new EewItem(new EewReport
+            {
+                Source = "wolfx",
+                EventId = "20220811005302",
+                Serial = serial,
+                IssuedAt = DateTimeOffset.UtcNow.ToString("O"),
+                Kind = kind,
+                Final = false,
+                Cancelled = false,
+                Status = "normal",
+                Assumed = false,
+                Hypocenter = new Hypocenter { Name = "宗谷地方北部" },
+                WarnAreas = kind == "warning" ? ["上川地方北部"] : [],
+            }),
+        ],
+    };
+
+    /// <summary>届いた通知の数を数えるサーバー</summary>
+    async Task<(Server S, Func<int> Sent)> StartCounting()
+    {
+        const string to = "https://fcm.googleapis.com/fcm/send/a";
+        var sent = 0;
+        var s = await Start(push: new PushKit.FakeHttp(_ =>
+        {
+            Interlocked.Increment(ref sent);
+            return HttpStatusCode.Created;
+        }));
+        s.App.Services.GetRequiredService<Notifiers>().Pusher!.Save(to, PushKit.Subscription(to), PushPrefs.Default with { Eew = "everywhere" }, "");
+        s.App.Services.GetRequiredService<Receiver>().StartNotify();
+        return (s, () => Volatile.Read(ref sent));
+    }
+
+    /// <summary>通知がその数になるまで待ち、少し待っても増えないことを見る</summary>
+    async Task Settles(Func<int> sent, int want)
+    {
+        for (var i = 0; i < 100 && sent() < want; i++) await Task.Delay(50, TestContext.CancellationToken);
+        await Task.Delay(200, TestContext.CancellationToken);
+        Assert.AreEqual(want, sent());
+    }
+
+    [TestMethod]
+    [DataRow("p")]
+    [DataRow("p w4 p2")]
+    [DataRow("w4 p p2")]
+    [DataRow("f3 p w4")]
+    public async Task P2Pの警報はWolfxとどちらが先でも1つの速報にまとまり通知は警報と取消の1回ずつ(string order)
+    {
+        var (s, sent) = await StartCounting();
+        await using var server = s;
+        var receiver = s.App.Services.GetRequiredService<Receiver>();
+        var now = DateTimeOffset.UtcNow;
+        foreach (var x in order.Split(' '))
+        {
+            receiver.Emit(x[0] == 'p' ? P2pIncoming(x, P2pEew(x, x == "p2" ? "2" : "1", now)) : WolfxIncoming(x[1] - '0', x[0] == 'f' ? "forecast" : "warning"));
+            await Settles(sent, x[0] == 'f' ? 0 : 1);
+        }
+        var eew = s.App.Services.GetRequiredService<Store>().Eews().Single();
+        Assert.AreEqual("warning", eew.Kind);
+        Assert.AreSequenceEqual(["上川地方北部"], eew.WarnAreas);
+        Assert.AreSequenceEqual(order == "p" ? ["p2p"] : ["p2p", "wolfx"], eew.Sources.Order());
+        using var json = System.Text.Json.JsonDocument.Parse(
+            await (await Send(s, "/api/page?view=1")).Content.ReadAsStringAsync(TestContext.CancellationToken));
+        var shown = json.RootElement.GetProperty("eewHistory")[0];
+        Assert.AreEqual("warning", shown.GetProperty("kind").GetString());
+        Assert.IsFalse(shown.TryGetProperty("areaInts", out var ints) && ints.ValueKind != System.Text.Json.JsonValueKind.Null);
+
+        // 取消の報数は当てにしない
+        receiver.Emit(P2pIncoming("c", P2pEew("c", "", now, cancelled: true)));
+        await Settles(sent, 2);
+        Assert.IsTrue(s.App.Services.GetRequiredService<Store>().Eews().Single().Cancelled);
+    }
+
+    [TestMethod]
+    public async Task つなぎ直しで拾った古いP2Pの警報と試験は知らせない()
+    {
+        var (s, sent) = await StartCounting();
+        await using var server = s;
+        var now = DateTimeOffset.UtcNow;
+        var history = $"[{P2pEew("test", "1", now, test: true)},{P2pEew("late", "2", now.AddSeconds(-90))},{P2pEew("old", "1", now.AddMinutes(-10))}]";
+        var source = new P2pSource(s.App.Services.GetRequiredService<Receiver>(), new P2pOptions
+        {
+            Http = new HttpClient(new PushKit.FakeHttp(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(history) }))),
+            Connect = _ => new AxisSourceTests.FakeSocket(),
+            Log = _ => { },
+        });
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var run = source.RunAsync(stop.Token);
+        var store = s.App.Services.GetRequiredService<Store>();
+        for (var i = 0; i < 100 && store.Eews(20, true).Count < 2; i++) await Task.Delay(50, TestContext.CancellationToken);
+        Assert.HasCount(2, store.Eews(20, true));
+        await Settles(sent, 0);
+        await stop.CancelAsync();
+        await run;
+    }
+
+    [TestMethod]
+    public void P2Pの警報の通知にも予測震度を書かず1分で捨てる()
+    {
+        var at = DateTimeOffset.FromUnixTimeMilliseconds(PushKit.Now);
+        var report = ((EewItem)P2pIncoming("a", P2pEew("a", "1", at)).Items.Single()).Report;
+        var eew = Merge.Eew(null, report, Time.Iso(PushKit.Now))!;
+        Assert.AreEqual("5-", eew.MaxInt);
+        var n = PublicMode.ForPush(Notify.NoticeOf(new SonaeEvent(1, "eew", Json.Write(eew)), PushKit.Now)!)!;
+        Assert.AreEqual("宗谷地方北部で地震。強い揺れに警戒してください。公式の配信ではなく、遅れたり届かなかったりします。\n対象: 上川地方北部", n.Body);
+        Assert.AreEqual(PushKit.Now + 60_000, n.Expires);
     }
 
     [TestMethod]

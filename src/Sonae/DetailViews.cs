@@ -95,7 +95,6 @@ public sealed record EewDetail : DetailBody
     public required string WarnAreas { get; init; }
     public required bool Predicted { get; init; }
     public required bool Axis { get; init; }
-    public bool Public { get; init; }
 }
 
 public sealed record VolcanoRow(LabelView? Level, string Name, string? Kind, string? Sub);
@@ -276,7 +275,7 @@ public static partial class Views
             body = QuakeOf(q, lp);
         }
         else if (kind == "tsunami" && (d.Tsunamis.FirstOrDefault(t => t.Id == id) ?? s.Tsunami(id)) is { } t) body = TsunamiOf(t, d.Now);
-        else if (kind == "eew" && (AllEews(d).FirstOrDefault(e => e.EventId == id) ?? s.Eew(id)) is { } e) body = EewOf(e, s.Active(e)) with { Public = d.Public };
+        else if (kind == "eew" && (AllEews(d).FirstOrDefault(e => e.EventId == id) ?? s.Eew(id)) is { } e) body = EewOf(e, s.Active(e));
         else if (kind == "volcano" && (d.Volcanoes.FirstOrDefault(x => x.Id == id) ?? s.Volcano(id)) is { } v) body = VolcanoOf(v);
         else if (kind == "foreign" && (d.ForeignQuakes.FirstOrDefault(x => x.Id == id) ?? s.Foreign(id)) is { } f) body = ForeignOf(f);
         else if (kind == "info" && (d.Advisories.FirstOrDefault(x => x.Id == id) ?? s.Advisory(id)) is { } a) body = AdvisoryOf(a);

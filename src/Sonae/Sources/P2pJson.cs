@@ -194,6 +194,8 @@ public static class P2pJson
                 MaxInt = maxInt,
                 MaxIntOver = maxIntOver,
                 AreaInts = areaInts,
+                // serial は警報だけの数え方 (仕様書の例は serial 1 で、気象庁の記録ではその警報は第 7 報)
+                WarningTelegram = true,
             }),
         ];
     }

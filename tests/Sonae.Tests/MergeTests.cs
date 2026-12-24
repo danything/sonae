@@ -127,6 +127,23 @@ public sealed class MergeTests
     }
 
     [TestMethod]
+    public void P2Pだけなら続報の値に替えほかの源の報とは報数を比べない()
+    {
+        var p2p = R("p2p", maxInt: "5-", warningTelegram: true) with { IssuedAt = "2026-11-29T00:00:08Z" };
+        var next = Merge.Eew(Merge.Eew(null, p2p, Now), p2p with { Serial = 2, MaxInt = "6-", Magnitude = 6.1 }, Now)!;
+        Assert.AreEqual("6-", next.MaxInt);
+        Assert.AreEqual(6.1, next.Magnitude);
+        Assert.IsNull(Merge.Eew(next, p2p, Now));
+
+        // 予報の第 5 報の後の警報の第 1 報。時刻も警報のものにする
+        var up = Merge.Eew(Merge.Eew(null, R(serial: 5) with { Kind = "forecast", WarnAreas = [] }, Now), p2p, Now)!;
+        Assert.AreEqual("warning", up.Kind);
+        Assert.AreEqual(5, up.Serial);
+        Assert.AreEqual(p2p.IssuedAt, up.IssuedAt);
+        Assert.AreSequenceEqual(new[] { "上川地方北部" }, up.WarnAreas);
+    }
+
+    [TestMethod]
     public void 同じ報数を別の情報源から受けたらWolfxの値を採りP2Pは予測震度がまだ無いときだけ埋める()
     {
         var p2p = Merge.Eew(null, R("p2p", maxInt: "5-", areaInts: [P("上川地方北部", "5-", "4")]), Now);

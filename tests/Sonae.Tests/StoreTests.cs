@@ -102,17 +102,17 @@ public sealed partial class StoreTests
     static JsonObject P2pWarning2() => With(P2pWarning, ("issue", With(P2pWarning["issue"]!.AsObject(), ("serial", "2"))));
 
     [TestMethod]
-    public void 報数が大きいものだけを採り同じ報数は情報源を足す()
+    public void 報数が大きいものだけを採りP2Pの警報は報数に関わらず情報源を足す()
     {
         using var m = new Mem();
         Assert.HasCount(1, m.Store.Ingest(Wolfx(Forecast)));
         var w = First<Eew>(m.Store.Ingest(Wolfx(Warning)));
         Assert.AreEqual("warning", w.Kind);
         Assert.AreEqual(2, w.Serial);
-        // P2P の 1 報目 (報数が小さい) は捨てる
-        Assert.IsEmpty(m.Store.Ingest(P2p(P2pWarning, "p2p-1")));
-        // P2P の 2 報目 (同じ報数) は情報源に足す
-        var both = First<Eew>(m.Store.Ingest(P2p(P2pWarning2(), "p2p-2")));
+        // P2P の警報の報数は数え方が違うので比べず、情報源に足す
+        var both = First<Eew>(m.Store.Ingest(P2p(P2pWarning, "p2p-1")));
+        Assert.AreEqual(2, both.Serial);
+        Assert.IsEmpty(m.Store.Ingest(P2p(P2pWarning2(), "p2p-2")));
         Assert.AreSequenceEqual(new[] { "wolfx", "p2p" }, both.Sources);
         Assert.AreSequenceEqual(new[] { "上川地方北部" }, both.WarnAreas);
     }
