@@ -4,7 +4,6 @@ import { noticeOf } from "#lib/notify.ts";
 import { DEFAULT_PREFS, normalizePrefs } from "#lib/push.ts";
 
 import { type PageData, publicReader } from "../../src/web/boot.ts";
-import { placesSection } from "../../src/web/settings/places.ts";
 import { Alerter } from "../../src/web/state/alerter.ts";
 import { Live, type Snapshot } from "../../src/web/state/live.ts";
 import { registration } from "../../src/web/state/push-client.ts";
@@ -166,27 +165,6 @@ test("Web Push の登録に、人が付けた地域の名前とブラウザの�
   expect(sent.label).toBe("");
   expect(sent.prefs.places?.[0]?.name).toBe("群馬県前橋市");
   expect(JSON.stringify(sent)).not.toContain("実家");
-});
-
-test("お出かけ先 (Web Push のためのもの) は家族用にだけ出す", () => {
-  const alerter = new Alerter();
-  const draw = () => {
-    const box = document.createElement("div");
-    box.append(
-      placesSection({
-        alerter,
-        prefs: () => alerter.prefs,
-        prefGroups: () => [],
-        make: () => null,
-        save: () => {},
-      }),
-    );
-    return box.textContent;
-  };
-  expect(draw()).toContain("現在地を今日だけ追加");
-  document.documentElement.setAttribute("data-public", "");
-  expect(draw()).toContain("ほかの地域");
-  expect(draw()).not.toContain("お出かけ先");
 });
 
 test("「読み上げを聞く」も、CDN とブラウザが覚えられる GET で音を取る", async () => {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import { DEFAULT_PREFS, normalizePrefs } from "#lib/push.ts";
 
+import { placesSection } from "../../src/web/settings/places.ts";
 import { alerter } from "../../src/web/state/alerter.ts";
 import {
   answerAway,
@@ -96,6 +97,36 @@ test("足すと端末に覚えて購読に付け、消すと控えごと消え�
   expect(calls[1]?.body.place).toBeNull();
   expect(localStorage.getItem("sonae.away")).toBeNull();
   expect(sent.has("warning:away:VPWW55")).toBe(false);
+});
+
+test("公開モードでも足せ、送るのは市町村と期限だけ", async () => {
+  document.documentElement.setAttribute("data-public", "");
+  try {
+    const box = document.createElement("div");
+    box.append(
+      placesSection({
+        alerter,
+        prefs: () => alerter.prefs,
+        prefGroups: () => [],
+        make: () => null,
+        save: () => {},
+      }),
+    );
+    expect(box.textContent).toContain("現在地を今日だけ追加");
+    await setAway(muroto);
+    expect(calls).toEqual([
+      {
+        path: "/api/push/away",
+        body: {
+          endpoint: "https://push.example/a",
+          place: muroto,
+          until: alerter.away!.until,
+        },
+      },
+    ]);
+  } finally {
+    document.documentElement.removeAttribute("data-public");
+  }
 });
 
 test("ほかのタブで足した・消したお出かけ先に合わせる", async () => {
