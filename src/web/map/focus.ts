@@ -1,14 +1,21 @@
 /**
  * 選んだものへ寄せる・詳しい内容を閉じたら戻す (docs/map.md)。
  * 出ている緊急地震速報・選んだ火山・海外の地震・府県予報区・地震の順に、先にあるものへ寄せる (0.3 秒の easeTo。camera.ts)。
- * 続報で中身が変わるたびに寄せ直すと、見ている所が勝手に動くので、寄せるのは寄せ先が替わったときだけ
+ * 続報で中身が変わるたびに寄せ直すと、見ている所が勝手に動くので、寄せるのは寄せ先が替わったときだけ。
+ * 寄せた緊急地震速報の円が見える範囲を出そうになったら、引く (`followWave`)
  */
 import type { Map as MapLibreMap } from "maplibre-gl";
 
 import { ashBounds } from "#lib/map/ash.ts";
 import type { Box } from "#lib/map/edges.ts";
-import { officeBounds, volcanoMarks } from "#lib/map/style.ts";
+import { JAPAN_BOUNDS, officeBounds, volcanoMarks } from "#lib/map/style.ts";
 import { typhoonBounds } from "#lib/map/typhoon.ts";
+import {
+  ringReach,
+  type TravelTable,
+  waveKm,
+  waveSources,
+} from "#lib/map/waves.ts";
 
 import { effect, untrack } from "../signal.ts";
 import { moveCamera, viewOf } from "./camera.ts";
@@ -35,6 +42,58 @@ export function focusPadding(ctx: MapCtx): Box {
   // 地図が低すぎて余白が収まらないときは、余白を詰める (cameraForBounds が寄せ先を返さなくなる)
   const k = h > 0 ? Math.min(1, (h * 0.6) / (top + bottom)) : 1;
   return { top: top * k, bottom: bottom * k, left, right: 24 };
+}
+
+/** 円に合わせて引く長さ (ミリ秒) */
+const FOLLOW_EASE_MS = 600;
+/** 引く限度のズーム (日本の広い範囲が見える) */
+const FOLLOW_MIN_ZOOM = 4;
+
+/**
+ * 寄せた緊急地震速報の P 波の円が見える範囲からはみ出しそうなら、円がその半分の大きさになるまで引く (震央を中心に)。
+ * 人が動かした後 (`keeper.following`) と、ほかのものを選んでいる間・地図のメニューを開いている間 (動くと閉じる) は引かない
+ */
+export function followWave(
+  ctx: MapCtx,
+  map: MapLibreMap,
+  table: TravelTable,
+): void {
+  const { p } = ctx;
+  if (!ctx.keeper.following || map.isMoving()) return;
+  if (
+    ctx.placeMenu.peek() ||
+    p.quake.peek() ||
+    p.volcano.peek() ||
+    p.foreignQuake.peek() ||
+    p.office.peek() ||
+    p.typhoon.peek()
+  )
+    return;
+  const eew = p.eews.peek().find((e) => !e.cancelled);
+  const now = Date.now();
+  const src = waveSources(eew ? [eew] : [], now)[0];
+  const km = src && waveKm(table, "p", src.depthKm, (now - src.origin) / 1000);
+  if (!src || !km) return;
+  const { clientWidth: w, clientHeight: h } = map.getContainer();
+  const pad = focusPadding(ctx);
+  // 震央 (画面の真ん中) から余白までの長さ。低い地図では下の余白が真ん中まで来るので、4 分の 1 は取る
+  const room = Math.max(
+    Math.min(w, h) / 4,
+    Math.min(
+      w / 2 - Math.max(pad.left, pad.right),
+      h / 2 - Math.max(pad.top, pad.bottom),
+    ),
+  );
+  // MapLibre の世界の幅は、ズーム 0 で 512px
+  const fit = Math.log2((room * 2 * Math.PI) / (512 * ringReach(src.lat, km)));
+  if (fit >= map.getZoom()) return;
+  const min = Math.min(
+    FOLLOW_MIN_ZOOM,
+    map.cameraForBounds(JAPAN_BOUNDS)?.zoom ?? FOLLOW_MIN_ZOOM,
+  );
+  const zoom = Math.max(fit - 1, min);
+  if (zoom < map.getZoom())
+    moveCamera(map, { center: [src.lon, src.lat], zoom }, FOLLOW_EASE_MS);
 }
 
 export function setupFocus(ctx: MapCtx): void {

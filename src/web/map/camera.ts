@@ -1,5 +1,5 @@
 /**
- * 地図のカメラを寄せる (選んだもの・閉じたら戻す・探した場所・現在地・吹き出し)。docs/map.md の「寄せ方」。
+ * 地図のカメラを寄せる (選んだもの・閉じたら戻す・探した場所・現在地・吹き出し・円に合わせて引く)。docs/map.md の「寄せ方」。
  *
  * - 0.3 秒の easeTo で寄せる。寄せ先が画面の外で遠いとき・ズームが大きく替わるときは、少し引いてから寄せる flyTo (0.45 秒)
  * - 動きを減らす設定 (`prefers-reduced-motion: reduce`) と、ソフトウェアで描いている端末 (`data-lite`) は、今までどおり jumpTo
@@ -52,15 +52,19 @@ function far(map: MapLibreMap, cam: CameraOptions): boolean {
   return Math.hypot(p.x - w / 2, p.y - h / 2) > Math.max(w, h);
 }
 
-/** カメラを寄せる */
-export function moveCamera(map: MapLibreMap, cam: CameraOptions): void {
+/** カメラを寄せる。`ms` は近くへ寄せる長さ */
+export function moveCamera(
+  map: MapLibreMap,
+  cam: CameraOptions,
+  ms = EASE_MS,
+): void {
   if (motion.still()) {
     targets.delete(map);
     map.jumpTo(cam);
     return;
   }
   if (far(map, cam)) map.flyTo({ ...cam, duration: FLY_MS });
-  else map.easeTo({ ...cam, duration: EASE_MS });
+  else map.easeTo({ ...cam, duration: ms });
   targets.set(map, cam);
   // 前の動きを止めたときの moveend より後に足す (止まったら、途中で人が動かしたときも、いまの位置が寄せ先)
   map.once("moveend", () => {

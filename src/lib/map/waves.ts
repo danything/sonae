@@ -170,6 +170,10 @@ export function ringPoint(lat: number, km: number, bearing: number): Point {
   return [x, mercatorY(lat1) - mercatorY(lat2)];
 }
 
+/** 半径 `km` の円が、震央から縦横にいちばん遠くまで届く長さ (単位は `ringPoint` と同じ) */
+export const ringReach = (lat: number, km: number): number =>
+  Math.max(...Object.values(extent(lat, km)));
+
 /** 円の北・南の端までの高さと、東西の幅の半分 (単位は `ringPoint` と同じ) */
 function extent(lat: number, km: number) {
   const ang = km / EARTH_KM;
@@ -222,7 +226,8 @@ const MAX_PIECES = 1024;
 
 /**
  * 半径 `km` の円の線の、`box` にかかる所だけの SVG の path (`d`)。かからなければ空。
- * 破線は線を 1 本ずつ描く。本数は 2 の累乗で、方位を等しく分けるので、半径を替えて描き直しても線の位置が流れない
+ * 破線は線を 1 本ずつ描く。本数は 2 の累乗で、方位を等しく分けるので、半径を替えて描き直しても線の位置が流れない。
+ * 本数が替わる大きさの前後では、1 本の線が少しずつ 2 本に分かれる (拡大縮小で並びが飛ばない)
  */
 export function ringPath(
   lat: number,
@@ -232,12 +237,16 @@ export function ringPath(
   dashed: boolean,
 ): string {
   const radius = extent(lat, km).east * unit;
-  const count = Math.max(
-    dashed ? 8 : SECTORS,
-    2 ** Math.round(Math.log2((2 * Math.PI * radius) / PIECE_PX)),
+  const level = Math.log2((2 * Math.PI * radius) / PIECE_PX);
+  const coarse = Math.min(
+    Math.max(Math.floor(level), dashed ? 3 : 5),
+    Math.log2(SECTORS * MAX_PIECES) - 1,
   );
+  const count = 2 ** (coarse + 1);
+  /** 隣り合う 2 本の離れ具合 (0 = つながって 1 本に見える・1 = 等しい間) */
+  const split = Math.min(Math.max((level - coarse - 0.25) * 2, 0), 1);
   const sectors = Math.min(count, SECTORS);
-  const per = Math.min(count / sectors, MAX_PIECES);
+  const per = count / sectors;
   const total = sectors * per;
   // 大きい弧の 1 本は曲げて描く
   const bends = dashed && total <= SECTORS ? 4 : 1;
@@ -263,7 +272,8 @@ export function ringPath(
       continue;
     }
     for (let i = 0; i < per; i++) {
-      const k = s * per + i;
+      const n = s * per + i;
+      const k = dashed && n % 2 ? n - (1 - DASH) * (1 - split) : n;
       if (dashed || !open) d += `M${text(at(k / total))}`;
       open = true;
       for (let j = 1; j <= bends; j++)

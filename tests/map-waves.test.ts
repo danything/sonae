@@ -8,6 +8,7 @@ import {
   ringBox,
   ringPath,
   ringPoint,
+  ringReach,
   ringTransform,
   type TravelTable,
   WAVE_MAX_MS,
@@ -233,6 +234,49 @@ describe("transform で広げる動き", () => {
       expect(d).toStartWith("M");
       expect(d.length).toBeLessThan(200_000);
     }
+  });
+
+  test("拡大縮小で破線の本数が替わっても、線の並びが飛ばない", () => {
+    const wide = { left: -9999, top: -9999, right: 9999, bottom: 9999 };
+    /** 0.01 度ごとに、破線の線がある所か */
+    const marks = (unit: number) => {
+      const on = new Uint8Array(36001);
+      const n = ringPath(0, 1, unit, wide, true)
+        .slice(1)
+        .split("M")
+        .map((dash) => {
+          const at = dash.split("L").map((xy) => {
+            const [x, y] = xy.split(" ").map(Number) as [number, number];
+            return ((Math.atan2(x, -y) * 18000) / Math.PI + 36000) % 36000;
+          });
+          on.fill(1, Math.round(at[0]!), Math.round(at.at(-1)!));
+        });
+      expect(n.length).toBeGreaterThan(16);
+      return on;
+    };
+    // 半径 60px から 2 回、倍になるまで。1 コマ (ズーム 0.02) で替わるのは線の一部だけ
+    const zoom = (z: number) => marks(60 * 6371 * 2 ** z);
+    let before = zoom(0);
+    for (let z = 0.02; z < 2; z += 0.02) {
+      const next = zoom(z);
+      let changed = 0;
+      for (let i = 0; i < 36000; i++) if (next[i] !== before[i]) changed++;
+      expect(changed / 36000).toBeLessThan(0.05);
+      before = next;
+    }
+  });
+
+  test("円が縦横に届く長さは、どの方位の点よりも短くない", () => {
+    for (const [lat, r] of [
+      [36, 100],
+      [45, 1400],
+    ] as const)
+      for (let b = 0; b < 2 * Math.PI; b += 0.1) {
+        const [x, y] = ringPoint(lat, r, b);
+        expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(
+          ringReach(lat, r) + 1e-9,
+        );
+      }
   });
 
   test("円が画面に全部入れば、範囲は円の大きさまで", () => {
