@@ -118,8 +118,8 @@ export interface Eew {
   /** 最大予測震度が「〜程度以上」 */
   maxIntOver?: boolean;
   /**
-   * 地域ごとの予測震度 (Wolfx は `WarnArea` の全部、AXIS は `Forecast` の全部、P2P は警報の地域)。画面に出すだけで、
-   * 通知の判定には使わない (判定は `warnAreas`・`areas`)
+   * 地域ごとの予測震度 (Wolfx は `WarnArea` の全部、AXIS は `Forecast` の全部、P2P は警報の地域)。画面に出す。
+   * 開いている画面の通知の判定は `warnAreas`・`areas` で見る
    */
   areaInts?: PredictedArea[];
   /**
