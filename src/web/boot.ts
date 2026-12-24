@@ -98,13 +98,10 @@ export interface PageView extends Values {
 }
 
 /** 埋め込んだ JSON を読む。無い・読めなければ投げる */
-export function readBoot<T = PageData>(
-  id = "boot",
-  doc: Document = document,
-): T {
-  const el = doc.getElementById(id);
-  if (!el?.textContent) throw new Error(`#${id} がありません`);
-  return JSON.parse(el.textContent) as T;
+export function readBoot(): PageData {
+  const el = document.getElementById("boot");
+  if (!el?.textContent) throw new Error("#boot がありません");
+  return JSON.parse(el.textContent) as PageData;
 }
 
 /** 同じ query の `/api/page` を読む。view なら画面の値と詳しい内容の HTML も (`view=1`) */

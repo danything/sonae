@@ -47,7 +47,7 @@ export interface RelayStatus {
  * 配信元から最後に取れた時刻 (ISO 8601)。`stale` のとき、画面は「◯時◯分に取ったもの」と出す
  */
 export const RELAY_HEADER = "x-relay";
-export const RELAY_FETCHED_HEADER = "x-relay-fetched-at";
+const RELAY_FETCHED_HEADER = "x-relay-fetched-at";
 
 /**
  * 中継の応答が、配信元が落ちていて覚えた古いものを返したものか。古くなければ undefined。

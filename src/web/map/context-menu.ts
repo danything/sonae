@@ -15,7 +15,7 @@ import { closePopups, type MapCtx } from "./context.ts";
 import { part, styleOf } from "./dom.ts";
 import { when } from "../when.ts";
 
-export interface PlaceMenu {
+interface PlaceMenu {
   /** 押した所に置く点 (メニューの引き金と枠) */
   anchor: HTMLElement;
   /** 操作の結果の知らせ */
@@ -202,6 +202,9 @@ export function setupPlaceMenu(ctx: MapCtx, anchor: HTMLElement): PlaceMenu {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (!Object.values(ctx.popups).some((p) => p?.isOpen())) return;
       closePopups(ctx);
+      // 吹き出しのリンクにあったフォーカスは、消えると body に落ちるので地図へ戻す
+      if (!el.contains(document.activeElement))
+        ctx.map.peek()?.getCanvas().focus({ preventScroll: true });
       e.preventDefault();
     };
     el.addEventListener("touchstart", onstart, { passive: true });

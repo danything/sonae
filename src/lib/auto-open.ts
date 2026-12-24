@@ -55,7 +55,7 @@ export interface OpenState {
    * 震度速報などが来たら緊急地震速報の役目は終わっているので、出ている間でも切り替える
    */
   followsHeldEew?: boolean;
-  /** 窓 (通知・出典と注意) が開いている */
+  /** 窓 (通知・強震モニタ・出典と注意) が開いている */
   dialog: boolean;
 }
 

@@ -9,9 +9,9 @@ const osaka: MapView = { center: [135.5, 34.7], zoom: 6, bearing: 0, pitch: 0 };
 test("詳しい内容を開いて寄せ、閉じたら開く前の位置を返す", () => {
   const k = new ViewKeeper();
   k.focus(japan, true);
-  expect(k.open).toBe(true);
+  expect(k.due(false, false)).toBe(true);
   expect(k.close()).toEqual(japan);
-  expect(k.open).toBe(false);
+  expect(k.due(false, false)).toBe(false);
 });
 
 test("詳しい内容から別の詳しい内容へ移っても、戻す先は最初に開く前の位置のまま", () => {
@@ -41,7 +41,7 @@ test("何も開いていないときに人が動かしても、次に開いた�
 test("戻す見込みの無い寄せ方では控えない", () => {
   const k = new ViewKeeper();
   k.focus(japan, false);
-  expect(k.open).toBe(false);
+  expect(k.due(false, false)).toBe(false);
   expect(k.due(false, false)).toBe(false);
   expect(k.close()).toBeNull();
 });
@@ -82,7 +82,7 @@ test("緊急地震速報が出ている間に一覧へ戻ったときは震央�
   k.focus(japan, false, true);
   // 一覧へ戻った (速報は出ている)
   expect(k.due(false, true)).toBe(false);
-  expect(k.open).toBe(true);
+  expect(k.due(false, false)).toBe(true);
   // 終わった (出ている間が過ぎた。取消も同じ)
   expect(k.due(false, false)).toBe(true);
   expect(k.close()).toEqual(japan);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { DEFAULT_PREFS } from "#lib/push.ts";
 
@@ -25,7 +25,7 @@ import {
 import { mount as mountPush } from "../../src/web/settings/push.ts";
 import { webhookSection } from "../../src/web/settings/webhook.ts";
 import { root, signal } from "../../src/web/signal.ts";
-import type { Alerter } from "../../src/web/state/alerter.ts";
+import { type Alerter, alerter } from "../../src/web/state/alerter.ts";
 import type { KmoniFeed } from "../../src/web/state/kmoni-feed.ts";
 
 import { useDom } from "./dom.ts";
@@ -260,7 +260,7 @@ describe("Webhook の節", () => {
 });
 
 describe("通知の窓", () => {
-  const alerter = (): Alerter =>
+  const fakeAlerter = (): Alerter =>
     ({
       settings: { notify: false, sound: false, speech: false },
       prefs: { ...DEFAULT_PREFS },
@@ -287,7 +287,7 @@ describe("通知の窓", () => {
       "/areas/cities.json": {},
       "/areas/quake-areas.geojson": { features: [] },
     });
-    const a = alerter();
+    const a = fakeAlerter();
     const open = signal(false);
     mountPush(document.body, {
       open: () => open.value,
@@ -319,20 +319,123 @@ describe("通知の窓", () => {
   });
 });
 
+describe("Web Push に登録してあるブラウザの「通知」の窓", () => {
+  const endpoint = "https://fcm.googleapis.com/fcm/send/a";
+  const names = ["PushManager", "Notification"] as const;
+  const real = names.map((n) => Object.getOwnPropertyDescriptor(window, n));
+  const worker = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
+  const put = (o: object, name: string, value: unknown) =>
+    Object.defineProperty(o, name, { configurable: true, value });
+  const back = (o: object, name: string, d?: PropertyDescriptor) =>
+    d ? Object.defineProperty(o, name, d) : Reflect.deleteProperty(o, name);
+  let subscribed = true;
+  /** サーバーが覚えている条件と、読む答えを止めておく鍵 */
+  let saved = DEFAULT_PREFS;
+  let gate: Promise<void>;
+  beforeEach(() => {
+    localStorage.clear();
+    alerter.prefs = { ...DEFAULT_PREFS };
+    subscribed = true;
+    saved = { ...DEFAULT_PREFS, eew: "nearby" };
+    gate = Promise.resolve();
+    const sub = {
+      endpoint,
+      options: { applicationServerKey: new Uint8Array([1]).buffer },
+      toJSON: () => ({ endpoint }),
+      unsubscribe: async () => !(subscribed = false),
+    };
+    const reg = {
+      pushManager: { getSubscription: async () => (subscribed ? sub : null) },
+    };
+    put(navigator, "serviceWorker", {
+      ready: Promise.resolve(reg),
+      getRegistration: async () => reg,
+    });
+    put(window, "PushManager", class {});
+    put(
+      window,
+      "Notification",
+      Object.assign(class {}, {
+        permission: "granted",
+        requestPermission: async () => "granted",
+      }),
+    );
+    globalThis.fetch = (async (u: string, init?: RequestInit) => {
+      if (u !== "/api/push") return new Response("", { status: 404 });
+      if (init?.method === "PUT") {
+        saved = JSON.parse(String(init.body)).prefs;
+        return new Response("{}");
+      }
+      if (init?.method === "DELETE") return new Response("", { status: 500 });
+      await gate;
+      return Response.json({
+        enabled: true,
+        publicKey: "AQ",
+        subscriptions: [{ endpoint, label: "", prefs: saved, createdAt: 0 }],
+      });
+    }) as unknown as typeof fetch;
+  });
+  afterEach(() => {
+    for (const [i, n] of names.entries()) back(window, n, real[i]);
+    back(navigator, "serviceWorker", worker);
+    alerter.prefs = { ...DEFAULT_PREFS };
+    localStorage.clear();
+  });
+  const open = () =>
+    mountPush(document.body, { open: () => true, onclose: () => {}, alerter });
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await tick();
+  };
+
+  test("登録を読んでいる間に替えた条件を、前の条件で戻さずに送る", async () => {
+    let read = () => {};
+    gate = new Promise((r) => (read = r));
+    const dispose = open();
+    await settle();
+    const eew = document.querySelector(
+      '[data-testid="scope-eew"]',
+    ) as HTMLSelectElement;
+    eew.value = "off";
+    eew.dispatchEvent(new Event("change", { bubbles: true }));
+    read();
+    await settle();
+    expect(eew.value).toBe("off");
+    expect(saved.eew).toBe("off");
+    dispose();
+  });
+
+  test("解除の結果の文が残る", async () => {
+    const dispose = open();
+    await settle();
+    const eew = document.querySelector(
+      '[data-testid="scope-eew"]',
+    ) as HTMLSelectElement;
+    expect(eew.value).toBe("nearby");
+    [...document.querySelectorAll("button")]
+      .find((b) => b.textContent === "解除")
+      ?.click();
+    await settle();
+    expect(document.body.textContent).toContain("解除できませんでした (500)");
+    dispose();
+  });
+});
+
 describe("窓の組 (dialogs)", () => {
-  test("サーバーが描いた「出典と注意」をそのまま使い、about=1 で開き、閉じたら about を外した URL に置き換える。強震モニタと通知は描き直す。data-dialog-open のボタンで開く", async () => {
+  test("サーバーが描いた「出典と注意」をそのまま使い、about=1 で開き、閉じたら about を外した URL に置き換える。つながらずに閉じても、また開ける。強震モニタと通知は描く。data-dialog-open のボタンで開く", async () => {
     fakeFetch({
       "/api/push": { enabled: false },
       "/api/webhooks": { webhooks: [] },
     });
     const url = signal(new URL("http://localhost/?q=a1&about=1"));
     const went: [string, unknown][] = [];
+    let offline = true;
     const app = {
       data: signal({ user: { subject: "u", name: "名前" }, snapshot: {} }),
       router: {
         url,
         goto: async (href: string, o: unknown) => {
           went.push([href, o]);
+          if (offline) throw new Error("offline");
           url.value = new URL(href, "http://localhost/");
         },
       },
@@ -345,7 +448,7 @@ describe("窓の組 (dialogs)", () => {
         setPrefs() {},
       },
     } as unknown as App;
-    document.body.innerHTML = `<button data-dialog-open="push" id="p"><span id="in">通知</span></button><div data-mount="dialogs"><dialog class="c-about" closedby="any" aria-labelledby="about-title"><button type="button" class="modal-backdrop"></button><article class="modal-box"><div class="modal-foot"><button type="button" class="secondary">閉じる</button></div></article></dialog><dialog class="c-kmoni" aria-labelledby="kmoni-title"></dialog><dialog class="c-push" aria-labelledby="push-title"></dialog></div>`;
+    document.body.innerHTML = `<button data-dialog-open="push" id="p"><span id="in">通知</span></button><div data-mount="dialogs"><dialog class="c-about" closedby="any" aria-labelledby="about-title"><button type="button" class="modal-backdrop"></button><article class="modal-box"><div class="modal-foot"><button type="button" class="secondary">閉じる</button></div></article></dialog></div>`;
     const el = document.querySelector("[data-mount]") as HTMLElement;
     const about = el.querySelector("dialog.c-about");
     const dispose = mountDialogs(el, app);
@@ -358,7 +461,15 @@ describe("窓の組 (dialogs)", () => {
     expect(dialogs[0]).toBe(about as HTMLDialogElement);
     expect(dialogs[1]?.querySelector("article")).not.toBeNull();
     expect(dialogs[0]?.open).toBe(true);
-    (el.querySelector(".modal-foot button") as HTMLElement).click();
+    const close = el.querySelector(".modal-foot button") as HTMLElement;
+    close.click();
+    await tick();
+    expect(dialogOpen.value).toBe(false);
+    url.value = new URL(url.value);
+    expect(dialogs[0]?.open).toBe(true);
+    offline = false;
+    went.length = 0;
+    close.click();
     await tick();
     expect(went).toEqual([["/?q=a1", { reset: false, replace: true }]]);
     expect(dialogs[0]?.open).toBe(false);

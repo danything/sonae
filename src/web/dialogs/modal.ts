@@ -8,8 +8,6 @@ import { effect } from "../signal.ts";
 
 export interface Modal {
   dialog: HTMLDialogElement;
-  /** 閉じる (閉じた後に onclose が呼ばれる) */
-  close: () => void;
   /** `open` に合わせて開け閉めし続ける (dialog を文書に置いた後に呼ぶ) */
   sync: () => void;
 }
@@ -20,7 +18,7 @@ export function modal(o: {
   labelledby: string;
   rootClass: string;
   boxClass?: string;
-  children: (close: () => void) => Child[];
+  children: () => Child[];
 }): Modal {
   const close = () => dialog.close();
   const dialog: HTMLDialogElement = h(
@@ -43,7 +41,7 @@ export function modal(o: {
     h(
       "article",
       { class: o.boxClass ?? "modal-box" },
-      ...o.children(close),
+      ...o.children(),
       h(
         "div",
         { class: "modal-foot" },
@@ -55,19 +53,16 @@ export function modal(o: {
       ),
     ),
   );
-  const sync = () => {
-    effect(() => {
-      const open = o.open();
-      if (open && !dialog.open) dialog.showModal();
-      else if (!open && dialog.open) dialog.close();
-    });
-  };
-  return { dialog, close, sync };
+  return { dialog, sync: () => follow(dialog, o.open) };
 }
 
-/** 窓の左下の足 (`.modal-foot`)。「閉じる」の後に足すものがあるとき */
-export const foot = (box: HTMLDialogElement): HTMLElement =>
-  box.querySelector(".modal-foot") as HTMLElement;
+/** `open` に合わせて開け閉めし続ける */
+const follow = (dialog: HTMLDialogElement, open: () => boolean) =>
+  effect(() => {
+    if (open()) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) dialog.close();
+  });
 
 /**
  * サーバー (Razor) が描いた閉じた窓 (`<dialog>`) を、`modal` と同じに動かす (作り直さない)。
@@ -76,19 +71,12 @@ export const foot = (box: HTMLDialogElement): HTMLElement =>
 export function adopt(
   dialog: HTMLDialogElement,
   o: { open: () => boolean; onclose: () => void },
-): Modal {
+): void {
   const close = () => dialog.close();
   dialog.addEventListener("close", () => o.onclose());
   dialog.querySelector(".modal-backdrop")?.addEventListener("click", close);
   dialog
     .querySelector(".modal-foot > button")
     ?.addEventListener("click", close);
-  const sync = () => {
-    effect(() => {
-      const open = o.open();
-      if (open && !dialog.open) dialog.showModal();
-      else if (!open && dialog.open) dialog.close();
-    });
-  };
-  return { dialog, close, sync };
+  follow(dialog, o.open);
 }

@@ -9,7 +9,7 @@ import { mount as theme } from "./theme.ts";
 
 export const parts: Record<string, (el: HTMLElement, app: App) => () => void> =
   {
-    page: (el, app) => page(el, app),
-    theme: (el) => theme(el, {}),
-    dialogs: (el, app) => dialogs(el, app),
+    page,
+    theme,
+    dialogs,
   };

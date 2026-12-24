@@ -22,12 +22,12 @@ import {
 import { type FullProps, type MapProps, withDefaults } from "./props.ts";
 
 /** 受けたものを 1 つずつ追う signal (替わったものを読む所だけが走り直す) */
-export type PropSignals = {
+type PropSignals = {
   [K in keyof FullProps]-?: ReadSignal<FullProps[K]>;
 };
 
 /** 吹き出しの名前 (1 つだけ出す) */
-export type PopupName =
+type PopupName =
   | "shelter"
   | "warning"
   | "station"

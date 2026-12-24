@@ -35,7 +35,7 @@ export const snowLayerZoom = (n: (typeof SNOW_TILE_ZOOMS)[number]) =>
 export const SNOW_FALL_HOURS = [3, 6, 12, 24, 48, 72] as const;
 export type SnowFallHours = (typeof SNOW_FALL_HOURS)[number];
 /** 既定の降雪量の時間。大雪警報の基準の多くが 12 時間の降雪の深さなので */
-export const SNOW_FALL_DEFAULT: SnowFallHours = 12;
+const SNOW_FALL_DEFAULT: SnowFallHours = 12;
 
 /** 選べる今後の雪 */
 interface SnowKind {

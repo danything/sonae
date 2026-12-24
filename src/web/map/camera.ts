@@ -1,5 +1,5 @@
 /**
- * 地図のカメラを寄せる (選んだもの・閉じたら戻す・探した場所・現在地・吹き出し・円に合わせて引く)。docs/map.md の「寄せ方」。
+ * 地図のカメラを寄せる (選んだもの・閉じたら戻す・探した場所・現在地・吹き出し・円に合わせて引く)。docs/map.md の「描き方の決まり」。
  *
  * - 0.3 秒の easeTo で寄せる。寄せ先が画面の外で遠いとき・ズームが大きく替わるときは、少し引いてから寄せる flyTo (0.45 秒)
  * - 動きを減らす設定 (`prefers-reduced-motion: reduce`) と、ソフトウェアで描いている端末 (`data-lite`) は、今までどおり jumpTo
@@ -17,9 +17,9 @@ import { isLite } from "#lib/lite.ts";
 import type { MapView } from "#lib/map/restore.ts";
 
 /** 寄せる長さ (ミリ秒) */
-export const EASE_MS = 300;
+const EASE_MS = 300;
 /** 遠くへ寄せる長さ (少し引いてから寄せる) */
-export const FLY_MS = 450;
+const FLY_MS = 450;
 
 /** 動かしている途中の寄せ先 (動き終わったら消す) */
 const targets = new WeakMap<MapLibreMap, CameraOptions>();

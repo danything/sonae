@@ -70,6 +70,7 @@ import { cityWarnings } from "#lib/model.ts";
 import { relayStale } from "#lib/relay.ts";
 
 import { untrack } from "../signal.ts";
+import { svg } from "../h.ts";
 import { moveCamera } from "./camera.ts";
 import { closePopups, type MapCtx, now } from "./context.ts";
 
@@ -172,6 +173,9 @@ function nearPoints(
     });
 }
 
+/** 点の押せる範囲 (px) */
+const reachOf = (ev: Ev) => epicenterReach(byFinger(ev));
+
 /** 押した所を見分ける (地図ごと) */
 function hits(ctx: MapCtx) {
   const map = () => ctx.map.peek();
@@ -183,7 +187,7 @@ function hits(ctx: MapCtx) {
   function epicenter(pt: Pt, ev: Ev): EpicenterHit | undefined {
     const m = map();
     if (!m?.getLayer("hypocenters") || !m.getLayer("foreign")) return undefined;
-    const reach = epicenterReach(byFinger(ev));
+    const reach = reachOf(ev);
     const found = m
       .queryRenderedFeatures(
         [
@@ -225,7 +229,7 @@ function hits(ctx: MapCtx) {
     const m = map();
     if (!m?.getLayer("intensity-stations")) return undefined;
     return nearestStation(
-      nearPoints(m, ["intensity-stations"], pt, byFinger(ev) ? 22 : 10).map(
+      nearPoints(m, ["intensity-stations"], pt, reachOf(ev)).map(
         ({ f, at, d2 }) => ({
           properties: f.properties as Record<string, unknown>,
           at,
@@ -246,13 +250,11 @@ function hits(ctx: MapCtx) {
     const layers = MARINE_LAYERS.filter((id) => m?.getLayer(id));
     if (!m || layers.length === 0) return undefined;
     return nearestMarine(
-      nearPoints(m, layers, pt, byFinger(ev) ? 22 : 10).map(
-        ({ f, at, d2 }) => ({
-          properties: f.properties as MarinePoint,
-          at,
-          d2,
-        }),
-      ),
+      nearPoints(m, layers, pt, reachOf(ev)).map(({ f, at, d2 }) => ({
+        properties: f.properties as MarinePoint,
+        at,
+        d2,
+      })),
     );
   }
 
@@ -300,7 +302,7 @@ function hits(ctx: MapCtx) {
     const m = map();
     if (!m?.getLayer("typhoon-center")) return undefined;
     return nearestTyphoonPoint(
-      nearPoints(m, ["typhoon-center"], pt, byFinger(ev) ? 22 : 10).map(
+      nearPoints(m, ["typhoon-center"], pt, reachOf(ev)).map(
         ({ f, at, d2 }) => {
           const props = f.properties as TyphoonPoint;
           return { properties: props, at, d2, index: Number(props.index) };
@@ -607,6 +609,8 @@ export function openers(ctx: MapCtx) {
     if (narrow) {
       // 印が画面の縦の真ん中から 30% 下に来るよう、印の 30% 上の点を真ん中にする
       const p = map.project(at);
+      // 緊急地震速報の円に合わせて引くのをやめる (震央へ引き戻さない)
+      ctx.keeper.following = false;
       moveCamera(map, {
         center: map.unproject([
           p.x,
@@ -730,33 +734,24 @@ async function loadTide(
   const title = document.createElement("p");
   title.className = "small bold";
   title.textContent = `${tideDayLabel(day.date)} の推算の潮位 (cm)`;
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("preserveAspectRatio", "none");
-  svg.setAttribute("class", "tide-chart");
-  svg.setAttribute("role", "img");
-  svg.setAttribute(
-    "aria-label",
-    `推算の潮位の 1 日の図。いちばん高い ${line.max} cm、いちばん低い ${line.min} cm`,
-  );
-  const pl = document.createElementNS(ns, "polyline");
-  pl.setAttribute("points", line.points);
-  pl.setAttribute("class", "tide-line");
-  svg.append(pl);
   const t0 = Date.parse(day.start);
   const span = (day.tide.length - 1) * day.stepSec * 1000;
   const t = Date.now();
-  if (span > 0 && t >= t0 && t <= t0 + span) {
-    const x = ((t - t0) / span) * W;
-    const nl = document.createElementNS(ns, "line");
-    nl.setAttribute("x1", x.toFixed(1));
-    nl.setAttribute("x2", x.toFixed(1));
-    nl.setAttribute("y1", "0");
-    nl.setAttribute("y2", String(H));
-    nl.setAttribute("class", "tide-now");
-    svg.append(nl);
-  }
+  const x = (((t - t0) / span) * W).toFixed(1);
+  const chart = svg(
+    "svg",
+    {
+      viewBox: `0 0 ${W} ${H}`,
+      preserveAspectRatio: "none",
+      class: "tide-chart",
+      role: "img",
+      "aria-label": `推算の潮位の 1 日の図。いちばん高い ${line.max} cm、いちばん低い ${line.min} cm`,
+    },
+    svg("polyline", { points: line.points, class: "tide-line" }),
+    span > 0 && t >= t0 && t <= t0 + span
+      ? svg("line", { x1: x, x2: x, y1: "0", y2: String(H), class: "tide-now" })
+      : null,
+  );
   const axis = document.createElement("p");
   axis.className = "tide-axis tiny muted";
   for (const label of ["0時", "6時", "12時", "18時", "24時"]) {
@@ -775,7 +770,7 @@ async function loadTide(
     s.textContent = text;
     turns.append(s);
   }
-  body.replaceChildren(title, svg, axis, turns);
+  body.replaceChildren(title, chart, axis, turns);
 }
 
 /**

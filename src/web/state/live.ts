@@ -334,7 +334,7 @@ export class Live {
 
   /**
    * `onResync`: 長く切れていて、埋め直しが上限を超えたときに呼ぶ (サーバーが `event: resync` を送る)。
-   * 一覧を取り直す (`/api/page` を読み直し、seed で入れ替える)。
+   * 一覧を取り直す (`refresh`)。
    * `onEvent`: 新しく受けたイベントごとに呼ぶ (開いているときの音と読み上げ。`alerter.ts`)。
    * `onHealth`: つながっているか (5 秒ごとと、変わったとき。切れたままなら知らせる `alerter.connection`)。
    * `onEewStop`: 公開モードで、緊急地震速報を止めた (読んでいるものを止める)。

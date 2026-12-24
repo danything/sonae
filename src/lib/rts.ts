@@ -36,7 +36,7 @@ export const RTS_STALE_MS = 10_000;
  * 計測震度から震度の階級 (気象庁の階級の境と同じ切り方) を引く。0.5 未満は無し。
  * TREM-net・SeisJS の観測点の値で、気象庁の震度ではない。色を引くためだけに使う
  */
-export function rtsClass(i: number): string | undefined {
+function rtsClass(i: number): string | undefined {
   if (!Number.isFinite(i) || i < 0.5) return undefined;
   if (i < 1.5) return "1";
   if (i < 2.5) return "2";
@@ -50,10 +50,10 @@ export function rtsClass(i: number): string | undefined {
 }
 
 /** 揺れの値が無い (届いていない・0.5 未満の) 観測点の色。控えた灰色 */
-export const RTS_QUIET = "#9aa0a6";
+const RTS_QUIET = "#9aa0a6";
 
 /** 計測震度の色 (気象庁の配色の指針の震度の色。0.5 未満は灰色) */
-export const rtsColor = (i: number | undefined) =>
+const rtsColor = (i: number | undefined) =>
   i === undefined
     ? RTS_QUIET
     : (INTENSITY_COLORS[rtsClass(i) ?? ""]?.bg ?? RTS_QUIET);

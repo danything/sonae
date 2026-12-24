@@ -535,7 +535,7 @@
 .c-shell .site-note [data-note="eew"] {
   color: var(--so-warn-text);
 }
-:where(html[data-phone]) .c-shell .site-note {
+:where(html[data-phone]) .c-shell .site-note:not([hidden]) {
   padding-top: calc(env(safe-area-inset-top) + var(--so-space-3));
 }
 .c-shell .public-note p {

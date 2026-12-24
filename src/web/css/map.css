@@ -454,12 +454,6 @@
   margin: 0;
   list-style: none;
 }
-@media (max-width: 639.98px) {
-  /* 狭い画面では凡例を細くする (地図を隠しすぎない) */
-  .c-map .legend {
-    max-width: 12rem;
-  }
-}
 /* 地図のメニューの引き金。押した所に置く大きさの無い点 (メニューはここから右下へ出る) */
 .c-map .place-anchor {
   position: absolute;
@@ -508,6 +502,8 @@
   box-shadow: var(--so-shadow-pop);
 }
 @media (max-width: 639.98px) {
+  /* 狭い画面では凡例と一言を細くする (地図を隠しすぎない) */
+  .c-map .legend,
   .c-map .map-note {
     max-width: 12rem;
   }

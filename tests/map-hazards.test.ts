@@ -3,7 +3,6 @@ import { expect, test } from "bun:test";
 import {
   baseStyle,
   HAZARD_CHOICES,
-  HAZARD_GROUPS,
   hazardChoice,
   hazardCovers,
   hazardFamily,
@@ -58,9 +57,12 @@ test("ハザードマップ: 高潮・内水・浸水継続時間・家屋倒壊
     "河岸侵食",
   ]);
   // ハザードマップポータルサイトの図は、どれも「色が無くても安全とは限りません」と出典を出す
-  for (const h of HAZARDS.filter((x) => x.group === "water")) {
+  const portal = HAZARDS.filter(
+    (h) => h.source?.text === "ハザードマップポータルサイト",
+  );
+  expect(portal).toHaveLength(7);
+  for (const h of portal) {
     expect(h.caveat).toContain("色が無くても安全とは限りません");
-    expect(h.source?.text).toBe("ハザードマップポータルサイト");
     expect(h.credit).toBe("ハザードマップポータルサイト");
   }
 });
@@ -76,10 +78,6 @@ test("ハザードマップ: 浸水継続時間と家屋倒壊等は選択肢に
     "quake-prob",
     "ground-amp",
   ]);
-  expect(HAZARD_GROUPS.map((g) => g.id)).toEqual(["water", "quake"]);
-  // 見出しごとの並び: 水害・土砂災害が 5 つ、地震の備えが 3 つ
-  expect(HAZARD_CHOICES.filter((h) => h.group === "water").length).toBe(5);
-  expect(HAZARD_CHOICES.filter((h) => h.group === "quake").length).toBe(3);
   expect(hazardFamily("flood-duration").map((h) => h.id)).toEqual([
     "flood",
     "flood-duration",

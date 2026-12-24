@@ -142,7 +142,7 @@ const STATIONS_ATTRIBUTION =
  * 地域ごとの震度の塗りの濃さ。観測点の丸を出しているときは、寄せるほど薄くする (引いているときは丸が重なり、
  * 地域の塗りが全体の見当になる。寄せると丸が離れて観測点ごとに読めるので、塗りは下地に回す。docs/map.md)
  */
-export const QUAKE_FILL_OPACITY = 0.75;
+const QUAKE_FILL_OPACITY = 0.75;
 export function quakeFillOpacity(withStations: boolean): number | Expr {
   if (!withStations) return QUAKE_FILL_OPACITY;
   return ["interpolate", ["linear"], ["zoom"], 6, QUAKE_FILL_OPACITY, 9, 0.3];
@@ -268,13 +268,6 @@ const wmsLegend = (base: string, layer: string) =>
   `${base}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&SLD_VERSION=1.1.0&LAYER=${layer}&FORMAT=image/png&STYLE=default`;
 const JSHIS_ATTRIBUTION = `<a href="${JSHIS}/" target="_blank" rel="noopener">J-SHIS (防災科研)</a>`;
 
-/** 選択肢の見出し。並びは `HAZARD_GROUPS` の順 */
-type HazardGroup = "water" | "quake";
-export const HAZARD_GROUPS: { id: HazardGroup; label: string }[] = [
-  { id: "water", label: "ハザードマップ (水害・土砂災害)" },
-  { id: "quake", label: "地震の備え" },
-];
-
 interface Hazard {
   id: Exclude<
     HazardId,
@@ -291,8 +284,6 @@ interface Hazard {
     | "risk-inund"
     | "risk-flood"
   >;
-  /** 選択肢の見出し */
-  group: HazardGroup;
   /** 選択肢の名前 */
   label: string;
   /** 選んでいる間のボタンの文字 (いま起きているように読めないよう、何の図かを残す) */
@@ -335,7 +326,6 @@ const portal = (layer: string) => ({
   tiles: `${DISAPORTAL}/${layer}/{z}/{x}/{y}.png`,
 });
 const PORTAL = {
-  group: "water" as const,
   minzoom: 2,
   maxzoom: 17,
   opacity: 0.75,
@@ -350,7 +340,6 @@ const DEPTH_LEGEND = {
   alt: "浸水深の凡例: 0.5m 未満から 20m 以上まで、深いほど濃い色",
 };
 const JSHIS_COMMON = {
-  group: "quake" as const,
   // 日本全体を 1 枚で見るズームから。250m の格子なので、11 より寄せたら読み足さずに引き伸ばす
   minzoom: 4,
   maxzoom: 14,
@@ -489,7 +478,6 @@ export const HAZARDS: Hazard[] = [
   },
   {
     id: "faults",
-    group: "quake",
     label: "活断層",
     pill: "活断層",
     title: "活断層図 (都市圏活断層図)",
@@ -1049,7 +1037,7 @@ export function overlayVisibility(
   id: HazardId,
   /** いまのズーム。ハザードマップのタイルが無いズーム (活断層はズーム 11 未満) では何も重ならないので隠さない */
   zoom = Number.POSITIVE_INFINITY,
-  /** 地震か降灰予報の範囲を見ているか (QuakeMap の `focusShown`) */
+  /** 地震か降灰予報の範囲を見ているか (`focusShown`) */
   focus = false,
 ): Record<string, boolean> {
   const on =
@@ -1291,7 +1279,7 @@ export function homeFilter(codes: readonly string[]): Expr {
   return ["in", ["get", "code"], ["literal", [...codes]]];
 }
 
-/** 住んでいる地域の縁取りの色 (写真の上で読める水色。警報・注意報の段の色と取り違えない) */
+/** 登録した地域 (住んでいる地域など) の縁取りの色 (写真の上で読める水色。警報・注意報の段の色と取り違えない) */
 const HOME_COLOR = "#3cd7ff";
 
 /** 選んだ府県予報区の市町村等だけを縁取る filter (選んでいなければ何も描かない) */
@@ -1971,7 +1959,7 @@ export function baseStyle(
       // 台風の予報円・暴風警戒域・暴風域・強風域の線 (塗らない。警報・注意報の塗りの上、道路と震源の丸の下)
       ...typhoonLineLayers(),
       ...roadLayers(),
-      // 住んでいる地域 (通知の条件) の市町村等の縁取り。黒い縁の上に水色の破線 (府県予報区の白い縁取りと見分ける)
+      // 登録した地域 (通知の条件) の市町村等の縁取り。黒い縁の上に水色の破線 (府県予報区の白い縁取りと見分ける)
       {
         id: "home-casing",
         type: "line",

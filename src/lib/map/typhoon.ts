@@ -29,7 +29,7 @@ const TYPHOON_YELLOW = "#ffe600";
  * 地図に描く台風 (台風ごとにいちばん新しい報)。取消・訓練・試験・消滅の報と、新しい報が 12 時間より来ていない台風は
  * 描かない (古い予報をいまの予報と取り違えないため。台風解析・予報情報は 3〜6 時間ごとに出る)
  */
-export const TYPHOON_STALE_MS = 12 * 3600_000;
+const TYPHOON_STALE_MS = 12 * 3600_000;
 export function typhoonsOnMap(
   infos: WeatherInfo[],
   now: number,
@@ -173,7 +173,7 @@ function inside(poly: P[], p: P, eps: number): boolean {
  * 円 (周の点) の並びを、隣どうしの凸包でつないだ形の外周の線。返すのは経度・緯度の線の並び
  * (MultiLineString の座標)。円が 1 つならその円の周
  */
-export function envelope(rings: P[][]): P[][] {
+function envelope(rings: P[][]): P[][] {
   const planes = rings.map((r) => r.map(toPlane));
   const first = planes[0];
   if (!first) return [];
@@ -250,7 +250,7 @@ const TYPHOON_PAST_COLOR = "#4a8cff";
  * 点を、線でつなぐ区間に分ける。間が `TRACK_GAP_MS` を超えた所 (抜け) で切り、線を引かずに空ける。
  * 1 点だけの区間は線にしない (点は画面がどれも小さな丸で置くので、抜けの間の 1 通も見える)
  */
-export function trackSegments(
+function trackSegments(
   points: readonly TrackPoint[],
   gapMs = TRACK_GAP_MS,
 ): P[][] {
@@ -382,9 +382,7 @@ export function typhoonFeatures(
 }
 
 /** 「台風第 15 号」。番号の上 2 桁は年。番号の無いもの (発達する熱帯低気圧) は種類の名前 */
-export function typhoonName(
-  t: Pick<TyphoonNow, "number" | "className">,
-): string {
+function typhoonName(t: Pick<TyphoonNow, "number" | "className">): string {
   if (t.number) return `台風第 ${Number(t.number.slice(2))} 号`;
   return t.className?.replace(/\(.*\)$/, "") || "台風";
 }
@@ -396,7 +394,7 @@ const DAY_HOUR = new Intl.DateTimeFormat("ja-JP", {
   hourCycle: "h23",
 });
 /** 「22日 9時」(予報円のそばに書く時刻。日本時間) */
-export function dayHour(iso: string): string {
+function dayHour(iso: string): string {
   const parts = Object.fromEntries(
     DAY_HOUR.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
   );

@@ -13,7 +13,7 @@ import { TEXT_FONT_CSS } from "#lib/map/font.ts";
  * 海しるの層。`gnssa` は海底地殻変動観測点、`volcano` は海域火山データベース、`office` は海上保安部署等、
  * `tide` は潮汐推算の地点
  */
-export type MarineKind = "gnssa" | "volcano" | "office" | "tide";
+type MarineKind = "gnssa" | "volcano" | "office" | "tide";
 
 /** 点の properties。サーバーが海しるの属性から作る (画面は海しるの属性の名前を使わない) */
 export interface MarinePoint {
@@ -187,7 +187,7 @@ const nf = new Intl.NumberFormat("ja-JP");
 /** 吹き出しの 1 行 (地図の吹き出しはどれもこの形式。`roads.ts`・`cameras.ts`・`livecams.ts`・`typhoon.ts` も使う) */
 export interface PopupLine {
   text: string;
-  /** 太字・小さく・控えた字・とても小さく (QuakeMap の吹き出しの class と同じ) */
+  /** 太字・小さく・控えた字・とても小さく (吹き出しの class と同じ) */
   cls?: string;
   href?: string;
 }
@@ -232,7 +232,7 @@ export function marinePopup(p: MarinePoint): PopupLine[] {
         href: p.url,
       });
   } else if (p.kind === "tide") {
-    // 推算の値と満潮・干潮は、押した後に /api/tide から読んで画面が足す (QuakeMap の openMarine)
+    // 推算の値と満潮・干潮は、押した後に /api/tide から読んで画面が足す
     lines.push({ text: TIDE_NOTE, cls: "tiny muted" });
   } else {
     if (p.point) lines.push({ text: p.point, cls: "small muted" });

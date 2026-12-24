@@ -69,7 +69,7 @@ const ASH_STYLES: Record<"70" | "71" | "72" | "73" | "75", AshStyle> = {
  * (31〜37) は、気象庁の地図の色がまだ無いので、降灰量階級の境 (少量 0.1 mm 未満・やや多量 0.1 mm 以上 1 mm 未満・
  * 多量 1 mm 以上) で今の色に当てる。小さな噴石の落下 (40) は 75 と同じ。重ねる順は深いものほど上
  */
-export function ashStyle(a: Pick<AshArea, "code" | "name">): AshStyle {
+function ashStyle(a: Pick<AshArea, "code" | "name">): AshStyle {
   const c = a.code ?? "";
   if (c in ASH_STYLES) return ASH_STYLES[c as keyof typeof ASH_STYLES];
   const n = Number(c);

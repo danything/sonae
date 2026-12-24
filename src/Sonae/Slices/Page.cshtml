@@ -107,11 +107,7 @@
           <div class="header-search" data-slot="search">@await RenderPartialAsync(Header.Create(Model))</div>
           <nav class="actions" aria-label="メニュー">
             <template data-if="trouble">@await RenderPartialAsync(Trouble.Create(true))</template><a class="button ghost small" href="@(Model.View?.AboutHref ?? "/?about=1")" data-set="href:aboutHref">出典と注意</a>
-            @if (user is not null)
-            {
-            <button type="button" class="ghost small" aria-haspopup="dialog" data-testid="push-open" data-dialog-open="push">通知</button>
-            }
-            @if (Model.Public)
+            @if (user is not null || Model.Public)
             {
             <button type="button" class="ghost small" aria-haspopup="dialog" data-testid="push-open" data-dialog-open="push">通知</button>
             }
@@ -141,14 +137,14 @@
         <!-- 公開モードの断り書き。閉じたら端末に覚え、同じ文を「出典と注意」に残す -->
         <aside class="public-note" aria-label="このサービスについて" data-testid="public-note"><p>@PublicMode.About@PublicMode.Advice</p><button type="button" class="small">閉じる</button></aside>
         }
-        <!-- 一覧・dock・下のタブ・窓・地図の箱は Razor の slice が描き、TS は値を入れて動かす (地図は MapLibre、通知と強震モニタの窓は TS が描き直す) -->
+        <!-- 一覧・dock・下のタブ・窓・地図の箱は Razor の slice が描き、TS は値を入れて動かす (地図は MapLibre、通知と強震モニタの窓は TS が描く) -->
         <main class="stage">
           <div class="list-col" data-slot="list">@await RenderPartialAsync(List.Create(Model))</div>
           <div class="map-pane" data-slot="map">@await RenderPartialAsync(Map.Create(Model))</div>
         </main>
         <div class="dock" role="toolbar" aria-label="出す種類と、地図に出しているもの" data-slot="dock">@await RenderPartialAsync(Dock.Create(Model))</div>
         <nav class="tabbar" aria-label="画面の切り替え" data-slot="tabbar">@await RenderPartialAsync(Tabbar.Create(Model))</nav>
-        <div data-slot="dialogs" data-mount="dialogs">@await RenderPartialAsync(About.Create(Model)) @await RenderPartialAsync(Kmoni.Create(Model))@if (user is not null) { <text> </text>@await RenderPartialAsync(Push.Create(Model)) }</div>
+        <div data-slot="dialogs" data-mount="dialogs">@await RenderPartialAsync(About.Create(Model))</div>
       </div>
       <script type="application/json" id="boot">@(new HtmlString(PageRoutes.Embed(Model.Data)))</script>
       @if (Model.Assets.Entry is { } entry)

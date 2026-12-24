@@ -80,6 +80,10 @@ function line(testid: string | undefined, read: () => Line): Node {
 /** 何時何分か (読み込みの間の 1 行は共通) */
 const loading = (): Line => ({ cls: "small muted", text: "読み込んでいます…" });
 
+/** 雨と雪の凡例の 1 段 */
+const scaleItem = (l: { color: string; label: string }): HTMLElement =>
+  h("li", null, swatch(l.color), h("span", { class: "tiny" }, l.label));
+
 /** ‹ › で動かす 1 行 */
 function stepper(
   prev: { label: string; testid: string },
@@ -99,7 +103,8 @@ function stepper(
         "aria-label": prev.label,
         disabled: () => step.value <= 0,
         onclick: () => {
-          step.value = Math.max(0, step.peek() - 1);
+          // 並びが縮んだ後は、いま出している最後の枚から数える
+          step.value = Math.max(0, Math.min(step.peek(), count() - 1) - 1);
         },
         "data-testid": prev.testid,
       },
@@ -283,7 +288,7 @@ export function legends(
     () =>
       h(
         "figure",
-        { class: "legend rain-legend", "data-testid": "rain-legend" },
+        { class: "legend", "data-testid": "rain-legend" },
         h("figcaption", { class: "small bold" }, "雨雲 (降水強度 mm/h)"),
         line("rain-time", () => {
           const f = w.rainFrame.value;
@@ -306,18 +311,7 @@ export function legends(
             };
           return loading();
         }),
-        h(
-          "ul",
-          { class: "rain-scale" },
-          RAIN_LEGEND.map((l) =>
-            h(
-              "li",
-              null,
-              swatch(l.color),
-              h("span", { class: "tiny" }, l.label),
-            ),
-          ),
-        ),
+        h("ul", { class: "rain-scale" }, RAIN_LEGEND.map(scaleItem)),
         h(
           "p",
           { class: "tiny muted" },
@@ -341,7 +335,7 @@ export function legends(
         ? focusHides("キキクル", "quake-hides-risk")
         : h(
             "figure",
-            { class: "legend rain-legend", "data-testid": "risk-legend" },
+            { class: "legend", "data-testid": "risk-legend" },
             h("figcaption", { class: "small bold" }, k.title),
             line("risk-time", () => {
               const f = w.riskFrame.value;
@@ -430,7 +424,7 @@ export function legends(
         ? focusHides(k.slice(5).replace(/ \(.*\)$/, ""), "quake-hides-nowc")
         : h(
             "figure",
-            { class: "legend rain-legend", "data-testid": "nowc-legend" },
+            { class: "legend", "data-testid": "nowc-legend" },
             h("figcaption", { class: "small bold" }, k.title),
             line("nowc-time", () => {
               const f = w.nowcFrame.value;
@@ -634,7 +628,7 @@ export function legends(
       h(
         "figure",
         {
-          class: "legend rain-legend loop-legend",
+          class: "legend loop-legend",
           "data-testid": "loop-legend",
         },
         h("figcaption", { class: "small bold" }, "雨雲 (いま→予測)"),
@@ -644,18 +638,7 @@ export function legends(
           { class: "tiny" },
           "観測は降水強度 (mm/h)、予測は 1 時間の雨量 (mm)",
         ),
-        h(
-          "ul",
-          { class: "rain-scale" },
-          RAIN_LEGEND.map((l) =>
-            h(
-              "li",
-              null,
-              swatch(l.color),
-              h("span", { class: "tiny" }, l.label),
-            ),
-          ),
-        ),
+        h("ul", { class: "rain-scale" }, RAIN_LEGEND.map(scaleItem)),
         h(
           "p",
           { class: "tiny muted" },
@@ -682,7 +665,7 @@ export function legends(
     () =>
       h(
         "figure",
-        { class: "legend rain-legend", "data-testid": "forecast-legend" },
+        { class: "legend", "data-testid": "forecast-legend" },
         h("figcaption", { class: "small bold" }, "今後の雨 (1 時間の雨量 mm)"),
         swap(
           () =>
@@ -741,18 +724,7 @@ export function legends(
                     ),
                   ],
         ),
-        h(
-          "ul",
-          { class: "rain-scale" },
-          RASRF_LEGEND.map((l) =>
-            h(
-              "li",
-              null,
-              swatch(l.color),
-              h("span", { class: "tiny" }, l.label),
-            ),
-          ),
-        ),
+        h("ul", { class: "rain-scale" }, RASRF_LEGEND.map(scaleItem)),
         h(
           "p",
           { class: "tiny muted" },
@@ -777,7 +749,7 @@ export function legends(
         ? focusHides("今後の雪", "quake-hides-snow")
         : h(
             "figure",
-            { class: "legend rain-legend", "data-testid": "snow-legend" },
+            { class: "legend", "data-testid": "snow-legend" },
             h(
               "figcaption",
               { class: "small bold" },
@@ -887,16 +859,7 @@ export function legends(
             h(
               "ul",
               { class: "rain-scale" },
-              each(
-                () => w.chosenSnow.value?.legend ?? [],
-                (l) =>
-                  h(
-                    "li",
-                    null,
-                    swatch(l.color),
-                    h("span", { class: "tiny" }, l.label),
-                  ),
-              ),
+              each(() => w.chosenSnow.value?.legend ?? [], scaleItem),
             ),
             h(
               "p",
@@ -937,7 +900,7 @@ export function legends(
           )
         : h(
             "figure",
-            { class: "legend rain-legend", "data-testid": "ash-legend" },
+            { class: "legend", "data-testid": "ash-legend" },
             h(
               "figcaption",
               { class: "small bold" },

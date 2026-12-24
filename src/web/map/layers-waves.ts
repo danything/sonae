@@ -32,7 +32,6 @@ import {
 
 import { svg } from "../h.ts";
 import { computed, effect, signal } from "../signal.ts";
-import { motion as device } from "./camera.ts";
 import { type MapCtx, sig } from "./context.ts";
 import { followWave } from "./focus.ts";
 import { eewSig } from "./layers-quake.ts";
@@ -275,26 +274,9 @@ class WaveOverlay {
 export function setupWaveLayers(ctx: MapCtx): void {
   const { p } = ctx;
   const table = signal<TravelTable | null>(null);
-  /** 円を広げない端末か (ソフトウェアで描いている・動きを減らす設定) */
-  const still = signal(false);
-  /** 画面 (タブ) が見えているか */
-  const visible = signal(true);
+  /** 円を広げない端末か (ソフトウェアで描いている・動きを減らす設定)・画面 (タブ) が見えているか */
+  const { loopStill: still, pageVisible: visible } = ctx;
   let loading = false;
-
-  effect(() => {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const seen = () => (still.value = device.still());
-    seen();
-    reduce.addEventListener("change", seen);
-    const onvisible = () =>
-      (visible.value = document.visibilityState === "visible");
-    onvisible();
-    document.addEventListener("visibilitychange", onvisible);
-    return () => {
-      reduce.removeEventListener("change", seen);
-      document.removeEventListener("visibilitychange", onvisible);
-    };
-  });
 
   // 走時表は、円を描く緊急地震速報が初めて出たときに読む (読めなければ、次の報で読み直す)
   effect(() => {

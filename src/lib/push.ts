@@ -84,7 +84,7 @@ export const placeName = (p: Pick<Home, "name" | "label">): string =>
 const JST = 9 * 60 * 60_000;
 const DAY = 24 * 60 * 60_000;
 /** お出かけ先を消す時刻 (日本時間の時)。夜遅くや泊まりの間は残し、次の日に出かける前に消える */
-export const AWAY_ENDS_AT = 5;
+const AWAY_ENDS_AT = 5;
 /** 5 時の直前に足したものがすぐ消えないよう、少なくともこれだけは残す */
 const AWAY_MIN = 3 * 60 * 60_000;
 

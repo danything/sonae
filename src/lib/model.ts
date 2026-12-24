@@ -296,8 +296,7 @@ export interface Tsunami {
  * 高層ビルの高い階の揺れの大きさで、震度とは別の尺度 (1 やや大きな揺れ・2 大きな揺れ・
  * 3 非常に大きな揺れ・4 極めて大きな揺れ)
  */
-export const LG_CLASSES = ["0", "1", "2", "3", "4"] as const;
-export type LgClass = (typeof LG_CLASSES)[number];
+export type LgClass = "0" | "1" | "2" | "3" | "4";
 
 export interface AreaLongPeriod {
   /** 地震情報／細分区域のコード */
@@ -400,17 +399,15 @@ export interface EarthquakeCount {
  * 火山の電文の種別。噴火警報・予報 (VFVO50)・火山の状況に関する解説情報 (VFVO51)・噴火に関する火山観測報 (VFVO52)・
  * 降灰予報 (定時 VFVO53・速報 VFVO54・詳細 VFVO55)・噴火速報 (VFVO56)・推定噴煙流向報 (VFVO60)
  */
-export const VOLCANO_CODES = [
-  "VFVO50",
-  "VFVO51",
-  "VFVO52",
-  "VFVO53",
-  "VFVO54",
-  "VFVO55",
-  "VFVO56",
-  "VFVO60",
-] as const;
-export type VolcanoCode = (typeof VOLCANO_CODES)[number];
+export type VolcanoCode =
+  | "VFVO50"
+  | "VFVO51"
+  | "VFVO52"
+  | "VFVO53"
+  | "VFVO54"
+  | "VFVO55"
+  | "VFVO56"
+  | "VFVO60";
 
 /**
  * 決まった時刻や噴火のたびに出て数の多い種別 (噴火に関する火山観測報・降灰予報 (定時)・推定噴煙流向報)。
@@ -668,16 +665,8 @@ const WARNING_LEVEL_LABELS: Record<WarningLevel, string> = {
 export const warningLevelLabel = (l: WarningLevel) => WARNING_LEVEL_LABELS[l];
 
 /** 気象警報・注意報 (R06) の電文の種別。現象ごとに分かれる */
-export const WARNING_CODES = [
-  "VPWW55",
-  "VPWW56",
-  "VPWW57",
-  "VPWW58",
-  "VPWW59",
-  "VPWW60",
-  "VPWW61",
-] as const;
-export type WarningCode = (typeof WARNING_CODES)[number];
+export type WarningCode =
+  "VPWW55" | "VPWW56" | "VPWW57" | "VPWW58" | "VPWW59" | "VPWW60" | "VPWW61";
 
 /** 電文の種別ごとの現象の名前 (Control/Title の括弧の中) */
 export const WARNING_PHENOMENON: Record<WarningCode, string> = {

@@ -108,7 +108,7 @@ export const changedParts = (a: Shared, b: Shared): Part[] =>
   );
 
 /** `from` の項目 `parts` だけを `to` に写す */
-export function withParts(to: Shared, from: Shared, parts: Part[]): Shared {
+function withParts(to: Shared, from: Shared, parts: Part[]): Shared {
   const has = (p: Part) => parts.includes(p);
   const { places: _, ...scopes } = (has("scopes") ? from : to).prefs;
   const { places } = (has("places") ? from : to).prefs;

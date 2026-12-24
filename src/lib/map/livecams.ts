@@ -145,11 +145,11 @@ export const LIVECAMS: Livecam[] = [
 export const LIVECAMS_URL = "/api/livecams";
 
 /** YouTube の動画の ID の形式 (11 文字) */
-export const isVideoId = (v: unknown): v is string =>
+const isVideoId = (v: unknown): v is string =>
   typeof v === "string" && /^[A-Za-z0-9_-]{11}$/.test(v);
 
 /** チャンネルの ID の形式 */
-export const isChannelId = (v: unknown): v is string =>
+const isChannelId = (v: unknown): v is string =>
   typeof v === "string" && /^UC[A-Za-z0-9_-]{22}$/.test(v);
 
 /**
@@ -169,11 +169,11 @@ export function embedUrl(videoId: string, autoplay = true): string | undefined {
 }
 
 /** YouTube で見る (新しいタブ) */
-export const watchUrl = (videoId: string) =>
+const watchUrl = (videoId: string) =>
   isVideoId(videoId) ? `https://www.youtube.com/watch?v=${videoId}` : undefined;
 
 /** チャンネルのライブの一覧 (API のキーが無いときと、配信していないときのリンク) */
-export const channelStreamsUrl = (channel: string) =>
+const channelStreamsUrl = (channel: string) =>
   isChannelId(channel)
     ? `https://www.youtube.com/channel/${channel}/streams`
     : undefined;

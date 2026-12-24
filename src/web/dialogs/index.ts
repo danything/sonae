@@ -1,7 +1,7 @@
 /**
- * 窓の組 (`data-mount="dialogs"`)。「出典と注意」・「強震モニタ」・「通知」(ログインしているときだけ) の 3 つ。
- * サーバー (Razor) が閉じた形で描く。「出典と注意」はそのまま使い (中の値は page の組が bind で入れる)、強震モニタと通知は
- * 中で動くものが多いので TS が描き直す (同じ並びで)。開け閉めは `state.ts`。
+ * 窓の組 (`data-mount="dialogs"`)。「出典と注意」・「強震モニタ」・「通知」(ログインしているときと公開モード) の 3 つ。
+ * 「出典と注意」はサーバー (Razor) が閉じた形で描いたものを使い (中の値は page の組が bind で入れる)、強震モニタと通知は
+ * TS が描く。開け閉めは `state.ts`。
  *
  * - 「出典と注意」は URL の `about=1` で開く。閉じたら `about` を外した URL に置き換える (履歴を足さず、位置もそのまま)
  * - HTML だけで書いたボタンは `data-dialog-open="push|kmoni"` を付ければ、押したときに開く (ヘッダー・メニュー・下のタブなど)
@@ -41,16 +41,17 @@ export function mount(el: HTMLElement, app: App): () => void {
         open: () => aboutOpen.value,
         // URL から about を外して閉じたときは、移り直さない
         onclose: () => {
-          if (aboutOpen.peek())
-            void router.goto(
-              viewHref(router.url.peek().searchParams, { about: null }),
-              { reset: false, replace: true },
-            );
+          if (!aboutOpen.peek()) return;
+          // 移れなくても (つながらないなど) 閉じたことにする。次に押したら、また開く
+          aboutOpen.value = false;
+          router
+            .goto(viewHref(router.url.peek().searchParams, { about: null }), {
+              reset: false,
+              replace: true,
+            })
+            .catch(() => {});
         },
-      }).sync();
-    // 強震モニタと通知は TS が描き直す (サーバーの閉じた形は JS 無しのときのため)
-    el.querySelector(":scope > dialog.c-kmoni")?.remove();
-    el.querySelector(":scope > dialog.c-push")?.remove();
+      });
     onCleanup(
       mountKmoni(el, {
         open: () => kmoniOpen.value,

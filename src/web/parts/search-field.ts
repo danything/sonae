@@ -190,6 +190,8 @@ export function searchField(
           const at = active.peek();
           active.value =
             event.key === "ArrowDown" ? (at + 1) % n : at <= 0 ? n - 1 : at - 1;
+          // 候補が多ければ箱の中で巻く
+          ul.children[active.peek()]?.scrollIntoView({ block: "nearest" });
           return;
         }
         case "Enter": {
