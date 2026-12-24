@@ -125,7 +125,7 @@ Windows は cmd が読むので、値に `"`・`&`・`^`・`%` を入れると�
 | `SONAE_ROAD_GEOJSON`                                       | 災害時の通行止めの予備。国土交通省 道路局のページで自動で見つからない災害の「通れるマップ」の GeoJSON の URL (https の `*.go.jp`。カンマか空白で区切る)。見つけたものと合わせて、サーバーが 30 分ごとに取り、地図に出す。ふつうは書かなくてよい ([design.md の 2.12](design.md#212-災害時の通行止め))                                |
 | `SONAE_ROAD_DISCOVER=off`                                  | 災害時の通行止めを、国土交通省 道路局のトップページから自動で見つけない (既定は 3 時間ごとに読んで見つける)。`SONAE_ROAD_GEOJSON` も無ければ、通行止めは何もしない ([design.md の 2.12](design.md#212-災害時の通行止め))                                                                                                             |
 | `SONAE_TRAINING=on`                                        | 緊急地震速報の訓練・試験も一覧と地図に出す。既定は出さない。出しても音・読み上げ・通知・Web Push・Webhook では知らせない ([design.md の 2.2](design.md#22-正規化したイベントのモデル))                                                                                                                                               |
-| `SONAE_TREM=off`                                           | 台湾の観測点の揺れ (ExpTech の TREM-RTS) を受けない。商用で立てるか公開のインスタンスにして、ExpTech の同意が無いときは切る ([README の「ライセンス」](../README.md#ライセンス))                                                                                                                                                     |
+| `SONAE_TREM=off`                                           | 台湾の観測点の揺れ (ExpTech の TREM-RTS) を受けない。商用で立てるのに ExpTech の同意が無いときは切る。公開モードでは設定によらず受けない ([README の「ライセンス」](../README.md#ライセンス))                                                                                                                                        |
 | `SONAE_SEISJS=off`                                         | 有志の観測点の揺れ (Wolfx SeisJS) を受けない。観測点 1 か所あたり 1 日 110 MB ほど使う (観測点の数は参加する人しだい) ので、回線の量が気になるときは切る ([design.md の 2.10](design.md#210-有志の観測点の揺れ-wolfx-seisjs))                                                                                                        |
 | `SONAE_TIDE_PROBE=off`                                     | 津波・大きな地震・波浪警報の間に、気象庁の潮位観測情報の遅れを測らない ([design.md の「情報源の判断」にある「測り直し」](design.md#情報源の判断))                                                                                                                                                                                    |
 | `SONAE_RELAY_CACHE_MB`                                     | 地図のタイルなどの中継 (サーバーが配信元から取って覚え、家の中の端末で使い回す) で覚える量の上限 (MB)。既定は 64。メモリに置き、超えたら長く使っていないものから捨てる ([design.md の 2.14](design.md#214-外のものをサーバーで中継する))                                                                                             |
@@ -184,7 +184,7 @@ ORIGIN=https://sonae.example.com
 **`ORIGIN` が無いと、ログアウトが 403 になることがあります** (「Cross-site POST form submissions are forbidden」)。
 sonae は、フォームの POST の `Origin` を自分の URL と比べて、違えば断ります。自分の URL は、`ORIGIN` が無ければ要求の `Host` に `https://` を付けたものです。
 前段が `Host` を書き換える (nginx の `proxy_pass http://localhost:3030` の既定など) と、ブラウザの `https://sonae.example.com` と食い違います。
-2026-11-21 に前の版 (v0.4.6) のイメージで、`Host` を書き換えたログアウトは `ORIGIN` が無ければ 403、あれば 200 になることを確かめました。`Host` をそのまま渡す前段なら、無くても 200 です。いまの版も同じ判定です (`App.cs`)。
+`Host` をそのまま渡す前段なら、無くても通ります。
 
 `ORIGIN` を書くと、ほかの URL で開いたときのログアウトは 403 になります。`http://<IP>:3030` で開いたときは、`ORIGIN` があっても無くても 403 です (sonae が、`ORIGIN` が無ければ https とみなすため)。
 ログアウトはログイン (OIDC) した人にだけ出すので、家の LAN の中からログインなしで開いた人には出ません。
@@ -207,10 +207,12 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 使うものはイメージと配布物に入っていて (`lib/voicevox/`、190 MB ほど)、入れるものも設定もありません。CPU で合成し (GPU は使わない)、sonae が合成だけの子プロセス (`sonae --speech`) を自分で起こします。
 
 - 使えないとき (古い CPU・メモリ不足・`lib/voicevox/` が無いなど) は、ブラウザの読み上げで同じ文を読みます
-- メモリは、合成していないときで 150 MB ほど、長い文が続くときで 1 GB ほど使います (手が空くと子プロセスを起こし直して返す)
+- 子プロセスのメモリは、合成していないときで 130 MB ほど、長い文が続くと 1 GB ほどまで増えます (手が空くと起こし直して返す)。
+  コンテナのメモリに上限を付けるなら、本体と合わせて 2 GB にします
 - Mac は macOS 14 以降で使えます (VOICEVOX ONNX Runtime の条件)
 - Windows は Visual C++ のランタイムが要ります。無ければインストーラが Microsoft から取って入れます (`-Uninstall` では外しません)
-- 前のバージョンが別に動かしていた VOICEVOX のエンジンは、上げ直すとインストーラが外します
+- v0.13 までが別に動かしていた VOICEVOX のエンジンは、上げ直すとインストーラが外します (Linux のイメージは残るので、要らなければ `docker image rm voicevox/voicevox_engine:0.26.2`)。
+  `compose.override.yml` に `voicevox` のサービスを書いていたら、上げ直す前に消してください (残っていると Compose が起動しません)
 
 ### ライセンスと規約
 
