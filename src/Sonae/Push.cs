@@ -262,6 +262,8 @@ public sealed class Pusher
     /// 同時に送る数。配信サービスへは HTTP/2 にまとめるので、接続は数本で済む
     /// </summary>
     const int AtOnce = 256;
+    /// <summary>続報が前の報の返事を待つ長さ (前の報を送り始めてから)。過ぎたら、順が入れ替わることがあっても遅らせずに送る</summary>
+    static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
     /// <summary>1 度に条件を見る購読の数 (DB を続けて握らず、受信や画面を待たせない)</summary>
     const int PlanAtOnce = 200;
 
@@ -270,6 +272,10 @@ public sealed class Pusher
     {
         public (string Endpoint, string Tag) Key { get; } = (job.Target.Endpoint, job.Notice.Tag);
         public int Lane { get; } = lane;
+        /// <summary>前の報の返事を待っている (まだ並べていない)</summary>
+        public bool Held { get; set; }
+        /// <summary>送り始めたとき</summary>
+        public long Started { get; set; }
         public Job<StoredSubscription> Job { get; set; } = job;
         public TaskCompletionSource<string> Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
@@ -280,13 +286,15 @@ public sealed class Pusher
     readonly Queue<Slot>[] waiting = [new(), new()];
     /// <summary>まだ送っていないもの (続報が来たら中身を差し替える)</summary>
     readonly Dictionary<(string Endpoint, string Tag), Slot> pending = [];
-    /// <summary>いま送っているもの。同じ端末への同じ事象は 1 つずつ送る (同時に送ると、前の報が後から届いて新しい報を置き換えることがある)</summary>
-    readonly HashSet<(string Endpoint, string Tag)> sending = [];
+    /// <summary>いま送っているもの (最後に送り始めた報)。同時に送ると、前の報が後から届いて新しい報を置き換えることがあるので、続報は返事を待つ</summary>
+    readonly Dictionary<(string Endpoint, string Tag), Slot> sending = [];
     int working;
     /// <summary>VAPID の署名。配信サービスごとに 1 時間使い回す</summary>
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Until, string Value)> signed = new();
 
     public VapidKey Vapid { get; }
+    /// <summary>続報を待たせる長さを測る時計</summary>
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
     /// <summary>1 つ送り終えた (結果は <see cref="HandleAsync"/> と同じ)</summary>
     public Action<Notice, string>? Delivered { get; init; }
 
@@ -449,7 +457,7 @@ public sealed class Pusher
 
     /// <summary>
     /// 送る順番に並べる。同じ事象の前の報がまだ並んでいたら、並べずに中身を差し替える。
-    /// 前の報を送っている途中なら、終わるまで並べない (<see cref="Finish"/> が並べる。送る枠は使わない)
+    /// 前の報を送っている途中なら、返事が来るか (<see cref="Finish"/>) <see cref="Patience"/> が過ぎるまで並べない (送る枠は使わない)
     /// </summary>
     Task<string> Enqueue(Job<StoredSubscription> j, int lane)
     {
@@ -462,15 +470,31 @@ public sealed class Pusher
                 return s.Done.Task;
             }
             pending[made.Key] = made;
-            if (sending.Contains(made.Key)) return made.Done.Task;
-            waiting[lane].Enqueue(made);
-            if (working < AtOnce)
+            if (sending.TryGetValue(made.Key, out var before) && Patience - Clock.GetElapsedTime(before.Started) is var left && left > TimeSpan.Zero)
             {
-                working++;
-                _ = Task.Run(WorkAsync);
+                made.Held = true;
+                _ = ReleaseAsync(made, left);
             }
+            else Queue(made);
             return made.Done.Task;
         }
+    }
+
+    /// <summary>並べる (gate を持って呼ぶ)</summary>
+    void Queue(Slot s)
+    {
+        s.Held = false;
+        waiting[s.Lane].Enqueue(s);
+        if (working == AtOnce) return;
+        working++;
+        _ = Task.Run(WorkAsync);
+    }
+
+    async Task ReleaseAsync(Slot s, TimeSpan after)
+    {
+        await Task.Delay(after, Clock);
+        lock (gate)
+            if (s.Held) Queue(s);
     }
 
     async Task WorkAsync()
@@ -518,21 +542,23 @@ public sealed class Pusher
                 return null;
             }
             pending.Remove(s.Key);
-            sending.Add(s.Key);
+            sending[s.Key] = s;
+            s.Started = Clock.GetTimestamp();
             return s;
         }
     }
 
-    /// <summary>1 つ送り終えた。待っていた続報があれば並べて true を返す</summary>
+    /// <summary>1 つ送り終えた。待っていた続報があれば並べる。続報があれば (返事を待たずに送った後でも) true を返す</summary>
     bool Finish(Slot s, string result)
     {
         lock (gate)
         {
-            sending.Remove(s.Key);
-            if (!pending.TryGetValue(s.Key, out var next)) return false;
+            var last = sending.GetValueOrDefault(s.Key) == s;
+            if (last) sending.Remove(s.Key);
+            if (!(last ? pending : sending).TryGetValue(s.Key, out var next)) return false;
             // 届かなかった分は続報に引き継ぐ。ただし時間切れなどは届いていることもあるので、取消と解除は届いたものとして送る
             if (result == "dropped" || (result == "error" && !next.Job.Notice.Closing)) next.Job = next.Job.InsteadOf(s.Job);
-            waiting[next.Lane].Enqueue(next);
+            if (next.Held) Queue(next);
             return true;
         }
     }

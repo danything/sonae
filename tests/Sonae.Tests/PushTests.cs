@@ -175,6 +175,57 @@ public sealed class PushTests
         Assert.IsEmpty(Log(kit));
     }
 
+    /// <summary>手で進める時計。待ち (Task.Delay) は進めたときだけ終わる</summary>
+    sealed class Manual : TimeProvider
+    {
+        readonly Lock gate = new();
+        readonly List<Timer> timers = [];
+        long at;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Interlocked.Read(ref at);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var t = new Timer(this, () => callback(state), GetTimestamp() + dueTime.Ticks);
+            lock (gate) timers.Add(t);
+            return t;
+        }
+
+        /// <summary>待っているものが n 個になるまで待つ</summary>
+        public async Task Waiting(int n, CancellationToken ct)
+        {
+            for (var i = 0; i < 400; i++)
+            {
+                lock (gate) if (timers.Count == n) return;
+                await Task.Delay(5, ct);
+            }
+            throw new InvalidOperationException($"待っているものが {n} 個にならない");
+        }
+
+        public void Advance(double ms)
+        {
+            var now = Interlocked.Add(ref at, TimeSpan.FromMilliseconds(ms).Ticks);
+            List<Timer> due;
+            lock (gate) due = timers.FindAll(t => t.Due <= now);
+            due.ForEach(t => t.Fire());
+        }
+
+        sealed record Timer(Manual Owner, Action Fire, long Due) : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => false;
+            public void Dispose()
+            {
+                lock (Owner.gate) Owner.timers.Remove(this);
+            }
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
+        }
+    }
+
     /// <summary>返事を後から決められる HTTP。呼ばれた順に返事の口を持つ</summary>
     sealed class Held
     {
@@ -199,17 +250,26 @@ public sealed class PushTests
             throw new InvalidOperationException($"{n} 回呼ばれていない");
         }
 
+        public int Count
+        {
+            get
+            {
+                lock (waiting) return waiting.Count;
+            }
+        }
+
         public void Reply(int i, HttpStatusCode s)
         {
             lock (waiting) waiting[i].SetResult(s);
         }
     }
 
-    (TempDb Kit, Pusher Pusher, Held Held) SetupHeld()
+    /// <summary>時計を渡さなければ止まったまま (続報は返事が来るまで待つ)</summary>
+    static (TempDb Kit, Pusher Pusher, Held Held) SetupHeld(Manual? clock = null)
     {
         var kit = new TempDb();
         var held = new Held();
-        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(held.Http), () => Now);
+        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(held.Http), () => Now) { Clock = clock ?? new Manual() };
         pusher.Save("me", Subscription("https://fcm.googleapis.com/fcm/send/held"), Prefs(), "");
         return (kit, pusher, held);
     }
@@ -233,7 +293,7 @@ public sealed class PushTests
             return new HttpResponseMessage(HttpStatusCode.Created);
         });
         var sent = new System.Collections.Concurrent.ConcurrentQueue<string>();
-        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(http), () => Now) { Delivered = (n, _) => sent.Enqueue(n.Body) };
+        var pusher = new Pusher(kit.Db, PushKit.Vapid(), new HttpClient(http), () => Now) { Delivered = (n, _) => sent.Enqueue(n.Body), Clock = new Manual() };
         pusher.Save("me", Subscription(slow), Prefs(), "");
         var first = pusher.HandleAsync(Quake());
         await called.Task;
@@ -258,6 +318,57 @@ public sealed class PushTests
         for (var i = 0; i < 400 && !Log(kit).Contains(SentOf(NoticeOf(e))); i++) await Task.Delay(5, ct);
         // 控えてから並べ終えるまで
         await Task.Delay(100, ct);
+    }
+
+    [TestMethod]
+    public async Task 前の報の返事が1秒で来なければ待たずに続報を送る()
+    {
+        var ct = TestContext.CancellationToken;
+        var clock = new Manual();
+        var (kit, pusher, held) = SetupHeld(clock);
+        using var _k = kit;
+        SonaeEvent Warn(int serial, params string[] areas) => Eew(e => e with { Serial = serial, Kind = "warning", WarnAreas = [.. areas] });
+        var forecast = pusher.HandleAsync(Eew());
+        await held.Called(1, ct);
+        clock.Advance(400);
+        var warn = pusher.HandleAsync(Warn(2, "茨城県南部"));
+        await clock.Waiting(1, ct);
+        clock.Advance(599);
+        await clock.Waiting(1, ct);
+        Assert.AreEqual(1, held.Count);
+        // 前の報を送り始めてから 1 秒
+        clock.Advance(1);
+        await held.Called(2, ct);
+        // その次の続報は、後から送ったほうの返事を待つ
+        var more = pusher.HandleAsync(Warn(3, "茨城県南部", "千葉県北西部"));
+        await clock.Waiting(1, ct);
+        // 遅れて失敗した前の報は、待っている続報を起こさない
+        held.Reply(0, HttpStatusCode.GatewayTimeout);
+        Assert.AreSequenceEqual(new[] { "error" }, await forecast);
+        Assert.AreEqual(2, held.Count);
+        held.Reply(1, HttpStatusCode.InternalServerError);
+        Assert.AreSequenceEqual(new[] { "error" }, await warn);
+        await held.Called(3, ct);
+        held.Reply(2, HttpStatusCode.InternalServerError);
+        Assert.AreSequenceEqual(new[] { "error" }, await more);
+        // どれも届いていないので、控えは残らない
+        Assert.IsEmpty(Log(kit));
+        // 待つ時間が過ぎて起きても、2 度は送らない
+        clock.Advance(1_000);
+        await clock.Waiting(0, ct);
+        Assert.AreEqual(3, held.Count);
+
+        // 1 秒以上返事が無いところへ来た続報は、待たせない
+        var slow = pusher.HandleAsync(Warn(4, "茨城県南部"));
+        await held.Called(4, ct);
+        clock.Advance(1_000);
+        var next = pusher.HandleAsync(Warn(5, "茨城県南部", "千葉県北西部"));
+        await held.Called(5, ct);
+        held.Reply(4, HttpStatusCode.Created);
+        Assert.AreSequenceEqual(new[] { "ok" }, await next);
+        held.Reply(3, HttpStatusCode.GatewayTimeout);
+        Assert.AreSequenceEqual(new[] { "error" }, await slow);
+        Assert.AreSequenceEqual(new[] { SentOf(NoticeOf(Warn(5, "茨城県南部", "千葉県北西部"))) }, Log(kit).ToArray());
     }
 
     [TestMethod]

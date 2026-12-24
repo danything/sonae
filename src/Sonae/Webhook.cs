@@ -183,13 +183,29 @@ public sealed partial class Webhooks
         ? Sql.Rows(c, "SELECT * FROM webhooks", FromRow)
         : Sql.Rows(c, "SELECT * FROM webhooks WHERE subject = ? ORDER BY id", FromRow, subject));
 
-    /// <summary>Broker から受けたイベントを、条件に合う Webhook に送る (決めて控えるまでは同期、送るのは待たずに並べる)</summary>
-    public Task<string[]> HandleAsync(SonaeEvent e)
+    /// <summary>1 度に条件を見る数 (DB を続けて握らず、受信を待たせない)</summary>
+    const int PlanAtOnce = 200;
+    readonly Lock gate = new();
+    /// <summary>条件を見る列 (受けた順に決めて控える)</summary>
+    Task planning = Task.CompletedTask;
+
+    /// <summary>Broker から受けたイベントを、条件に合う Webhook に送る。呼ぶ側 (受信) は待たせない</summary>
+    public async Task<string[]> HandleAsync(SonaeEvent e)
     {
-        if (Notify.NoticeOf(e, now()) is not { } n) return Task.FromResult(Array.Empty<string>());
-        // 前の投稿を置き換えられないので、注意報だけの通知の鳴らさない続報は送らない
-        var jobs = log.PlanSends(db, n, List(), w => w.Prefs, w => w.Id, now(), replaceable: false);
-        return Task.WhenAll(jobs.Select(DeliverAsync));
+        if (Notify.NoticeOf(e, now()) is not { } n) return [];
+        Task<List<Task<string>>> plan;
+        lock (gate) planning = plan = PlanAsync(planning, n);
+        return await Task.WhenAll(await plan);
+    }
+
+    async Task<List<Task<string>>> PlanAsync(Task before, Notice n)
+    {
+        await before.ConfigureAwait(ConfigureAwaitOptions.ForceYielding | ConfigureAwaitOptions.SuppressThrowing);
+        var sends = new List<Task<string>>();
+        foreach (var page in List().Chunk(PlanAtOnce))
+            // 前の投稿を置き換えられないので、注意報だけの通知の鳴らさない続報は送らない
+            foreach (var j in log.PlanSends(db, n, page, w => w.Prefs, w => w.Id, now(), replaceable: false)) sends.Add(DeliverAsync(j));
+        return sends;
     }
 
     async Task<string> DeliverAsync(Job<Webhook> j)
