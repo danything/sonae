@@ -30,7 +30,7 @@ public sealed class PublicModeTests
         }
     }
 
-    async Task<Server> Start(bool open = true, Voicevox? voice = null, TimeProvider? time = null, string front = "", PushKit.FakeHttp? push = null)
+    async Task<Server> Start(bool open = true, Voicevox? voice = null, TimeProvider? time = null, PushKit.FakeHttp? push = null)
     {
         var jwk = Vapid.NewPrivateJwk();
         var dir = Directory.CreateTempSubdirectory("sonae-").FullName;
@@ -41,7 +41,6 @@ public sealed class PublicModeTests
             ReceiveOff = true,
             Public = open,
             AuthDisabledRequested = !open,
-            FrontSecret = front,
             Env = name => push is null ? null : name switch { "VAPID_PRIVATE_JWK" => jwk, "PUBLIC_URL" => "https://s.example", _ => null },
         };
         var app = App.Build(settings, b =>
@@ -147,18 +146,6 @@ public sealed class PublicModeTests
         await using var home = await Start(open: false);
         Assert.AreEqual(HttpStatusCode.NotFound, (await Send(home, "/api/snapshot")).StatusCode);
         Assert.Contains("\"quakes\":", await (await Send(home, "/api/page")).Content.ReadAsStringAsync(TestContext.CancellationToken));
-    }
-
-    [TestMethod]
-    [DataRow(null, HttpStatusCode.Forbidden)]
-    [DataRow("aiko", HttpStatusCode.Forbidden)]
-    [DataRow("aikotoba", HttpStatusCode.OK)]
-    public async Task 合言葉を決めたら前段を通ったものだけを受ける(string? sent, HttpStatusCode want)
-    {
-        await using var s = await Start(front: "aikotoba");
-        if (sent is not null) s.Http.DefaultRequestHeaders.Add(PublicGate.FrontHeader, sent);
-        foreach (var path in new[] { "/", "/api/page", "/terms" }) Assert.AreEqual(want, (await Send(s, path)).StatusCode, path);
-        Assert.AreEqual(HttpStatusCode.OK, (await Send(s, "/health")).StatusCode);
     }
 
     sealed class Later : TimeProvider
@@ -725,15 +712,5 @@ public sealed class PublicModeTests
         var n = PublicMode.ForPush(Notify.NoticeOf(new SonaeEvent(1, "eew", Json.Write(eew)), PushKit.Now)!);
         Assert.AreEqual("宗谷地方北部で地震。強い揺れに警戒してください。最大予測震度 5弱程度 (気象庁の予測。±1 程度の誤差があります)。公式の配信ではなく、遅れたり届かなかったりします。\n対象: 上川地方北部", n.Body);
         Assert.AreEqual(PushKit.Now + 60_000, n.Expires);
-    }
-
-    [TestMethod]
-    public async Task 前段の合言葉はパスをどう書いても要る()
-    {
-        await using var s = await Start(front: "aikotoba");
-        foreach (var path in new[] { "/api/page", "/api/stream", "/relay/gsi", "/terms", "/service-worker.js" })
-            foreach (var way in Ways(path)) Assert.Contains(await Raw(s, "GET", way), new[] { 400, 403 }, way);
-        Assert.AreEqual(200, await Raw(s, "GET", "/health"));
-        Assert.AreEqual(403, await Raw(s, "GET", "/HEALTH"));
     }
 }

@@ -197,8 +197,7 @@ sonae は、フォームの POST の `Origin` を自分の URL と比べて、�
 - `VAPID_PRIVATE_JWK` を書くと、ログイン無しで通知 (Web Push) を受けられます。鍵は家族用と分け、公開用に新しく作ります ([push.md](push.md#公開モードの鍵))。無ければ、開いている間だけ知らせます
 - `OIDC_ISSUER`・`OIDC_CLIENT_ID`・`OIDC_CLIENT_SECRET`・`PUBLIC_URL` を書くと、管理画面 (`/admin`) が開きます ([design.md の 2.16](design.md#216-管理画面))。IdP にはリダイレクト URI `<PUBLIC_URL>/auth/callback` と、入る人のロール `admin` を足します。書かなければ `/admin` は 404 です
 - 通知を受けるなら、DB (`/data`) をバックアップします。失くすと、画面を開き直した人にしか届かなくなります
-- 誰でも開ける所に置くなら、`SONAE_FRONT_SECRET` を必ず書きます。長い乱数を書くと、前段を通らない (ヘッダー `x-sonae-front` に同じ値の無い) 要求を断ります (`/health` は除く)。
-  Cloudflare なら、その名前への要求に Transform Rules (Modify Request Header の Set static) でこのヘッダーを付けます。先に Cloudflare で付けてから、sonae に書きます
+- 前段 (CDN) を通らずに sonae へ届く道は、ネットワークの入口で塞ぎます (Cloudflare なら Cloudflare Tunnel など)。sonae は、前段を通ったかを確かめません
 - Cloudflare の既定では、HTML・JSON と `/api` を覚えません。Cache Rules で `/`・`/api/*`・`/relay/*` (`/api/stream` と `/relay/gsi-vector/*` は除く) と、地図の形の `/areas/*`・`/plates/*`・`/cameras/*`・`/traveltime/*`・`/map/*` を「Eligible for cache」、Edge TTL を「Use cache-control header if present, bypass cache if not」にします
 
 ## VOICEVOX
