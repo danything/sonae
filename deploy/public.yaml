@@ -21,7 +21,7 @@ spec:
       valuesObject:
         image:
           # application.yaml と同じく docker-publish.yml が書き換える
-          tag: 3ff192c5c8a0f2a934e322f4c6e90ec2da797d5e
+          tag: f6c450a19516fab87210d3c8106ab90d8be29f7e
           pullPolicy: IfNotPresent
 
         sonae:
