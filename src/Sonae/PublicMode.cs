@@ -1,6 +1,4 @@
 using System.Collections.Frozen;
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.AspNetCore.Http.Features;
 using Sonae.Model;
 
@@ -97,23 +95,6 @@ public static class PublicMode
 /// <summary>公開モードの入口。開けると決めた道だけを通す</summary>
 public static class PublicGate
 {
-    public const string FrontHeader = "x-sonae-front";
-
-    /// <summary>
-    /// 前段 (CDN) を通ったものだけを受ける。/health は kubelet が直接読むので通す
-    /// </summary>
-    public static Func<HttpContext, RequestDelegate, Task> Front(string secret)
-    {
-        var want = Encoding.UTF8.GetBytes(secret);
-        return (http, next) =>
-        {
-            if (http.Request.Path.Value == "/health" || CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(http.Request.Headers[FrontHeader].ToString()), want))
-                return next(http);
-            http.Response.Headers.CacheControl = "no-store";
-            return App.Plain(http, 403, "この道からは開けません");
-        };
-    }
-
     public static async Task Invoke(HttpContext http, RequestDelegate next)
     {
         var path = http.Request.Path.Value ?? "/";

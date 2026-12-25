@@ -38,7 +38,7 @@ public sealed class AdminTests
         }
     }
 
-    async Task<Server> Start(bool open = true, bool oidc = true, string front = "", string? dir = null, TimeProvider? time = null)
+    async Task<Server> Start(bool open = true, bool oidc = true, string? dir = null, TimeProvider? time = null)
     {
         dir ??= Directory.CreateTempSubdirectory("sonae-").FullName;
         var jwk = Vapid.NewPrivateJwk();
@@ -50,7 +50,6 @@ public sealed class AdminTests
             Urls = "http://127.0.0.1:0",
             Public = open,
             AuthDisabledRequested = !open && !oidc,
-            FrontSecret = front,
             OidcIssuer = oidc ? $"{FakeIdp.Issuer}/" : "",
             OidcClientId = FakeIdp.ClientId,
             OidcClientSecret = "shhh",
@@ -249,7 +248,7 @@ public sealed class AdminTests
     }
 
     [TestMethod]
-    public async Task どう書いてもログインと合言葉を抜けられない()
+    public async Task どう書いてもログインを抜けられない()
     {
         await using var s = await Start();
         // ログインしていない: 302 はログインへ、308 は末尾の / を外した先へ送るだけ
@@ -263,12 +262,6 @@ public sealed class AdminTests
                     Assert.DoesNotContain("s-maxage", text, way);
                 }
         Assert.AreEqual(0, s.Get<SiteControls>().Now.Rev);
-
-        await using var f = await Start(front: "aikotoba");
-        foreach (var path in new[] { "/admin", "/admin/switch", "/auth/login", "/auth/callback", "/auth/logout" })
-            foreach (var way in PublicModeTests.Ways(path))
-                foreach (var method in new[] { "GET", "POST" }) Assert.Contains((await Raw(f, method, way)).Status, new[] { 400, 403 }, $"{method} {way}");
-        Assert.AreEqual(302, (await Raw(f, "GET", "/admin", $"{PublicGate.FrontHeader}: aikotoba\r\n")).Status);
     }
 
     [TestMethod]

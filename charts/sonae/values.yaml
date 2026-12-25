@@ -86,8 +86,6 @@ secrets:
     # AXIS (合同会社プリオリス) のトークン。任意。家庭ごとに AXIS に登録して取る。無ければ AXIS の受信だけを切って動く
     # (docs/install.md の「AXIS のトークン」)
     axisToken: axis-token
-    # 公開モードで、前段 (CDN) が付ける合言葉。任意。無ければ、前段を通らない接続も受ける (docs/install.md の「公開モード」)
-    frontSecret: front-secret
 
 networkPolicy:
   # sonae の外向きを、DNS と公開のインターネット (プライベートでないアドレス) だけにする。
