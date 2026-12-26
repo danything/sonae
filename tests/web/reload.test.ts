@@ -142,3 +142,15 @@ test("先に読めなかったら、押したときに読む", async () => {
   expect(r.taken).toEqual(["読めた"]);
   r.router.stop();
 });
+
+test("有効期限を過ぎた控えは使わない", async () => {
+  const r = reader((to) => to.search);
+  r.ahead(new URL("http://localhost/?q=1"));
+  r.asked[0]?.answer({ view: { expires: 1 } } as unknown as string);
+  const go = r.go("?q=1");
+  await wait();
+  r.asked[1]?.answer("新しい");
+  await go;
+  expect(r.taken).toEqual(["新しい"]);
+  r.router.stop();
+});
