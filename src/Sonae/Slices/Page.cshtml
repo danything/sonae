@@ -99,6 +99,32 @@
     else
     {
       var user = Model.User;
+      <script>
+        // 画面の JS が動く前に押したリンクは、読み込み直さずに控え、動いたら押し直す (src/web/main.ts)。
+        // JS を読めなければ、読み込みの終わりに普通に移る
+        var takeEarly;
+        if (window.navigation) {
+          let link;
+          const hold = (event) => {
+            const a = event.target.closest("a[href]");
+            if (
+              !a || a.target || a.hash || a.origin !== location.origin || a.pathname !== location.pathname ||
+              event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+            )
+              return;
+            event.preventDefault();
+            link = a;
+          };
+          addEventListener("click", hold);
+          takeEarly = () => {
+            removeEventListener("click", hold);
+            const a = link;
+            link = undefined;
+            return a;
+          };
+          addEventListener("load", () => takeEarly()?.click());
+        }
+      </script>
       <div class="shell c-shell" data-view="@(Model.View?.Tab ?? "map")" data-reset="false" data-testid="shell" data-mount="page">
         <a class="skip" href="#list">一覧へ移動</a>
         <!-- 広い形のヘッダー (スマホの形では出さない)。検索欄は Header.cshtml、受信の注意の印はブラウザがつながってから TS が描く -->

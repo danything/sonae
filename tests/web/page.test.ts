@@ -234,12 +234,14 @@ function setup(pending = signal<URL | null>(null)) {
     { pending },
   );
   let refreshed = 0;
+  const ahead: string[] = [];
   const app: App = {
     data,
     router,
     live,
     alerter: new Alerter(),
     refresh: () => refreshed++,
+    ahead: (to) => ahead.push(to.search),
   };
   const shell = document.querySelector<HTMLElement>(".shell") as HTMLElement;
   const stop = mountPage(shell, app);
@@ -248,6 +250,7 @@ function setup(pending = signal<URL | null>(null)) {
     data,
     shell,
     refreshed: () => refreshed,
+    ahead,
     stop: () => {
       stop();
       router.stop();
@@ -323,6 +326,26 @@ describe("画面 1 枚", () => {
     stop();
   });
 
+  test("マウスを乗せたままの行を先に読む。通り過ぎた行と指では読まない", async () => {
+    const { shell, data, ahead, stop } = setup(signal<URL | null>(null));
+    data.value = { ...data.value, view: viewOf() };
+    const row = shell.querySelector<HTMLAnchorElement>('a[data-testid="row"]');
+    const point = (el: Element | null, pointerType: string) =>
+      el?.dispatchEvent(
+        new PointerEvent("pointerover", { bubbles: true, pointerType }),
+      );
+    point(row, "touch");
+    await new Promise((r) => setTimeout(r, 130));
+    point(row, "mouse");
+    point(shell, "mouse");
+    await new Promise((r) => setTimeout(r, 130));
+    expect(ahead).toEqual([]);
+    point(row, "mouse");
+    await new Promise((r) => setTimeout(r, 130));
+    expect(ahead).toEqual([row?.search ?? ""]);
+    stop();
+  });
+
   test("押した行にすぐ選んだ印を付け、移りが終わったら (読めなかったときも) 値に戻す", async () => {
     const pending = signal<URL | null>(null);
     const { shell, data, stop } = setup(pending);
@@ -336,11 +359,11 @@ describe("画面 1 枚", () => {
       new MouseEvent("click", { bubbles: true, cancelable: true }),
     );
     document.removeEventListener("click", stay, true);
-    expect(row?.getAttribute("aria-current")).toBe("page");
+    expect(row?.getAttribute("aria-current")).toBe("true");
     // 読んでいる間は付いたまま
     pending.value = new URL("http://localhost/?q=a");
     await tick();
-    expect(row?.getAttribute("aria-current")).toBe("page");
+    expect(row?.getAttribute("aria-current")).toBe("true");
     // 読めずに終わった (URL も値も替わらない)。値 (選んでいない) に戻す
     pending.value = null;
     await tick();

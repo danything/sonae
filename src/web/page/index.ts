@@ -27,6 +27,7 @@ import { effect, onCleanup, root, signal, untrack } from "../signal.ts";
 import { answerAway, awayNote, awayOffer, watchAway } from "../state/away.ts";
 import { keepRegistered } from "../state/push-client.ts";
 import { sync } from "../state/sync.ts";
+import { mountAhead } from "./ahead.ts";
 import { mountAutoOpen } from "./auto-open.ts";
 import { nameOutlooks, only, query } from "./client.ts";
 import { getters } from "./dom.ts";
@@ -304,7 +305,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
           'a[data-testid="row"][aria-current]',
         ))
           if (r !== row) r.removeAttribute("aria-current");
-        row.setAttribute("aria-current", "page");
+        row.setAttribute("aria-current", "true");
       }
       const el = (event.target as Element | null)?.closest<HTMLElement>(
         "[data-action]",
@@ -396,6 +397,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
     if (box) mountScroll(shell, box, p, view);
     else view();
 
+    mountAhead(shell, app.ahead);
     mountAutoOpen(p);
     mountKeys(p);
     return dispose;

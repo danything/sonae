@@ -188,6 +188,30 @@ describe("router", () => {
     r.stop();
   });
 
+  test("読んでいる間もブラウザの移動は終わらせ (読み込み中の印を出さない)、goto は読み終わるまで待つ", async () => {
+    document.body.innerHTML =
+      '<div data-reset="false"><a id="a" href="/?q=1">地震</a></div>';
+    const [f, nav] = fake();
+    let answer = () => {};
+    const r = createRouter(
+      () => new Promise<void>((res) => (answer = res)),
+      nav,
+    );
+    const a = document.getElementById("a") as HTMLAnchorElement;
+    await f.fire(a.href, "push", undefined, a);
+    expect(location.search).toBe("?q=1");
+    expect(r.pending.value?.search).toBe("?q=1");
+    answer();
+    let done = false;
+    const went = r.goto("/?q=2", { reset: false }).then(() => (done = true));
+    await new Promise((res) => setTimeout(res, 0));
+    expect(done).toBe(false);
+    answer();
+    await went;
+    expect(r.url.value.search).toBe("?q=2");
+    r.stop();
+  });
+
   test("戻ると、その履歴の項目に控えた値を返す", async () => {
     const [f, nav] = fake();
     const r = createRouter(undefined, nav);
@@ -198,6 +222,7 @@ describe("router", () => {
     value = "two";
     await r.goto("/?p=2");
     await f.back().finished;
+    await new Promise((res) => setTimeout(res, 0));
     expect(location.search).toBe("?p=1");
     expect(r.url.value.search).toBe("?p=1");
     expect(restored).toEqual(["two"]);
