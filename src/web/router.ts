@@ -106,11 +106,7 @@ export function createRouter(
   const onnavigate = (event: NavigateEvent) => {
     // ハッシュだけの移動はブラウザに任せるが、離れる項目の値は控える (後で 2 つ以上戻ったときに返す)
     if (event.hashChange) return save();
-    if (
-      !event.canIntercept ||
-      event.downloadRequest !== null ||
-      event.formData
-    )
+    if (!event.canIntercept || event.downloadRequest !== null || event.formData)
       return;
     const to = new URL(event.destination.url);
     if (to.origin !== location.origin || to.pathname !== location.pathname)
