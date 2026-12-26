@@ -3,6 +3,8 @@
  * 画面はサーバー (Razor) が描いたものをそのまま使い、選び直し・取り直しでは
  * `/api/page?…&view=1` の値 (view) と詳しい内容の HTML (detail) を読む (page の組が bind で入れる)
  */
+import { activeEews } from "#lib/eew.ts";
+
 import type { App } from "./app.ts";
 import { fetchPage, type PageData, publicReader, readBoot } from "./boot.ts";
 import { mountMenus } from "./menu.ts";
@@ -14,6 +16,8 @@ import { batch, signal } from "./signal.ts";
 import { alerter } from "./state/alerter.ts";
 import { live } from "./state/live.ts";
 import { sync } from "./state/sync.ts";
+
+declare const takeEarly: (() => HTMLAnchorElement | undefined) | undefined;
 
 const data = signal(readBoot());
 if (data.value.site) live.setSite(data.value.site);
@@ -30,9 +34,22 @@ const take = (next: PageData) =>
     live.seed(next.snapshot);
   });
 
-const { router, refresh } = createReader(load, take);
+/** 控えた答えを使い回せる鍵。つながっていて、緊急地震速報が出ていないときだけ (古い内容を出さない) */
+const keyOf = (to: URL): string | null => {
+  if (
+    !live.connected ||
+    to.searchParams.has("e") ||
+    activeEews(live.eews, Date.now()).length > 0
+  )
+    return null;
+  const { searchParams } = clientUrl(to);
+  searchParams.delete("now");
+  return `${live.seq} ${live.changes} ${searchParams}`;
+};
 
-const app: App = { data, router, live, alerter, refresh };
+const { router, refresh, ahead } = createReader(load, take, undefined, keyOf);
+
+const app: App = { data, router, live, alerter, refresh, ahead };
 
 for (const el of document.querySelectorAll<HTMLElement>("[data-mount]")) {
   const name = el.dataset.mount ?? "";
@@ -42,6 +59,9 @@ for (const el of document.querySelectorAll<HTMLElement>("[data-mount]")) {
 }
 // HTML だけで書いたメニュー (部品が動かすものは、その部品が動かす)
 mountMenus();
+
+// 動く前に押されたリンク (Slices/Page.cshtml が控えた) を押し直す
+takeEarly?.()?.click();
 
 alerter.start();
 live.connect(

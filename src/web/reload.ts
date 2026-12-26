@@ -3,6 +3,8 @@
  *
  * - 続けて呼ばれたら `REFRESH_MS` に 1 回にまとめる。移っている途中なら終わるのを待つ
  * - 読めなければ間を空けてやり直す (`resync` や公開モードの合図は 1 回しか来ない)
+ * - 読んだ答えは `KEEP_MS` 控え、移るときに使う (戻る先の一覧と、`ahead` で先に読んだもの)。何か新しく受けたら `keyOf` が
+ *   替わるので使わない。`FRESH_MS` より前のものは、出してから読み直す
  */
 import { Backoff } from "#lib/backoff.ts";
 
@@ -15,19 +17,59 @@ import { createRouter } from "./router.ts";
 const REFRESH_MS = 200;
 /** 公開モードで、SSE の合図の後に読み直すまでの長さをばらす幅 (地震のときに全員が同時に読まないように) */
 const SPREAD_MS = 3000;
+/** 読んだ答えを控えておく長さと数 */
+const KEEP_MS = 60_000;
+const KEEP_MAX = 12;
+/** 読み直さずに使う長さ (サーバーと CDN が公開モードの答えを覚える長さと同じ) */
+const FRESH_MS = 5000;
 
-/** `load` は `to` の画面の値を読み、`take` は画面に入れる。`nav` は試験で差し替える */
+/**
+ * `load` は `to` の画面の値を読み、`take` は画面に入れる。`keyOf` は控えた答えを使い回せる間だけ同じになる鍵
+ * (null なら控えを使わず、先にも読まない)。`nav` は試験で差し替える
+ */
 export function createReader(
   load: (to: URL) => Promise<PageData>,
   take: (next: PageData) => void,
   nav?: Navigation,
-): Pick<App, "router" | "refresh"> {
+  keyOf: (to: URL) => string | null = () => null,
+): Pick<App, "router" | "refresh" | "ahead"> {
+  const kept = new Map<string, { at: number; page: Promise<PageData> }>();
+  const read = (to: URL): Promise<PageData> => {
+    const page = load(to);
+    const key = keyOf(to);
+    if (key === null) return page;
+    const entry = { at: Date.now(), page };
+    kept.delete(key);
+    kept.set(key, entry);
+    for (const old of kept.keys()) {
+      if (kept.size <= KEEP_MAX) break;
+      kept.delete(old);
+    }
+    page.catch(() => {
+      if (kept.get(key) === entry) kept.delete(key);
+    });
+    return page;
+  };
+  const keptOf = (to: URL) => {
+    const entry = kept.get(keyOf(to) ?? "");
+    return entry && Date.now() - entry.at < KEEP_MS ? entry : undefined;
+  };
+
   const router = createRouter(async (to) => {
-    const next = await load(to);
+    const entry = keptOf(to);
+    let next = entry && (await entry.page.catch(() => undefined));
+    // 待つ間に新しいものを受けた・有効期限を過ぎた控えは使わない
+    const reuse =
+      next &&
+      keptOf(to) === entry &&
+      Date.now() < (next.view?.expires ?? Infinity);
+    if (!next || !reuse) next = await read(to);
     // 読んでいる間に次の移動が始まっていたら捨てる
     if (router.pending.peek() !== to) return;
     taken = started;
     take(next);
+    if (reuse && entry && Date.now() - entry.at > FRESH_MS)
+      schedule(REFRESH_MS);
   }, nav);
 
   const backoff = new Backoff();
@@ -49,7 +91,7 @@ export function createReader(
     if (router.pending.peek()) return schedule(REFRESH_MS);
     const n = ++started;
     const at = router.url.peek();
-    load(at).then(
+    read(at).then(
       (next) => {
         backoff.reset();
         if (router.pending.peek() || router.url.peek().href !== at.href)
@@ -68,5 +110,8 @@ export function createReader(
       schedule(
         REFRESH_MS + (spread && isPublic() ? Math.random() * SPREAD_MS : 0),
       ),
+    ahead: (to) => {
+      if (keyOf(to) !== null && !keptOf(to)) void read(to).catch(() => {});
+    },
   };
 }

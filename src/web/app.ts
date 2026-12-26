@@ -18,4 +18,6 @@ export interface App {
    *  大勢に同時に届く合図 (`spread`) では、公開モードのときだけ読む時をばらす
    */
   refresh: (spread?: boolean) => void;
+  /** `to` の画面の値を先に読んでおく (押しそうなリンク)。控えがあれば読まない */
+  ahead: (to: URL) => void;
 }

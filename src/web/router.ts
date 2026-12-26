@@ -6,7 +6,9 @@
  *   ダウンロード・フォームの送信・`data-reload` の付いたリンク (とその中) から始まった移動は横取りしない
  * - `goto(href, { reset, replace })`: `reset` (既定 true) なら巻いた位置を先頭 (かハッシュの要素) へ、フォーカスを body へ戻す。
  *   false なら位置もフォーカスもそのまま。リンクは `data-reset="false"` の中なら false
- * - 戻る・進む: 巻いた位置はブラウザが返し、`snapshot` で控えた値 (履歴の項目の state) も返す
+ * - 戻る・進む: `snapshot` で控えた値 (履歴の項目の state。巻いた位置) を、読み終えてから返す
+ * - 読むのを待つ間、ブラウザの移動は終わらせておく (続けていると、タブに読み込み中の印が出て、読み込み直したように見える)。
+ *   reset のときだけは、読んだ後にブラウザが巻くので終わりまで待たせる
  * - 移るたびに、読み上げの知らせ (`aria-live` の見えない要素) にページの題を入れる
  * - Navigation API の無いブラウザでは横取りしない (普通の読み込み。サーバーが全部描くので動く)
  */
@@ -49,6 +51,8 @@ export interface Router {
 interface Info {
   sonae: true;
   reset: boolean;
+  /** 読み終えて画面を替えるまで (goto が待つ) */
+  done?: Promise<void>;
 }
 
 /** 履歴の項目の state に控えるもの */
@@ -124,32 +128,38 @@ export function createRouter(
     save();
     const mine = ++seq;
     const from = url.peek();
+    const move = async () => {
+      pending.value = to;
+      try {
+        await load(to);
+      } catch (e) {
+        if (mine === seq) pending.value = null;
+        throw e;
+      }
+      if (mine !== seq) return;
+      const n = { from, to, type };
+      for (const f of befores) f(n);
+      // 行き先を URL に移してから途中の印を消す (間で前の URL に戻って見えないように)
+      batch(() => {
+        url.value = to;
+        pending.value = null;
+      });
+      if (type === "popstate") {
+        const s = snapOf(nav?.currentEntry);
+        if (s !== undefined) snap?.restore(s);
+      }
+      announcer.textContent = document.title;
+      for (const f of afters) f(n);
+    };
     event.intercept({
-      // 戻る・進むは、ブラウザがその項目で見ていた位置へ帰す
-      scroll: reset || type === "popstate" ? "after-transition" : "manual",
+      scroll: reset ? "after-transition" : "manual",
       focusReset: reset ? "after-transition" : "manual",
       handler: async () => {
-        pending.value = to;
-        try {
-          await load(to);
-        } catch (e) {
-          if (mine === seq) pending.value = null;
-          throw e;
-        }
-        if (mine !== seq) return;
-        const n = { from, to, type };
-        for (const f of befores) f(n);
-        // 行き先を URL に移してから途中の印を消す (間で前の URL に戻って見えないように)
-        batch(() => {
-          url.value = to;
-          pending.value = null;
-        });
-        if (type === "popstate") {
-          const s = snapOf(nav?.currentEntry);
-          if (s !== undefined) snap?.restore(s);
-        }
-        announcer.textContent = document.title;
-        for (const f of afters) f(n);
+        const done = move();
+        if (info) info.done = done;
+        if (reset) await done;
+        // 読めなければ画面は前のまま (goto で移ったなら、呼んだ側に投げる)
+        else done.catch(() => {});
       },
     });
   };
@@ -173,7 +183,7 @@ export function createRouter(
         history: options.replace ? "replace" : "push",
         info,
       });
-      return (finished ?? Promise.resolve()).then(() => undefined);
+      return (finished ?? Promise.resolve()).then(() => info.done);
     },
     onNavigate(fn) {
       befores.add(fn);

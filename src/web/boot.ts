@@ -95,6 +95,8 @@ export interface PageView extends Values {
   statusRows?: Values[];
   /** AXIS を受ける設定か */
   axisOn?: true;
+  /** いちばん近い有効期限 (過ぎたら読み直す) */
+  expires?: number;
 }
 
 /** 埋め込んだ JSON を読む。無い・読めなければ投げる */

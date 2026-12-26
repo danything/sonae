@@ -8,7 +8,7 @@ import { useDom } from "./dom.ts";
 useDom("http://localhost/");
 
 /** 答えを試験が返すまで待つ読み手。`asked` は読んだ順 */
-function reader() {
+function reader(keyOf?: (to: URL) => string | null) {
   const asked: { to: string; answer: (x: string | Error) => void }[] = [];
   const taken: string[] = [];
   const nav = new EventTarget();
@@ -23,6 +23,7 @@ function reader() {
       ),
     (next) => taken.push(next as unknown as string),
     nav as Navigation,
+    keyOf,
   );
   /** リンクを押した */
   const go = (search: string) => {
@@ -94,6 +95,50 @@ test("読めなければ、合図が無くてもやり直す", async () => {
   await wait(230);
   r.asked[1]?.answer("読めた");
   await wait();
+  expect(r.taken).toEqual(["読めた"]);
+  r.router.stop();
+});
+
+test("控えた答えは、鍵が同じ間だけ、移るときに使う", async () => {
+  let seq: number | null = 1;
+  const r = reader((to) => (seq === null ? null : `${seq} ${to.search}`));
+  const to = new URL("http://localhost/?q=1");
+  r.ahead(to);
+  r.ahead(to);
+  expect(r.asked.length).toBe(1);
+  r.asked[0]?.answer("先に読んだ");
+  await r.go("?q=1");
+  expect(r.taken).toEqual(["先に読んだ"]);
+  expect(r.asked.length).toBe(1);
+
+  // 新しいものを受けた
+  seq = 2;
+  const next = r.go("?q=1");
+  await wait();
+  r.asked[1]?.answer("新しい");
+  await next;
+  expect(r.taken).toEqual(["先に読んだ", "新しい"]);
+
+  // 使い回せない間 (緊急地震速報が出ている・つながっていない) は、先にも読まない
+  seq = null;
+  r.ahead(to);
+  expect(r.asked.length).toBe(2);
+  const last = r.go("?q=1");
+  await wait();
+  r.asked[2]?.answer("いま");
+  await last;
+  expect(r.taken.at(-1)).toBe("いま");
+  r.router.stop();
+});
+
+test("先に読めなかったら、押したときに読む", async () => {
+  const r = reader((to) => to.search);
+  r.ahead(new URL("http://localhost/?q=1"));
+  const go = r.go("?q=1");
+  r.asked[0]?.answer(new Error("503"));
+  await wait();
+  r.asked[1]?.answer("読めた");
+  await go;
   expect(r.taken).toEqual(["読めた"]);
   r.router.stop();
 });
