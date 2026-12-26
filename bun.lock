@@ -8,7 +8,7 @@
         "@happy-dom/global-registrator": "^21.0.4",
         "@iconify-json/lucide": "^1.2.169",
         "@maplibre/maplibre-gl-style-spec": "^27.7.0",
-        "@sveti/blades": "^3.1.4",
+        "@sveti/blades": "^3.1.5",
         "@types/bun": "^1.5.0",
         "@typescript/native": "npm:typescript@7.1.2",
         "happy-dom": "^21.0.4",
@@ -42,7 +42,7 @@
 
     "@maplibre/vt-pbf": ["@maplibre/vt-pbf@4.3.5", "", { "dependencies": { "@mapbox/point-geometry": "^1.1.0", "@types/geojson": "^7946.0.16", "pbf": "^5.2.1" } }, "sha512-2loiHy9DHRxNihvx59J1S8xl2xf75DztBQjkrWeBiO7sv7yP0i8CrPH9zN/x594APWnQMxWe7dnmJaG8MeeXvA=="],
 
-    "@sveti/blades": ["@sveti/blades@3.1.4", "", {}, "sha512-NDTSNpDFTT8JmbeqlXqjLP3dHymdhJigHblgODLSut8pcweME3IPQh/KIJGncG7WLtdg2d0A5DN56V+sRF4isQ=="],
+    "@sveti/blades": ["@sveti/blades@3.1.6", "", {}, "sha512-o3Wo1NmobV+nb5Civ26ciMt9I/o+XJReduV6puWznaHtVSB3BQQSSpo96zdYSxAPChDwZPvY6TZ7hmYuoS8pxg=="],
 
     "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 

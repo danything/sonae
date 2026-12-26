@@ -13,7 +13,7 @@
     "@happy-dom/global-registrator": "^21.0.4",
     "@iconify-json/lucide": "^1.2.169",
     "@maplibre/maplibre-gl-style-spec": "^27.7.0",
-    "@sveti/blades": "^3.1.4",
+    "@sveti/blades": "^3.1.5",
     "@types/bun": "^1.5.0",
     "@typescript/native": "npm:typescript@7.1.2",
     "happy-dom": "^21.0.4",
