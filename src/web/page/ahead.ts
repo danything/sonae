@@ -6,10 +6,7 @@ import { onCleanup } from "../signal.ts";
 
 const DWELL_MS = 100;
 
-export function mountAhead(
-  shell: HTMLElement,
-  ahead: (to: URL) => void,
-): void {
+export function mountAhead(shell: HTMLElement, ahead: (to: URL) => void): void {
   let on: HTMLAnchorElement | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const over = (event: PointerEvent) => {
