@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -93,7 +94,7 @@ public static class PageRoutes
     }
 
     /// <summary>いま出ている緊急地震速報か (通常の報で、出てから 3 分)</summary>
-    static Func<Eew, bool> ActiveOf(ViewInput v) =>
+    internal static Func<Eew, bool> ActiveOf(ViewInput v) =>
         e => v.Eews.Any(x => x.EventId == e.EventId && x.Status == "normal" && v.Now - Sources.Time.Parse(x.UpdatedAt) < Views.EewShowMs);
 
     /// <summary>view.ts の readView の選んだもの (query で最初に値のある種類)</summary>
@@ -327,19 +328,22 @@ public static class PageRoutes
     /// </summary>
     public static string Embed(string json)
     {
-        var sb = new StringBuilder(json.Length + 16);
-        foreach (var c in json)
-            sb.Append(c switch
+        var sb = new StringBuilder(json.Length + 1024);
+        // 逃がす字はまれなので、次に出るところまでをまとめて写す
+        var rest = json.AsSpan();
+        for (int i; (i = rest.IndexOfAny(Unsafe)) >= 0; rest = rest[(i + 1)..])
+            sb.Append(rest[..i]).Append(rest[i] switch
             {
                 '<' => "\\u003c",
                 '>' => "\\u003e",
                 '&' => "\\u0026",
                 '\u2028' => "\\u2028",
-                '\u2029' => "\\u2029",
-                _ => c.ToString(),
+                _ => "\\u2029",
             });
-        return sb.ToString();
+        return sb.Append(rest).ToString();
     }
+
+    static readonly SearchValues<char> Unsafe = SearchValues.Create("<>&\u2028\u2029");
 
     /// <summary>HTML の中で使う文字の符号化 (日本語は逃がさない)</summary>
     public static readonly HtmlEncoder Html = HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All);
@@ -353,14 +357,21 @@ public sealed record SharedRead(long LastSeq, ViewInput View, string Snapshot, S
 
 /// <summary>
 /// 公開モードで、Store から読んだ材料を使い回す。人ごとに違うのは住んでいる地域や検索の字だけなので、DB を読んで JSON にするのは、
-/// 新しいものを受けたときと 5 秒たったときの 1 回にする
+/// 新しいものを受けたときの 1 回にする。受けたら裏で先に作り、次に開いた人を待たせない
 /// </summary>
-public sealed class SharedPage(Store store, Settings settings, SiteControls controls, TimeProvider time)
+public sealed class SharedPage(Store store, Settings settings, SiteControls controls, TimeProvider time, ILogger<SharedPage> log)
 {
+    /// <summary>
+    /// 使い回す長さ。材料が変わるときは、必ず番号 (events) か切り替えの Rev も進むので、それまでは同じ。時刻だけで変わるのは次の 2 つ:
+    /// 解説の情報を並べる 3 日の窓 (10 分遅れてよい) と、緊急地震速報が「いま出ている」でなくなる 3 分 (出ている間は 5 秒で作り直す)
+    /// </summary>
+    const double KeepMs = 10 * 60_000, KeepEewMs = 5000;
+
     // 1 つ組むのに数 MB 使うので、大勢が一度に来てもメモリが足りるようにする
     readonly SemaphoreSlim turns = new(8);
     readonly Lock gate = new();
-    (double At, SharedRead Read)? last;
+    (double Until, SharedRead Read)? last;
+    int warming;
 
     /// <summary>組む順番を待つ。組み終わったら (書き出す前に) 返す</summary>
     public async Task<IDisposable> Enter(CancellationToken cancel)
@@ -382,13 +393,37 @@ public sealed class SharedPage(Store store, Settings settings, SiteControls cont
         var site = controls.View;
         lock (gate)
         {
-            if (last is { } l && l.Read.LastSeq >= seq && l.Read.Site.Rev >= site.Rev && now - l.At < 5000) return l.Read;
+            if (last is { } l && l.Read.LastSeq >= seq && l.Read.Site.Rev >= site.Rev && now < l.Until) return l.Read;
             var view = PageRoutes.Stored(store, settings) with { Now = now };
             if (!site.Eew) view = view with { Eews = [], EewHistory = [] };
             var read = new SharedRead(seq, view, PageRoutes.Snapshot(view, seq), site);
-            last = (now, read);
+            last = (now + (view.Eews.Any(PageRoutes.ActiveOf(view)) ? KeepEewMs : KeepMs), read);
             return read;
         }
+    }
+
+    /// <summary>材料を裏で作っておく。続けて届くものは 1 秒まとめる</summary>
+    public void Warm()
+    {
+        if (Interlocked.Exchange(ref warming, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(1000);
+            Volatile.Write(ref warming, 0);
+            try
+            {
+                Get();
+            }
+            catch (ObjectDisposedException)
+            {
+                // 止めるところ
+            }
+            catch (Exception err)
+            {
+                // 次に開いた人のときに作る
+                log.LogWarning("画面の材料を先に作れませんでした: {Error}", err.Message);
+            }
+        });
     }
 }
 
