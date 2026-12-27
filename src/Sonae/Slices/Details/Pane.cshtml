@@ -25,6 +25,10 @@ else if (b is OutlookDetail o)
   @await RenderPartialAsync(Outlook.Create(o.Outlook))
 </div>
 }
+else if (b is PeekDetail)
+{
+<div class="detail stack c-quake"><header class="head"><div class="grow"><h1 id="detail-title"></h1><p class="small muted"></p><p class="tags"></p></div></header><p class="level"></p></div>
+}
 else if (b is LiftedDetail l)
 {
 <div class="empty-state" data-testid="office-lifted">

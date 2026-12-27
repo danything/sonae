@@ -310,6 +310,8 @@ export function createPage(app: App) {
                       ? `${ol.office.name}の警報級の可能性 - sonae`
                       : "sonae";
   });
+  /** 先出し (page/peek.ts) を出しているか。箱の中身と一覧を入れ替えた後に替える */
+  const peeking = signal(false);
   /** 選び直した一覧へ戻る (詳しい内容を見ているときだけ) */
   const goBack = () => router.goto(backHref.peek(), { reset: false });
 
@@ -317,7 +319,7 @@ export function createPage(app: App) {
   function pickKind(k: Kind | null): void {
     sync.setOnly(pickOnly(only.peek(), k));
     // 詳しい内容を見ているときは、絞った一覧へ戻る
-    if (v.peek().selected) void goBack();
+    if (v.peek().selected || peeking.peek()) void goBack();
   }
 
   /** 行のリンク */
@@ -359,6 +361,7 @@ export function createPage(app: App) {
     aboutHref,
     kmoniMiniForced,
     title,
+    peeking,
     goBack,
     hrefOf,
   };

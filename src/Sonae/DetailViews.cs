@@ -231,6 +231,9 @@ public sealed record LiftedDetail(string Title, string Sub) : DetailBody;
 /// <summary>選んだものが無い</summary>
 public sealed record NoneDetail : DetailBody;
 
+/// <summary>読み終えるまで出しておく形の型 (字の無い骨組み。TS が一覧の行の字を写す。src/web/page/peek.ts)</summary>
+public sealed record PeekDetail : DetailBody;
+
 /// <summary>警報・注意報が全部解除された府県予報区 (model.ts の LiftedOffice)</summary>
 public sealed record LiftedOffice(CodeName Office, string ReportedAt);
 
