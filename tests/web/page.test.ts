@@ -623,6 +623,31 @@ describe("画面 1 枚", () => {
     expect(app.alerter.reading).toBe(false);
     expect(cancelled).toBeGreaterThan(before);
     expect(q1(shell, "listen")).toBeNull();
+    // 先に出した内容で聞き始めても、届いた内容に替わる間、同じボタンのまま読み続ける
+    const [day] = viewOf().timeline;
+    const [a] = day?.rows as Record<string, unknown>[];
+    data.value = {
+      ...data.value,
+      view: viewOf({
+        timeline: [{ ...day, rows: [{ ...a, href: `/?q=${id}` }] }],
+      }),
+      detail: "",
+    };
+    pending.value = new URL(`http://localhost/?q=${id}`);
+    expect(shell.hasAttribute("data-peek")).toBe(true);
+    expect(q1(shell, "listen")).toBe(b);
+    b.focus();
+    b.click();
+    await tick();
+    expect(b.textContent).toBe("止める");
+    data.value = { ...data.value, detail: html() };
+    expect(shell.hasAttribute("data-peek")).toBe(false);
+    expect(q1(shell, "listen")).toBe(b);
+    expect(document.activeElement).toBe(b);
+    expect(b.textContent).toBe("止める");
+    expect(app.alerter.listening).toBe(true);
+    pending.value = new URL("http://localhost/");
+    expect(app.alerter.reading).toBe(false);
     // 自動の読み上げがほかの報を読んでいる間は、浮かせた「読み上げ中断」を出す
     app.alerter.readingOf = "/?q=other";
     app.alerter.reading = true;
