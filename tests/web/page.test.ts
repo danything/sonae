@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 
-import type { Quake } from "#lib/model.ts";
+import type { Eew, Quake } from "#lib/model.ts";
 
 import type { App } from "../../src/web/app.ts";
 import type { PageData, PageView } from "../../src/web/boot.ts";
@@ -147,7 +147,7 @@ const SHELL = `<div class="shell c-shell" data-view="map" data-reset="false" dat
 <header class="navbar"><div class="header-search" data-slot="search">${SEARCH("places-header")}</div>
 <nav class="actions" aria-label="メニュー"><template data-if="trouble"><button type="button" class="ghost small trouble" data-testid="trouble"><span data-text="troubleText"></span></button></template><a class="button ghost small" href="/?about=1" data-set="href:aboutHref">出典と注意</a></nav></header>
 <main class="stage"><div class="list-col" data-slot="list"><div class="list-bar"><div class="chips bar" data-list="chips"><template><button type="button" class="chip" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label"></span> <span class="num" data-text="count"></span></button></template><button type="button" class="chip" aria-pressed="true" data-testid="filter-all" data-key="all" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label">すべて</span> <span class="num" data-text="count">1</span></button><button type="button" class="chip" aria-pressed="false" data-testid="filter-quake" data-key="quake" data-set="aria-pressed:pressed data-testid:testid" data-action="chip"><span data-text="label">地震</span> <span class="num" data-text="count">1</span></button></div></div>
-<section id="list" class="list-pane" aria-label="一覧" tabindex="-1" data-set="aria-label:paneLabel"><div class="phone-search">${SEARCH("places-list")}</div><div style="display: contents" data-list="timeline"><template><section class="day-block"><h2 class="day-head" data-set="id:id"><span class="day-head-chip" data-text="label"></span></h2> <ol class="item-list" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href aria-current:current"><span data-text="title"></span></a></template></ol></section></template><section class="day-block" data-key="day:2026-11-14"><h2 class="day-head" id="day-2026-11-14" data-set="id:id"><span class="day-head-chip" data-text="label"></span></h2> <ol class="item-list" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href aria-current:current"><span data-text="title"></span></a></template><a class="row" data-testid="row" href="/?q=a" data-key="a" data-set="href:href aria-current:current"><span data-text="title">千葉県北西部</span></a></ol></section></div><div style="display: contents" data-html="detail"></div></section></div><div class="map-pane" data-slot="map"></div></main>
+<section id="list" class="list-pane" aria-label="一覧" tabindex="-1" data-set="aria-label:paneLabel"><div class="phone-search">${SEARCH("places-list")}</div><div style="display: contents" data-list="timeline"><template><section class="day-block"><h2 class="day-head" data-set="id:id"><span class="day-head-chip" data-text="label"></span></h2> <ol class="item-list" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href aria-current:current"><span class="lead"></span><span class="t-time" data-text="time"></span><span class="row-name" data-text="title"></span><span class="row-meta" data-text="meta"></span></a></template></ol></section></template><section class="day-block" data-key="day:2026-11-14"><h2 class="day-head" id="day-2026-11-14" data-set="id:id"><span class="day-head-chip" data-text="label"></span></h2> <ol class="item-list" data-list="rows"><template><a class="row" data-testid="row" data-set="href:href aria-current:current"><span class="lead"></span><span class="t-time" data-text="time"></span><span class="row-name" data-text="title"></span><span class="row-meta" data-text="meta"></span></a></template><a class="row" data-testid="row" href="/?q=a" data-key="a" data-set="href:href aria-current:current"><span class="lead"><span class="int md c-intensity">4</span></span><span class="t-time" data-text="time">09:05</span><span class="row-name" data-text="title">千葉県北西部</span><span class="row-meta" data-text="meta">M5.1</span></a></ol></section></div><template data-peek><div class="detail-bar"><a href="/" data-testid="back">一覧</a></div><div class="detail"><header><div class="grow"><h1></h1><p class="muted"></p><p class="tags"></p></div></header><p class="level"></p></div></template><div style="display: contents" data-html="detail"></div></section></div><div class="map-pane" data-slot="map"></div></main>
 <div class="dock" role="toolbar" data-slot="dock"><template data-if="dockQuake"><a class="dock-quake" data-set="href:dockQuakeHref" data-action="tab:list"><span data-text="dockQuakeText"></span></a></template><template data-if="dockHint" data-on=""><span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span></template><span class="dock-quake muted small" data-testid="dock-hint">一覧から選ぶと、地図とここに出ます</span></div>
 <nav class="tabbar" data-slot="tabbar"><button type="button" class="tab" aria-current="page" data-testid="tab-map" data-set="aria-current:tabMapCurrent" data-action="tab:map">地図</button><button type="button" class="tab" data-testid="tab-list" data-set="aria-current:tabListCurrent" data-action="tab:list">一覧</button></nav></div>`;
 
@@ -178,7 +178,15 @@ function viewOf(over: Partial<PageView> = {}): PageView {
         key: "day:2026-11-14",
         id: "day-2026-11-14",
         label: "",
-        rows: [{ key: "a", href: "/?q=a", title: "千葉県北西部" }],
+        rows: [
+          {
+            key: "a",
+            href: "/?q=a",
+            time: "09:05",
+            title: "千葉県北西部",
+            meta: "M5.1",
+          },
+        ],
       },
     ],
     counts: { all: 1, quake: 1 },
@@ -233,6 +241,8 @@ function setup(pending = signal<URL | null>(null)) {
     createRouter(async () => {}),
     { pending },
   );
+  let leave = () => {};
+  router.snapshot = (s) => (leave = () => void s.capture());
   let refreshed = 0;
   const ahead: string[] = [];
   const app: App = {
@@ -251,6 +261,8 @@ function setup(pending = signal<URL | null>(null)) {
     shell,
     refreshed: () => refreshed,
     ahead,
+    /** 移る直前 (router が巻いた位置を控える) */
+    leave: () => leave(),
     stop: () => {
       stop();
       router.stop();
@@ -349,6 +361,8 @@ describe("画面 1 枚", () => {
   test("押した行にすぐ選んだ印を付け、移りが終わったら (読めなかったときも) 値に戻す", async () => {
     const pending = signal<URL | null>(null);
     const { shell, data, stop } = setup(pending);
+    // 先に出せる行 (下の試験) は一覧ごと隠れるので、先に出さない行で見る
+    shell.querySelector("template[data-peek]")?.remove();
     data.value = { ...data.value, view: viewOf() };
     const row = shell.querySelector<HTMLElement>('a[data-testid="row"]');
     expect(row?.hasAttribute("aria-current")).toBe(false);
@@ -368,6 +382,175 @@ describe("画面 1 枚", () => {
     pending.value = null;
     await tick();
     expect(row?.hasAttribute("aria-current")).toBe(false);
+    stop();
+  });
+
+  const DETAIL =
+    '<div class="detail-bar"><a href="/" data-testid="back">一覧</a></div><div class="detail"><h1>千葉県北西部</h1><p>各地域の震度</p></div>';
+  const box = (shell: HTMLElement) =>
+    shell.querySelector('[data-html="detail"]') as HTMLElement;
+
+  test("行を押すと、読み終えるまで行の題・時刻・概要を先に出し、届いたら替える", async () => {
+    const pending = signal<URL | null>(null);
+    const { shell, data, stop } = setup(pending);
+    // 値 (view) を読む前に押しても出す
+    pending.value = new URL("http://localhost/?q=a");
+    expect(box(shell).querySelector("h1")?.textContent).toBe("千葉県北西部");
+    pending.value = null;
+    expect(box(shell).childElementCount).toBe(0);
+
+    data.value = { ...data.value, view: viewOf() };
+    pending.value = new URL("http://localhost/?q=a");
+    expect(shell.hasAttribute("data-peek")).toBe(true);
+    expect(box(shell).querySelector("h1")?.textContent).toBe("千葉県北西部");
+    expect(box(shell).querySelector(".muted")?.textContent).toBe("09:05・M5.1");
+    expect(box(shell).querySelector("header > .int.lg")?.textContent).toBe("4");
+    // 行に無いものは、空の入れ物も出さない
+    expect(box(shell).querySelector(".tags, .level")).toBeNull();
+    expect(shell.querySelector("#list")?.getAttribute("aria-label")).toBe(
+      "詳しい内容",
+    );
+    // 待つ間に読み上げソフトへ知らせるもの (aria-live) は置かない
+    expect(box(shell).querySelector("[aria-live], [role=alert]")).toBeNull();
+
+    // 届いた。上の 1 行は同じ要素のまま (押しかけた所とフォーカスが残る)
+    const back = q1(box(shell), "back") as HTMLElement;
+    back.focus();
+    data.value = {
+      ...data.value,
+      view: viewOf({ listing: undefined, paneLabel: "詳しい内容" }),
+      detail: DETAIL,
+    };
+    pending.value = null;
+    expect(shell.hasAttribute("data-peek")).toBe(false);
+    expect(box(shell).innerHTML).toBe(DETAIL);
+    expect(q1(box(shell), "back")).toBe(back);
+    expect(document.activeElement).toBe(back);
+    stop();
+  });
+
+  test("読めなかった・読み終える前に戻ったときは、一覧を離れた位置へ帰す", async () => {
+    const pending = signal<URL | null>(null);
+    const { shell, data, leave, stop } = setup(pending);
+    data.value = { ...data.value, view: viewOf() };
+    const list = shell.querySelector("#list") as HTMLElement;
+    const row = shell.querySelector('a[data-testid="row"]') as HTMLElement;
+    /** 巻いた所と、そのとき一覧を隠していたか (隠れていると、元の位置まで巻けない) */
+    const moves: unknown[] = [];
+    list.scrollTo = ((o: ScrollToOptions) =>
+      moves.push([o.top, shell.hasAttribute("data-peek")])) as never;
+    list.scrollTop = 700;
+    row.focus();
+    leave();
+    pending.value = new URL("http://localhost/?q=a");
+    // 一覧は隠すだけ (要素は残す)
+    expect(row.isConnected).toBe(true);
+    // 隠れてフォーカスが外れた
+    row.blur();
+    list.scrollTop = 0;
+    // 一覧へ戻る (先出しの間に離れても、覚えた位置は一覧のもの)
+    leave();
+    pending.value = new URL("http://localhost/");
+    expect(moves).toEqual([
+      [0, true],
+      [700, false],
+    ]);
+    expect(document.activeElement).toBe(row);
+    // 読めなかった
+    list.scrollTop = 500;
+    leave();
+    pending.value = new URL("http://localhost/?q=a");
+    pending.value = null;
+    expect(moves.slice(2)).toEqual([
+      [0, true],
+      [500, false],
+    ]);
+    expect(shell.hasAttribute("data-peek")).toBe(false);
+    expect(box(shell).childElementCount).toBe(0);
+    expect(list.getAttribute("aria-label")).toBe("一覧");
+    expect(row.isConnected).toBe(true);
+    stop();
+  });
+
+  test("続けて別のものへ移れば、先に出したものを替えるか消す。一覧に無いものは先に出さない", () => {
+    const pending = signal<URL | null>(null);
+    const { shell, data, stop } = setup(pending);
+    const [day] = viewOf().timeline;
+    const [a] = day?.rows as Record<string, unknown>[];
+    data.value = {
+      ...data.value,
+      view: viewOf({
+        timeline: [
+          {
+            ...day,
+            rows: [a, { ...a, key: "b", href: "/?q=b", title: "能登地方" }],
+          },
+        ],
+      }),
+    };
+    const title = () => box(shell).querySelector("h1")?.textContent;
+    pending.value = new URL("http://localhost/?q=a");
+    expect(title()).toBe("千葉県北西部");
+    pending.value = new URL("http://localhost/?q=b");
+    expect(title()).toBe("能登地方");
+    pending.value = new URL("http://localhost/?q=c");
+    expect(title()).toBeUndefined();
+    expect(shell.hasAttribute("data-peek")).toBe(false);
+    stop();
+  });
+
+  test("先に出している間に受信が切れても (値を入れ直しても)、先に出したものは残る", () => {
+    const pending = signal<URL | null>(null);
+    const { shell, data, app, stop } = setup(pending);
+    data.value = { ...data.value, view: viewOf() };
+    pending.value = new URL("http://localhost/?q=a");
+    const h1 = box(shell).querySelector("h1");
+    app.live.connected = !app.live.connected;
+    app.live.changes++;
+    expect(box(shell).querySelector("h1")).toBe(h1);
+    stop();
+  });
+
+  test("いま出ている緊急地震速報と訓練の報は、先に出さない", () => {
+    const pending = signal<URL | null>(null);
+    const { shell, data, app, stop } = setup(pending);
+    const now = new Date().toISOString();
+    const e = eew({ issuedAt: now, updatedAt: now }).data as Eew;
+    const [day] = viewOf().timeline;
+    const row = (key: string, id: string) => ({
+      key,
+      href: `/?e=${id}`,
+      time: "09:05",
+      title: "茨城県南部",
+      meta: "緊急地震速報 (予報)",
+    });
+    data.value = {
+      ...data.value,
+      view: viewOf({
+        timeline: [
+          {
+            ...day,
+            rows: [
+              row("eew:old-normal", "old"),
+              row(`eew:${e.eventId}-normal`, e.eventId),
+              row("eew:t-training", "t"),
+            ],
+          },
+        ],
+      }),
+    };
+    app.live.eews = [e];
+    data.value = {
+      ...data.value,
+      snapshot: { ...data.value.snapshot, eews: [e] },
+    };
+    const peeks = (id: string) => {
+      pending.value = new URL(`http://localhost/?e=${id}`);
+      return shell.hasAttribute("data-peek");
+    };
+    expect(peeks("old")).toBe(true);
+    expect(peeks(e.eventId)).toBe(false);
+    expect(peeks("t")).toBe(false);
     stop();
   });
 
@@ -440,6 +623,31 @@ describe("画面 1 枚", () => {
     expect(app.alerter.reading).toBe(false);
     expect(cancelled).toBeGreaterThan(before);
     expect(q1(shell, "listen")).toBeNull();
+    // 先に出した内容で聞き始めても、届いた内容に替わる間、同じボタンのまま読み続ける
+    const [day] = viewOf().timeline;
+    const [a] = day?.rows as Record<string, unknown>[];
+    data.value = {
+      ...data.value,
+      view: viewOf({
+        timeline: [{ ...day, rows: [{ ...a, href: `/?q=${id}` }] }],
+      }),
+      detail: "",
+    };
+    pending.value = new URL(`http://localhost/?q=${id}`);
+    expect(shell.hasAttribute("data-peek")).toBe(true);
+    expect(q1(shell, "listen")).toBe(b);
+    b.focus();
+    b.click();
+    await tick();
+    expect(b.textContent).toBe("止める");
+    data.value = { ...data.value, detail: html() };
+    expect(shell.hasAttribute("data-peek")).toBe(false);
+    expect(q1(shell, "listen")).toBe(b);
+    expect(document.activeElement).toBe(b);
+    expect(b.textContent).toBe("止める");
+    expect(app.alerter.listening).toBe(true);
+    pending.value = new URL("http://localhost/");
+    expect(app.alerter.reading).toBe(false);
     // 自動の読み上げがほかの報を読んでいる間は、浮かせた「読み上げ中断」を出す
     app.alerter.readingOf = "/?q=other";
     app.alerter.reading = true;

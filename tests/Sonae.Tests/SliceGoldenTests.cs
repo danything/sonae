@@ -87,6 +87,16 @@ public sealed class SliceGoldenTests
     }
 
     [TestMethod]
+    public async Task 先に出す型の上の1行は届く詳しい内容と同じ()
+    {
+        var html = await Markup.Render(List.Create(new PageModel(new WebAssets(), null, "{}") { View = ViewOf("weather-all") }));
+        var peek = System.Text.RegularExpressions.Regex.Match(html, "<template data-peek>(.*?)</template>", System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
+        static string Bar(string s) => s[..(s.IndexOf("</button></div>", StringComparison.Ordinal) + "</button></div>".Length)].Trim();
+        Assert.AreEqual(Bar(await Markup.Render(Sonae.Slices.Details.Pane.Create(new DetailView("/", new NoneDetail())))), Bar(peek));
+        Assert.Contains("<h1 id=\"detail-title\"></h1>", peek);
+    }
+
+    [TestMethod]
     public async Task 行の型は値を持たずbindの印だけ()
     {
         var html = await Markup.Render(Row.Create(new RowSlot(null)));

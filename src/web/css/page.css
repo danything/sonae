@@ -185,6 +185,10 @@
   padding: 0 var(--so-space-3) var(--so-space-4);
   outline: none;
 }
+/* 先出し (page/peek.ts) の間は一覧を隠すだけにして、読めなければそのまま戻す */
+.c-shell[data-peek] .list-pane > :not([data-html], .phone-search, .foot) {
+  display: none !important;
+}
 /* 一覧は bind の入れ物 (display: contents の箱) の中の、日ごとの箱 */
 .c-shell
   .list-pane

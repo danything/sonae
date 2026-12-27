@@ -121,18 +121,43 @@ export function mountScroll(
     });
   });
 
+  const restore = (y: number) => {
+    if (!phone.peek()) {
+      box.scrollTo({ top: y, behavior: "instant" });
+      return;
+    }
+    listY = y;
+    if (tab.peek() === "list") scrollTo({ top: y, behavior: "instant" });
+  };
+  /** 一覧を離れたときの位置と、フォーカスのあった所 */
+  let left = 0;
+  let focused: Element | null = null;
   router.snapshot<number>({
-    capture: () =>
-      phone.peek() && tab.peek() === "map"
-        ? listY
-        : listTop(phone.peek(), window, box),
-    restore: (y) => {
-      if (!phone.peek()) {
-        box.scrollTo({ top: y, behavior: "instant" });
-        return;
+    capture: () => {
+      const y =
+        phone.peek() && tab.peek() === "map"
+          ? listY
+          : listTop(phone.peek(), window, box);
+      if (!p.peeking.peek()) {
+        left = y;
+        focused = document.activeElement;
       }
-      listY = y;
-      if (tab.peek() === "list") scrollTo({ top: y, behavior: "instant" });
+      return y;
     },
+    restore,
+  });
+  // 先出しを出したら先頭へ。読めなかった・読み終える前に戻ったときは、一覧を離れた位置へ帰す
+  let shown = false;
+  effect(() => {
+    if (p.peeking.value === shown) return;
+    shown = p.peeking.value;
+    untrack(() => {
+      if (shown) restore(0);
+      else if (!box.querySelector('[data-html="detail"]')?.hasChildNodes()) {
+        restore(left);
+        if (document.activeElement === document.body)
+          (focused as HTMLElement | null)?.focus({ preventScroll: true });
+      }
+    });
   });
 }

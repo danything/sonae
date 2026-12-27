@@ -34,6 +34,7 @@ import { getters } from "./dom.ts";
 import { mountBands } from "./header.ts";
 import { mountKeys } from "./keys.ts";
 import { createListen, type Listen, mountListen } from "./listen.ts";
+import { peekOf } from "./peek.ts";
 import { mountScroll } from "./scroll.ts";
 import { createPage, type Page } from "./state.ts";
 
@@ -187,6 +188,14 @@ function setDetail(box: HTMLElement, html: string, listen: Listen): boolean {
   if (placed) place(next, button.cloneNode(true));
   if (next.isEqualNode(box)) return false;
   const focused = document.activeElement === button;
+  // 上の 1 行 (「一覧」など) が同じなら残す。先に出した内容が替わる瞬間でも、押しかけた所とフォーカスを失わない
+  const bar = box.firstElementChild;
+  const same = next.firstElementChild;
+  if (bar && same?.isEqualNode(bar)) {
+    while (bar.nextSibling) bar.nextSibling.remove();
+    while (same.nextSibling) box.append(same.nextSibling);
+    return true;
+  }
   if (placed) next.querySelector('[data-testid="listen"]')?.replaceWith(button);
   box.replaceChildren(...next.childNodes);
   if (focused) button.focus({ preventScroll: true });
@@ -215,22 +224,38 @@ export function mount(shell: HTMLElement, app: App): () => void {
     let unplaced: HTMLParagraphElement | undefined;
     // 移りが終わった回数 (読めなかった・やめたときも数える)。終わったら入れ直し、押した行に先に付けた選んだ印を値に戻す
     const settled = signal(0);
+    /** 先出しの HTML (出していなければ空) */
+    const early = signal("");
     let busy = false;
     effect(() => {
-      const now = p.router.pending.value !== null;
-      if (busy && !now) untrack(() => settled.value++);
-      busy = now;
+      const to = p.router.pending.value;
+      untrack(() => {
+        if (busy && !to) settled.value++;
+        busy = to !== null;
+        early.value = to ? peekOf(shell, p, to) : "";
+      });
     });
     effect(() => {
       const d = app.data.value;
       const v = d.view;
-      if (!v) return;
+      // 届いた内容があれば、先に出したものより優先する
+      const peek = d.detail ? "" : early.value;
+      shell.toggleAttribute("data-peek", peek !== "");
+      if (!v) {
+        // 開いてすぐ (値を読む前) は、一覧で開いたときだけ詳しい内容の箱が空いている
+        if (detailBox && shell.querySelector('[data-list="timeline"]'))
+          setDetail(detailBox, peek, listen);
+        p.peeking.value = peek !== "";
+        return;
+      }
       void settled.value;
       const values = { ...v, ...browserValues(p, v) };
+      if (peek) values.paneLabel = "詳しい内容";
       untrack(() => {
         bind(shell, values);
         unplaced?.remove();
-        if (detailBox) setDetail(detailBox, d.detail ?? "", listen);
+        if (detailBox) setDetail(detailBox, d.detail || peek, listen);
+        p.peeking.value = peek !== "";
         // bind が型から写したメニュー (受信の注意の印) と、詳しい内容の中のメニューを動かす
         mountMenus(shell);
         marks.value = marksOf(v);
@@ -255,7 +280,11 @@ export function mount(shell: HTMLElement, app: App): () => void {
       });
     });
 
-    if (detailBox) mountListen(detailBox, p, listen, () => app.data.value);
+    if (detailBox)
+      mountListen(detailBox, p, listen, () => [
+        app.data.value,
+        p.peeking.value,
+      ]);
 
     // ---- 読み直す合図 ----
     // 絞り込み (出す種類・検索の言葉) と住んでいる地域を替えた (最初の 1 回は、開いたときの値を読む)
@@ -340,7 +369,7 @@ export function mount(shell: HTMLElement, app: App): () => void {
       const pickDay = async (day: string) => {
         p.picked.value = day;
         calOpen.value = false;
-        if (p.v.peek().selected) await p.goBack();
+        if (p.v.peek().selected || p.peeking.peek()) await p.goBack();
         await Promise.resolve();
         document
           .getElementById(`day-${day}`)
