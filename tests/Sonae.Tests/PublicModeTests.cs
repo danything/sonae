@@ -150,7 +150,8 @@ public sealed class PublicModeTests
 
     sealed class Later : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => base.GetUtcNow().AddMinutes(10);
+        public TimeSpan Ahead = TimeSpan.FromMinutes(10);
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Ahead;
     }
 
     [TestMethod]
@@ -182,6 +183,61 @@ public sealed class PublicModeTests
         if (ended) return;
         Assert.IsTrue(history[0].TryGetProperty("originTime", out _));
         Assert.IsFalse(history[0].TryGetProperty("areaInts", out var ints) && ints.ValueKind != System.Text.Json.JsonValueKind.Null);
+    }
+
+    [TestMethod]
+    public async Task 材料は新しいものを受けるまで使い回し終わった緊急地震速報は残さない()
+    {
+        var time = new Later { Ahead = TimeSpan.Zero };
+        await using var s = await Start(time: time);
+        var shared = s.App.Services.GetRequiredService<SharedPage>();
+        var first = shared.Get();
+        time.Ahead = TimeSpan.FromMinutes(1);
+        Assert.AreSame(first, shared.Get());
+        // 並べる期間の端のために、10 分で作り直す
+        time.Ahead = TimeSpan.FromMinutes(11);
+        Assert.AreNotSame(first, shared.Get());
+
+        // 受けたらすぐ、出ている緊急地震速報を入れて作り直す
+        time.Ahead = TimeSpan.Zero;
+        var at = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+        s.App.Services.GetRequiredService<Store>().Ingest(new()
+        {
+            Source = "wolfx",
+            Key = "k1",
+            Code = "jma_eew",
+            Items = [new EewItem(new()
+            {
+                EventId = "20261222090000", Serial = 1, IssuedAt = at, Kind = "forecast", Final = true, Cancelled = false, Status = "normal",
+                Assumed = false, OriginTime = at, Hypocenter = new() { Name = "相模湾", Lat = 35, Lon = 139, DepthKm = 10 }, Magnitude = 5,
+                AreaInts = [], WarnAreas = [], Source = "wolfx",
+            })],
+        });
+        var active = shared.Get();
+        Assert.Contains("相模湾", active.Snapshot);
+        time.Ahead = TimeSpan.FromSeconds(6);
+        Assert.AreNotSame(active, shared.Get());
+        // 新しいものが無くても、出てから 3 分で外す
+        time.Ahead = TimeSpan.FromMinutes(3) + TimeSpan.FromSeconds(5);
+        Assert.DoesNotContain("相模湾", shared.Get().Snapshot);
+    }
+
+    [TestMethod]
+    public async Task 受けたら材料を裏で先に作る()
+    {
+        await using var s = await Start();
+        var shared = s.App.Services.GetRequiredService<SharedPage>();
+        async Task Kept(long seq)
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+            limit.CancelAfter(TimeSpan.FromSeconds(10));
+            while (shared.Kept?.LastSeq != seq) await Task.Delay(20, limit.Token);
+        }
+        // 起動したとき
+        await Kept(0);
+        s.App.Services.GetRequiredService<Database>().Use(c => Sql.Run(c, "INSERT INTO events (at, type, key, data) VALUES ('2026-12-27T00:00:00Z', 'quake', 'q', '{}')"));
+        s.App.Services.GetRequiredService<Broker>().Publish(new SonaeEvent(1, "quake", "{}"));
+        await Kept(1);
     }
 
     [TestMethod]

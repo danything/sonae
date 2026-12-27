@@ -237,6 +237,12 @@ public static class App
             log.LogWarning("PUBLIC_URL が空です。ログインの戻り先を要求の Host から組みます (本番では sonae を開く URL (例: https://sonae.example.com) を入れてください)");
         if (settings.PublicUrlBroken)
             log.LogWarning("PUBLIC_URL ({Url}) を URL として読めません。ログインできず、Webhook の本文にも URL を付けません (例: https://sonae.example.com)", settings.PublicUrl);
+        if (settings.Public)
+        {
+            var shared = app.Services.GetRequiredService<SharedPage>();
+            app.Lifetime.ApplicationStarted.Register(shared.Warm);
+            app.Services.GetRequiredService<Broker>().Subscribe(_ => shared.Warm());
+        }
         // 読み上げの合成は、受信を止めていても動かす (「試しに鳴らす」で読み上げられるように)
         var speech = app.Services.GetRequiredService<Speech>();
         app.Lifetime.ApplicationStarted.Register(speech.Start);
