@@ -194,6 +194,9 @@ public sealed class PublicModeTests
         var first = shared.Get();
         time.Ahead = TimeSpan.FromMinutes(1);
         Assert.AreSame(first, shared.Get());
+        // 並べる期間の端のために、10 分で作り直す
+        time.Ahead = TimeSpan.FromMinutes(11);
+        Assert.AreNotSame(first, shared.Get());
 
         // 受けたらすぐ、出ている緊急地震速報を入れて作り直す
         time.Ahead = TimeSpan.Zero;
@@ -210,10 +213,31 @@ public sealed class PublicModeTests
                 AreaInts = [], WarnAreas = [], Source = "wolfx",
             })],
         });
-        Assert.Contains("相模湾", shared.Get().Snapshot);
+        var active = shared.Get();
+        Assert.Contains("相模湾", active.Snapshot);
+        time.Ahead = TimeSpan.FromSeconds(6);
+        Assert.AreNotSame(active, shared.Get());
         // 新しいものが無くても、出てから 3 分で外す
         time.Ahead = TimeSpan.FromMinutes(3) + TimeSpan.FromSeconds(5);
         Assert.DoesNotContain("相模湾", shared.Get().Snapshot);
+    }
+
+    [TestMethod]
+    public async Task 受けたら材料を裏で先に作る()
+    {
+        await using var s = await Start();
+        var shared = s.App.Services.GetRequiredService<SharedPage>();
+        async Task Kept(long seq)
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+            limit.CancelAfter(TimeSpan.FromSeconds(10));
+            while (shared.Kept?.LastSeq != seq) await Task.Delay(20, limit.Token);
+        }
+        // 起動したとき
+        await Kept(0);
+        s.App.Services.GetRequiredService<Database>().Use(c => Sql.Run(c, "INSERT INTO events (at, type, key, data) VALUES ('2026-12-27T00:00:00Z', 'quake', 'q', '{}')"));
+        s.App.Services.GetRequiredService<Broker>().Publish(new SonaeEvent(1, "quake", "{}"));
+        await Kept(1);
     }
 
     [TestMethod]

@@ -359,11 +359,11 @@ public sealed record SharedRead(long LastSeq, ViewInput View, string Snapshot, S
 /// 公開モードで、Store から読んだ材料を使い回す。人ごとに違うのは住んでいる地域や検索の字だけなので、DB を読んで JSON にするのは、
 /// 新しいものを受けたときの 1 回にする。受けたら裏で先に作り、次に開いた人を待たせない
 /// </summary>
-public sealed class SharedPage(Store store, Settings settings, SiteControls controls, TimeProvider time, ILogger<SharedPage> log)
+public sealed class SharedPage(Store store, Settings settings, SiteControls controls, TimeProvider time, IHostApplicationLifetime life, ILogger<SharedPage> log)
 {
     /// <summary>
     /// 使い回す長さ。材料が変わるときは、必ず番号 (events) か切り替えの Rev も進むので、それまでは同じ。時刻だけで変わるのは次の 2 つ:
-    /// 解説の情報を並べる 3 日の窓 (10 分遅れてよい) と、緊急地震速報が「いま出ている」でなくなる 3 分 (出ている間は 5 秒で作り直す)
+    /// 並べる期間の端 (解説の情報の 3 日と、いつも出る火山の報の 2 日。10 分遅れてよい) と、緊急地震速報が「いま出ている」でなくなる 3 分 (出ている間は 5 秒で作り直す)
     /// </summary>
     const double KeepMs = 10 * 60_000, KeepEewMs = 5000;
 
@@ -372,6 +372,15 @@ public sealed class SharedPage(Store store, Settings settings, SiteControls cont
     readonly Lock gate = new();
     (double Until, SharedRead Read)? last;
     int warming;
+
+    /// <summary>いま持っている材料 (試験で見る)</summary>
+    internal SharedRead? Kept
+    {
+        get
+        {
+            lock (gate) return last?.Read;
+        }
+    }
 
     /// <summary>組む順番を待つ。組み終わったら (書き出す前に) 返す</summary>
     public async Task<IDisposable> Enter(CancellationToken cancel)
@@ -408,13 +417,13 @@ public sealed class SharedPage(Store store, Settings settings, SiteControls cont
         if (Interlocked.Exchange(ref warming, 1) == 1) return;
         _ = Task.Run(async () =>
         {
-            await Task.Delay(1000);
-            Volatile.Write(ref warming, 0);
             try
             {
+                await Task.Delay(1000, life.ApplicationStopping);
+                Volatile.Write(ref warming, 0);
                 Get();
             }
-            catch (ObjectDisposedException)
+            catch (Exception) when (life.ApplicationStopping.IsCancellationRequested)
             {
                 // 止めるところ
             }
