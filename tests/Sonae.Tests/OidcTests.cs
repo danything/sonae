@@ -142,6 +142,21 @@ public sealed class OidcTests
     }
 
     [TestMethod]
+    public async Task 設定を先に読めばログインでは読まず_読めなければログインでまた読む()
+    {
+        var idp = new FakeIdp { DiscoveryDown = true };
+        var oidc = new Oidc(OidcSettings([]), new HttpClient(idp));
+        Assert.Contains("500", await Fails(oidc.Prefetch));
+        idp.DiscoveryDown = false;
+        await oidc.Start("https://s.example/auth/callback", "/");
+        Assert.HasCount(2, idp.Calls);
+        oidc = new Oidc(OidcSettings([]), new HttpClient(idp));
+        await oidc.Prefetch();
+        await oidc.Start("https://s.example/auth/callback", "/");
+        Assert.HasCount(3, idp.Calls);
+    }
+
+    [TestMethod]
     public async Task 署名_発行元_宛先_期限_nonce_algのどれが違っても断る()
     {
         var idp = new FakeIdp();

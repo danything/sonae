@@ -83,6 +83,9 @@ public sealed partial class Oidc(Settings settings, HttpClient http, Func<long>?
         return doc.RootElement.Clone();
     }
 
+    /// <summary>設定 (discovery) を先に読んでおく。読めなければ何も覚えず、ログインのときにまた読む</summary>
+    public Task Prefetch() => Discover();
+
     async Task<Discovery> Discover()
     {
         if (discovered is { } d) return d;
