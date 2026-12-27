@@ -29,6 +29,24 @@ public static class AuthRoutes
         services.AddSingleton(sp => new Oidc(sp.GetRequiredService<Settings>(), sp.GetRequiredService<IHttpClientFactory>().CreateClient("oidc")));
     }
 
+    /// <summary>IdP の設定を、起動した後に裏で読んでおく (最初にログインする人を待たせない)。試験から外へ出ないよう、Program.cs だけが呼ぶ</summary>
+    public static void Prefetch(WebApplication app)
+    {
+        var oidc = app.Services.GetRequiredService<Oidc>();
+        if (!oidc.Enabled) return;
+        app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+        {
+            try
+            {
+                await oidc.Prefetch();
+            }
+            catch (Exception cause)
+            {
+                Console.Error.WriteLine($"[auth] IdP の設定を先に読めませんでした: {Fetching.Describe(cause)}");
+            }
+        }));
+    }
+
     public static void Map(WebApplication app)
     {
         app.MapMethods("/auth/login", ["GET", "HEAD"], Login);

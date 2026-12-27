@@ -16,4 +16,5 @@ if (args is ["--speech", var threads])
 }
 
 var app = App.Build(Settings.FromEnvironment(Environment.GetEnvironmentVariable));
+AuthRoutes.Prefetch(app);
 app.Run();
