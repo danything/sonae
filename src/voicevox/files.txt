@@ -1,11 +1,11 @@
 # 読み上げの声に使うもの (docs/design.md の 2.4)。fetch.sh が GitHub のリリースから取る。
 # sha256 リポジトリ タグ ファイル ({} はタグの中のバージョン)。タグと sha256 は Renovate が上げる (renovate.json)。
 # VOICEVOX ONNX Runtime は CORE が決めたバージョンにする (tools/readings/check.ts が比べる)
-47217ee8748eb00fc850d24db51ef866cb137506c0e7fde5f146e535fceaa814 VOICEVOX/voicevox_core 0.17.2 voicevox_core-linux-x64-{}.zip
-71e0ec39fd978b7efc708c07a49696c5c5d4e7905a2317d353b37a66d125ebb7 VOICEVOX/voicevox_core 0.17.2 voicevox_core-linux-arm64-{}.zip
-6ceb7984ac4aca7f92894cfab1a6435ef39ba265a729998379f4c070fcacecae VOICEVOX/voicevox_core 0.17.2 voicevox_core-osx-arm64-{}.zip
-2c086b0bd6fee245aedd52bf73a907e0aaaecc65aefaa00ecd191e235e690d54 VOICEVOX/voicevox_core 0.17.2 voicevox_core-osx-x64-{}.zip
-fe33b890777470b367584e80a6d65d227fa94adcd7fccfd8afdc2966ad24bc14 VOICEVOX/voicevox_core 0.17.2 voicevox_core-windows-x64-{}.zip
+d79b98b1bcbc8ad37eeed9e8b188425e6baee77895c3adfa4360cd3f77292c62 VOICEVOX/voicevox_core 0.17.3 voicevox_core-linux-x64-{}.zip
+30d3d315333fbcf75bb75423c78975ba4b4713a74215efc76df7ee70e8e90084 VOICEVOX/voicevox_core 0.17.3 voicevox_core-linux-arm64-{}.zip
+e45e3ee2988d80d3503889f21057f7eb15b6b930236015e21f25d4707d278e08 VOICEVOX/voicevox_core 0.17.3 voicevox_core-osx-arm64-{}.zip
+ad1ee3b45b60efbd4e893fdd0e210042717563f3dad99000d22a8e82fbafa422 VOICEVOX/voicevox_core 0.17.3 voicevox_core-osx-x64-{}.zip
+c8ef1cc726d1308a5329fd779b83e993ad8c1be34ab9a6640e2d4e511f32e1e0 VOICEVOX/voicevox_core 0.17.3 voicevox_core-windows-x64-{}.zip
 0860cfbd5a80201b1bf95cae13ca2db8dc01f32f5674cc8193146047a9212fdb VOICEVOX/onnxruntime-builder voicevox_onnxruntime-1.23.2 voicevox_onnxruntime-linux-x64-{}.tgz
 02cf370ce89c80b3ca7e0d7ab01f2bda89f9325975957e744e0cb684dd364901 VOICEVOX/onnxruntime-builder voicevox_onnxruntime-1.23.2 voicevox_onnxruntime-linux-arm64-{}.tgz
 010bdb42fefb4ca73429c0d8d3df2cb20a3b6ca0affebac3c05dc450b9fe338d VOICEVOX/onnxruntime-builder voicevox_onnxruntime-1.23.2 voicevox_onnxruntime-osx-arm64-{}.tgz
